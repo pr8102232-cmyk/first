@@ -1,0 +1,167 @@
+import DashboardIcon from "@mui/icons-material/Dashboard";
+
+type Navigation = Array<{
+  kind?: string;
+  title: string;
+  segment?: string;
+  icon?: React.ReactNode;
+}>;
+import { createBrowserRouter } from "react-router";
+import App from "../../App";
+import FirstStepUnifiedLayout from "../firstStepCommon/firstStepUserDashboardLayout";
+import FirstStepDashboard from "../firstStepUser/firstStepDashboard/Dashboard";
+import AdminDashboard from "../firstStepApplicationIncharge/firstStepApplicationInchargeDashboard/ApplicationInchargeDashboard";
+import ApplicationInchargeProfile from "../firstStepApplicationIncharge/firstStepProfile/ApplicationInchargeProfile";
+import URLReviewDashboard from "../firstStepApplicationIncharge/URLReview/URLReview";
+import JobCollectorDashboard from "../firstStepJobCollector/JobCollectorDashboard/JobCollectorDashboard";
+import AddJobsPage from "../firstStepJobCollector/AddJobsPage/JobCollectorAddJobsPage";
+import SuperAdminDashboard from "../firstStepSuperAdmin/SuperAdminDashboard/SuperAdminDashboard";
+import UserDashboardAutomations from "../firstStepSuperAdmin/UserDashboardAutomations/UserDashboardAutomations";
+import CommunicationNotifications from "../firstStepSuperAdmin/CommunicationNotifications/CommunicationNotifications";
+import ApplyJobsPage from "../firstStepApplicationIncharge/firstStepApplyJobs/ApplyJobsPage";
+import ResumeAccess from "../firstStepUser/firstStepResumeAccess/ResumeAccess";
+import AppliedJobs from "../firstStepUser/firstStepAppliedJobs/AppliedJobs";
+import AddJobPage from "../firstStepAddJob/AddJobPage";
+import FirstStepAuthGuard from "../firstStepCommon/firstStepAuthGuard";
+
+import SchoolIcon from "@mui/icons-material/School";
+import PersonIcon from "@mui/icons-material/Person";
+import MoreHorizIcon from "@mui/icons-material/MoreHoriz";
+import ChatIcon from "@mui/icons-material/Chat";
+
+export const FIRSTSTEP_NAVIGATION: Navigation = [
+  {
+    kind: "header",
+    title: "FirstStep Navigation",
+  },
+  {
+    segment: "dashboard",
+    title: "Dashboard",
+    icon: <DashboardIcon />,
+  },
+  {
+    segment: "interview-prep",
+    title: "Interview Prep",
+    icon: <ChatIcon />,
+  },
+  {
+    segment: "learning-center",
+    title: "Learning Center",
+    icon: <SchoolIcon />,
+  },
+  {
+    segment: "profile",
+    title: "Profile",
+    icon: <PersonIcon />,
+  },
+  {
+    segment: "more",
+    title: "More",
+    icon: <MoreHorizIcon />,
+  },
+];
+
+console.log(' Creating router...');
+console.log(' App:', typeof App !== 'undefined');
+console.log(' UnifiedLayout:', typeof FirstStepUnifiedLayout !== 'undefined');
+console.log(' Dashboard:', typeof FirstStepDashboard !== 'undefined');
+console.log(' AdminDashboard:', typeof AdminDashboard !== 'undefined');
+console.log(' AuthGuard:', typeof FirstStepAuthGuard !== 'undefined');
+
+  export const FIRSTSTEP_ROUTER = createBrowserRouter([
+  {
+    Component: App, // Root layout
+    children: [
+      {
+        path: "/",
+        Component: FirstStepUnifiedLayout,
+        children: [
+          {
+            index: true,
+            Component: FirstStepDashboard,
+          },
+          {
+            path: "dashboard",
+            Component:  () => <FirstStepAuthGuard Component={FirstStepDashboard} />,
+            errorElement: <div>Error loading first step dashboard</div>,
+          },
+          {
+            path: "add-job",
+            Component: () => <FirstStepAuthGuard Component={AddJobPage} />,
+            errorElement: <div>Error loading add job page</div>,
+          },
+          {
+            path: "application-incharge/dashboard",
+            Component: () => <FirstStepAuthGuard Component={AdminDashboard} />,
+            errorElement: <div>Error loading admin dashboard</div>,
+          },
+          {
+            path: "application-incharge/apply-jobs",
+            Component: () => <FirstStepAuthGuard Component={ApplyJobsPage} />,
+            errorElement: <div>Error loading apply jobs page</div>,
+          },
+          {
+            path: "application-incharge/profile",
+            Component: () => <FirstStepAuthGuard Component={ApplicationInchargeProfile} />,
+            errorElement: <div>Error loading application incharge profile page</div>,
+          },
+          {
+            path: "application-incharge/url-review",
+            Component: () => <FirstStepAuthGuard Component={URLReviewDashboard} />,
+            errorElement: <div>Error loading URL review dashboard</div>,
+          },
+          {
+            path: "job-collector/dashboard",
+            Component: () => <FirstStepAuthGuard Component={JobCollectorDashboard} />,
+            errorElement: <div>Error loading job collector dashboard</div>,
+          },
+          {
+            path: "job-collector/add-jobs",
+            Component: () => <FirstStepAuthGuard Component={AddJobsPage} />,
+            errorElement: <div>Error loading add jobs page</div>,
+          },
+          {
+            path: "super-admin/dashboard",
+            Component: () => <FirstStepAuthGuard Component={SuperAdminDashboard} />,
+            errorElement: <div>Error loading super admin dashboard</div>,
+          },
+          {
+            path: "super-admin/automations",
+            Component: () => <FirstStepAuthGuard Component={UserDashboardAutomations} />,
+            errorElement: <div>Error loading user dashboard automations page</div>,
+          },
+          {
+            path: "super-admin/communications",
+            Component: () => <FirstStepAuthGuard Component={CommunicationNotifications} />,
+            errorElement: <div>Error loading communications page</div>,
+          },
+          {
+            path: "interview-prep",
+            Component: () => <FirstStepAuthGuard Component={() => <div>Interview Prep Page</div>} />,
+          },
+          {
+            path: "learning-center",
+            Component: () => <FirstStepAuthGuard Component={() => <div>Learning Center Page</div>} />,
+          },
+          {
+            path: "profile",
+            Component: () => <FirstStepAuthGuard Component={() => <div>Regular User Profile Page</div>} />,
+            errorElement: <div>Error loading profile page</div>,
+          },
+          {
+            path: "resume-access",
+            Component: () => <FirstStepAuthGuard Component={ResumeAccess} />,
+          },
+          {
+            path: "applied-jobs",
+            Component: () => <FirstStepAuthGuard Component={AppliedJobs} />,
+          },
+          {
+            path: "more",
+            Component: () => <FirstStepAuthGuard Component={() => <div>More Options Page</div>} />,
+          },
+        ],
+      },
+    ],
+  },
+]);

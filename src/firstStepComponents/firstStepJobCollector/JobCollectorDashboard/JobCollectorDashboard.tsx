@@ -1,0 +1,1260 @@
+import React, { useState } from 'react';
+import {
+  Box,
+  Typography,
+  Card,
+  Avatar,
+  Button,
+  Chip,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
+  Paper,
+  IconButton,
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  DialogActions,
+  TextField,
+  FormControl,
+  InputLabel,
+  Select,
+  MenuItem,
+} from '@mui/material';
+import { styled } from '@mui/material/styles';
+import { 
+  Activity,
+  Award,
+  ExternalLink,
+  Trash2,
+  Flag,
+  AlertTriangle,
+  Shield,
+  Target,
+  Search,
+  User,
+  Power,
+  PowerOff,
+  RefreshCw
+} from 'lucide-react';
+import { useTheme } from '@mui/material/styles';
+import { connect } from 'react-redux';
+import { useSelector, useDispatch } from 'react-redux';
+import { AppDispatch } from '../../../firstStepStore/firstStepStore';
+import { 
+  fetchJobCollectorJobs, 
+  deleteJobCollectorJob, 
+  flagJobCollectorJob, 
+  unflagJobCollectorJob, 
+  updateJobCollectorJobStatus 
+} from '../../../firstStepStore/firstStepReducer';
+import { useEffect } from 'react';
+
+// Job type definition
+interface Job {
+  id: string;
+  date: Date | string;
+  category: string;
+  companyName: string;
+  jobTitle: string;
+  jobUrl: string;
+  jobDescription: string;
+  isFlagged?: boolean;
+  flagReason?: string;
+  flaggedAt?: string;
+  createdBy?: string; // Backend value directly
+  createdByUserId?: string;
+  createdByNickname?: string; // User's nickname
+  isFromURL?: boolean;
+  trustWeight?: number;
+  isDuplicate?: boolean;
+  duplicateOf?: string;
+  isActive?: boolean;
+  lastModified?: string;
+}
+
+// Debug: Check if connect is available
+console.log('🔧 JobCollectorDashboard: connect function available:', typeof connect);
+console.log('🔧 JobCollectorDashboard: useSelector available:', typeof useSelector);
+
+// Styled Card Component for consistent design
+const StyledCard = styled(Card)(({ theme }) => ({
+  borderRadius: 6,
+  background: 'linear-gradient(135deg, #ffffff 0%, #f8fafc 100%)',
+  border: '1px solid rgba(226, 232, 240, 0.8)',
+  transition: 'all 0.4s cubic-bezier(0.4, 0, 0.2, 1)',
+  position: 'relative',
+  overflow: 'hidden',
+  '&:hover': {
+    transform: 'translateY(-2px)',
+    boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)',
+    border: '1px solid rgba(226, 232, 240, 1)',
+  },
+  '&::before': {
+    content: '""',
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: '3px',
+    background: `linear-gradient(90deg, ${theme.palette.primary.main}, ${theme.palette.secondary.main})`,
+    opacity: 0,
+    transition: 'opacity 0.3s ease',
+  },
+  '&:hover::before': {
+    opacity: 1,
+  },
+}));
+
+const JobCollectorDashboard: React.FC = () => {
+  const theme = useTheme();
+  const dispatch = useDispatch<AppDispatch>();
+  const backendUser = useSelector((state: any) => state.userInformation?.user);
+  const addedJobs = useSelector((state: any) => state.userInformation?.jobs || []);
+  const jobsLoading = useSelector((state: any) => state.userInformation?.jobsLoading || false);
+  const jobsError = useSelector((state: any) => state.userInformation?.jobsError || null);
+  const userName = backendUser?.name || backendUser?.given_name || 'Job Collector';
+  
+  // Scroll state
+  const [displayedJobs, setDisplayedJobs] = useState(10); // Show 10 jobs initially
+  const [isLoading, setIsLoading] = useState(false);
+  
+  // Duplicate detection filters
+  const [createdByFilter, setCreatedByFilter] = useState<string>('all');
+  const [showDuplicatesOnly, setShowDuplicatesOnly] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  
+  // Flag dialog state
+  const [flagDialog, setFlagDialog] = useState({
+    open: false,
+    jobId: '',
+    jobTitle: '',
+    reason: ''
+  });
+  
+
+  // Fetch jobs from backend when component mounts
+  useEffect(() => {
+    if (!backendUser?.user_id && !backendUser?.sub) {
+      console.log('⚠️ No user ID available, skipping job fetch');
+      return;
+    }
+
+    console.log('🔄 Fetching all jobs from backend for Job Collector dashboard');
+    dispatch(fetchJobCollectorJobs({ 
+      userId: 'all', // Fetch all jobs, not just current user's jobs
+      options: { limit: 100, skip: 0 }
+    }));
+  }, [backendUser?.user_id, backendUser?.sub, dispatch]);
+
+  // Debug logging for job collector dashboard
+  console.log('🎯 Job Collector Dashboard Rendered:', {
+    userName,
+    backendUser: backendUser ? {
+      name: backendUser.name,
+      email: backendUser.email,
+      role: backendUser.role
+    } : null,
+    jobsCount: addedJobs.length,
+    jobsLoading,
+    jobsError
+  });
+
+  // Table handlers
+  const handleDeleteJob = async (jobId: string) => {
+    try {
+      console.log('🗑️ Deleting job:', jobId);
+      await dispatch(deleteJobCollectorJob(jobId)).unwrap();
+      console.log('✅ Job deleted successfully from backend and frontend');
+    } catch (error: any) {
+      console.error('❌ Error deleting job:', error);
+      // You could show a toast notification here
+    }
+  };
+
+  const handleOpenFlagDialog = (job: Job) => {
+    setFlagDialog({
+      open: true,
+      jobId: job.id,
+      jobTitle: job.jobTitle,
+      reason: ''
+    });
+  };
+
+  const handleCloseFlagDialog = () => {
+    setFlagDialog({
+      open: false,
+      jobId: '',
+      jobTitle: '',
+      reason: ''
+    });
+  };
+
+  const handleFlagJob = async () => {
+    if (flagDialog.reason.trim()) {
+      try {
+        console.log('🚩 Flagging job:', flagDialog.jobId, 'with reason:', flagDialog.reason);
+        await dispatch(flagJobCollectorJob({ jobId: flagDialog.jobId, reason: flagDialog.reason })).unwrap();
+        handleCloseFlagDialog();
+        console.log('✅ Job flagged successfully');
+      } catch (error) {
+        console.error('❌ Error flagging job:', error);
+      }
+    }
+  };
+
+  const handleUnflagJob = async (jobId: string) => {
+    try {
+      console.log('🚩 Unflagging job:', jobId);
+      await dispatch(unflagJobCollectorJob(jobId)).unwrap();
+      console.log('✅ Job unflagged successfully');
+    } catch (error) {
+      console.error('❌ Error unflagging job:', error);
+    }
+  };
+
+  const handleToggleJobStatus = async (jobId: string) => {
+    try {
+      // Find the current job to get its current status
+      const currentJob = addedJobs.find((job: Job) => job.id === jobId);
+      if (!currentJob) {
+        console.error('❌ Job not found:', jobId);
+        return;
+      }
+
+      // Determine new status based on current isActive state
+      const newStatus = currentJob.isActive === false ? 'active' : 'inactive';
+      
+      console.log(`🔄 Toggling job status: ${jobId} from ${currentJob.isActive ? 'active' : 'inactive'} to ${newStatus}`);
+      
+      await dispatch(updateJobCollectorJobStatus({ jobId, status: newStatus })).unwrap();
+      console.log('✅ Job status updated successfully');
+    } catch (error) {
+      console.error('❌ Error updating job status:', error);
+    }
+  };
+
+  // Load more jobs when scrolling
+  const loadMoreJobs = () => {
+    if (isLoading) return;
+    
+    setIsLoading(true);
+    
+    // Simulate loading delay
+    setTimeout(() => {
+      setDisplayedJobs(prev => prev + 10); // Load 10 more jobs
+      setIsLoading(false);
+    }, 500);
+  };
+
+  // Handle scroll to load more
+  const handleScroll = (event: React.UIEvent<HTMLDivElement>) => {
+    const { scrollTop, scrollHeight, clientHeight } = event.currentTarget;
+    
+    // Load more when user scrolls to bottom (with 100px threshold)
+    if (scrollHeight - scrollTop <= clientHeight + 100) {
+      loadMoreJobs();
+    }
+  };
+
+
+  return (
+    <Box sx={{ p: 3 }}>
+        {/* Header */}
+        <Box sx={{ mb: 4 }}>
+          <Typography variant="h4" sx={{ 
+            fontWeight: 700, 
+            color: theme.palette.primary.main,
+            mb: 1
+          }}>
+            Job Collector Dashboard
+          </Typography>
+          <Typography variant="h6" sx={{ 
+            color: 'text.secondary',
+            fontWeight: 500
+          }}>
+            Welcome back, {userName}! Manage job postings and collections.
+          </Typography>
+        </Box>
+
+        {/* User Profile Card */}
+        <StyledCard sx={{ p: 4, mb: 4, background: 'white' }}>
+          <Typography
+            variant="h4"
+            sx={{
+              fontFamily: "Rotunda Regular, sans-serif",
+              color: theme.palette.primary.main,
+              fontWeight: 700,
+              mb: 3
+            }}
+          >
+            Your Profile
+          </Typography>
+          
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 4, mb: 4 }}>
+            <Avatar
+              sx={{
+                width: 100,
+                height: 100,
+                border: `4px solid ${theme.palette.secondary.main}`,
+              }}
+              src={backendUser?.picture || backendUser?.avatar}
+              alt={userName}
+            />
+            <Box sx={{ flexGrow: 1 }}>
+              <Typography
+                variant="h4"
+                sx={{
+                  fontFamily: "Rotunda Regular, sans-serif",
+                  color: theme.palette.text.primary,
+                  fontWeight: 700,
+                  mb: 1
+                }}
+              >
+                {userName}
+              </Typography>
+              <Typography variant="h6" color="text.secondary" sx={{ mb: 2 }}>
+                {backendUser?.email || 'Job Collector User'}
+              </Typography>
+              <Box sx={{ display: 'flex', gap: 2, alignItems: 'center', flexWrap: 'wrap' }}>
+                <Chip 
+                  label="Job Collector" 
+                  sx={{
+                    background: theme.palette.secondary.main,
+                    color: 'white',
+                    fontWeight: 600,
+                    fontSize: '0.9rem'
+                  }}
+                />
+                <Button 
+                  variant="contained" 
+                  startIcon={<Activity size={16} />}
+                  sx={{
+                    background: theme.palette.secondary.main,
+                    '&:hover': { background: theme.palette.secondary.dark }
+                  }}
+                >
+                  Update Profile
+                </Button>
+                <Button 
+                  variant="outlined" 
+                  startIcon={<Award size={16} />}
+                  sx={{
+                    borderColor: theme.palette.secondary.main,
+                    color: theme.palette.secondary.main,
+                    '&:hover': { 
+                      borderColor: theme.palette.secondary.dark,
+                      background: `${theme.palette.secondary.main}10`
+                    }
+                  }}
+                >
+                  View Achievements
+                </Button>
+               
+              </Box>
+            </Box>
+          </Box>
+        </StyledCard>
+
+        {/* Admin-specific sections showing "Not Applicable" */}
+        <StyledCard sx={{ p: 4, mb: 4, background: 'white' }}>
+          <Typography
+            variant="h4"
+            sx={{
+              fontFamily: "Rotunda Regular, sans-serif",
+              color: theme.palette.primary.main,
+              fontWeight: 700,
+              mb: 3
+            }}
+          >
+            User Features
+          </Typography>
+          
+          <Box sx={{ 
+            display: 'grid', 
+            gridTemplateColumns: { xs: '1fr', md: 'repeat(3, 1fr)' },
+            gap: 3
+          }}>
+            {/* Subscription Status */}
+            <Box sx={{
+              p: 3,
+              borderRadius: 2,
+              background: 'linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%)',
+              border: `1px solid ${theme.palette.grey[300]}`,
+              textAlign: 'center'
+            }}>
+              <Typography variant="h6" sx={{ fontWeight: 600, color: theme.palette.text.secondary, mb: 2 }}>
+                📊 Subscription
+              </Typography>
+              <Typography variant="body2" color="text.disabled" sx={{ mb: 2 }}>
+                Not Applicable
+              </Typography>
+              <Typography variant="caption" color="text.disabled">
+                Admin users don't have subscriptions
+              </Typography>
+            </Box>
+
+            {/* Payment Status */}
+            <Box sx={{
+              p: 3,
+              borderRadius: 2,
+              background: 'linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%)',
+              border: `1px solid ${theme.palette.grey[300]}`,
+              textAlign: 'center'
+            }}>
+              <Typography variant="h6" sx={{ fontWeight: 600, color: theme.palette.text.secondary, mb: 2 }}>
+                💳 Payment
+              </Typography>
+              <Typography variant="body2" color="text.disabled" sx={{ mb: 2 }}>
+                Not Applicable
+              </Typography>
+              <Typography variant="caption" color="text.disabled">
+                Admin users don't make payments
+              </Typography>
+            </Box>
+
+            {/* Assigned Tasks */}
+            <Box sx={{
+              p: 3,
+              borderRadius: 2,
+              background: 'linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%)',
+              border: `1px solid ${theme.palette.grey[300]}`,
+              textAlign: 'center'
+            }}>
+              <Typography variant="h6" sx={{ fontWeight: 600, color: theme.palette.text.secondary, mb: 2 }}>
+                📋 Assigned Tasks
+              </Typography>
+              <Typography variant="body2" color="text.disabled" sx={{ mb: 2 }}>
+                Not Applicable
+              </Typography>
+              <Typography variant="caption" color="text.disabled">
+                Admin users manage tasks, not complete them
+              </Typography>
+            </Box>
+          </Box>
+        </StyledCard>
+
+        {/* Added Jobs Section */}
+        <StyledCard sx={{ p: 4, mb: 4, background: 'white' }}>
+          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
+            <Typography
+              variant="h4"
+              sx={{
+                fontFamily: "Rotunda Regular, sans-serif",
+                color: theme.palette.primary.main,
+                fontWeight: 700
+              }}
+            >
+              Added Jobs ({addedJobs.length})
+            </Typography>
+            
+            <Button
+              variant="outlined"
+              startIcon={<RefreshCw size={16} />}
+              onClick={() => {
+                console.log('🔄 Refreshing all jobs...');
+                dispatch(fetchJobCollectorJobs({ 
+                  userId: 'all',
+                  options: { limit: 100, skip: 0 }
+                }));
+              }}
+              disabled={jobsLoading}
+              sx={{
+                borderColor: theme.palette.primary.main,
+                color: theme.palette.primary.main,
+                '&:hover': {
+                  borderColor: theme.palette.primary.dark,
+                  backgroundColor: theme.palette.primary.main + '10'
+                },
+                '&:disabled': {
+                  borderColor: theme.palette.grey[300],
+                  color: theme.palette.grey[500]
+                }
+              }}
+            >
+              {jobsLoading ? 'Refreshing...' : 'Refresh Jobs'}
+            </Button>
+          </Box>
+
+          <Typography
+            variant="body1"
+            sx={{
+              color: 'text.secondary',
+              mb: 3,
+              fontSize: '1.1rem'
+            }}
+          >
+            View and manage all the jobs you've added to your collection.
+          </Typography>
+
+
+          {/* Filters */}
+          <Box sx={{ 
+            display: 'flex', 
+            gap: 2, 
+            mb: 3, 
+            flexWrap: 'wrap',
+            alignItems: 'center'
+          }}>
+            <TextField
+              size="small"
+              placeholder="Search by job ID, company, title, category..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              InputProps={{
+                startAdornment: <Search size={20} style={{ marginRight: 8, color: theme.palette.grey[500] }} />
+              }}
+              sx={{ minWidth: 200 }}
+            />
+            
+            <FormControl size="small" sx={{ minWidth: 150 }}>
+              <InputLabel>Created By</InputLabel>
+              <Select
+                value={createdByFilter}
+                label="Created By"
+                onChange={(e) => setCreatedByFilter(e.target.value)}
+              >
+                <MenuItem value="all">All Jobs</MenuItem>
+                <MenuItem value={backendUser.user_id || backendUser.sub}>
+                  {backendUser?.nickname || backendUser?.name || 'My Jobs'}
+                </MenuItem>
+                <MenuItem value="application_incharge">App Incharge</MenuItem>
+              </Select>
+            </FormControl>
+
+            <Button
+              variant={showDuplicatesOnly ? "contained" : "outlined"}
+              size="small"
+              startIcon={<Target size={16} />}
+              onClick={() => setShowDuplicatesOnly(!showDuplicatesOnly)}
+              sx={{
+                borderColor: theme.palette.warning.main,
+                color: showDuplicatesOnly ? 'white' : theme.palette.warning.main,
+                backgroundColor: showDuplicatesOnly ? theme.palette.warning.main : 'transparent',
+                '&:hover': {
+                  borderColor: theme.palette.warning.dark,
+                  backgroundColor: showDuplicatesOnly ? theme.palette.warning.dark : theme.palette.warning.light
+                }
+              }}
+            >
+              Show Duplicates Only
+            </Button>
+          </Box>
+
+          {/* Loading State */}
+          {jobsLoading ? (
+            <Box sx={{ textAlign: 'center', py: 4 }}>
+              <Box 
+                sx={{
+                  width: 40,
+                  height: 40,
+                  border: `4px solid ${theme.palette.grey[300]}`,
+                  borderTop: `4px solid ${theme.palette.primary.main}`,
+                  borderRadius: '50%',
+                  animation: 'spin 1s linear infinite',
+                  margin: '0 auto 16px',
+                  '@keyframes spin': {
+                    '0%': { transform: 'rotate(0deg)' },
+                    '100%': { transform: 'rotate(360deg)' }
+                  }
+                }}
+              />
+              <Typography variant="h6" color="text.secondary" sx={{ mb: 1 }}>
+                Loading jobs...
+              </Typography>
+              <Typography variant="body2" color="text.disabled">
+                Fetching your job data from the server
+              </Typography>
+            </Box>
+          ) : jobsError ? (
+            /* Error State */
+            <Box sx={{ textAlign: 'center', py: 4 }}>
+              <Typography variant="h6" color="error" sx={{ mb: 2 }}>
+                Error Loading Jobs
+              </Typography>
+              <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
+                {jobsError}
+              </Typography>
+              <Button
+                variant="contained"
+                onClick={() => {
+                  if (backendUser?.user_id || backendUser?.sub) {
+                    dispatch(fetchJobCollectorJobs({ 
+                      userId: backendUser.user_id || backendUser.sub,
+                      options: { limit: 100, skip: 0 }
+                    }));
+                  }
+                }}
+                sx={{
+                  background: theme.palette.primary.main,
+                  '&:hover': { background: theme.palette.primary.dark }
+                }}
+              >
+                Retry
+              </Button>
+            </Box>
+          ) : (() => {
+            // Filter jobs based on search and filters
+            let filteredJobs = addedJobs;
+            
+            // Search filter
+            if (searchQuery) {
+              const query = searchQuery.toLowerCase();
+              console.log('🔍 Search Debug:', {
+                searchQuery: searchQuery,
+                query: query,
+                totalJobs: filteredJobs.length,
+                sampleJobIds: filteredJobs.slice(0, 3).map((job: Job) => job.id)
+              });
+              filteredJobs = filteredJobs.filter((job: Job) => {
+                const idMatch = job.id.toLowerCase().includes(query);
+                const companyMatch = job.companyName.toLowerCase().includes(query);
+                const titleMatch = job.jobTitle.toLowerCase().includes(query);
+                const categoryMatch = job.category.toLowerCase().includes(query);
+                const descriptionMatch = job.jobDescription.toLowerCase().includes(query);
+                
+                const matches = idMatch || companyMatch || titleMatch || categoryMatch || descriptionMatch;
+                
+                // Debug specific job ID matching
+                if (query.includes('job') || query.includes('9mmu3oe2')) {
+                  console.log('🔍 Detailed match check for job:', {
+                    jobId: job.id,
+                    query: query,
+                    idMatch: idMatch,
+                    jobIdLower: job.id.toLowerCase(),
+                    queryLower: query,
+                    companyMatch: companyMatch,
+                    titleMatch: titleMatch,
+                    categoryMatch: categoryMatch,
+                    descriptionMatch: descriptionMatch,
+                    finalMatch: matches
+                  });
+                }
+                
+                if (idMatch) {
+                  console.log('✅ Job ID match found:', job.id, 'for query:', query);
+                }
+                
+                return matches;
+              });
+              console.log('🔍 Search Results:', {
+                filteredCount: filteredJobs.length,
+                matchedJobIds: filteredJobs.map((job: Job) => job.id)
+              });
+            }
+            
+            // Created by filter
+            if (createdByFilter !== 'all') {
+              filteredJobs = filteredJobs.filter((job: Job) => 
+                job.createdBy === createdByFilter
+              );
+            }
+            
+            // Duplicates only filter
+            if (showDuplicatesOnly) {
+              filteredJobs = filteredJobs.filter((job: Job) => 
+                job.isDuplicate === true
+              );
+            }
+            
+            return filteredJobs;
+          })().length > 0 ? (
+            <TableContainer 
+              component={Paper} 
+              sx={{ 
+                borderRadius: 2, 
+                boxShadow: 'none', 
+                border: `1px solid ${theme.palette.grey[200]}`,
+                maxHeight: '600px', // Set max height for scrolling
+                overflow: 'auto'
+              }}
+              onScroll={handleScroll}
+            >
+              <Table sx={{ minWidth: 650 }}>
+                <TableHead>
+                  <TableRow sx={{ backgroundColor: theme.palette.grey[50] }}>
+                    <TableCell sx={{ fontWeight: 600, fontSize: '1rem', color: theme.palette.text.primary }}>Status</TableCell>
+                    <TableCell sx={{ fontWeight: 600, fontSize: '1rem', color: theme.palette.text.primary }}>Job ID</TableCell>
+                    <TableCell sx={{ fontWeight: 600, fontSize: '1rem', color: theme.palette.text.primary }}>Date</TableCell>
+                    <TableCell sx={{ fontWeight: 600, fontSize: '1rem', color: theme.palette.text.primary }}>Category</TableCell>
+                    <TableCell sx={{ fontWeight: 600, fontSize: '1rem', color: theme.palette.text.primary }}>Company</TableCell>
+                    <TableCell sx={{ fontWeight: 600, fontSize: '1rem', color: theme.palette.text.primary }}>Job Title</TableCell>
+                    <TableCell sx={{ fontWeight: 600, fontSize: '1rem', color: theme.palette.text.primary }}>Created By</TableCell>
+                    <TableCell sx={{ fontWeight: 600, fontSize: '1rem', color: theme.palette.text.primary }}>URL</TableCell>
+                    <TableCell sx={{ fontWeight: 600, fontSize: '1rem', color: theme.palette.text.primary }} align="center">Actions</TableCell>
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {(() => {
+                    // Filter jobs based on search and filters
+                    let filteredJobs = addedJobs;
+                    
+                    // Search filter
+                    if (searchQuery) {
+                      const query = searchQuery.toLowerCase();
+                      filteredJobs = filteredJobs.filter((job: Job) => 
+                        job.companyName.toLowerCase().includes(query) ||
+                        job.jobTitle.toLowerCase().includes(query) ||
+                        job.category.toLowerCase().includes(query) ||
+                        job.jobDescription.toLowerCase().includes(query)
+                      );
+                    }
+                    
+                    // Created by filter
+                    if (createdByFilter !== 'all') {
+                      filteredJobs = filteredJobs.filter((job: Job) => 
+                        job.createdBy === createdByFilter
+                      );
+                    }
+                    
+                    // Duplicates only filter
+                    if (showDuplicatesOnly) {
+                      filteredJobs = filteredJobs.filter((job: Job) => 
+                        job.isDuplicate === true
+                      );
+                    }
+                    
+                    return filteredJobs;
+                  })()
+                    .slice(0, displayedJobs) // Show jobs up to displayedJobs count
+                    .map((job: Job) => (
+                      <TableRow key={job.id} hover sx={{ '&:hover': { backgroundColor: theme.palette.grey[50] } }}>
+                        <TableCell sx={{ py: 2 }}>
+                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                            {job.isActive !== false ? (
+                              <Chip 
+                                label="Active" 
+                                size="small" 
+                                color="success"
+                                variant="outlined"
+                                sx={{ 
+                                  fontSize: '0.75rem',
+                                  height: 24,
+                                  fontWeight: 600
+                                }}
+                              />
+                            ) : (
+                              <Chip 
+                                label="Inactive" 
+                                size="small" 
+                                color="default"
+                                variant="outlined"
+                                sx={{ 
+                                  fontSize: '0.75rem',
+                                  height: 24,
+                                  fontWeight: 600
+                                }}
+                              />
+                            )}
+                            <IconButton
+                              onClick={() => handleToggleJobStatus(job.id)}
+                              size="small"
+                              sx={{
+                                color: job.isActive !== false ? theme.palette.warning.main : theme.palette.success.main,
+                                '&:hover': {
+                                  backgroundColor: job.isActive !== false ? theme.palette.warning.main + '10' : theme.palette.success.main + '10'
+                                }
+                              }}
+                              title={job.isActive !== false ? 'Deactivate Job' : 'Activate Job'}
+                            >
+                              {job.isActive !== false ? (
+                                <PowerOff size={16} />
+                              ) : (
+                                <Power size={16} />
+                              )}
+                            </IconButton>
+                          </Box>
+                        </TableCell>
+                        <TableCell sx={{ py: 2 }}>
+                          <Chip 
+                            label={job.id} 
+                            size="small" 
+                            variant="outlined"
+                            sx={{ 
+                              fontFamily: 'monospace',
+                              fontSize: '0.875rem',
+                              height: 28,
+                              fontWeight: 600
+                            }}
+                          />
+                        </TableCell>
+                        <TableCell sx={{ py: 2 }}>
+                          <Typography variant="body1" sx={{ fontWeight: 600, color: theme.palette.text.primary, fontSize: '0.95rem' }}>
+                            {new Date(job.date).toLocaleDateString()}
+                          </Typography>
+                        </TableCell>
+                        <TableCell sx={{ py: 2 }}>
+                          <Chip 
+                            label={job.category} 
+                            size="small" 
+                            color="primary"
+                            variant="outlined"
+                            sx={{ fontSize: '0.875rem', height: 28, fontWeight: 600 }}
+                          />
+                        </TableCell>
+                        <TableCell sx={{ py: 2 }}>
+                          <Typography variant="body1" sx={{ fontWeight: 700, color: theme.palette.text.primary, fontSize: '0.95rem' }}>
+                            {job.companyName}
+                          </Typography>
+                        </TableCell>
+                        <TableCell sx={{ py: 2 }}>
+                          <Typography variant="body1" color="text.secondary" sx={{ fontWeight: 600, fontSize: '0.95rem' }}>
+                            {job.jobTitle}
+                          </Typography>
+                        </TableCell>
+                        <TableCell sx={{ py: 2 }}>
+                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                            {(() => {
+                              const currentUserId = backendUser.user_id || backendUser.sub;
+                              // If createdBy matches current user ID, show current user's nickname
+                              if (job.createdBy === currentUserId) {
+                                return (
+                                  <Chip
+                                    icon={<User size={14} />}
+                                    label={backendUser?.nickname || backendUser?.name || 'Current User'}
+                                    size="small"
+                                    color="default"
+                                    variant="outlined"
+                                    sx={{ fontSize: '0.75rem', height: 24, fontWeight: 600 }}
+                                  />
+                                );
+                              }
+                              // If createdBy is 'application_incharge', show as "App Incharge"
+                              if (job.createdBy === 'application_incharge') {
+                                return (
+                                  <Chip
+                                    icon={<Shield size={14} />}
+                                    label="App Incharge"
+                                    size="small"
+                                    color="primary"
+                                    variant="filled"
+                                    sx={{ fontSize: '0.75rem', height: 24, fontWeight: 600 }}
+                                  />
+                                );
+                              }
+                              // For any other case, show the nickname if available, otherwise show createdBy
+                              return (
+                                <Chip
+                                  icon={<User size={14} />}
+                                  label={job.createdByNickname || job.createdBy || 'Unknown'}
+                                  size="small"
+                                  color="secondary"
+                                  variant="outlined"
+                                  sx={{ fontSize: '0.75rem', height: 24, fontWeight: 600 }}
+                                />
+                              );
+                            })()}
+                            {job.isDuplicate && (
+                              <Chip
+                                icon={<Target size={14} />}
+                                label="Duplicate"
+                                size="small"
+                                color="warning"
+                                variant="filled"
+                                sx={{ fontSize: '0.75rem', height: 24, fontWeight: 600 }}
+                              />
+                            )}
+                          </Box>
+                        </TableCell>
+                        <TableCell sx={{ py: 2 }}>
+                          <Button
+                            size="small"
+                            startIcon={<ExternalLink size={16} />}
+                            onClick={() => window.open(job.jobUrl, '_blank')}
+                            sx={{
+                              textTransform: 'none',
+                              fontSize: '0.875rem',
+                              fontWeight: 600,
+                              color: theme.palette.primary.main,
+                              '&:hover': {
+                                backgroundColor: theme.palette.primary.main + '10'
+                              }
+                            }}
+                          >
+                            View Job
+                          </Button>
+                        </TableCell>
+                        <TableCell align="center" sx={{ py: 2 }}>
+                          <Box sx={{ display: 'flex', gap: 1, justifyContent: 'center' }}>
+                            {job.isFlagged ? (
+                              <IconButton
+                                onClick={() => handleUnflagJob(job.id)}
+                                size="small"
+                                sx={{
+                                  color: theme.palette.success.main,
+                                  '&:hover': {
+                                    backgroundColor: theme.palette.success.main + '10'
+                                  }
+                                }}
+                                title="Unflag Job"
+                              >
+                                <Flag size={20} />
+                              </IconButton>
+                            ) : (
+                              <IconButton
+                                onClick={() => handleOpenFlagDialog(job)}
+                                size="small"
+                                sx={{
+                                  color: theme.palette.warning.main,
+                                  '&:hover': {
+                                    backgroundColor: theme.palette.warning.main + '10'
+                                  }
+                                }}
+                                title="Flag Job"
+                              >
+                                <Flag size={20} />
+                              </IconButton>
+                            )}
+                            <IconButton
+                              onClick={() => handleDeleteJob(job.id)}
+                              size="small"
+                              sx={{
+                                color: theme.palette.error.main,
+                                '&:hover': {
+                                  backgroundColor: theme.palette.error.main + '10'
+                                }
+                              }}
+                              title="Delete Job"
+                            >
+                              <Trash2 size={20} />
+                            </IconButton>
+                          </Box>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                </TableBody>
+              </Table>
+            </TableContainer>
+          ) : (
+            <Box sx={{ textAlign: 'center', py: 4 }}>
+              <Typography variant="h6" color="text.secondary" sx={{ mb: 2 }}>
+                No jobs found
+              </Typography>
+              <Typography variant="body2" color="text.disabled" sx={{ mb: 3 }}>
+                {addedJobs.length === 0 
+                  ? "You haven't added any jobs yet. Start by adding jobs using the 'Add Jobs' page."
+                  : "No jobs match your current filters. Try adjusting your search or filter criteria."
+                }
+              </Typography>
+            </Box>
+          )}
+
+          {/* Scroll Loading Indicator */}
+          {(() => {
+            // Filter jobs based on search and filters
+            let filteredJobs = addedJobs;
+            
+            // Search filter
+            if (searchQuery) {
+              const query = searchQuery.toLowerCase();
+              filteredJobs = filteredJobs.filter((job: Job) => 
+                job.id.toLowerCase().includes(query) ||
+                job.companyName.toLowerCase().includes(query) ||
+                job.jobTitle.toLowerCase().includes(query) ||
+                job.category.toLowerCase().includes(query) ||
+                job.jobDescription.toLowerCase().includes(query)
+              );
+            }
+            
+            // Created by filter
+            if (createdByFilter !== 'all') {
+              filteredJobs = filteredJobs.filter((job: Job) => 
+                job.createdBy === createdByFilter
+              );
+            }
+            
+            // Duplicates only filter
+            if (showDuplicatesOnly) {
+              filteredJobs = filteredJobs.filter((job: Job) => 
+                job.isDuplicate === true
+              );
+            }
+            
+            return filteredJobs;
+          })().length > displayedJobs && (
+            <Box sx={{ 
+              display: 'flex', 
+              justifyContent: 'center', 
+              alignItems: 'center', 
+              py: 3,
+              borderTop: `1px solid ${theme.palette.grey[200]}`
+            }}>
+              {isLoading ? (
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+                  <Box 
+                    sx={{
+                      width: 20,
+                      height: 20,
+                      border: `2px solid ${theme.palette.grey[300]}`,
+                      borderTop: `2px solid ${theme.palette.primary.main}`,
+                      borderRadius: '50%',
+                      animation: 'spin 1s linear infinite',
+                      '@keyframes spin': {
+                        '0%': { transform: 'rotate(0deg)' },
+                        '100%': { transform: 'rotate(360deg)' }
+                      }
+                    }}
+                  />
+                  <Typography variant="body2" color="text.secondary">
+                    Loading more jobs...
+                  </Typography>
+                </Box>
+              ) : (
+                <Button
+                  variant="outlined"
+                  onClick={loadMoreJobs}
+                  sx={{
+                    borderColor: theme.palette.primary.main,
+                    color: theme.palette.primary.main,
+                    '&:hover': {
+                      borderColor: theme.palette.primary.dark,
+                      backgroundColor: theme.palette.primary.main + '10'
+                    }
+                  }}
+                >
+                  Load More Jobs
+                </Button>
+              )}
+            </Box>
+          )}
+          
+          {/* Jobs Count Display */}
+          {addedJobs.length > 0 && (
+            <Box sx={{ 
+              display: 'flex', 
+              justifyContent: 'space-between', 
+              alignItems: 'center',
+              py: 2,
+              px: 3,
+              borderTop: `1px solid ${theme.palette.grey[200]}`,
+              backgroundColor: theme.palette.grey[50]
+            }}>
+              <Typography variant="body2" color="text.secondary">
+                Showing {Math.min(displayedJobs, (() => {
+                  let filteredJobs = addedJobs;
+                  if (searchQuery) {
+                    const query = searchQuery.toLowerCase();
+                    filteredJobs = filteredJobs.filter((job: Job) => 
+                      job.companyName.toLowerCase().includes(query) ||
+                      job.jobTitle.toLowerCase().includes(query) ||
+                      job.category.toLowerCase().includes(query) ||
+                      job.jobDescription.toLowerCase().includes(query)
+                    );
+                  }
+                  if (createdByFilter !== 'all') {
+                    filteredJobs = filteredJobs.filter((job: Job) => 
+                      job.createdBy === createdByFilter
+                    );
+                  }
+                  if (showDuplicatesOnly) {
+                    filteredJobs = filteredJobs.filter((job: Job) => 
+                      job.isDuplicate === true
+                    );
+                  }
+                  return filteredJobs.length;
+                })())} of {(() => {
+                  let filteredJobs = addedJobs;
+                  if (searchQuery) {
+                    const query = searchQuery.toLowerCase();
+                    filteredJobs = filteredJobs.filter((job: Job) => 
+                      job.companyName.toLowerCase().includes(query) ||
+                      job.jobTitle.toLowerCase().includes(query) ||
+                      job.category.toLowerCase().includes(query) ||
+                      job.jobDescription.toLowerCase().includes(query)
+                    );
+                  }
+                  if (createdByFilter !== 'all') {
+                    filteredJobs = filteredJobs.filter((job: Job) => 
+                      job.createdBy === createdByFilter
+                    );
+                  }
+                  if (showDuplicatesOnly) {
+                    filteredJobs = filteredJobs.filter((job: Job) => 
+                      job.isDuplicate === true
+                    );
+                  }
+                  return filteredJobs.length;
+                })()} jobs
+              </Typography>
+            </Box>
+          )}
+        </StyledCard>
+
+        {/* Flag Job Dialog */}
+        <Dialog
+          open={flagDialog.open}
+          onClose={handleCloseFlagDialog}
+          maxWidth="sm"
+          fullWidth
+          PaperProps={{
+            sx: {
+              borderRadius: 3,
+              boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)',
+              border: '1px solid rgba(226, 232, 240, 0.8)',
+            }
+          }}
+        >
+          <DialogTitle sx={{
+            background: `linear-gradient(135deg, ${theme.palette.primary.main}, ${theme.palette.primary.dark})`,
+            color: 'white',
+            fontWeight: 700,
+            pb: 3,
+            pt: 3,
+            px: 3,
+            fontFamily: "Rotunda Regular, sans-serif",
+            fontSize: '1.25rem'
+          }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+              <AlertTriangle size={20} />
+              Flag Job
+            </Box>
+          </DialogTitle>
+          <DialogContent sx={{ pt: 5, pb: 3, px: 3 }}>
+            <Typography 
+              variant="h6" 
+              sx={{ 
+                mb: 3, 
+                mt: 3,
+                fontWeight: 600,
+                color: theme.palette.text.primary,
+                fontFamily: "Rotunda Regular, sans-serif"
+              }}
+            >
+              Flagging job: <strong style={{ color: theme.palette.primary.main }}>{flagDialog.jobTitle}</strong>
+            </Typography>
+            <Typography 
+              variant="body1" 
+              color="text.secondary" 
+              sx={{ 
+                mb: 4,
+                fontSize: '1rem',
+                lineHeight: 1.6
+              }}
+            >
+              Please provide a reason for flagging this job. This will help identify issues with the job posting.
+            </Typography>
+            
+            <FormControl fullWidth sx={{ mb: 3 }}>
+              <InputLabel sx={{ 
+                fontSize: '1rem',
+                fontWeight: 600,
+                '&.Mui-focused': {
+                  color: theme.palette.primary.main
+                }
+              }}>
+                Reason for Flagging
+              </InputLabel>
+              <Select
+                value={flagDialog.reason}
+                onChange={(e) => setFlagDialog(prev => ({ ...prev, reason: e.target.value }))}
+                label="Reason for Flagging"
+                sx={{
+                  borderRadius: 2,
+                  fontSize: '1rem',
+                  '&:hover .MuiOutlinedInput-notchedOutline': {
+                    borderColor: theme.palette.primary.main,
+                  },
+                  '&.Mui-focused .MuiOutlinedInput-notchedOutline': {
+                    borderColor: theme.palette.primary.main,
+                    borderWidth: 2
+                  }
+                }}
+              >
+                <MenuItem value="Broken URL" sx={{ fontSize: '1rem' }}>Broken URL</MenuItem>
+                <MenuItem value="Expired Job" sx={{ fontSize: '1rem' }}>Expired Job</MenuItem>
+                <MenuItem value="Incorrect Information" sx={{ fontSize: '1rem' }}>Incorrect Information</MenuItem>
+                <MenuItem value="Duplicate Posting" sx={{ fontSize: '1rem' }}>Duplicate Posting</MenuItem>
+                <MenuItem value="Spam/Fake Job" sx={{ fontSize: '1rem' }}>Spam/Fake Job</MenuItem>
+                <MenuItem value="Other" sx={{ fontSize: '1rem' }}>Other</MenuItem>
+              </Select>
+            </FormControl>
+
+            {flagDialog.reason === 'Other' && (
+              <TextField
+                label="Custom Reason"
+                multiline
+                rows={3}
+                fullWidth
+                placeholder="Please specify the reason for flagging this job..."
+                sx={{
+                  '& .MuiOutlinedInput-root': {
+                    borderRadius: 2,
+                    fontSize: '1rem',
+                    '&:hover .MuiOutlinedInput-notchedOutline': {
+                      borderColor: theme.palette.primary.main,
+                    },
+                    '&.Mui-focused .MuiOutlinedInput-notchedOutline': {
+                      borderColor: theme.palette.primary.main,
+                      borderWidth: 2
+                    }
+                  },
+                  '& .MuiInputLabel-root': {
+                    fontSize: '1rem',
+                    fontWeight: 600,
+                    '&.Mui-focused': {
+                      color: theme.palette.primary.main
+                    }
+                  }
+                }}
+                onChange={(e) => setFlagDialog(prev => ({ ...prev, reason: e.target.value }))}
+              />
+            )}
+          </DialogContent>
+          <DialogActions sx={{ p: 3, pt: 1, gap: 2 }}>
+            <Button 
+              onClick={handleCloseFlagDialog} 
+              variant="outlined"
+              sx={{
+                borderColor: theme.palette.grey[400],
+                color: theme.palette.text.secondary,
+                px: 3,
+                py: 1,
+                fontSize: '1rem',
+                fontWeight: 600,
+                borderRadius: 2,
+                textTransform: 'none',
+                '&:hover': {
+                  borderColor: theme.palette.grey[600],
+                  backgroundColor: theme.palette.grey[50]
+                }
+              }}
+            >
+              Cancel
+            </Button>
+            <Button
+              onClick={handleFlagJob}
+              variant="contained"
+              disabled={!flagDialog.reason.trim()}
+              startIcon={<Flag size={20} />}
+              sx={{
+                background: `linear-gradient(135deg, ${theme.palette.primary.main}, ${theme.palette.primary.dark})`,
+                px: 3,
+                py: 1,
+                fontSize: '1rem',
+                fontWeight: 600,
+                borderRadius: 2,
+                textTransform: 'none',
+                '&:hover': {
+                  background: `linear-gradient(135deg, ${theme.palette.primary.dark}, ${theme.palette.primary.main})`,
+                  transform: 'translateY(-1px)',
+                  boxShadow: '0 8px 25px rgba(0, 0, 0, 0.15)'
+                },
+                '&:disabled': {
+                  background: theme.palette.grey[300],
+                  color: theme.palette.grey[500]
+                }
+              }}
+            >
+              Flag Job
+            </Button>
+          </DialogActions>
+        </Dialog>
+
+    </Box>
+  );
+};
+
+export default JobCollectorDashboard;

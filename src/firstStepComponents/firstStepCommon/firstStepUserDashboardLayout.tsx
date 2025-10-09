@@ -1,0 +1,1352 @@
+import React, { useState, useEffect, useRef, useCallback, createContext, useContext } from 'react';
+import {
+  Box, Typography, Card, CardContent, useTheme, Button, Alert, Stack, Paper, Chip, Dialog, DialogTitle, DialogContent, DialogActions, CircularProgress, Fade
+} from '@mui/material';
+import { DateCalendar } from '@mui/x-date-pickers/DateCalendar';
+import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
+import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
+import { Dayjs } from 'dayjs';
+import dayjs from 'dayjs';
+import isSameOrAfter from 'dayjs/plugin/isSameOrAfter';
+import { ArrowLeft, Calendar, Crown, Eye, Download, MessageCircle, FileText, Briefcase, Building, MapPin, Clock } from 'lucide-react';
+import { useNavigate, Outlet, useLocation } from 'react-router-dom';
+import { useSelector, useDispatch } from 'react-redux';
+import { useAuth0 } from '@auth0/auth0-react';
+import Navbar from './firstStepNavbar';
+import { setUser as setUserAction, setLoggingOut as setLoggingOutAction, setUserRole as setUserRoleAction } from '../../firstStepStore/firstStepReducer';
+import { useUserInfoWithRedux } from '../../firstStepServices/firstStepUserInfoService';
+import FirstStepUserDashboardService from '../../firstStepServices/firstStepUserDashboardService';
+
+dayjs.extend(isSameOrAfter);
+
+// Context for sharing data between components
+interface DashboardDataContextType {
+  userInformation: any;
+  applicationState: any;
+  resumes: any[];
+  appliedJobs: any[];
+  userInfoQuery: any;
+  isUserInfoLoading: boolean;
+  userInfoError: any;
+}
+
+const DashboardDataContext = createContext<DashboardDataContextType | undefined>(undefined);
+
+// Hook to use dashboard data
+export const useDashboardData = () => {
+  const context = useContext(DashboardDataContext);
+  if (!context) {
+    throw new Error('useDashboardData must be used within a FirstStepUnifiedLayout');
+  }
+  return context;
+};
+
+// Page Layout Props Interface
+interface PageLayoutProps {
+  title?: string;
+  subtitle?: string;
+  icon?: React.ReactNode;
+  children?: React.ReactNode;
+  showBackButton?: boolean;
+  backButtonText?: string;
+  maxWidth?: string;
+  // Page type props
+  pageType?: 'resumes' | 'jobs';
+  // Calendar props
+  showCalendar?: boolean;
+  // Content display props
+  showContentSection?: boolean;
+  // Support section props
+  showSupportSection?: boolean;
+}
+
+// Extracted Content Display Component
+const ContentDisplay: React.FC<{
+  contentConfig: any;
+  selectedDate: Dayjs | null;
+  isDateSelectable: (date: Dayjs) => boolean;
+  premiumStartDate: Dayjs;
+  selectedDateItems: any[];
+  currentItems: any[];
+  hasMoreItems: boolean;
+  scrollContainerRef: React.RefObject<HTMLDivElement>;
+  handleScroll: () => void;
+  renderItemContent: (item: any) => React.ReactNode;
+  theme: any;
+  isLoadingJobs?: boolean;
+  jobsError?: string | null;
+}> = ({
+  contentConfig,
+  selectedDate,
+  isDateSelectable,
+  premiumStartDate,
+  selectedDateItems,
+  currentItems,
+  hasMoreItems,
+  scrollContainerRef,
+  handleScroll,
+  renderItemContent,
+  theme,
+  isLoadingJobs = false,
+  jobsError = null
+}) => {
+     return (
+     <Card elevation={3} sx={{ borderRadius: 3, overflow: 'hidden', minHeight: '1000px' }}>
+       <CardContent sx={{ p: 3, minHeight: '980px' }}>
+        <Typography
+          variant="h6"
+          sx={{
+            fontFamily: "Rotunda Regular, sans-serif",
+            fontWeight: 600,
+            mb: 3,
+            color: theme.palette.primary.main,
+            display: 'flex',
+            alignItems: 'center',
+            gap: 1
+          }}
+        >
+          {contentConfig.contentIcon}
+          {contentConfig.contentTitle}
+        </Typography>
+
+        {selectedDate && !isDateSelectable(selectedDate) && (
+          <Alert severity="warning" sx={{ mb: 3, borderRadius: 2 }}>
+            <Typography variant="body2">
+              This date is not available for selection. Please choose a date on or after {premiumStartDate?.format('MMM DD, YYYY')}.
+            </Typography>
+          </Alert>
+        )}
+
+        {/* Loading state for backend API call */}
+        {isLoadingJobs ? (
+          <Box sx={{ 
+            textAlign: 'center', 
+            py: 8,
+            color: 'text.secondary'
+          }}>
+            <CircularProgress size={48} sx={{ mb: 2 }} />
+            <Typography variant="h6" sx={{ mb: 1 }}>
+              Loading jobs...
+            </Typography>
+            <Typography variant="body2">
+              Fetching your applied jobs from the server
+            </Typography>
+          </Box>
+        ) : jobsError ? (
+          /* Error state */
+          <Box sx={{ 
+            textAlign: 'center', 
+            py: 8
+          }}>
+            <Alert severity="error" sx={{ mb: 2 }}>
+              <Typography variant="body1" sx={{ fontWeight: 600, mb: 1 }}>
+                Failed to load applied jobs
+              </Typography>
+              <Typography variant="body2">
+                {jobsError}
+              </Typography>
+            </Alert>
+            <Typography variant="body2" color="text.secondary">
+              Please try selecting a different date or contact support if the issue persists.
+            </Typography>
+          </Box>
+        ) : selectedDateItems.length > 0 ? (
+          <Box
+            ref={scrollContainerRef}
+            onScroll={handleScroll}
+            sx={{
+              maxHeight: '880px',
+              overflowY: 'auto',
+              pr: 1,
+              '&::-webkit-scrollbar': {
+                width: '0px',
+                display: 'none',
+              },
+              '&::-webkit-scrollbar-track': {
+                display: 'none',
+              },
+              '&::-webkit-scrollbar-thumb': {
+                display: 'none',
+              },
+              scrollbarWidth: 'none', // Firefox
+              msOverflowStyle: 'none', // IE and Edge
+            }}
+          >
+            <Stack spacing={2}>
+              {currentItems.map((item: any) => (
+                <Paper
+                  key={item.id}
+                  elevation={1}
+                  sx={{
+                    p: 2,
+                    borderRadius: 2,
+                    border: '1px solid',
+                    borderColor: 'divider',
+                    '&:hover': {
+                      boxShadow: 3,
+                      borderColor: 'primary.main'
+                    }
+                  }}
+                >
+                  {renderItemContent(item)}
+                </Paper>
+              ))}
+              
+              {/* Loading indicator */}
+              {hasMoreItems && (
+                <Box sx={{ 
+                  textAlign: 'center', 
+                  py: 2,
+                  color: 'text.secondary'
+                }}>
+                  <Typography variant="body2">
+                    Scroll down to load more...
+                  </Typography>
+                </Box>
+              )}
+            </Stack>
+          </Box>
+        ) : (
+          <Box sx={{ 
+            textAlign: 'center', 
+            py: 8,
+            color: 'text.secondary'
+          }}>
+            {contentConfig.emptyStateIcon}
+            <Typography variant="h6" sx={{ mb: 1 }}>
+              {contentConfig.emptyStateTitle}
+            </Typography>
+            <Typography variant="body2">
+              {contentConfig.emptyStateMessage}
+            </Typography>
+          </Box>
+        )}
+      </CardContent>
+    </Card>
+  );
+};
+
+// Extracted Support Section Component
+const SupportSection: React.FC<{
+  showContactDialog: boolean;
+  handleContactClick: () => void;
+  handleCloseDialog: () => void;
+  handleSupportChannel: () => void;
+  handleWhatsAppGroup: () => void;
+  handleReportBug: () => void;
+}> = ({
+  showContactDialog,
+  handleContactClick,
+  handleCloseDialog,
+  handleSupportChannel,
+  handleWhatsAppGroup,
+  handleReportBug
+}) => {
+     return (
+     <Box>
+       <Card elevation={3} sx={{ borderRadius: 3, overflow: 'hidden', minHeight: '120px', width: '100%' }}>
+         <CardContent sx={{ p: 2, minHeight: '100px' }}>
+                                <Typography
+             variant="h6"
+             sx={{
+               fontFamily: "Rotunda Regular, sans-serif",
+               fontWeight: 600,
+               mb: 1.5,
+               color: 'primary.main',
+               textAlign: 'center',
+               fontSize: '1.1rem'
+             }}
+           >
+             Need Help?
+           </Typography> 
+          
+                     <Box sx={{ 
+             display: 'flex',
+             flexDirection: { xs: 'column', md: 'row' },
+             gap: 1,
+             alignItems: 'center',
+             justifyContent: 'center',
+             minHeight: '60px'
+           }}>
+             {/* Contact Button */}
+                            <Button
+                 variant="contained"
+                 color="primary"
+                 size="large"
+                 onClick={handleContactClick}
+                 sx={{
+                   minWidth: '160px',
+                   py: 1.5,
+                   px: 3,
+                   borderRadius: 3,
+                   textTransform: 'none',
+                   fontSize: '1rem',
+                   fontWeight: 600
+                 }}
+               >
+                 Contact
+               </Button>
+             
+                           {/* Contact Dialog */}
+              <Dialog 
+                open={showContactDialog} 
+                onClose={handleCloseDialog}
+                maxWidth="sm"
+                fullWidth
+                PaperProps={{
+                  sx: {
+                    borderRadius: 3,
+                    p: 1
+                  }
+                }}
+              >
+                <DialogTitle sx={{ 
+                  textAlign: 'center', 
+                  fontFamily: "Rotunda Regular, sans-serif",
+                  fontWeight: 600,
+                  color: 'primary.main',
+                  pb: 1
+                }}>
+                  Choose Contact Method
+                </DialogTitle>
+                                 <DialogContent sx={{ pt: 2 }}>
+                   <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+                                           <Button
+                        variant="contained"
+                        size="large"
+                        onClick={handleSupportChannel}
+                        startIcon={<MessageCircle size={24} />}
+                        sx={{
+                          py: 3,
+                          px: 4,
+                          borderRadius: 3,
+                          textTransform: 'none',
+                          fontSize: '1.1rem',
+                          fontWeight: 700,
+                          boxShadow: '0 4px 12px rgba(0, 0, 0, 0.15)',
+                          '&:hover': {
+                            boxShadow: '0 6px 20px rgba(0, 0, 0, 0.2)',
+                            transform: 'translateY(-2px)'
+                          },
+                          transition: 'all 0.3s ease-in-out'
+                        }}
+                      >
+                        Support Channel
+                      </Button>
+                      <Button
+                        variant="contained"
+                        size="large"
+                        onClick={handleWhatsAppGroup}
+                        startIcon={<MessageCircle size={24} />}
+                        sx={{
+                          py: 3,
+                          px: 4,
+                          borderRadius: 3,
+                          textTransform: 'none',
+                          fontSize: '1.1rem',
+                          fontWeight: 700,
+                          boxShadow: '0 4px 12px rgba(0, 0, 0, 0.15)',
+                          '&:hover': {
+                            boxShadow: '0 6px 20px rgba(0, 0, 0, 0.2)',
+                            transform: 'translateY(-2px)'
+                          },
+                          transition: 'all 0.3s ease-in-out'
+                        }}
+                      >
+                        WhatsApp Group
+                      </Button>
+                   </Box>
+                 </DialogContent>
+                <DialogActions sx={{ p: 2, pt: 0 }}>
+                  <Button 
+                    onClick={handleCloseDialog}
+                    variant="outlined"
+                    sx={{
+                      borderRadius: 2,
+                      textTransform: 'none',
+                      fontWeight: 600
+                    }}
+                  >
+                    Cancel
+                  </Button>
+                </DialogActions>
+              </Dialog>
+             
+             {/* Report Bug Button */}
+                            <Button
+                 variant="outlined"
+                 color="error"
+                 size="large"
+                 onClick={handleReportBug}
+                 sx={{
+                   minWidth: '160px',
+                   py: 1.5,
+                   px: 3,
+                   borderRadius: 3,
+                   textTransform: 'none',
+                   fontSize: '1rem',
+                   fontWeight: 600,
+                   borderWidth: 2,
+                   '&:hover': {
+                     borderWidth: 2
+                   }
+                 }}
+               >
+                 Report a Bug
+               </Button>
+           </Box>
+        </CardContent>
+      </Card>
+    </Box>
+  );
+};
+
+// Main Unified Layout Component
+const FirstStepUnifiedLayout: React.FC<PageLayoutProps> = ({
+  title,
+  subtitle,
+  icon,
+  children,
+  showBackButton = false,
+  backButtonText = "Back to Dashboard",
+  maxWidth = '1400px',
+  // Page type props
+  pageType,
+  // Calendar props
+  showCalendar = false,
+  // Content display props
+  showContentSection = false,
+  // Support section props
+  showSupportSection = false
+}) => {
+  console.log(' Unified layout rendering...');
+
+  // Get Redux data
+  const userInformation = useSelector((state: any) => state.userInformation);
+  const applicationState = useSelector((state: any) => state.applicationState);
+  const dispatch = useDispatch();
+  const { user, isAuthenticated, isLoading: auth0Loading } = useAuth0();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const theme = useTheme();
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
+
+  // Extract data from store
+  const resumes = applicationState?.resumes || [];
+  const appliedJobs = applicationState?.appliedJobs || [];
+
+  // Fetch user info
+  const userInfoQuery = useUserInfoWithRedux(user);
+
+  // State management for page layout features
+  const [selectedDate, setSelectedDate] = useState<Dayjs | null>(dayjs());
+  const [visibleItems, setVisibleItems] = useState(8);
+  const [showContactDialog, setShowContactDialog] = useState(false);
+  const itemsPerPage = 8;
+
+  // State for fetching applied jobs from backend
+  const [backendAppliedJobs, setBackendAppliedJobs] = useState<any[]>([]);
+  const [isLoadingJobs, setIsLoadingJobs] = useState(false);
+  const [jobsError, setJobsError] = useState<string | null>(null);
+
+  // State for expanded descriptions
+  const [expandedDescriptions, setExpandedDescriptions] = useState<Set<string>>(new Set());
+
+  // Premium subscription dates
+  const premiumStartDate = dayjs(userInformation?.premiumSubscription?.startDate);
+  const premiumEndDate = dayjs(userInformation?.premiumSubscription?.endDate);
+
+  // Scroll to top when component mounts
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, []);
+
+  // Handle Auth0 user data and role check
+  useEffect(() => {
+    if (isAuthenticated && user && !userInformation.isLoggingOut) {
+      const authUser = user as any;
+      dispatch(setUserAction(authUser));
+      
+      // Set user role if not already set
+      if (!userInformation.userRole) {
+        const userRole = authUser.user_metadata?.role || authUser.auth0_data?.user_metadata?.role;
+        if (userRole) {
+          dispatch(setUserRoleAction(userRole));
+          console.log(' Role set from Auth0:', {
+            role: userRole,
+            isAdmin: userRole === 'Application_Incharge' || userRole === 'Job_Collector' || userRole === 'Super_Admin',
+            source: 'auth0_fallback'
+          });
+        } else {
+          // Default role for normal users
+          dispatch(setUserRoleAction('user'));
+          console.log(' Default role set:', {
+            role: 'user',
+            isAdmin: false,
+            source: 'default_role'
+          });
+        }
+      } else {
+        console.log(' Role already set from backend:', {
+          existingRole: userInformation.userRole,
+          isAdmin: userInformation.isAdmin,
+          source: 'backend_priority'
+        });
+      }
+      
+      // Reset logout flag
+      if (userInformation.isLoggingOut) {
+        dispatch(setLoggingOutAction(false));
+      }
+      console.log(' Auth0 user authenticated:', {
+        user: authUser,
+        user_metadata: authUser.user_metadata,
+        auth0_data: authUser.auth0_data,
+        currentRole: userInformation.userRole,
+        currentIsAdmin: userInformation.isAdmin,
+        auth0Role: authUser.user_metadata?.role || authUser.auth0_data?.user_metadata?.role
+      });
+    }
+  }, [isAuthenticated, user, dispatch, userInformation.isLoggingOut, userInformation.userRole]);
+
+  // Handle user info query states
+  useEffect(() => {
+    if (userInfoQuery.isLoading) {
+      console.log(' Loading user info...');
+    }
+    
+    if (userInfoQuery.isError) {
+      console.error(' Error loading user info:', userInfoQuery.error);
+    }
+    
+    if (userInfoQuery.isSuccess && userInfoQuery.data) {
+      console.log(' User info loaded:', userInfoQuery.data);
+    }
+  }, [userInfoQuery.isLoading, userInfoQuery.isError, userInfoQuery.isSuccess, userInfoQuery.data, userInfoQuery.error]);
+
+  // Check route types
+  const isAdminRoute = location.pathname.includes('/application-incharge/');
+  const isJobCollectorRoute = location.pathname.includes('/job-collector/');
+  const isSuperAdminRoute = location.pathname.includes('/super-admin/');
+  const isRootRoute = location.pathname === '/';
+  
+  // Check if user might be admin (Application_Incharge, Job_Collector, or Super_Admin)
+  const mightBeAdmin = user?.user_metadata?.role === 'Application_Incharge' || 
+                      user?.auth0_data?.user_metadata?.role === 'Application_Incharge' ||
+                      user?.user_metadata?.role === 'Job_Collector' || 
+                      user?.auth0_data?.user_metadata?.role === 'Job_Collector' ||
+                      user?.user_metadata?.role === 'Super_Admin' || 
+                      user?.auth0_data?.user_metadata?.role === 'Super_Admin';
+  
+  // Show loader for essential loading states
+  const shouldShowLoader = 
+    auth0Loading ||
+    (isAuthenticated === undefined) ||
+    userInfoQuery.isLoading ||
+    (isAuthenticated && userInformation.userRole === null) ||
+    (isAuthenticated && mightBeAdmin && userInformation.userRole !== 'Application_Incharge' && userInformation.userRole !== 'Job_Collector' && userInformation.userRole !== 'Super_Admin');
+
+  // Redirect logic for wrong admin routes
+  useEffect(() => {
+    if (isAuthenticated && userInformation?.userRole && !shouldShowLoader) {
+      const currentPath = location.pathname;
+      
+      if (userInformation.isAdmin) {
+        if (userInformation.userRole === 'Application_Incharge') {
+          if (currentPath.includes('/job-collector/') || currentPath.includes('/super-admin/')) {
+            console.log(' Layout: Application Incharge user on wrong admin route - redirecting to application incharge dashboard');
+            navigate('/application-incharge/dashboard', { replace: true });
+          } else if (currentPath === '/profile') {
+            console.log(' Layout: Application Incharge user on regular profile route - redirecting to application incharge profile');
+            navigate('/application-incharge/profile', { replace: true });
+          }
+        } else if (userInformation.userRole === 'Job_Collector') {
+          if (currentPath.includes('/application-incharge/') || currentPath.includes('/super-admin/')) {
+            console.log(' Layout: Job Collector user on wrong admin route - redirecting to job collector dashboard');
+            navigate('/job-collector/dashboard', { replace: true });
+          }
+        } else if (userInformation.userRole === 'Super_Admin') {
+          if (currentPath.includes('/application-incharge/') || currentPath.includes('/job-collector/')) {
+            console.log(' Layout: Super Admin user on wrong admin route - redirecting to super admin dashboard');
+            navigate('/super-admin/dashboard', { replace: true });
+          }
+        }
+      }
+    }
+  }, [isAuthenticated, userInformation?.userRole, userInformation?.isAdmin, location.pathname, shouldShowLoader, navigate]);
+
+  // Fetch applied jobs from backend when date or user changes (for jobs pageType only)
+  useEffect(() => {
+    const fetchAppliedJobs = async () => {
+      // Get user ID from multiple possible sources
+      const userId = userInformation?.user?.user_id || 
+                     userInformation?.user?.sub || 
+                     userInformation?.user?.id ||
+                     user?.sub;
+      
+      // Only fetch for jobs pageType and when we have a selected date and user
+      if (pageType !== 'jobs' || !selectedDate || !userId) {
+        console.log('🔍 Skipping fetch - missing requirements:', { 
+          pageType, 
+          hasSelectedDate: !!selectedDate,
+          userId,
+          userInfo: userInformation?.user
+        });
+        return;
+      }
+
+      // Check if user has premium subscription
+      if (!userInformation?.premiumSubscription) {
+        console.log('ℹ️ User does not have premium subscription');
+        setBackendAppliedJobs([]);
+        return;
+      }
+
+      setIsLoadingJobs(true);
+      setJobsError(null);
+
+      try {
+        const dateStr = selectedDate.format('YYYY-MM-DD');
+        
+        console.log('🔄 Fetching applied jobs for:', { userId, dateStr, userInfo: userInformation?.user });
+        
+        // Call the new API to get applied jobs with full details
+        const response = await FirstStepUserDashboardService.getAppliedJobsWithDetails(userId, dateStr);
+        
+        const jobs = response.jobs || [];
+        
+        console.log('📋 Raw jobs from API:', jobs);
+        
+        // Transform jobs to match the expected format
+        const transformedJobs = jobs.map((job: any) => ({
+          id: job.id || job.jobId,
+          name: job.title || job.jobTitle,
+          position: job.title || job.jobTitle,
+          description: job.description || job.jobDescription,
+          companyName: job.company || job.companyName,
+          location: job.location || 'Remote', // Default if not provided
+          applicationDate: job.appliedAt,
+          status: 'Applied', // Default status
+          url: job.url || job.jobUrl,
+          category: job.category || job.jobCategory,
+          ...job // Include all other properties
+        }));
+        
+        console.log('✅ Applied jobs fetched successfully:', transformedJobs);
+        setBackendAppliedJobs(transformedJobs);
+      } catch (error: any) {
+        console.error('❌ Error fetching applied jobs:', error);
+        setJobsError(error.message || 'Failed to fetch applied jobs');
+        setBackendAppliedJobs([]);
+      } finally {
+        setIsLoadingJobs(false);
+      }
+    };
+
+    fetchAppliedJobs();
+  }, [selectedDate, pageType, userInformation?.user?.user_id, userInformation?.user?.sub, userInformation?.user?.id, userInformation?.premiumSubscription, user?.sub]);
+
+  // Date selection logic
+  const isDateSelectable = (date: Dayjs) => {
+    return date.isSameOrAfter(premiumStartDate, 'day');
+  };
+
+  // Data filtering logic
+  const getItemsForDate = (date: Dayjs | null) => {
+    if (!date) return [];
+    const dateString = date.format('YYYY-MM-DD');
+    
+    if (pageType === 'resumes') {
+      return (resumes || []).filter((resume: any) => 
+        resume.uploadDate === dateString
+      );
+    } else {
+      // For jobs, use backend data if available, otherwise fall back to Redux store
+      if (backendAppliedJobs && backendAppliedJobs.length > 0) {
+        return backendAppliedJobs.filter((job: any) => {
+          const jobDate = dayjs(job.applicationDate).format('YYYY-MM-DD');
+          return jobDate === dateString;
+        });
+      }
+      
+      // Fallback to Redux store data (for non-premium users or when API fails)
+      return (appliedJobs || []).filter((job: any) => 
+        job.applicationDate === dateString
+      );
+    }
+  };
+
+  const selectedDateItems = getItemsForDate(selectedDate);
+  const currentItems = selectedDateItems.slice(0, visibleItems);
+  const hasMoreItems = visibleItems < selectedDateItems.length;
+
+     // Reset visible items and expanded descriptions when date changes
+   useEffect(() => {
+     setVisibleItems(8);
+     setExpandedDescriptions(new Set()); // Reset expanded state when date changes
+   }, [selectedDate]);
+
+  // Scroll handler for infinite loading
+  const handleScroll = useCallback(() => {
+    if (!scrollContainerRef.current || !hasMoreItems) return;
+
+    const { scrollTop, scrollHeight, clientHeight } = scrollContainerRef.current;
+    const scrollPercentage = (scrollTop + clientHeight) / scrollHeight;
+
+    // Load more items when user scrolls to 80% of the content
+    if (scrollPercentage > 0.8) {
+      setVisibleItems(prev => Math.min(prev + itemsPerPage, selectedDateItems.length));
+    }
+  }, [hasMoreItems, selectedDateItems.length]);
+
+  // Event handlers
+  const handleDateChange = (value: any) => {
+    const date = value ? dayjs(value) : null;
+    if (date && isDateSelectable(date)) {
+      setSelectedDate(date);
+    }
+  };
+
+  const handleViewItem = (item: any) => {
+    if (pageType === 'resumes') {
+      // For resumes, show a preview or open in new tab
+      try {
+        const newWindow = window.open(item.url, '_blank');
+        if (!newWindow) {
+          // If popup blocked, show info
+          alert(`Resume: ${item.name}\nDescription: ${item.description}\nUpload Date: ${item.uploadDate}\n\nPlease allow popups to view PDF files.`);
+        }
+      } catch (error) {
+        // Fallback: show alert with resume info
+        alert(`Resume: ${item.name}\nDescription: ${item.description}\nUpload Date: ${item.uploadDate}`);
+      }
+    } else {
+      // For jobs, open the application URL
+      window.open(item.url, '_blank');
+    }
+  };
+
+  const handleDownloadItem = (item: any) => {
+    if (pageType === 'resumes') {
+      try {
+        const link = document.createElement('a');
+        link.href = item.url;
+        link.download = item.name;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+      } catch (error) {
+        // Fallback: show alert with resume info
+        alert(`Download: ${item.name}\nDescription: ${item.description}\nUpload Date: ${item.uploadDate}`);
+      }
+    } else {
+      // For jobs, open the application URL
+      window.open(item.url, '_blank');
+    }
+  };
+
+  const handleContactClick = () => {
+    setShowContactDialog(true);
+  };
+
+  const handleCloseDialog = () => {
+    setShowContactDialog(false);
+  };
+
+  const handleSupportChannel = () => {
+    window.open('mailto:support@firststep.com?subject=Support Request', '_blank');
+    setShowContactDialog(false);
+  };
+
+  const handleWhatsAppGroup = () => {
+    window.open('https://wa.me/1234567890', '_blank');
+    setShowContactDialog(false);
+  };
+
+  const handleReportBug = () => {
+    window.open('mailto:support@firststep.com?subject=Bug Report', '_blank');
+  };
+
+  const handleBackToDashboard = () => {
+    navigate('/');
+  };
+
+  // Toggle description expansion
+  const toggleDescription = (itemId: string) => {
+    setExpandedDescriptions(prev => {
+      const newSet = new Set(prev);
+      if (newSet.has(itemId)) {
+        newSet.delete(itemId);
+      } else {
+        newSet.add(itemId);
+      }
+      return newSet;
+    });
+  };
+
+  // Truncate text helper
+  const truncateText = (text: string, maxLength: number = 200) => {
+    if (!text) return '';
+    if (text.length <= maxLength) return text;
+    return text.substring(0, maxLength) + '...';
+  };
+
+  // Content rendering logic
+  const getStatusColor = (status: string) => {
+    switch (status) {
+      case 'Applied':
+        return 'primary';
+      case 'Under Review':
+        return 'warning';
+      case 'Interview Scheduled':
+        return 'success';
+      case 'Rejected':
+        return 'error';
+      default:
+        return 'default';
+    }
+  };
+
+  const renderItemContent = (item: any) => {
+    if (pageType === 'resumes') {
+      return (
+        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 2 }}>
+          <Box>
+            <Typography variant="h6" sx={{ fontWeight: 600, mb: 1 }}>
+              {item.name}
+            </Typography>
+            <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+              {item.description}
+            </Typography>
+          </Box>
+          <Stack direction="row" spacing={1}>
+            <Button
+              variant="outlined"
+              size="small"
+              startIcon={<Eye size={16} />}
+              onClick={() => handleViewItem(item)}
+              sx={{ minWidth: 'auto' }}
+              title={`View ${item.name}`}
+            >
+              View
+            </Button>
+            <Button
+              variant="contained"
+              size="small"
+              startIcon={<Download size={16} />}
+              onClick={() => handleDownloadItem(item)}
+              sx={{ minWidth: 'auto' }}
+              title={`Download ${item.name}`}
+            >
+              Download
+            </Button>
+          </Stack>
+        </Box>
+      );
+    } else {
+      const isExpanded = expandedDescriptions.has(item.id);
+      const description = item.description || '';
+      const shouldTruncate = description.length > 200;
+      const displayDescription = shouldTruncate && !isExpanded 
+        ? truncateText(description, 200) 
+        : description;
+
+      return (
+        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 2 }}>
+          <Box sx={{ flex: 1, pr: 2 }}>
+            <Typography variant="h6" sx={{ fontWeight: 600, mb: 1 }}>
+              {item.name}
+            </Typography>
+            
+            <Typography 
+              variant="body2" 
+              color="text.secondary" 
+              sx={{ 
+                mb: 1,
+                lineHeight: 1.6,
+                whiteSpace: 'pre-line',
+                wordBreak: 'break-word'
+              }}
+            >
+              {displayDescription}
+            </Typography>
+            
+            {shouldTruncate && (
+              <Button
+                size="small"
+                onClick={() => toggleDescription(item.id)}
+                sx={{
+                  textTransform: 'none',
+                  p: 0,
+                  minWidth: 'auto',
+                  mb: 1,
+                  fontWeight: 600,
+                  fontSize: '0.875rem',
+                  '&:hover': {
+                    backgroundColor: 'transparent',
+                    textDecoration: 'underline'
+                  }
+                }}
+              >
+                {isExpanded ? 'Read Less' : 'Read More'}
+              </Button>
+            )}
+            
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 1 }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                <Building size={16} color={theme.palette.text.secondary} />
+                <Typography variant="body2" color="text.secondary">
+                  {item.companyName}
+                </Typography>
+              </Box>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                <MapPin size={16} color={theme.palette.text.secondary} />
+                <Typography variant="body2" color="text.secondary">
+                  {item.location}
+                </Typography>
+              </Box>
+            </Box>
+            
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
+              <Clock size={16} color={theme.palette.text.secondary} />
+              <Typography variant="body2" color="text.secondary">
+                Applied: {dayjs(item.applicationDate).format('MMM DD, YYYY')}
+              </Typography>
+            </Box>
+            
+            <Chip 
+              label={item.status} 
+              size="small" 
+              color={getStatusColor(item.status) as any}
+              variant="outlined"
+            />
+          </Box>
+          
+          <Stack direction="row" spacing={1} sx={{ flexShrink: 0 }}>
+            <Button
+              variant="outlined"
+              size="small"
+              startIcon={<Building size={16} />}
+              onClick={() => window.open(`https://${item.companyName?.toLowerCase().replace(/\s+/g, '')}.com`, '_blank')}
+              sx={{ minWidth: 'auto' }}
+              title={`Visit ${item.companyName} website`}
+            >
+              Company
+            </Button>
+            <Button
+              variant="contained"
+              size="small"
+              startIcon={<Eye size={16} />}
+              onClick={() => handleViewItem(item)}
+              sx={{ minWidth: 'auto' }}
+              title={`View job post for ${item.position}`}
+            >
+              Job Post
+            </Button>
+          </Stack>
+        </Box>
+      );
+    }
+  };
+
+  // Content configuration
+  const getContentConfig = () => {
+    if (pageType === 'resumes') {
+      return {
+        contentTitle: selectedDate ? `Resumes for ${selectedDate.format('MMMM DD, YYYY')}` : 'Select a date to view resumes',
+        contentIcon: <FileText size={24} />,
+        emptyStateIcon: <FileText size={48} style={{ opacity: 0.5, marginBottom: '16px' }} />,
+        emptyStateTitle: "No resumes found",
+        emptyStateMessage: selectedDate 
+          ? `No resumes were uploaded on ${selectedDate.format('MMMM DD, YYYY')}`
+          : 'Please select a date to view uploaded resumes'
+      };
+    } else {
+      return {
+        contentTitle: selectedDate ? `Jobs Applied on ${selectedDate.format('MMMM DD, YYYY')}` : 'Select a date to view applied jobs',
+        contentIcon: <Briefcase size={24} />,
+        emptyStateIcon: <Briefcase size={48} style={{ opacity: 0.5, marginBottom: '16px' }} />,
+        emptyStateTitle: "No jobs found",
+        emptyStateMessage: selectedDate 
+          ? `No jobs were applied to on ${selectedDate.format('MMMM DD, YYYY')}`
+          : 'Please select a date to view applied jobs'
+      };
+    }
+  };
+
+  const contentConfig = getContentConfig();
+
+  // Create context value
+  const contextValue: DashboardDataContextType = {
+    userInformation,
+    applicationState,
+    resumes,
+    appliedJobs,
+    userInfoQuery,
+    isUserInfoLoading: userInfoQuery.isLoading,
+    userInfoError: userInfoQuery.error
+  };
+
+  // Check loader conditions
+  console.log(' Loader conditions:', {
+    shouldShowLoader,
+    isAuthenticated,
+    auth0Loading,
+    userInfoQueryIsLoading: userInfoQuery.isLoading,
+    userRole: userInformation.userRole,
+    mightBeAdmin,
+    isAdminRoute,
+    isJobCollectorRoute,
+    isSuperAdminRoute,
+    isRootRoute
+  });
+  
+  if (shouldShowLoader) {
+    let loadingMessage = "Loading...";
+    
+    if (auth0Loading) {
+      loadingMessage = "Signing in...";
+    } else if (isAuthenticated === undefined) {
+      loadingMessage = "Initializing...";
+    } else if (userInfoQuery.isLoading) {
+      loadingMessage = "Loading user information...";
+    } else if (isAuthenticated && userInformation.userRole === null) {
+      loadingMessage = "Determining user role...";
+    } else if (mightBeAdmin && userInformation.userRole !== 'Application_Incharge' && userInformation.userRole !== 'Job_Collector' && userInformation.userRole !== 'Super_Admin') {
+      loadingMessage = "Verifying admin access...";
+    }
+
+    
+    console.log(' Showing loader:', {
+      isAuthenticated,
+      userRole: userInformation.userRole,
+      isAdmin: userInformation.isAdmin,
+      auth0Loading,
+      isUserInfoLoading: userInfoQuery.isLoading,
+      mightBeAdmin,
+      isAdminRoute,
+      isJobCollectorRoute,
+      isSuperAdminRoute,
+      isRootRoute,
+      loadingMessage,
+      shouldShowLoader
+    });
+
+    // For admin routes, job collector routes, and super admin routes, show loader only
+    if (isAdminRoute || isJobCollectorRoute || isSuperAdminRoute) {
+      return (
+        <Fade in={true} timeout={800}>
+          <Box sx={{
+            minHeight: '100vh',
+            width: '100%',
+            display: 'flex',
+            flexDirection: 'column',
+            justifyContent: 'center',
+            alignItems: 'center',
+            background: 'linear-gradient(135deg, #f8fafc 0%, #ffffff 100%)',
+            gap: 3,
+            p: 4,
+            position: 'fixed',
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            zIndex: 99999
+          }}>
+            <CircularProgress 
+              size={60} 
+              thickness={4}
+              sx={{ 
+                color: '#023345',
+                mb: 1
+              }} 
+            />
+            <Typography 
+              variant="h4" 
+              color="text.secondary"
+              sx={{ 
+                textAlign: 'center',
+                fontWeight: 600,
+                maxWidth: '500px',
+                mb: 1
+              }}
+            >
+              {loadingMessage}
+            </Typography>
+            <Typography 
+              variant="h6" 
+              color="text.disabled"
+              sx={{ 
+                textAlign: 'center',
+                maxWidth: '600px',
+                fontWeight: 400
+              }}
+            >
+              Please wait while we verify your access permissions...
+            </Typography>
+            <Box sx={{
+              mt: 4,
+              display: 'flex',
+              alignItems: 'center',
+              gap: 1,
+              color: '#023345',
+              opacity: 0.7
+            }}>
+              <Typography variant="body2" sx={{ fontWeight: 500 }}>
+                FirstStep
+              </Typography>
+            </Box>
+          </Box>
+        </Fade>
+      );
+    }
+    
+    // For normal routes, return null to let layout render
+    return null;
+  }
+
+  // Debug when loader is NOT shown
+  console.log(' NOT showing loader - rendering layout:', {
+    isAuthenticated,
+    userRole: userInformation.userRole,
+    isAdmin: userInformation.isAdmin,
+    auth0Loading,
+    isUserInfoLoading: userInfoQuery.isLoading,
+    mightBeAdmin,
+    isAdminRoute,
+    isJobCollectorRoute,
+    isRootRoute,
+    shouldShowLoader
+  });
+
+  return (
+    <DashboardDataContext.Provider value={contextValue}>
+      <Box sx={{ display: 'flex' }}>
+        <Navbar />
+         <Box component="main" sx={{ 
+           flexGrow: 1, 
+           px: { xs: 1, md: 2 },
+           minHeight: '100vh',
+         }}>
+          {/* Page Layout Content */}
+          <Box sx={{ 
+            maxWidth: maxWidth, 
+            mx: 'auto', 
+            pt: '75px',
+            px: { xs: 1, md: 2 },
+            pb: { xs: 1, md: 2 },
+          }}>
+            {/* Page Header */}
+            {(title || showBackButton) && (
+              <Box sx={{ mb: 4 }}>
+                {showBackButton && (
+                  <Button
+                    startIcon={<ArrowLeft size={20} />}
+                    onClick={handleBackToDashboard}
+                    sx={{ mb: 2 }}
+                  >
+                    {backButtonText}
+                  </Button>
+                )}
+                {title && (
+                  <Typography
+                    variant="h4"
+                    sx={{
+                      fontFamily: "Rotunda Regular, sans-serif",
+                      fontWeight: 700,
+                      color: theme.palette.primary.main,
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 2
+                    }}
+                  >
+                    {icon}
+                    {title}
+                  </Typography>
+                )}
+                {subtitle && (
+                  <Typography variant="body1" color="text.secondary" sx={{ mt: 1 }}>
+                    {subtitle}
+                  </Typography>
+                )}
+              </Box>
+            )}
+
+            {/* Calendar and Content Layout */}
+            {showCalendar && (
+              <Box sx={{ 
+                display: 'grid',
+                gridTemplateColumns: { xs: '1fr', md: '1fr 2fr' },
+                gap: 4
+              }}>
+                <Box>
+                  <Card elevation={3} sx={{ borderRadius: 3, overflow: 'hidden' }}>
+                    <CardContent sx={{ p: 3 }}>
+                      <Typography
+                        variant="h6"
+                        sx={{
+                          fontFamily: "Rotunda Regular, sans-serif",
+                          fontWeight: 600,
+                          mb: 3,
+                          color: theme.palette.primary.main,
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: 1
+                        }}
+                      >
+                        <Calendar size={24} />
+                        Select Date
+                      </Typography>
+
+                      <Alert 
+                        severity="info" 
+                        icon={<Crown size={20} />}
+                        sx={{ mb: 3, borderRadius: 2 }}
+                      >
+                        <Typography variant="body2" sx={{ fontWeight: 600, mb: 0.5 }}>
+                          Premium Subscription Active
+                        </Typography>
+                        <Typography variant="caption" color="text.secondary">
+                          Valid from {premiumStartDate?.format('MMM DD, YYYY')} to {premiumEndDate?.format('MMM DD, YYYY')}
+                        </Typography>
+                      </Alert>
+                      
+                      <LocalizationProvider dateAdapter={AdapterDayjs}>
+                        <DateCalendar
+                          value={selectedDate}
+                          onChange={handleDateChange}
+                          shouldDisableDate={(date: any) => !isDateSelectable(date)}
+                          sx={{
+                            '& .MuiPickersDay-root': {
+                              borderRadius: 2,
+                              '&.Mui-selected': {
+                                backgroundColor: theme.palette.primary.main,
+                                color: 'white',
+                                '&:hover': {
+                                  backgroundColor: theme.palette.primary.dark,
+                                }
+                              },
+                              '&.Mui-disabled': {
+                                color: theme.palette.text.disabled,
+                                backgroundColor: theme.palette.action.disabledBackground,
+                              }
+                            }
+                          }}
+                        />
+                      </LocalizationProvider>
+
+                      {selectedDate && (
+                        <Box sx={{ mt: 3, p: 2, bgcolor: 'grey.50', borderRadius: 2 }}>
+                          <Typography variant="body2" color="text.secondary">
+                            Selected: {selectedDate.format('MMMM DD, YYYY')}
+                          </Typography>
+                          <Typography variant="body2" color="text.secondary">
+                            {pageType === 'resumes' ? 'Resumes' : 'Jobs Applied'}: {selectedDateItems.length}
+                          </Typography>
+                          {!isDateSelectable(selectedDate) && (
+                            <Typography variant="caption" color="error" sx={{ mt: 1, display: 'block' }}>
+                              ⚠️ Date not available (before premium start date)
+                            </Typography>
+                          )}
+                        </Box>
+                      )}
+
+                      <Box sx={{ mt: 3, p: 2, bgcolor: 'warning.50', borderRadius: 2, border: `1px solid ${theme.palette.warning.light}` }}>
+                        <Typography variant="body2" color="warning.dark" sx={{ fontWeight: 600, mb: 1 }}>
+                          Date Selection Rules:
+                        </Typography>
+                        <Typography variant="caption" color="warning.dark" sx={{ display: 'block', mb: 0.5 }}>
+                          • Cannot select dates before premium start ({premiumStartDate?.format('MMM DD, YYYY')})
+                        </Typography>
+                        <Typography variant="caption" color="warning.dark" sx={{ display: 'block' }}>
+                          • Can select any date from premium start onwards (including past dates)
+                        </Typography>
+                      </Box>
+                    </CardContent>
+                  </Card>
+
+                  {/* Support Section below calendar */}
+                  {showSupportSection && (
+                    <Box sx={{ mt: 3 }}>
+                      <SupportSection
+                        showContactDialog={showContactDialog}
+                        handleContactClick={handleContactClick}
+                        handleCloseDialog={handleCloseDialog}
+                        handleSupportChannel={handleSupportChannel}
+                        handleWhatsAppGroup={handleWhatsAppGroup}
+                        handleReportBug={handleReportBug}
+                      />
+                    </Box>
+                  )}
+                </Box>
+
+                <Box>
+                  {showContentSection ? (
+                    <ContentDisplay
+                      contentConfig={contentConfig}
+                      selectedDate={selectedDate}
+                      isDateSelectable={isDateSelectable}
+                      premiumStartDate={premiumStartDate}
+                      selectedDateItems={selectedDateItems}
+                      currentItems={currentItems}
+                      hasMoreItems={hasMoreItems}
+                      scrollContainerRef={scrollContainerRef}
+                      handleScroll={handleScroll}
+                      renderItemContent={renderItemContent}
+                      theme={theme}
+                      isLoadingJobs={isLoadingJobs}
+                      jobsError={jobsError}
+                    />
+                  ) : (
+                    children
+                  )}
+                </Box>
+              </Box>
+            )}
+
+            {/* Content without calendar */}
+            {!showCalendar && showContentSection && (
+              <ContentDisplay
+                contentConfig={contentConfig}
+                selectedDate={selectedDate}
+                isDateSelectable={isDateSelectable}
+                premiumStartDate={premiumStartDate}
+                selectedDateItems={selectedDateItems}
+                currentItems={currentItems}
+                hasMoreItems={hasMoreItems}
+                scrollContainerRef={scrollContainerRef}
+                handleScroll={handleScroll}
+                renderItemContent={renderItemContent}
+                theme={theme}
+                isLoadingJobs={isLoadingJobs}
+                jobsError={jobsError}
+              />
+            )}
+
+            {/* Regular children content */}
+            {!showCalendar && !showContentSection && children}
+
+            {/* Support Section for non-calendar pages */}
+            {!showCalendar && showSupportSection && (
+              <Box sx={{ mt: 4 }}>
+                <SupportSection
+                  showContactDialog={showContactDialog}
+                  handleContactClick={handleContactClick}
+                  handleCloseDialog={handleCloseDialog}
+                  handleSupportChannel={handleSupportChannel}
+                  handleWhatsAppGroup={handleWhatsAppGroup}
+                  handleReportBug={handleReportBug}
+                />
+              </Box>
+            )}
+          </Box>
+
+          {/* Router Outlet for nested routes */}
+          <Outlet />
+        </Box>
+      </Box>
+    </DashboardDataContext.Provider>
+  );
+};
+
+export default FirstStepUnifiedLayout;

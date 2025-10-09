@@ -1,0 +1,2455 @@
+import React, { useState, useMemo } from 'react';
+import {
+  Box,
+  Typography,
+  Card,
+  Avatar,
+  Chip,
+  Button,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
+  Paper,
+  IconButton,
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  DialogActions,
+  FormControl,
+  InputLabel,
+  Select,
+  MenuItem,
+  TextField,
+  Switch,
+  FormControlLabel,
+  Tooltip,
+  Alert,
+  AlertTitle,
+  List,
+  ListItem,
+  ListItemText,
+  ListItemSecondaryAction,
+  Accordion,
+  AccordionSummary,
+  AccordionDetails,
+  TableSortLabel,
+  InputAdornment,
+} from '@mui/material';
+import { styled } from '@mui/material/styles';
+import { 
+  Activity,
+  Award,
+  Users,
+  UserPlus,
+  Edit,
+  CheckCircle,
+  Crown,
+  Star,
+  Briefcase,
+  UserCheck,
+  AlertTriangle,
+  Search,
+  ChevronDown,
+  Plus,
+  Trash2,
+  Pause,
+  Play,
+  Upload,
+  Shield,
+} from 'lucide-react';
+import { useTheme } from '@mui/material/styles';
+import { useSelector, useDispatch } from 'react-redux';
+import { DatePicker } from '@mui/x-date-pickers/DatePicker';
+import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
+import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns';
+import { StaticDatePicker } from '@mui/x-date-pickers/StaticDatePicker';
+import { 
+  setSearchTerm, 
+  setFilters,
+  clearFilters,
+  setSortConfig, 
+  setSelectedUser, 
+  setIsEditModalOpen, 
+  updateUser,
+  addPaymentToUser,
+  removePaymentFromUser,
+  updateTaskAssignment,
+  addAttachmentToUser,
+  removeAttachmentFromUser,
+  updateAttachmentStatus
+} from '../../../firstStepStore/firstStepReducer';
+
+// Styled Card Component for consistent design
+const StyledCard = styled(Card)(({ theme }) => ({
+  borderRadius: 6,
+  background: 'linear-gradient(135deg, #ffffff 0%, #f8fafc 100%)',
+  border: '1px solid rgba(226, 232, 240, 0.8)',
+  transition: 'all 0.4s cubic-bezier(0.4, 0, 0.2, 1)',
+  position: 'relative',
+  overflow: 'hidden',
+  '&:hover': {
+    transform: 'translateY(-2px)',
+    boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)',
+    border: '1px solid rgba(226, 232, 240, 1)',
+  },
+  '&::before': {
+    content: '""',
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: '3px',
+    background: `linear-gradient(90deg, ${theme.palette.primary.main}, ${theme.palette.secondary.main})`,
+    opacity: 0,
+    transition: 'opacity 0.3s ease',
+  },
+  '&:hover::before': {
+    opacity: 1,
+  },
+}));
+
+// Reusable styled components to reduce duplication
+const StyledTextField = styled(TextField)(() => ({
+  '& .MuiOutlinedInput-root': {
+    borderRadius: 2,
+  },
+}));
+
+const StyledFormControl = styled(FormControl)(() => ({
+  '& .MuiOutlinedInput-root': {
+    borderRadius: 2,
+  },
+}));
+
+const StyledSelect = styled(Select)(() => ({
+  '& .MuiOutlinedInput-root': {
+    borderRadius: 2,
+  },
+}));
+
+// Utility function for disabled field styling
+const getDisabledFieldStyles = (theme: any) => ({
+  '& .MuiOutlinedInput-root': {
+    borderRadius: 2,
+    backgroundColor: theme.palette.grey[100],
+    '& .MuiOutlinedInput-notchedOutline': {
+      borderColor: theme.palette.grey[300]
+    }
+  },
+  '& .MuiInputLabel-root': {
+    color: theme.palette.text.disabled
+  }
+});
+
+// Utility function for conditional disabled styling
+const getConditionalDisabledStyles = (theme: any, isDisabled: boolean) => ({
+  '& .MuiOutlinedInput-root': {
+    borderRadius: 2,
+    ...(isDisabled && {
+      backgroundColor: theme.palette.grey[100],
+      '& .MuiOutlinedInput-notchedOutline': {
+        borderColor: theme.palette.grey[300]
+      }
+    })
+  },
+  ...(isDisabled && {
+    '& .MuiInputLabel-root': {
+      color: theme.palette.text.disabled
+    }
+  })
+});
+
+// Utility function for DatePicker styling
+const getDatePickerStyles = () => ({
+  '& .MuiOutlinedInput-root': { 
+    borderRadius: 2 
+  }
+});
+
+
+
+const SuperAdminDashboard: React.FC = () => {
+  const theme = useTheme();
+  const dispatch = useDispatch();
+  const backendUser = useSelector((state: any) => state.userInformation?.user);
+  const userName = backendUser?.name || backendUser?.given_name || 'Super Admin User';
+  
+  // Get user management data from Redux
+  const { users, searchTerm, filters, sortConfig, selectedUser, isEditModalOpen } = useSelector((state: any) => state.userManagement);
+  
+  // Local state for subscription modal and form data
+  const [isSubscriptionModalOpen, setIsSubscriptionModalOpen] = useState(false);
+  
+  // Local state for pause process modal
+  const [isPauseModalOpen, setIsPauseModalOpen] = useState(false);
+  const [pauseForm, setPauseForm] = useState({
+    pausedDays: '',
+    pauseReason: ''
+  });
+  
+  // Enhanced edit form state
+  const [editForm, setEditForm] = useState({
+    name: '',
+    email: '',
+    signupDate: '',
+    lastLoginDate: '',
+    status: 'active',
+    role: '',
+    subscription: '',
+    applicationRep: '',
+    domain: '',
+    payments: [] as any[],
+    taskAssignment: {
+      intakeFormEnabled: false,
+      startDate: '',
+      endDate: '',
+      addDays: 0,
+      isPaused: false,
+      pausedDays: 0,
+      pauseReason: ''
+    },
+    attachments: {
+      defaultAttachments: [] as any[],
+      additionalDocuments: [] as any[]
+    }
+  });
+  
+  // New payment form state
+  const [newPayment, setNewPayment] = useState({
+    date: '',
+    type: '',
+    amount: '',
+    attachment: null as File | null
+  });
+  
+  // New attachment form state
+  const [newAttachment, setNewAttachment] = useState({
+    title: '',
+    file: null as File | null
+  });
+  
+  const [subscriptionForm, setSubscriptionForm] = useState({
+    subscriptionType: '',
+    startDate: new Date().toISOString().split('T')[0],
+    amountPaid: '',
+    paymentMethod: '',
+    receiptFile: null as File | null,
+    applicationRep: ''
+  });
+
+  // Validation state - using same pattern as Communication component
+  const [validationErrors, setValidationErrors] = useState<{[key: string]: string}>({});
+  const [editSuccess, setEditSuccess] = useState(false);
+  
+  // Filtered and sorted users
+  const filteredAndSortedUsers = useMemo(() => {
+    let filtered = users.filter((user: any) => {
+      // Search term filter (for name and email)
+      const searchMatch = !searchTerm || (
+        user.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        user.email.toLowerCase().includes(searchTerm.toLowerCase())
+      );
+      
+      // Dropdown filters (for role, subscription, status)
+      const filterMatch = (
+        (filters.role === '' || user.role === filters.role) &&
+        (filters.subscription === '' || user.subscription === filters.subscription) &&
+        (filters.status === '' || user.status === filters.status)
+      );
+      
+      return searchMatch && filterMatch;
+    });
+
+    if (sortConfig) {
+      filtered.sort((a: any, b: any) => {
+        const aValue = a[sortConfig.key as keyof typeof a];
+        const bValue = b[sortConfig.key as keyof typeof b];
+        
+        if (sortConfig.key === 'lastLogin') {
+          const aDate = new Date(aValue as string || '');
+          const bDate = new Date(bValue as string || '');
+          return sortConfig.direction === 'asc' 
+            ? aDate.getTime() - bDate.getTime()
+            : bDate.getTime() - aDate.getTime();
+        }
+        
+        if (sortConfig.key === 'signupDate') {
+          const aDate = new Date(a.joinDate as string || '');
+          const bDate = new Date(b.joinDate as string || '');
+          return sortConfig.direction === 'asc' 
+            ? aDate.getTime() - bDate.getTime()
+            : bDate.getTime() - aDate.getTime();
+        }
+        
+        if (aValue == null && bValue == null) return 0;
+        if (aValue == null) return sortConfig.direction === 'asc' ? 1 : -1;
+        if (bValue == null) return sortConfig.direction === 'asc' ? -1 : 1;
+        
+        if (aValue < bValue) {
+          return sortConfig.direction === 'asc' ? -1 : 1;
+        }
+        if (aValue > bValue) {
+          return sortConfig.direction === 'asc' ? 1 : -1;
+        }
+        return 0;
+      });
+    }
+
+    return filtered;
+  }, [users, searchTerm, filters, sortConfig]);
+  
+  // Debug logging for super admin dashboard
+  console.log('🎯 Super Admin Dashboard Rendered:', {
+    userName,
+    backendUser: backendUser ? {
+      name: backendUser.name,
+      email: backendUser.email,
+      user_metadata: backendUser.user_metadata,
+      auth0_data: backendUser.auth0_data,
+      role: backendUser.user_metadata?.role || backendUser.auth0_data?.user_metadata?.role
+    } : null,
+    timestamp: new Date().toISOString()
+  });
+
+  // Handler functions for user management
+  const handleEditUser = (user: any) => {
+    dispatch(setSelectedUser(user));
+    setEditForm({
+      name: user.name,
+      email: user.email,
+      signupDate: user.joinDate,
+      lastLoginDate: user.lastLogin,
+      status: user.status,
+      role: user.role,
+      subscription: user.subscription,
+      applicationRep: user.applicationRep || '',
+      domain: user.domain || '',
+      payments: user.payments || [],
+      taskAssignment: user.taskAssignment || {
+        intakeFormEnabled: false,
+        startDate: '',
+        endDate: '',
+        addDays: 0,
+        isPaused: false,
+        pausedDays: 0,
+        pauseReason: ''
+      },
+      attachments: user.attachments || {
+        defaultAttachments: [],
+        additionalDocuments: []
+      }
+    });
+    dispatch(setIsEditModalOpen(true));
+  };
+
+  // Utility function to create click handlers for edit user
+  const createEditUserHandler = (user: any) => () => handleEditUser(user);
+
+  const handleSort = (key: string) => {
+    const newDirection = sortConfig?.key === key && sortConfig.direction === 'asc' ? 'desc' : 'asc';
+    dispatch(setSortConfig({ key, direction: newDirection }));
+  };
+
+  const handleSearchChange = (value: string) => {
+    dispatch(setSearchTerm(value));
+  };
+
+  const handleFilterChange = (filterType: string, value: string) => {
+    dispatch(setFilters({ [filterType]: value }));
+  };
+
+  const handleAddPayment = () => {
+    if (newPayment.date && newPayment.type && newPayment.amount && selectedUser) {
+      const payment = {
+        id: Date.now(),
+        date: newPayment.date,
+        type: newPayment.type,
+        amount: parseFloat(newPayment.amount),
+        attachment: newPayment.attachment?.name || ''
+      };
+      
+      dispatch(addPaymentToUser({ userId: selectedUser.id, payment }));
+      
+      setEditForm(prev => ({
+        ...prev,
+        payments: [...prev.payments, payment]
+      }));
+      
+      setNewPayment({ date: '', type: '', amount: '', attachment: null });
+    }
+  };
+
+  const handleRemovePayment = (paymentId: number) => {
+    if (selectedUser) {
+      dispatch(removePaymentFromUser({ userId: selectedUser.id, paymentId }));
+    }
+    
+    setEditForm(prev => ({
+      ...prev,
+      payments: prev.payments.filter(p => p.id !== paymentId)
+    }));
+  };
+
+  const calculateTotalPayments = () => {
+    return editForm.payments.reduce((total, payment) => total + payment.amount, 0);
+  };
+
+  const handleTaskAssignmentChange = (field: string, value: any) => {
+    setEditForm(prev => ({
+      ...prev,
+      taskAssignment: {
+        ...prev.taskAssignment,
+        [field]: value
+      }
+    }));
+    
+    if (selectedUser) {
+      dispatch(updateTaskAssignment({ 
+        userId: selectedUser.id, 
+        taskAssignment: { [field]: value } 
+      }));
+    }
+  };
+
+  const calculateEndDate = (startDate: string, addDays: number, pausedDays: number) => {
+    if (!startDate) return '';
+    const date = new Date(startDate);
+    date.setDate(date.getDate() + 100 + addDays + pausedDays);
+    return date.toISOString().split('T')[0];
+  };
+
+  const handlePauseProcess = () => {
+    setPauseForm({ pausedDays: '', pauseReason: '' });
+    setIsPauseModalOpen(true);
+  };
+
+  const handlePauseSubmit = () => {
+    if (pauseForm.pausedDays && !isNaN(Number(pauseForm.pausedDays)) && pauseForm.pauseReason.trim()) {
+      handleTaskAssignmentChange('isPaused', true);
+      handleTaskAssignmentChange('pausedDays', Number(pauseForm.pausedDays));
+      handleTaskAssignmentChange('pauseReason', pauseForm.pauseReason.trim());
+      setIsPauseModalOpen(false);
+      setPauseForm({ pausedDays: '', pauseReason: '' });
+    }
+  };
+
+  const handlePauseCancel = () => {
+    setIsPauseModalOpen(false);
+    setPauseForm({ pausedDays: '', pauseReason: '' });
+  };
+
+  const handleResumeProcess = () => {
+    handleTaskAssignmentChange('isPaused', false);
+    handleTaskAssignmentChange('pausedDays', 0);
+    handleTaskAssignmentChange('pauseReason', '');
+  };
+
+  // Attachment handler functions
+  const handleAddAttachment = () => {
+    if (newAttachment.title && newAttachment.file && selectedUser) {
+      const attachment = {
+        id: Date.now(),
+        title: newAttachment.title,
+        fileName: newAttachment.file.name,
+        uploadDate: new Date().toISOString().split('T')[0],
+        isRequired: false,
+        isUploaded: true
+      };
+      
+      dispatch(addAttachmentToUser({ userId: selectedUser.id, attachment }));
+      
+      setEditForm(prev => ({
+        ...prev,
+        attachments: {
+          ...prev.attachments,
+          additionalDocuments: [...prev.attachments.additionalDocuments, attachment]
+        }
+      }));
+      
+      setNewAttachment({ title: '', file: null });
+    }
+  };
+
+  const handleRemoveAttachment = (attachmentId: number, isRequired: boolean) => {
+    if (selectedUser) {
+      dispatch(removeAttachmentFromUser({ userId: selectedUser.id, attachmentId, isRequired }));
+    }
+    
+    setEditForm(prev => ({
+      ...prev,
+      attachments: {
+        ...prev.attachments,
+        [isRequired ? 'defaultAttachments' : 'additionalDocuments']: 
+          prev.attachments[isRequired ? 'defaultAttachments' : 'additionalDocuments'].filter((a: any) => a.id !== attachmentId)
+      }
+    }));
+  };
+
+  const handleToggleAttachmentStatus = (attachmentId: number, isRequired: boolean, isUploaded: boolean) => {
+    if (selectedUser) {
+      dispatch(updateAttachmentStatus({ userId: selectedUser.id, attachmentId, isRequired, isUploaded }));
+    }
+    
+    setEditForm(prev => {
+      const attachmentType = isRequired ? 'defaultAttachments' : 'additionalDocuments';
+      const updatedAttachments = prev.attachments[attachmentType].map((a: any) => 
+        a.id === attachmentId ? { ...a, isUploaded } : a
+      );
+      
+      return {
+        ...prev,
+        attachments: {
+          ...prev.attachments,
+          [attachmentType]: updatedAttachments
+        }
+      };
+    });
+  };
+
+  const handleAttachmentFileUpload = (attachmentId: number, isRequired: boolean) => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = '.pdf';
+    input.onchange = (e) => {
+      const file = (e.target as HTMLInputElement).files?.[0];
+      if (file) {
+        if (isRequired) {
+          // Update the specific required attachment
+          const updatedAttachments = editForm.attachments.defaultAttachments.map((attachment: any) => 
+            attachment.id === attachmentId 
+              ? { ...attachment, fileName: file.name, isUploaded: true }
+              : attachment
+          );
+          setEditForm(prev => ({
+            ...prev,
+            attachments: {
+              ...prev.attachments,
+              defaultAttachments: updatedAttachments
+            }
+          }));
+        } else {
+          // Update the specific additional document
+          const updatedDocuments = editForm.attachments.additionalDocuments.map((doc: any) => 
+            doc.id === attachmentId 
+              ? { ...doc, fileName: file.name, isUploaded: true }
+              : doc
+          );
+          setEditForm(prev => ({
+            ...prev,
+            attachments: {
+              ...prev.attachments,
+              additionalDocuments: updatedDocuments
+            }
+          }));
+        }
+      }
+    };
+    input.click();
+  };
+
+  // Validation functions - using same pattern as Communication component
+  const validateForm = () => {
+    // Clear previous errors
+    setValidationErrors({});
+    
+    // Validate required fields
+    const errors: {[key: string]: string} = {};
+    
+    if (!editForm.name.trim()) {
+      errors.name = 'Name is required';
+    } else if (editForm.name.trim().length < 2) {
+      errors.name = 'Name must be at least 2 characters';
+    }
+    
+    if (!editForm.role) {
+      errors.role = 'Role is required';
+    }
+    
+    // Only validate subscription, applicationRep, and domain for User role
+    if (editForm.role === 'User') {
+      if (!editForm.subscription) {
+        errors.subscription = 'Subscription is required';
+      }
+      
+      if (!editForm.applicationRep.trim()) {
+        errors.applicationRep = 'Application Representative is required';
+      } else if (editForm.applicationRep.trim().length < 2) {
+        errors.applicationRep = 'Application Representative name must be at least 2 characters';
+      }
+      
+      if (!editForm.domain.trim()) {
+        errors.domain = 'Domain is required';
+      } else if (editForm.domain.trim().length < 2) {
+        errors.domain = 'Domain must be at least 2 characters';
+      }
+    }
+    
+    // Only validate task assignment for User role (since it's hidden for admin roles)
+    if (editForm.role === 'User' && editForm.taskAssignment.intakeFormEnabled && !editForm.taskAssignment.startDate) {
+      errors.startDate = 'Start Date is required when Intake Form is enabled';
+    }
+    
+    // If there are validation errors, set them and return
+    if (Object.keys(errors).length > 0) {
+      setValidationErrors(errors);
+      return false;
+    }
+    
+    return true;
+  };
+
+  // Form field updaters - using same pattern as Communication component
+  const createFormFieldUpdater = (fieldName: string, setter: any) => (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value;
+    setter((prev: any) => {
+      if (fieldName.includes('.')) {
+        const [parent, child] = fieldName.split('.');
+        return {
+          ...prev,
+          [parent]: {
+            ...prev[parent],
+            [child]: value
+          }
+        };
+      } else {
+        return {
+          ...prev,
+          [fieldName]: value
+        };
+      }
+    });
+  };
+
+  const createSelectFieldUpdater = (fieldName: string, setter: any) => (e: any) => {
+    const value = e.target.value;
+    setter((prev: any) => ({
+      ...prev,
+      [fieldName]: value
+    }));
+  };
+
+  // Utility function to clear selected user
+  const clearSelectedUser = () => {
+    dispatch(setSelectedUser(null));
+  };
+
+  const handleCloseEditModal = () => {
+    dispatch(setIsEditModalOpen(false));
+    clearSelectedUser();
+    // Clear validation errors and success state when closing modal
+    setValidationErrors({});
+    setEditSuccess(false);
+  };
+
+  const handleCloseSubscriptionModal = () => {
+    setIsSubscriptionModalOpen(false);
+    clearSelectedUser();
+  };
+
+  const handleEditSubmit = () => {
+    // Validate form before submitting
+    if (!validateForm()) {
+      return;
+    }
+
+    if (selectedUser) {
+      const updatedUser = {
+        id: selectedUser.id,
+        name: editForm.name,
+        status: editForm.status,
+        role: editForm.role,
+        subscription: editForm.subscription,
+        applicationRep: editForm.applicationRep,
+        domain: editForm.domain,
+        taskAssignment: editForm.taskAssignment,
+        payments: editForm.payments,
+        attachments: editForm.attachments
+      };
+      
+      dispatch(updateUser(updatedUser));
+      console.log('Updating user:', selectedUser.id, editForm);
+      setEditSuccess(true);
+      
+      // Close modal after a short delay to show success message
+      setTimeout(() => {
+        handleCloseEditModal();
+      }, 2000);
+    }
+  };
+
+  const handleSubscriptionSubmit = () => {
+    console.log('Updating subscription for user:', selectedUser?.id, subscriptionForm);
+    // Here you would typically send the data to your backend
+    alert(`Subscription updated for ${selectedUser?.name}!`);
+    handleCloseSubscriptionModal();
+  };
+
+  // Helper functions
+  const getRoleIcon = (role: string) => {
+    switch (role) {
+      case 'Super Admin': return <Crown size={16} />;
+      case 'Premium': return <Star size={16} />;
+      case 'Job Collector': return <Briefcase size={16} />;
+      case 'Application Incharge': return <UserCheck size={16} />;
+      default: return <Users size={16} />;
+    }
+  };
+
+  const getRoleColor = (role: string) => {
+    switch (role) {
+      case 'Super Admin': return '#8b5cf6';
+      case 'Premium': return '#f59e0b';
+      case 'Job Collector': return '#10b981';
+      case 'Application Incharge': return '#3b82f6';
+      case 'Essentials': return '#6b7280';
+      default: return '#6b7280';
+    }
+  };
+
+  const getStatusColor = (status: string) => {
+    return status === 'active' ? 'success' : 'error';
+  };
+
+  const getPaymentStatusColor = (status: string) => {
+    switch (status) {
+      case 'paid': return 'success';
+      case 'overdue': return 'error';
+      case 'pending': return 'warning';
+      default: return 'default';
+    }
+  };
+
+  return (
+    <Box sx={{ p: 3, background: '#f8fafc', minHeight: 'calc(100vh - 80px)' }}>
+      {/* Header */}
+      <Box sx={{ mb: 4 }}>
+        <Typography variant="h4" sx={{ fontWeight: 700, color: theme.palette.text.primary, mb: 1 }}>
+          Super Admin Dashboard
+        </Typography>
+        <Typography variant="body1" sx={{ color: theme.palette.text.secondary }}>
+          Welcome back, {userName}! You have full administrative access to the platform.
+        </Typography>
+      </Box>
+
+      {/* User Profile Card */}
+      <StyledCard sx={{ p: 4, mb: 4, background: 'white' }}>
+        <Typography
+          variant="h4"
+          sx={{
+            fontFamily: "Rotunda Regular, sans-serif",
+            color: theme.palette.primary.main,
+            fontWeight: 700,
+            mb: 3
+          }}
+        >
+          Your Profile
+        </Typography>
+        
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 4, mb: 4 }}>
+          <Avatar
+            sx={{
+              width: 100,
+              height: 100,
+              border: `4px solid ${theme.palette.primary.main}`,
+            }}
+            src={backendUser?.picture || backendUser?.avatar}
+            alt={userName}
+          />
+          <Box sx={{ flexGrow: 1 }}>
+            <Typography
+              variant="h4"
+              sx={{
+                fontFamily: "Rotunda Regular, sans-serif",
+                color: theme.palette.text.primary,
+                fontWeight: 700,
+                mb: 1
+              }}
+            >
+              {userName}
+            </Typography>
+            <Typography variant="h6" color="text.secondary" sx={{ mb: 2 }}>
+              {backendUser?.email || 'Super Admin User'}
+            </Typography>
+            <Box sx={{ display: 'flex', gap: 2, alignItems: 'center', flexWrap: 'wrap' }}>
+              <Chip 
+                label="Super Admin" 
+                sx={{
+                  background: theme.palette.primary.main,
+                  color: 'white',
+                  fontWeight: 600,
+                  fontSize: '0.9rem'
+                }}
+              />
+              <Button 
+                variant="contained" 
+                startIcon={<Activity size={16} />}
+                sx={{
+                  background: theme.palette.primary.main,
+                  '&:hover': { background: theme.palette.primary.dark }
+                }}
+              >
+                Update Profile
+              </Button>
+              <Button 
+                variant="outlined" 
+                startIcon={<Award size={16} />}
+                sx={{
+                  borderColor: theme.palette.primary.main,
+                  color: theme.palette.primary.main,
+                  '&:hover': { 
+                    borderColor: theme.palette.primary.dark,
+                    background: `${theme.palette.primary.main}10`
+                  }
+                }}
+              >
+                View Achievements
+              </Button>
+            </Box>
+          </Box>
+        </Box>
+      </StyledCard>
+
+      {/* Stats Cards */}
+      <Box sx={{ 
+        display: 'grid', 
+        gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', md: 'repeat(3, 1fr)', lg: 'repeat(6, 1fr)' },
+        gap: 3,
+        mb: 4
+      }}>
+        <StyledCard sx={{ p: 3, textAlign: 'center' }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', mb: 2 }}>
+            <Users size={24} color={theme.palette.primary.main} />
+          </Box>
+          <Typography variant="h4" sx={{ fontWeight: 700, color: theme.palette.primary.main, mb: 1 }}>
+            {filteredAndSortedUsers.length}
+          </Typography>
+          <Typography variant="body2" color="text.secondary">
+            Total Users
+          </Typography>
+        </StyledCard>
+
+        <StyledCard sx={{ p: 3, textAlign: 'center' }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', mb: 2 }}>
+            <Star size={24} color="#f59e0b" />
+          </Box>
+          <Typography variant="h4" sx={{ fontWeight: 700, color: '#f59e0b', mb: 1 }}>
+            {filteredAndSortedUsers.filter((u: any) => u.subscription === 'Premium').length}
+          </Typography>
+          <Typography variant="body2" color="text.secondary">
+            Premium Users
+          </Typography>
+        </StyledCard>
+
+        <StyledCard sx={{ p: 3, textAlign: 'center' }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', mb: 2 }}>
+            <Shield size={24} color="#3b82f6" />
+          </Box>
+          <Typography variant="h4" sx={{ fontWeight: 700, color: '#3b82f6', mb: 1 }}>
+            {filteredAndSortedUsers.filter((u: any) => u.subscription === 'Essentials').length}
+          </Typography>
+          <Typography variant="body2" color="text.secondary">
+            Essentials Users
+          </Typography>
+        </StyledCard>
+
+        <StyledCard sx={{ p: 3, textAlign: 'center' }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', mb: 2 }}>
+            <Crown size={24} color="#0077b5" />
+          </Box>
+          <Typography variant="h4" sx={{ fontWeight: 700, color: '#0077b5', mb: 1 }}>
+            {filteredAndSortedUsers.filter((u: any) => u.subscription === 'Li').length}
+          </Typography>
+          <Typography variant="body2" color="text.secondary">
+            Li Users
+          </Typography>
+        </StyledCard>
+
+        <StyledCard sx={{ p: 3, textAlign: 'center' }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', mb: 2 }}>
+            <CheckCircle size={24} color="#10b981" />
+          </Box>
+          <Typography variant="h4" sx={{ fontWeight: 700, color: '#10b981', mb: 1 }}>
+            {filteredAndSortedUsers.filter((u: any) => u.status === 'active').length}
+          </Typography>
+          <Typography variant="body2" color="text.secondary">
+            Active Users
+          </Typography>
+        </StyledCard>
+
+        <StyledCard sx={{ p: 3, textAlign: 'center' }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', mb: 2 }}>
+            <AlertTriangle size={24} color="#ef4444" />
+          </Box>
+          <Typography variant="h4" sx={{ fontWeight: 700, color: '#ef4444', mb: 1 }}>
+            {filteredAndSortedUsers.filter((u: any) => u.paymentStatus === 'overdue').length}
+          </Typography>
+          <Typography variant="body2" color="text.secondary">
+            Overdue Payments
+          </Typography>
+        </StyledCard>
+      </Box>
+
+      {/* Users Table */}
+      <StyledCard sx={{ p: 4, mb: 4 }}>
+        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
+          <Typography
+            variant="h4"
+            sx={{
+              fontFamily: "Rotunda Regular, sans-serif",
+              color: theme.palette.primary.main,
+              fontWeight: 700
+            }}
+          >
+            User Management
+          </Typography>
+          <Button
+            variant="contained"
+            startIcon={<UserPlus size={16} />}
+            sx={{
+              background: theme.palette.primary.main,
+              '&:hover': { background: theme.palette.primary.dark }
+            }}
+          >
+            Add New User
+          </Button>
+        </Box>
+
+        {/* Search and Filters */}
+        <Box sx={{ mb: 3, p: 3, background: '#f8fafc', borderRadius: 2 }}>
+          <Typography variant="h6" sx={{ mb: 2, fontWeight: 600, color: theme.palette.text.primary }}>
+            <Search size={20} style={{ marginRight: 8, verticalAlign: 'middle' }} />
+            Search & Filters
+          </Typography>
+          
+          {/* Search Bar for Name and Email */}
+          <Box sx={{ mb: 3 }}>
+            <TextField
+              fullWidth
+              size="small"
+              placeholder="Search by name or email..."
+              value={searchTerm}
+              onChange={(e) => handleSearchChange(e.target.value)}
+              InputProps={{
+                startAdornment: (
+                  <InputAdornment position="start">
+                    <Search size={16} />
+                  </InputAdornment>
+                ),
+              }}
+              sx={{ 
+                '& .MuiOutlinedInput-root': { 
+                  borderRadius: 2,
+                  backgroundColor: 'white'
+                } 
+              }}
+            />
+          </Box>
+
+          {/* Filter Dropdowns */}
+          <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 2, mb: 2 }}>
+            <StyledFormControl fullWidth size="small">
+              <InputLabel>Role</InputLabel>
+              <StyledSelect
+                value={filters.role}
+                label="Role"
+                onChange={(e) => handleFilterChange('role', e.target.value as string)}
+              >
+                <MenuItem value="">All Roles</MenuItem>
+                <MenuItem value="User">User</MenuItem>
+                <MenuItem value="Job Collector">Job Collector</MenuItem>
+                <MenuItem value="Application Incharge">Application Incharge</MenuItem>
+                <MenuItem value="Super Admin">Super Admin</MenuItem>
+              </StyledSelect>
+            </StyledFormControl>
+            <StyledFormControl fullWidth size="small">
+              <InputLabel>Subscription</InputLabel>
+              <StyledSelect
+                value={filters.subscription}
+                label="Subscription"
+                onChange={(e) => handleFilterChange('subscription', e.target.value as string)}
+              >
+                <MenuItem value="">All Subscriptions</MenuItem>
+                <MenuItem value="Essentials">Essentials</MenuItem>
+                <MenuItem value="Li">Li</MenuItem>
+                <MenuItem value="Premium">Premium</MenuItem>
+              </StyledSelect>
+            </StyledFormControl>
+            <StyledFormControl fullWidth size="small">
+              <InputLabel>Status</InputLabel>
+              <StyledSelect
+                value={filters.status}
+                label="Status"
+                onChange={(e) => handleFilterChange('status', e.target.value as string)}
+              >
+                <MenuItem value="">All Status</MenuItem>
+                <MenuItem value="active">Active</MenuItem>
+                <MenuItem value="inactive">Inactive</MenuItem>
+              </StyledSelect>
+            </StyledFormControl>
+          </Box>
+
+          {/* Clear Buttons */}
+          <Box sx={{ display: 'flex', gap: 2, alignItems: 'center' }}>
+            
+            <Button
+              variant="outlined"
+              onClick={() => dispatch(clearFilters())}
+              disabled={!filters.role && !filters.subscription && !filters.status}
+              sx={{ 
+                height: '40px',
+                minWidth: '120px',
+                borderColor: theme.palette.grey[400],
+                color: theme.palette.text.primary,
+                '&:hover': { borderColor: theme.palette.primary.main },
+                '&:disabled': {
+                  borderColor: theme.palette.grey[300],
+                  color: theme.palette.text.disabled
+                }
+              }}
+            >
+              Clear Filters
+            </Button>
+          </Box>
+
+          {/* Results Summary */}
+          {(searchTerm || filters.role || filters.subscription || filters.status) && (
+            <Typography variant="body2" sx={{ mt: 2, color: theme.palette.text.secondary }}>
+              Showing {filteredAndSortedUsers.length} of {users.length} users
+              {searchTerm && ` matching "${searchTerm}"`}
+              {(filters.role || filters.subscription || filters.status) && ' with selected filters'}
+            </Typography>
+          )}
+        </Box>
+
+        <TableContainer component={Paper} sx={{ borderRadius: 2, overflow: 'hidden' }}>
+          <Table>
+            <TableHead>
+              <TableRow sx={{ background: theme.palette.grey[50] }}>
+                <TableCell sx={{ fontWeight: 600 }}>User</TableCell>
+                <TableCell sx={{ fontWeight: 600 }}>Role</TableCell>
+                <TableCell sx={{ fontWeight: 600 }}>Subscription</TableCell>
+                <TableCell sx={{ fontWeight: 600 }}>Status</TableCell>
+                <TableCell sx={{ fontWeight: 600 }}>Payment</TableCell>
+                <TableCell sx={{ fontWeight: 600 }}>
+                  <TableSortLabel
+                    active={sortConfig?.key === 'lastLogin'}
+                    direction={sortConfig?.key === 'lastLogin' ? sortConfig.direction : 'asc'}
+                    onClick={() => handleSort('lastLogin')}
+                  >
+                    Last Login
+                  </TableSortLabel>
+                </TableCell>
+                <TableCell sx={{ fontWeight: 600 }}>
+                  <TableSortLabel
+                    active={sortConfig?.key === 'signupDate'}
+                    direction={sortConfig?.key === 'signupDate' ? sortConfig.direction : 'asc'}
+                    onClick={() => handleSort('signupDate')}
+                  >
+                    Signup Date
+                  </TableSortLabel>
+                </TableCell>
+                <TableCell sx={{ fontWeight: 600 }}>Actions</TableCell>
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {filteredAndSortedUsers.map((user: any) => (
+                <TableRow key={user.id} hover>
+                  <TableCell>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+                      <Avatar 
+                        src={user.avatar} 
+                        sx={{ 
+                          width: 40, 
+                          height: 40,
+                          cursor: 'pointer',
+                          transition: 'transform 0.2s ease-in-out',
+                          '&:hover': {
+                            transform: 'scale(1.1)',
+                            boxShadow: '0 4px 8px rgba(0,0,0,0.2)'
+                          }
+                        }}
+                        onClick={createEditUserHandler(user)}
+                      />
+                      <Box>
+                        <Typography 
+                          variant="body2" 
+                          sx={{ 
+                            fontWeight: 600, 
+                            cursor: 'pointer',
+                            color: theme.palette.primary.main,
+                            '&:hover': { textDecoration: 'underline' }
+                          }}
+                          onClick={createEditUserHandler(user)}
+                        >
+                          {user.name}
+                        </Typography>
+                        <Typography variant="caption" color="text.secondary">
+                          {user.email}
+                        </Typography>
+                      </Box>
+                    </Box>
+                  </TableCell>
+                  <TableCell>
+                    <Chip
+                      icon={getRoleIcon(user.role)}
+                      label={user.role}
+                      size="small"
+                      sx={{
+                        background: getRoleColor(user.role),
+                        color: 'white',
+                        fontWeight: 500
+                      }}
+                    />
+                  </TableCell>
+                  <TableCell>
+                    {user.role === 'User' ? (
+                      <Chip
+                        label={user.subscription}
+                        size="small"
+                        color={user.subscription === 'Premium' ? 'primary' : 'default'}
+                        variant={user.subscription === 'Essentials' ? 'outlined' : 'filled'}
+                      />
+                    ) : (
+                      <Chip
+                        label="N/A"
+                        size="small"
+                        color="default"
+                        variant="outlined"
+                      />
+                    )}
+                  </TableCell>
+                  <TableCell>
+                    <Chip
+                      label={user.status}
+                      size="small"
+                      color={getStatusColor(user.status)}
+                    />
+                  </TableCell>
+                  <TableCell>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                      {user.role === 'User' ? (
+                        <>
+                      <Chip
+                        label={user.paymentStatus}
+                        size="small"
+                        color={getPaymentStatusColor(user.paymentStatus)}
+                      />
+                      {user.amountPaid > 0 && (
+                        <Typography variant="caption" color="text.secondary">
+                          ${user.amountPaid}
+                        </Typography>
+                          )}
+                        </>
+                      ) : (
+                        <Chip
+                          label="N/A"
+                          size="small"
+                          color="default"
+                          variant="outlined"
+                        />
+                      )}
+                    </Box>
+                  </TableCell>
+                  <TableCell>
+                    <Typography variant="body2">
+                      {new Date(user.lastLogin).toLocaleDateString()}
+                    </Typography>
+                  </TableCell>
+                  <TableCell>
+                    <Typography variant="body2">
+                      {new Date(user.joinDate).toLocaleDateString()}
+                    </Typography>
+                  </TableCell>
+                  <TableCell>
+                      <Tooltip title="Edit User">
+                        <IconButton
+                          size="small"
+                          onClick={createEditUserHandler(user)}
+                          sx={{ color: theme.palette.primary.main }}
+                        >
+                          <Edit size={16} />
+                        </IconButton>
+                      </Tooltip>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </TableContainer>
+      </StyledCard>
+
+      {/* Enhanced Edit User Modal */}
+      <Dialog
+        open={isEditModalOpen}
+        onClose={handleCloseEditModal}
+        maxWidth="lg"
+        fullWidth
+        PaperProps={{
+          sx: {
+            borderRadius: 3,
+            boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)',
+            maxHeight: '90vh'
+          }
+        }}
+      >
+        <DialogTitle sx={{
+          fontFamily: "Rotunda Regular, sans-serif",
+          fontWeight: 700,
+          color: theme.palette.primary.main,
+          pb: 2
+        }}>
+          Edit User: {selectedUser?.name}
+        </DialogTitle>
+        <DialogContent sx={{ maxHeight: '70vh', overflow: 'auto' }}>
+          <Box sx={{ mt: 2, display: 'flex', flexDirection: 'column', gap: 3 }}>
+            {editSuccess && (
+              <Alert severity="success" sx={{ mb: 2 }}>
+                <AlertTitle>Success!</AlertTitle>
+                User {selectedUser?.name} updated successfully!
+              </Alert>
+            )}
+            {/* User Information Section */}
+            <Accordion defaultExpanded>
+              <AccordionSummary expandIcon={<ChevronDown />}>
+                <Typography variant="h6" sx={{ fontWeight: 600 }}>
+                  User Information
+                </Typography>
+              </AccordionSummary>
+              <AccordionDetails>
+                <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 3 }}>
+                  <StyledTextField
+                    fullWidth
+                    label="Name"
+                    value={editForm.name}
+                    onChange={createFormFieldUpdater('name', setEditForm)}
+                    disabled={editForm.status === 'inactive'}
+                    sx={getConditionalDisabledStyles(theme, editForm.status === 'inactive')}
+                    error={!!validationErrors.name}
+                    helperText={validationErrors.name}
+                    required
+                  />
+                  <StyledTextField
+                    fullWidth
+                    label="Email"
+                    value={editForm.email}
+                    disabled
+                    sx={getDisabledFieldStyles(theme)}
+                  />
+                  <StyledTextField
+                    fullWidth
+                    label="Signup Date"
+                    value={editForm.signupDate}
+                    disabled
+                    sx={getDisabledFieldStyles(theme)}
+                  />
+                  <StyledTextField
+                    fullWidth
+                    label="Last Login Date"
+                    value={editForm.lastLoginDate}
+                    disabled
+                    sx={getDisabledFieldStyles(theme)}
+                  />
+            <StyledFormControl fullWidth error={!!validationErrors.role}>
+              <InputLabel>Role *</InputLabel>
+              <StyledSelect
+                value={editForm.role}
+                label="Role *"
+                onChange={createSelectFieldUpdater('role', setEditForm)}
+                disabled={editForm.status === 'inactive'}
+                sx={getConditionalDisabledStyles(theme, editForm.status === 'inactive')}
+              >
+                      <MenuItem value="User">User</MenuItem>
+                      <MenuItem value="Job Collector">Job Collector</MenuItem>
+                      <MenuItem value="Application Incharge">Application Incharge</MenuItem>
+                      <MenuItem value="Super Admin">Super Admin</MenuItem>
+              </StyledSelect>
+              {validationErrors.role && (
+                <Typography variant="caption" color="error" sx={{ mt: 1, ml: 2 }}>
+                  {validationErrors.role}
+                </Typography>
+              )}
+            </StyledFormControl>
+            {editForm.role === 'User' ? (
+              <StyledFormControl fullWidth error={!!validationErrors.subscription}>
+                <InputLabel>Subscription *</InputLabel>
+                <StyledSelect
+                  value={editForm.subscription}
+                  label="Subscription *"
+                  onChange={createSelectFieldUpdater('subscription', setEditForm)}
+                  disabled={editForm.status === 'inactive'}
+                  sx={getConditionalDisabledStyles(theme, editForm.status === 'inactive')}
+                >
+                        <MenuItem value="Essentials">Essentials</MenuItem>
+                        <MenuItem value="Li">Li</MenuItem>
+                        <MenuItem value="Premium">Premium</MenuItem>
+                </StyledSelect>
+                {validationErrors.subscription && (
+                  <Typography variant="caption" color="error" sx={{ mt: 1, ml: 2 }}>
+                    {validationErrors.subscription}
+                  </Typography>
+                )}
+              </StyledFormControl>
+            ) : (
+              <StyledTextField
+                fullWidth
+                label="Subscription"
+                value="N/A"
+                disabled
+                sx={getDisabledFieldStyles(theme)}
+              />
+            )}
+                  {editForm.role === 'User' ? (
+                    <StyledTextField
+                      fullWidth
+                      label="Application Representative"
+                      value={editForm.applicationRep}
+                      onChange={createFormFieldUpdater('applicationRep', setEditForm)}
+                      disabled={editForm.status === 'inactive'}
+                      sx={getConditionalDisabledStyles(theme, editForm.status === 'inactive')}
+                      placeholder="Enter application representative name"
+                      error={!!validationErrors.applicationRep}
+                      helperText={validationErrors.applicationRep}
+                      required
+                    />
+                  ) : (
+                    <StyledTextField
+                      fullWidth
+                      label="Application Representative"
+                      value="N/A"
+                      disabled
+                      sx={getDisabledFieldStyles(theme)}
+                    />
+                  )}
+                  {editForm.role === 'User' ? (
+                    <StyledTextField
+                      fullWidth
+                      label="Domain"
+                      value={editForm.domain}
+                      onChange={createFormFieldUpdater('domain', setEditForm)}
+                      disabled={editForm.status === 'inactive'}
+                      sx={getConditionalDisabledStyles(theme, editForm.status === 'inactive')}
+                      placeholder="Enter domain(s) - separate multiple domains with commas"
+                      error={!!validationErrors.domain}
+                      helperText={validationErrors.domain}
+                      required
+                    />
+                  ) : (
+                    <StyledTextField
+                      fullWidth
+                      label="Domain"
+                      value="N/A"
+                      disabled
+                      sx={getDisabledFieldStyles(theme)}
+                    />
+                  )}
+                  <Box sx={{ gridColumn: '1 / -1' }}>
+            <FormControlLabel
+              control={
+                <Switch
+                  checked={editForm.status === 'active'}
+                  onChange={(e) => setEditForm(prev => ({ 
+                    ...prev, 
+                    status: e.target.checked ? 'active' : 'inactive' 
+                  }))}
+                />
+              }
+              label="Account Active"
+            />
+                  </Box>
+                </Box>
+              </AccordionDetails>
+            </Accordion>
+
+            {/* Payments Section - Only show for User role */}
+            {editForm.role === 'User' && (
+              <Accordion>
+                <AccordionSummary expandIcon={<ChevronDown />}>
+                  <Typography variant="h6" sx={{ fontWeight: 600 }}>
+                    Payments ({editForm.payments.length}/4)
+                  </Typography>
+                </AccordionSummary>
+                <AccordionDetails>
+                  <Box sx={{ mb: 3 }}>
+                    <Typography variant="h6" sx={{ mb: 2, fontWeight: 600 }}>
+                      Total: ${calculateTotalPayments()}
+                    </Typography>
+                    
+                    {/* Existing Payments */}
+                    {editForm.payments.length > 0 && (
+                      <List sx={{ mb: 3 }}>
+                        {editForm.payments.map((payment) => (
+                          <ListItem key={payment.id} sx={{ border: '1px solid #e0e0e0', borderRadius: 2, mb: 1 }}>
+                            <ListItemText
+                              primary={`${payment.type} - $${payment.amount}`}
+                              secondary={`Date: ${payment.date}${payment.attachment ? ` | Attachment: ${payment.attachment}` : ''}`}
+                            />
+                            <ListItemSecondaryAction>
+                              <IconButton
+                                edge="end"
+                                onClick={() => handleRemovePayment(payment.id)}
+                                sx={{ color: theme.palette.error.main }}
+                              >
+                                <Trash2 size={16} />
+                              </IconButton>
+                            </ListItemSecondaryAction>
+                          </ListItem>
+                        ))}
+                      </List>
+                    )}
+
+                    {/* Add Payment Form */}
+                    {editForm.payments.length < 4 && (
+                      <Box sx={{ p: 2, border: '1px dashed #ccc', borderRadius: 2 }}>
+                        <Typography variant="subtitle1" sx={{ mb: 2, fontWeight: 600 }}>
+                          Add Payment
+                        </Typography>
+                        <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 2 }}>
+                          <LocalizationProvider dateAdapter={AdapterDateFns}>
+                            <DatePicker
+                              label="Date"
+                              value={newPayment.date ? new Date(newPayment.date) : null}
+                              onChange={(date) => setNewPayment(prev => ({ 
+                                ...prev, 
+                                date: date ? date.toISOString().split('T')[0] : '' 
+                              }))}
+                              slotProps={{
+                                textField: {
+                                  fullWidth: true,
+                                  size: 'small',
+                                  sx: getDatePickerStyles()
+                                }
+                              }}
+                            />
+                          </LocalizationProvider>
+                          <FormControl fullWidth size="small">
+                            <InputLabel>Payment Type</InputLabel>
+                            <Select
+                              value={newPayment.type}
+                              label="Payment Type"
+                              onChange={(e) => setNewPayment(prev => ({ ...prev, type: e.target.value }))}
+                              sx={getDatePickerStyles()}
+                            >
+                              <MenuItem value="UPI">UPI</MenuItem>
+                              <MenuItem value="Credit Card">Credit Card</MenuItem>
+                              <MenuItem value="Net Banking">Net Banking</MenuItem>
+                              <MenuItem value="Digital Wallet">Digital Wallet</MenuItem>
+                              <MenuItem value="Cash">Cash</MenuItem>
+              </Select>
+            </FormControl>
+                          <TextField
+                            fullWidth
+                            size="small"
+                            type="number"
+                            label="Amount"
+                            value={newPayment.amount}
+                            onChange={(e) => setNewPayment(prev => ({ ...prev, amount: e.target.value }))}
+                            sx={getDatePickerStyles()}
+                          />
+                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                            <input
+                              type="file"
+                              accept=".pdf,.png,.jpg,.jpeg"
+                              onChange={(e) => setNewPayment(prev => ({ 
+                                ...prev, 
+                                attachment: e.target.files?.[0] || null 
+                              }))}
+                              style={{ display: 'none' }}
+                              id="payment-attachment"
+                            />
+                            <label htmlFor="payment-attachment">
+                              <Button
+                                variant="outlined"
+                                component="span"
+                                size="small"
+                                startIcon={<Upload size={16} />}
+                                sx={{ borderRadius: 2 }}
+                              >
+                                Attachment
+                              </Button>
+                            </label>
+                            <Button
+                              variant="contained"
+                              size="small"
+                              onClick={handleAddPayment}
+                              disabled={!newPayment.date || !newPayment.type || !newPayment.amount}
+                              sx={{ borderRadius: 2 }}
+                            >
+                              <Plus size={16} />
+                            </Button>
+                          </Box>
+                        </Box>
+                      </Box>
+                    )}
+                  </Box>
+                </AccordionDetails>
+              </Accordion>
+            )}
+
+            {/* Assign Task Section - Only show for User role */}
+            {editForm.role === 'User' && (
+            <Accordion>
+              <AccordionSummary expandIcon={<ChevronDown />}>
+                <Typography variant="h6" sx={{ fontWeight: 600 }}>
+                  Assign Task
+                </Typography>
+              </AccordionSummary>
+              <AccordionDetails>
+                <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 3 }}>
+                  <Box sx={{ gridColumn: '1 / -1' }}>
+                    <FormControlLabel
+                      control={
+                        <Switch
+                          checked={editForm.taskAssignment.intakeFormEnabled}
+                          onChange={(e) => handleTaskAssignmentChange('intakeFormEnabled', e.target.checked)}
+                        />
+                      }
+                      label="Intake Form"
+                    />
+                  </Box>
+                  <LocalizationProvider dateAdapter={AdapterDateFns}>
+                    <DatePicker
+                      label="Start Date"
+                      value={editForm.taskAssignment.startDate ? new Date(editForm.taskAssignment.startDate) : null}
+                      onChange={(date) => handleTaskAssignmentChange('startDate', 
+                        date ? date.toISOString().split('T')[0] : ''
+                      )}
+                      slotProps={{
+                        textField: {
+                          fullWidth: true,
+                          required: true,
+                          error: !!validationErrors.startDate,
+                          helperText: validationErrors.startDate,
+                          sx: { '& .MuiOutlinedInput-root': { borderRadius: 2 } }
+                        }
+                      }}
+                    />
+                  </LocalizationProvider>
+                  <LocalizationProvider dateAdapter={AdapterDateFns}>
+                    <DatePicker
+                      label="End Date (Auto-calculated)"
+                      value={calculateEndDate(
+                        editForm.taskAssignment.startDate,
+                        editForm.taskAssignment.addDays,
+                        editForm.taskAssignment.pausedDays
+                      ) ? new Date(calculateEndDate(
+                        editForm.taskAssignment.startDate,
+                        editForm.taskAssignment.addDays,
+                        editForm.taskAssignment.pausedDays
+                      )) : null}
+                      disabled
+                      slotProps={{
+                        textField: {
+                          fullWidth: true,
+                          sx: { 
+                  '& .MuiOutlinedInput-root': {
+                    borderRadius: 2,
+                              backgroundColor: theme.palette.grey[100],
+                              '& .MuiOutlinedInput-notchedOutline': {
+                                borderColor: theme.palette.grey[300]
+                              }
+                            },
+                            '& .MuiInputLabel-root': {
+                              color: theme.palette.text.disabled
+                            }
+                          }
+                        }
+                      }}
+                    />
+                  </LocalizationProvider>
+                  <TextField
+                    fullWidth
+                    type="number"
+                    label="Add Days"
+                    value={editForm.taskAssignment.addDays}
+                    onChange={(e) => handleTaskAssignmentChange('addDays', parseInt(e.target.value) || 0)}
+                    sx={{ '& .MuiOutlinedInput-root': { borderRadius: 2 } }}
+                  />
+                  <Box sx={{ display: 'flex', gap: 2, alignItems: 'center' }}>
+                    {editForm.taskAssignment.isPaused ? (
+                      <Button
+                        variant="contained"
+                        startIcon={<Play size={16} />}
+                        onClick={handleResumeProcess}
+                        sx={{ borderRadius: 2 }}
+                      >
+                        Resume Process
+                      </Button>
+                    ) : (
+                      <Button
+                        variant="outlined"
+                        startIcon={<Pause size={16} />}
+                        onClick={handlePauseProcess}
+                        sx={{ borderRadius: 2 }}
+                      >
+                        Pause Process
+                      </Button>
+                    )}
+                  </Box>
+                  {editForm.taskAssignment.isPaused && (
+                    <Box sx={{ gridColumn: '1 / -1' }}>
+                      <Alert severity="warning" sx={{ borderRadius: 2 }}>
+                        <Typography variant="body2" sx={{ fontWeight: 600, mb: 1 }}>
+                          Your application process is paused. Contact Sales/Operations.
+                        </Typography>
+                        {editForm.taskAssignment.pauseReason && (
+                          <Typography variant="body2" sx={{ fontStyle: 'italic' }}>
+                            <strong>Reason:</strong> {editForm.taskAssignment.pauseReason}
+                          </Typography>
+                        )}
+                      </Alert>
+                    </Box>
+                  )}
+                </Box>
+              </AccordionDetails>
+            </Accordion>
+            )}
+
+            {/* Attachments Section - Only show for User role */}
+            {editForm.role === 'User' && (
+            <Accordion>
+              <AccordionSummary expandIcon={<ChevronDown />}>
+                <Typography variant="h6" sx={{ fontWeight: 600 }}>
+                  Attachments
+                </Typography>
+              </AccordionSummary>
+              <AccordionDetails>
+                <Box sx={{ mb: 3 }}>
+                  {/* Upload Status Summary */}
+                  <Box sx={{ mb: 3, p: 2, backgroundColor: '#f0f9ff', borderRadius: 2, border: '1px solid #0ea5e9' }}>
+                    <Typography variant="h6" sx={{ mb: 2, fontWeight: 600, color: '#0369a1' }}>
+                      📊 Upload Status Summary
+                    </Typography>
+                    <Box sx={{ display: 'flex', gap: 3, flexWrap: 'wrap' }}>
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                        <Box sx={{ width: 12, height: 12, backgroundColor: '#10b981', borderRadius: '50%' }}></Box>
+                        <Typography variant="body2" sx={{ color: '#065f46' }}>
+                          <strong>{editForm.attachments.defaultAttachments.filter(a => a.isUploaded).length}</strong> Uploaded
+                        </Typography>
+                      </Box>
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                        <Box sx={{ width: 12, height: 12, backgroundColor: '#f59e0b', borderRadius: '50%' }}></Box>
+                        <Typography variant="body2" sx={{ color: '#92400e' }}>
+                          <strong>{editForm.attachments.defaultAttachments.filter(a => !a.isUploaded).length}</strong> Pending
+                        </Typography>
+                      </Box>
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                        <Box sx={{ width: 12, height: 12, backgroundColor: '#3b82f6', borderRadius: '50%' }}></Box>
+                        <Typography variant="body2" sx={{ color: '#1e40af' }}>
+                          <strong>{editForm.attachments.additionalDocuments.length}</strong> Additional Documents
+                        </Typography>
+                      </Box>
+                    </Box>
+                  </Box>
+
+                  {/* Default Attachments */}
+                  <Typography variant="h6" sx={{ mb: 2, fontWeight: 600, color: theme.palette.primary.main }}>
+                    Default Attachments (Required)
+                  </Typography>
+                  
+                  {/* Individual Attachment Fields */}
+                  <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 3, mb: 3 }}>
+                    {/* Initial Resume */}
+                    <Box sx={{ p: 3, border: '1px solid #e0e0e0', borderRadius: 2, backgroundColor: '#fafafa' }}>
+                      <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 2, color: theme.palette.primary.main }}>
+                        📄 Initial Resume
+                      </Typography>
+                      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                        <TextField
+                          fullWidth
+                          size="small"
+                          label="File Name"
+                          value={editForm.attachments.defaultAttachments.find(a => a.title === 'Initial Resume')?.fileName || ''}
+                          onClick={() => {
+                            const attachment = editForm.attachments.defaultAttachments.find(a => a.title === 'Initial Resume');
+                            if (attachment) {
+                              handleAttachmentFileUpload(attachment.id, true);
+                            }
+                          }}
+                          onChange={(e) => {
+                            const attachment = editForm.attachments.defaultAttachments.find(a => a.title === 'Initial Resume');
+                            if (attachment) {
+                              const updatedAttachment = { ...attachment, fileName: e.target.value };
+                              setEditForm(prev => ({
+                                ...prev,
+                                attachments: {
+                                  ...prev.attachments,
+                                  defaultAttachments: prev.attachments.defaultAttachments.map(a => 
+                                    a.title === 'Initial Resume' ? updatedAttachment : a
+                                  )
+                                }
+                              }));
+                            }
+                          }}
+                          sx={{ 
+                            '& .MuiOutlinedInput-root': { borderRadius: 2 },
+                            cursor: 'pointer'
+                          }}
+                          InputProps={{
+                            readOnly: true,
+                            style: { cursor: 'pointer' }
+                          }}
+                        />
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+            <FormControlLabel
+              control={
+                <Switch
+                                checked={editForm.attachments.defaultAttachments.find(a => a.title === 'Initial Resume')?.isUploaded || false}
+                                onChange={(e) => {
+                                  const attachment = editForm.attachments.defaultAttachments.find(a => a.title === 'Initial Resume');
+                                  if (attachment) {
+                                    handleToggleAttachmentStatus(attachment.id, true, e.target.checked);
+                                  }
+                                }}
+                                size="small"
+                              />
+                            }
+                            label="Uploaded"
+                          />
+                          <Chip
+                            label={editForm.attachments.defaultAttachments.find(a => a.title === 'Initial Resume')?.isUploaded ? 'Uploaded' : 'Pending'}
+                            size="small"
+                            color={editForm.attachments.defaultAttachments.find(a => a.title === 'Initial Resume')?.isUploaded ? 'success' : 'warning'}
+                            variant="outlined"
+                          />
+                        </Box>
+                      </Box>
+                    </Box>
+
+                    {/* Welcome Letter */}
+                    <Box sx={{ p: 3, border: '1px solid #e0e0e0', borderRadius: 2, backgroundColor: '#fafafa' }}>
+                      <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 2, color: theme.palette.primary.main }}>
+                        📧 Welcome Letter
+                      </Typography>
+                      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                        <TextField
+                          fullWidth
+                          size="small"
+                          label="File Name"
+                          value={editForm.attachments.defaultAttachments.find(a => a.title === 'Welcome Letter')?.fileName || ''}
+                          onClick={() => {
+                            const attachment = editForm.attachments.defaultAttachments.find(a => a.title === 'Welcome Letter');
+                            if (attachment) {
+                              handleAttachmentFileUpload(attachment.id, true);
+                            }
+                          }}
+                          onChange={(e) => {
+                            const attachment = editForm.attachments.defaultAttachments.find(a => a.title === 'Welcome Letter');
+                            if (attachment) {
+                              const updatedAttachment = { ...attachment, fileName: e.target.value };
+                              setEditForm(prev => ({
+                    ...prev, 
+                                attachments: {
+                                  ...prev.attachments,
+                                  defaultAttachments: prev.attachments.defaultAttachments.map(a => 
+                                    a.title === 'Welcome Letter' ? updatedAttachment : a
+                                  )
+                                }
+                              }));
+                            }
+                          }}
+                          sx={{ 
+                            '& .MuiOutlinedInput-root': { borderRadius: 2 },
+                            cursor: 'pointer'
+                          }}
+                          InputProps={{
+                            readOnly: true,
+                            style: { cursor: 'pointer' }
+                          }}
+                        />
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+                          <FormControlLabel
+                            control={
+                              <Switch
+                                checked={editForm.attachments.defaultAttachments.find(a => a.title === 'Welcome Letter')?.isUploaded || false}
+                                onChange={(e) => {
+                                  const attachment = editForm.attachments.defaultAttachments.find(a => a.title === 'Welcome Letter');
+                                  if (attachment) {
+                                    handleToggleAttachmentStatus(attachment.id, true, e.target.checked);
+                                  }
+                                }}
+                                size="small"
+                              />
+                            }
+                            label="Uploaded"
+                          />
+                          <Chip
+                            label={editForm.attachments.defaultAttachments.find(a => a.title === 'Welcome Letter')?.isUploaded ? 'Uploaded' : 'Pending'}
+                            size="small"
+                            color={editForm.attachments.defaultAttachments.find(a => a.title === 'Welcome Letter')?.isUploaded ? 'success' : 'warning'}
+                            variant="outlined"
+                          />
+                        </Box>
+                      </Box>
+                    </Box>
+
+                    {/* Terms & Conditions */}
+                    <Box sx={{ p: 3, border: '1px solid #e0e0e0', borderRadius: 2, backgroundColor: '#fafafa' }}>
+                      <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 2, color: theme.palette.primary.main }}>
+                        📋 Terms & Conditions
+                      </Typography>
+                      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                        <TextField
+                          fullWidth
+                          size="small"
+                          label="File Name"
+                          value={editForm.attachments.defaultAttachments.find(a => a.title === 'Terms & Conditions')?.fileName || ''}
+                          onClick={() => {
+                            const attachment = editForm.attachments.defaultAttachments.find(a => a.title === 'Terms & Conditions');
+                            if (attachment) {
+                              handleAttachmentFileUpload(attachment.id, true);
+                            }
+                          }}
+                          onChange={(e) => {
+                            const attachment = editForm.attachments.defaultAttachments.find(a => a.title === 'Terms & Conditions');
+                            if (attachment) {
+                              const updatedAttachment = { ...attachment, fileName: e.target.value };
+                              setEditForm(prev => ({
+                                ...prev,
+                                attachments: {
+                                  ...prev.attachments,
+                                  defaultAttachments: prev.attachments.defaultAttachments.map(a => 
+                                    a.title === 'Terms & Conditions' ? updatedAttachment : a
+                                  )
+                                }
+                              }));
+                            }
+                          }}
+                          sx={{ 
+                            '& .MuiOutlinedInput-root': { borderRadius: 2 },
+                            cursor: 'pointer'
+                          }}
+                          InputProps={{
+                            readOnly: true,
+                            style: { cursor: 'pointer' }
+                          }}
+                        />
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+                          <FormControlLabel
+                            control={
+                              <Switch
+                                checked={editForm.attachments.defaultAttachments.find(a => a.title === 'Terms & Conditions')?.isUploaded || false}
+                                onChange={(e) => {
+                                  const attachment = editForm.attachments.defaultAttachments.find(a => a.title === 'Terms & Conditions');
+                                  if (attachment) {
+                                    handleToggleAttachmentStatus(attachment.id, true, e.target.checked);
+                                  }
+                                }}
+                                size="small"
+                              />
+                            }
+                            label="Uploaded"
+                          />
+                          <Chip
+                            label={editForm.attachments.defaultAttachments.find(a => a.title === 'Terms & Conditions')?.isUploaded ? 'Uploaded' : 'Pending'}
+                            size="small"
+                            color={editForm.attachments.defaultAttachments.find(a => a.title === 'Terms & Conditions')?.isUploaded ? 'success' : 'warning'}
+                            variant="outlined"
+                          />
+                        </Box>
+                      </Box>
+                    </Box>
+
+                    {/* Invoice */}
+                    <Box sx={{ p: 3, border: '1px solid #e0e0e0', borderRadius: 2, backgroundColor: '#fafafa' }}>
+                      <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 2, color: theme.palette.primary.main }}>
+                        💰 Invoice
+                      </Typography>
+                      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                        <TextField
+                          fullWidth
+                          size="small"
+                          label="File Name"
+                          value={editForm.attachments.defaultAttachments.find(a => a.title === 'Invoice')?.fileName || ''}
+                          onClick={() => {
+                            const attachment = editForm.attachments.defaultAttachments.find(a => a.title === 'Invoice');
+                            if (attachment) {
+                              handleAttachmentFileUpload(attachment.id, true);
+                            }
+                          }}
+                          onChange={(e) => {
+                            const attachment = editForm.attachments.defaultAttachments.find(a => a.title === 'Invoice');
+                            if (attachment) {
+                              const updatedAttachment = { ...attachment, fileName: e.target.value };
+                              setEditForm(prev => ({
+                                ...prev,
+                                attachments: {
+                                  ...prev.attachments,
+                                  defaultAttachments: prev.attachments.defaultAttachments.map(a => 
+                                    a.title === 'Invoice' ? updatedAttachment : a
+                                  )
+                                }
+                              }));
+                            }
+                          }}
+                          sx={{ 
+                            '& .MuiOutlinedInput-root': { borderRadius: 2 },
+                            cursor: 'pointer'
+                          }}
+                          InputProps={{
+                            readOnly: true,
+                            style: { cursor: 'pointer' }
+                          }}
+                        />
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+                          <FormControlLabel
+                            control={
+                              <Switch
+                                checked={editForm.attachments.defaultAttachments.find(a => a.title === 'Invoice')?.isUploaded || false}
+                                onChange={(e) => {
+                                  const attachment = editForm.attachments.defaultAttachments.find(a => a.title === 'Invoice');
+                                  if (attachment) {
+                                    handleToggleAttachmentStatus(attachment.id, true, e.target.checked);
+                                  }
+                                }}
+                                size="small"
+                              />
+                            }
+                            label="Uploaded"
+                          />
+                          <Chip
+                            label={editForm.attachments.defaultAttachments.find(a => a.title === 'Invoice')?.isUploaded ? 'Uploaded' : 'Pending'}
+                            size="small"
+                            color={editForm.attachments.defaultAttachments.find(a => a.title === 'Invoice')?.isUploaded ? 'success' : 'warning'}
+                            variant="outlined"
+                          />
+                        </Box>
+                      </Box>
+                    </Box>
+
+                    {/* Client Submitted Intake Form */}
+                    <Box sx={{ p: 3, border: '1px solid #e0e0e0', borderRadius: 2, backgroundColor: '#fafafa' }}>
+                      <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 2, color: theme.palette.primary.main }}>
+                        📝 Client Submitted Intake Form
+                      </Typography>
+                      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                        <TextField
+                          fullWidth
+                          size="small"
+                          label="File Name"
+                          value={editForm.attachments.defaultAttachments.find(a => a.title === 'Client Submitted Intake Form')?.fileName || ''}
+                          onClick={() => {
+                            const attachment = editForm.attachments.defaultAttachments.find(a => a.title === 'Client Submitted Intake Form');
+                            if (attachment) {
+                              handleAttachmentFileUpload(attachment.id, true);
+                            }
+                          }}
+                          onChange={(e) => {
+                            const attachment = editForm.attachments.defaultAttachments.find(a => a.title === 'Client Submitted Intake Form');
+                            if (attachment) {
+                              const updatedAttachment = { ...attachment, fileName: e.target.value };
+                              setEditForm(prev => ({
+                                ...prev,
+                                attachments: {
+                                  ...prev.attachments,
+                                  defaultAttachments: prev.attachments.defaultAttachments.map(a => 
+                                    a.title === 'Client Submitted Intake Form' ? updatedAttachment : a
+                                  )
+                                }
+                              }));
+                            }
+                          }}
+                          sx={{ 
+                            '& .MuiOutlinedInput-root': { borderRadius: 2 },
+                            cursor: 'pointer'
+                          }}
+                          InputProps={{
+                            readOnly: true,
+                            style: { cursor: 'pointer' }
+                          }}
+                        />
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+                          <FormControlLabel
+                            control={
+                              <Switch
+                                checked={editForm.attachments.defaultAttachments.find(a => a.title === 'Client Submitted Intake Form')?.isUploaded || false}
+                                onChange={(e) => {
+                                  const attachment = editForm.attachments.defaultAttachments.find(a => a.title === 'Client Submitted Intake Form');
+                                  if (attachment) {
+                                    handleToggleAttachmentStatus(attachment.id, true, e.target.checked);
+                                  }
+                                }}
+                                size="small"
+                              />
+                            }
+                            label="Uploaded"
+                          />
+                          <Chip
+                            label={editForm.attachments.defaultAttachments.find(a => a.title === 'Client Submitted Intake Form')?.isUploaded ? 'Uploaded' : 'Pending'}
+                            size="small"
+                            color={editForm.attachments.defaultAttachments.find(a => a.title === 'Client Submitted Intake Form')?.isUploaded ? 'success' : 'warning'}
+                            variant="outlined"
+                          />
+                        </Box>
+                      </Box>
+                    </Box>
+                  </Box>
+
+                
+                  {/* Additional Documents */}
+                  <Typography variant="h6" sx={{ mb: 2, fontWeight: 600, color: theme.palette.primary.main }}>
+                    Additional Documents
+                  </Typography>
+                  
+                  {/* Existing Additional Documents */}
+                  {editForm.attachments.additionalDocuments.length > 0 && (
+                    <List sx={{ mb: 3 }}>
+                      {editForm.attachments.additionalDocuments.map((attachment) => (
+                        <ListItem key={attachment.id} sx={{ border: '1px solid #e0e0e0', borderRadius: 2, mb: 1 }}>
+                          <ListItemText
+                            primary={
+                              <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+                                <Typography variant="body1" sx={{ fontWeight: 500 }}>
+                                  {attachment.title}
+                                </Typography>
+                                <Chip
+                                  label={attachment.isUploaded ? 'Uploaded' : 'Pending'}
+                                  size="small"
+                                  color={attachment.isUploaded ? 'success' : 'warning'}
+                                  variant="outlined"
+                                />
+                              </Box>
+                            }
+                            secondary={
+                              <Box>
+                                <Typography 
+                                  variant="body2" 
+                                  color="text.secondary"
+                                  onClick={() => handleAttachmentFileUpload(attachment.id, false)}
+                                  sx={{ 
+                                    cursor: 'pointer',
+                                    textDecoration: 'underline',
+                                    '&:hover': { color: theme.palette.primary.main }
+                                  }}
+                                >
+                                  File: {attachment.fileName}
+                                </Typography>
+                                <Typography variant="caption" color="text.secondary">
+                                  Upload Date: {new Date(attachment.uploadDate).toLocaleDateString()}
+                                </Typography>
+                              </Box>
+                            }
+                          />
+                          <ListItemSecondaryAction>
+                            <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
+                              <FormControlLabel
+                                control={
+                                  <Switch
+                                    checked={attachment.isUploaded}
+                                    onChange={(e) => handleToggleAttachmentStatus(attachment.id, false, e.target.checked)}
+                                    size="small"
+                                  />
+                                }
+                                label=""
+                              />
+                              <Tooltip title="Remove Attachment">
+                                <IconButton
+                                  edge="end"
+                                  onClick={() => handleRemoveAttachment(attachment.id, false)}
+                                  sx={{ color: theme.palette.error.main }}
+                                  size="small"
+                                >
+                                  <Trash2 size={16} />
+                                </IconButton>
+                              </Tooltip>
+                            </Box>
+                          </ListItemSecondaryAction>
+                        </ListItem>
+                      ))}
+                    </List>
+                  )}
+
+                  {/* Add New Additional Document */}
+                  <Box sx={{ p: 2, border: '1px dashed #ccc', borderRadius: 2 }}>
+                    <Typography variant="subtitle1" sx={{ mb: 2, fontWeight: 600 }}>
+                      Add Additional Document
+                    </Typography>
+                    <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 2 }}>
+                      <TextField
+                        fullWidth
+                        size="small"
+                        label="Document Title"
+                        value={newAttachment.title}
+                        onChange={(e) => setNewAttachment(prev => ({ ...prev, title: e.target.value }))}
+                        placeholder="e.g., Tax Form, Certification"
+                        sx={{ '& .MuiOutlinedInput-root': { borderRadius: 2 } }}
+                      />
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                        <input
+                          type="file"
+                          accept=".pdf,.png,.jpg,.jpeg,.doc,.docx"
+                          onChange={(e) => setNewAttachment(prev => ({ 
+                            ...prev, 
+                            file: e.target.files?.[0] || null 
+                          }))}
+                          style={{ display: 'none' }}
+                          id="attachment-upload"
+                        />
+                        <label htmlFor="attachment-upload">
+                          <Button
+                            variant="outlined"
+                            component="span"
+                            size="small"
+                            startIcon={<Upload size={16} />}
+                            sx={{ borderRadius: 2 }}
+                          >
+                            Choose File
+                          </Button>
+                        </label>
+                        <Button
+                          variant="contained"
+                          size="small"
+                          onClick={handleAddAttachment}
+                          disabled={!newAttachment.title || !newAttachment.file}
+                          sx={{ borderRadius: 2 }}
+                        >
+                          <Plus size={16} />
+                        </Button>
+                      </Box>
+                    </Box>
+                    {newAttachment.file && (
+                      <Typography variant="body2" sx={{ mt: 1, color: theme.palette.primary.main }}>
+                        Selected: {newAttachment.file.name}
+                      </Typography>
+                    )}
+                  </Box>
+                </Box>
+              </AccordionDetails>
+            </Accordion>
+            )}
+
+        
+          </Box>
+        </DialogContent>
+        <DialogActions sx={{ p: 3, pt: 1 }}>
+          <Button
+            onClick={handleCloseEditModal}
+            sx={{
+              color: theme.palette.text.secondary,
+              fontWeight: 600,
+              borderRadius: 2
+            }}
+          >
+            Cancel
+          </Button>
+          <Button
+            onClick={handleEditSubmit}
+            variant="contained"
+            sx={{
+              background: theme.palette.primary.main,
+              '&:hover': { background: theme.palette.primary.dark },
+              px: 3,
+              py: 1,
+              fontWeight: 600,
+              borderRadius: 2
+            }}
+          >
+            Save Changes
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      {/* Subscription Management Modal */}
+      <Dialog
+        open={isSubscriptionModalOpen}
+        onClose={handleCloseSubscriptionModal}
+        maxWidth="md"
+        fullWidth
+        PaperProps={{
+          sx: {
+            borderRadius: 3,
+            boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)'
+          }
+        }}
+      >
+        <DialogTitle sx={{
+          fontFamily: "Rotunda Regular, sans-serif",
+          fontWeight: 700,
+          color: theme.palette.primary.main,
+          pb: 2
+        }}>
+          Manage Subscription: {selectedUser?.name}
+        </DialogTitle>
+        <DialogContent>
+          <Box sx={{ mt: 2, display: 'flex', flexDirection: 'column', gap: 3 }}>
+            <FormControl fullWidth>
+              <InputLabel>Subscription Type</InputLabel>
+              <Select
+                value={subscriptionForm.subscriptionType}
+                label="Subscription Type"
+                onChange={(e) => setSubscriptionForm(prev => ({ ...prev, subscriptionType: e.target.value }))}
+                sx={{
+                  '& .MuiOutlinedInput-root': {
+                    borderRadius: 2,
+                  }
+                }}
+              >
+                <MenuItem value="li">Li</MenuItem>
+                <MenuItem value="premium">Premium</MenuItem>
+                <MenuItem value="downgraded">Downgraded</MenuItem>
+              </Select>
+            </FormControl>
+
+            <LocalizationProvider dateAdapter={AdapterDateFns}>
+              <DatePicker
+                label="Start Date"
+                value={subscriptionForm.startDate ? new Date(subscriptionForm.startDate) : null}
+                onChange={(date) => setSubscriptionForm(prev => ({ ...prev, startDate: date ? date.toISOString().split('T')[0] : '' }))}
+                slotProps={{
+                  textField: {
+                    fullWidth: true,
+                    sx: {
+                      '& .MuiOutlinedInput-root': {
+                        borderRadius: 2
+                      }
+                    }
+                  }
+                }}
+              />
+            </LocalizationProvider>
+
+            <TextField
+              fullWidth
+              label="Amount Paid"
+              type="number"
+              value={subscriptionForm.amountPaid}
+              onChange={(e) => setSubscriptionForm(prev => ({ ...prev, amountPaid: e.target.value }))}
+              sx={{
+                '& .MuiOutlinedInput-root': {
+                  borderRadius: 2,
+                }
+              }}
+            />
+
+            <FormControl fullWidth>
+              <InputLabel>Payment Method</InputLabel>
+              <Select
+                value={subscriptionForm.paymentMethod}
+                label="Payment Method"
+                onChange={(e) => setSubscriptionForm(prev => ({ ...prev, paymentMethod: e.target.value }))}
+                sx={{
+                  '& .MuiOutlinedInput-root': {
+                    borderRadius: 2,
+                  }
+                }}
+              >
+                <MenuItem value="upi">UPI</MenuItem>
+                <MenuItem value="card">Credit/Debit Card</MenuItem>
+                <MenuItem value="netbanking">Net Banking</MenuItem>
+                <MenuItem value="wallet">Digital Wallet</MenuItem>
+                <MenuItem value="cash">Cash</MenuItem>
+              </Select>
+            </FormControl>
+
+            <Box>
+              <Typography variant="body2" sx={{ mb: 1, fontWeight: 600 }}>
+                Upload Payment Receipt
+              </Typography>
+              <input
+                type="file"
+                accept=".pdf,.png,.jpg,.jpeg"
+                onChange={(e) => setSubscriptionForm(prev => ({ 
+                  ...prev, 
+                  receiptFile: e.target.files?.[0] || null 
+                }))}
+                style={{ display: 'none' }}
+                id="receipt-upload"
+              />
+              <label htmlFor="receipt-upload">
+                <Button
+                  variant="outlined"
+                  component="span"
+                  sx={{
+                    borderColor: theme.palette.grey[400],
+                    color: theme.palette.text.primary,
+                    '&:hover': {
+                      borderColor: theme.palette.primary.main,
+                      backgroundColor: theme.palette.primary.light + '10'
+                    },
+                    borderRadius: 2,
+                    px: 3,
+                    py: 1
+                  }}
+                >
+                  Choose File
+                </Button>
+              </label>
+              {subscriptionForm.receiptFile && (
+                <Typography variant="body2" sx={{ mt: 1, color: theme.palette.primary.main }}>
+                  {subscriptionForm.receiptFile.name}
+                </Typography>
+              )}
+            </Box>
+
+            <TextField
+              fullWidth
+              label="Application Representative (Optional)"
+              value={subscriptionForm.applicationRep}
+              onChange={(e) => setSubscriptionForm(prev => ({ ...prev, applicationRep: e.target.value }))}
+              sx={{
+                '& .MuiOutlinedInput-root': {
+                  borderRadius: 2,
+                }
+              }}
+            />
+
+            {/* Calendar View for Subscription */}
+            <Box sx={{ mt: 2 }}>
+              <Typography variant="subtitle2" sx={{ mb: 2, fontWeight: 600 }}>
+                Subscription Calendar View
+              </Typography>
+              <LocalizationProvider dateAdapter={AdapterDateFns}>
+                <StaticDatePicker
+                  value={subscriptionForm.startDate ? new Date(subscriptionForm.startDate) : null}
+                  disabled
+                  slotProps={{
+                    actionBar: {
+                      actions: []
+                    }
+                  }}
+                  sx={{
+                    '& .MuiPickersCalendarHeader-root': {
+                      paddingLeft: 2,
+                      paddingRight: 2,
+                      opacity: 0.6
+                    },
+                    '& .MuiDayCalendar-root': {
+                      width: '100%',
+                      opacity: 0.6
+                    },
+                    '& .MuiPickersDay-root': {
+                      width: 36,
+                      height: 36,
+                      opacity: 0.6
+                    },
+                    '& .MuiPickersCalendarHeader-labelContainer': {
+                      opacity: 0.6
+                    }
+                  }}
+                />
+              </LocalizationProvider>
+            </Box>
+          </Box>
+        </DialogContent>
+        <DialogActions sx={{ p: 3, pt: 1 }}>
+          <Button
+            onClick={handleCloseSubscriptionModal}
+            sx={{
+              color: theme.palette.text.secondary,
+              fontWeight: 600,
+              borderRadius: 2
+            }}
+          >
+            Cancel
+          </Button>
+          <Button
+            onClick={handleSubscriptionSubmit}
+            variant="contained"
+            sx={{
+              background: theme.palette.primary.main,
+              '&:hover': { background: theme.palette.primary.dark },
+              px: 3,
+              py: 1,
+              fontWeight: 600,
+              borderRadius: 2
+            }}
+          >
+            Update Subscription
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      {/* Pause Process Modal */}
+      <Dialog
+        open={isPauseModalOpen}
+        onClose={handlePauseCancel}
+        maxWidth="sm"
+        fullWidth
+        PaperProps={{
+          sx: {
+            borderRadius: 3,
+            boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)'
+          }
+        }}
+      >
+        <DialogTitle sx={{
+          fontFamily: "Rotunda Regular, sans-serif",
+          fontWeight: 700,
+          color: theme.palette.primary.main,
+          pb: 2
+        }}>
+          Pause Process
+        </DialogTitle>
+        <DialogContent>
+          <Box sx={{ mt: 2, display: 'flex', flexDirection: 'column', gap: 3 }}>
+            <TextField
+              fullWidth
+              label="Number of Days to Pause"
+              type="number"
+              value={pauseForm.pausedDays}
+              onChange={(e) => setPauseForm(prev => ({ ...prev, pausedDays: e.target.value }))}
+              placeholder="Enter number of days"
+              required
+              sx={{
+                '& .MuiOutlinedInput-root': {
+                  borderRadius: 2,
+                }
+              }}
+            />
+            <TextField
+              fullWidth
+              label="Reason for Pausing"
+              value={pauseForm.pauseReason}
+              onChange={(e) => setPauseForm(prev => ({ ...prev, pauseReason: e.target.value }))}
+              placeholder="e.g., Payment issue, Job mismatch, etc."
+              multiline
+              rows={3}
+              required
+              sx={{
+                '& .MuiOutlinedInput-root': {
+                  borderRadius: 2,
+                }
+              }}
+            />
+            <Alert severity="info" sx={{ borderRadius: 2 }}>
+              <Typography variant="body2">
+                <strong>Note:</strong> Both fields are required to pause the process. The reason will be visible to the user.
+              </Typography>
+            </Alert>
+          </Box>
+        </DialogContent>
+        <DialogActions sx={{ p: 3, pt: 1 }}>
+          <Button
+            onClick={handlePauseCancel}
+            sx={{
+              color: theme.palette.text.secondary,
+              fontWeight: 600,
+              borderRadius: 2
+            }}
+          >
+            Cancel
+          </Button>
+          <Button
+            onClick={handlePauseSubmit}
+            variant="contained"
+            disabled={!pauseForm.pausedDays || !pauseForm.pauseReason.trim() || isNaN(Number(pauseForm.pausedDays))}
+            sx={{
+              background: theme.palette.warning.main,
+              '&:hover': { background: theme.palette.warning.dark },
+              px: 3,
+              py: 1,
+              fontWeight: 600,
+              borderRadius: 2
+            }}
+          >
+            Pause Process
+          </Button>
+        </DialogActions>
+      </Dialog>
+    </Box>
+  );
+};
+
+export default SuperAdminDashboard;
