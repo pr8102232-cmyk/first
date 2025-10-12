@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import {
   Box,
   Typography,
@@ -79,8 +79,11 @@ import {
   updateTaskAssignment,
   addAttachmentToUser,
   removeAttachmentFromUser,
-  updateAttachmentStatus
+  updateAttachmentStatus,
+  setUsers,
+  fetchApplicationInchargeUsers
 } from '../../../firstStepStore/firstStepReducer';
+import FirstStepSubscriptionDetailService from '../../../firstStepServices/firstStepSubscriptionDetailService';
 
 // Styled Card Component for consistent design
 const StyledCard = styled(Card)(({ theme }) => ({
@@ -180,6 +183,12 @@ const SuperAdminDashboard: React.FC = () => {
   // Get user management data from Redux
   const { users, searchTerm, filters, sortConfig, selectedUser, isEditModalOpen } = useSelector((state: any) => state.userManagement);
   
+  // Get user data (for real user fetching)
+  const { usersLoading, usersError } = useSelector((state: any) => state.userInformation.applicationIncharge);
+  
+  // Local state for subscription loading
+  const [isLoadingSubscriptions, setIsLoadingSubscriptions] = useState(false);
+  
   // Local state for subscription modal and form data
   const [isSubscriptionModalOpen, setIsSubscriptionModalOpen] = useState(false);
   
@@ -243,6 +252,127 @@ const SuperAdminDashboard: React.FC = () => {
   // Validation state - using same pattern as Communication component
   const [validationErrors, setValidationErrors] = useState<{[key: string]: string}>({});
   const [editSuccess, setEditSuccess] = useState(false);
+  
+  // Fetch real users from backend on component mount
+  useEffect(() => {
+    const fetchUsers = async () => {
+      try {
+        console.log('🔄 SuperAdminDashboard: Fetching real users from backend...');
+        // @ts-ignore - TypeScript strict typing for thunk dispatch
+        const result = await dispatch(fetchApplicationInchargeUsers({ limit: 100, skip: 0 }));
+        
+        if (fetchApplicationInchargeUsers.fulfilled.match(result)) {
+          const fetchedUsers = result.payload; // This is the array of users directly
+          console.log('✅ SuperAdminDashboard: Users fetched successfully:', fetchedUsers);
+          
+          // Debug: Check first user's date fields
+          if (fetchedUsers && fetchedUsers.length > 0) {
+            const firstUser = fetchedUsers[0];
+            console.log('🔍 First user date fields:', {
+              created_at: firstUser.created_at,
+              created_at_type: typeof firstUser.created_at,
+              last_login: firstUser.last_login,
+              last_login_type: typeof firstUser.last_login,
+              user: firstUser
+            });
+          }
+          
+          // Helper to safely format dates
+          const safeFormatDate = (dateValue: any): string => {
+            if (!dateValue || dateValue === null || dateValue === undefined) return 'N/A';
+            try {
+              const dateObj = new Date(dateValue);
+              // Check if the date is valid
+              if (isNaN(dateObj.getTime()) || dateObj.getTime() === 0) return 'N/A';
+              return dateObj.toLocaleDateString('en-US', { 
+                year: 'numeric', 
+                month: 'short', 
+                day: 'numeric' 
+              });
+            } catch {
+              return 'N/A';
+            }
+          };
+          
+          // Set loading state for subscriptions
+          setIsLoadingSubscriptions(true);
+          
+          // Transform the fetched users to match the userManagement format
+          const transformedUsersPromises = Array.isArray(fetchedUsers) ? fetchedUsers.map(async (user: any) => {
+            // Fetch subscription data for each user
+            let subscriptionType = 'No Subscription';
+            let subscriptionStatus = 'inactive';
+            
+            try {
+              const subscriptionResponse = await FirstStepSubscriptionDetailService.getSubscriptionByUserId(user.id);
+              if (subscriptionResponse?.subscription_details) {
+                const sub = subscriptionResponse.subscription_details;
+                subscriptionType = sub.subscription_type || 'Unknown';
+                subscriptionStatus = sub.is_active ? 'active' : 'inactive';
+                
+                console.log(`✅ Fetched subscription for ${user.email}:`, {
+                  type: subscriptionType,
+                  status: subscriptionStatus,
+                  isActive: sub.is_active
+                });
+              } else {
+                console.log(`ℹ️ No subscription found for ${user.email}`);
+              }
+            } catch (error) {
+              console.warn(`⚠️ Could not fetch subscription for user ${user.id}:`, error);
+            }
+            
+            return {
+              id: user.id,
+              name: user.name,
+              email: user.email,
+              avatar: user.avatar,
+              role: user.role || 'User',
+              status: user.status || 'active',
+              subscription: subscriptionType, // Real subscription from backend
+              subscriptionStatus: subscriptionStatus, // Add subscription status
+              joinDate: safeFormatDate(user.created_at),
+              lastLogin: safeFormatDate(user.last_login),
+              applicationRep: '',
+              domain: '',
+              payments: [],
+              taskAssignment: {
+                intakeFormEnabled: false,
+                startDate: '',
+                endDate: '',
+                addDays: 0,
+                isPaused: false,
+                pausedDays: 0,
+                pauseReason: ''
+              },
+              attachments: {
+                defaultAttachments: [],
+                additionalDocuments: []
+              },
+              // Keep original backend data for reference
+              _backendData: user
+            };
+          }) : [];
+          
+          // Wait for all subscription fetches to complete
+          const transformedUsers = await Promise.all(transformedUsersPromises);
+          
+          // Turn off subscription loading
+          setIsLoadingSubscriptions(false);
+          
+          // Dispatch setUsers to populate userManagement state
+          // @ts-ignore - TypeScript strict typing for reducer action
+          dispatch(setUsers(transformedUsers));
+          console.log('✅ SuperAdminDashboard: User management state populated with real data and subscriptions');
+        }
+      } catch (error) {
+        console.error('❌ SuperAdminDashboard: Error fetching users:', error);
+        setIsLoadingSubscriptions(false); // Turn off loading on error
+      }
+    };
+    
+    fetchUsers();
+  }, [dispatch]);
   
   // Filtered and sorted users
   const filteredAndSortedUsers = useMemo(() => {
@@ -700,7 +830,7 @@ const SuperAdminDashboard: React.FC = () => {
 
   const getRoleColor = (role: string) => {
     switch (role) {
-      case 'Super Admin': return '#8b5cf6';
+      case 'Super_Admin': return '#8b5cf6';
       case 'Premium': return '#f59e0b';
       case 'Job Collector': return '#10b981';
       case 'Application Incharge': return '#3b82f6';
@@ -1024,38 +1154,62 @@ const SuperAdminDashboard: React.FC = () => {
           )}
         </Box>
 
-        <TableContainer component={Paper} sx={{ borderRadius: 2, overflow: 'hidden' }}>
-          <Table>
-            <TableHead>
-              <TableRow sx={{ background: theme.palette.grey[50] }}>
-                <TableCell sx={{ fontWeight: 600 }}>User</TableCell>
-                <TableCell sx={{ fontWeight: 600 }}>Role</TableCell>
-                <TableCell sx={{ fontWeight: 600 }}>Subscription</TableCell>
-                <TableCell sx={{ fontWeight: 600 }}>Status</TableCell>
-                <TableCell sx={{ fontWeight: 600 }}>Payment</TableCell>
-                <TableCell sx={{ fontWeight: 600 }}>
-                  <TableSortLabel
-                    active={sortConfig?.key === 'lastLogin'}
-                    direction={sortConfig?.key === 'lastLogin' ? sortConfig.direction : 'asc'}
-                    onClick={() => handleSort('lastLogin')}
-                  >
-                    Last Login
-                  </TableSortLabel>
-                </TableCell>
-                <TableCell sx={{ fontWeight: 600 }}>
-                  <TableSortLabel
-                    active={sortConfig?.key === 'signupDate'}
-                    direction={sortConfig?.key === 'signupDate' ? sortConfig.direction : 'asc'}
-                    onClick={() => handleSort('signupDate')}
-                  >
-                    Signup Date
-                  </TableSortLabel>
-                </TableCell>
-                <TableCell sx={{ fontWeight: 600 }}>Actions</TableCell>
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {filteredAndSortedUsers.map((user: any) => (
+        {/* Loading State */}
+        {(usersLoading || isLoadingSubscriptions) && (
+          <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: 400, flexDirection: 'column', gap: 2 }}>
+            <Box sx={{ display: 'flex', gap: 1 }}>
+              <Box sx={{ width: 12, height: 12, borderRadius: '50%', bgcolor: theme.palette.primary.main, animation: 'pulse 1.5s ease-in-out infinite' }} />
+              <Box sx={{ width: 12, height: 12, borderRadius: '50%', bgcolor: theme.palette.primary.main, animation: 'pulse 1.5s ease-in-out 0.2s infinite' }} />
+              <Box sx={{ width: 12, height: 12, borderRadius: '50%', bgcolor: theme.palette.primary.main, animation: 'pulse 1.5s ease-in-out 0.4s infinite' }} />
+            </Box>
+            <Typography variant="body2" color="text.secondary">
+              {usersLoading ? 'Loading users from backend...' : 'Loading subscription data...'}
+            </Typography>
+          </Box>
+        )}
+
+        {/* Error State */}
+        {!usersLoading && usersError && (
+          <Alert severity="error" sx={{ mb: 2 }}>
+            <AlertTitle>Error Loading Users</AlertTitle>
+            {usersError}
+          </Alert>
+        )}
+
+        {/* Users Table */}
+        {!usersLoading && !isLoadingSubscriptions && !usersError && (
+          <TableContainer component={Paper} sx={{ borderRadius: 2, overflow: 'hidden' }}>
+            <Table>
+              <TableHead>
+                <TableRow sx={{ background: theme.palette.grey[50] }}>
+                  <TableCell sx={{ fontWeight: 600 }}>User</TableCell>
+                  <TableCell sx={{ fontWeight: 600 }}>Role</TableCell>
+                  <TableCell sx={{ fontWeight: 600 }}>Subscription</TableCell>
+                  <TableCell sx={{ fontWeight: 600 }}>Status</TableCell>
+                  <TableCell sx={{ fontWeight: 600 }}>Payment</TableCell>
+                  <TableCell sx={{ fontWeight: 600 }}>
+                    <TableSortLabel
+                      active={sortConfig?.key === 'lastLogin'}
+                      direction={sortConfig?.key === 'lastLogin' ? sortConfig.direction : 'asc'}
+                      onClick={() => handleSort('lastLogin')}
+                    >
+                      Last Login
+                    </TableSortLabel>
+                  </TableCell>
+                  <TableCell sx={{ fontWeight: 600 }}>
+                    <TableSortLabel
+                      active={sortConfig?.key === 'signupDate'}
+                      direction={sortConfig?.key === 'signupDate' ? sortConfig.direction : 'asc'}
+                      onClick={() => handleSort('signupDate')}
+                    >
+                      Signup Date
+                    </TableSortLabel>
+                  </TableCell>
+                  <TableCell sx={{ fontWeight: 600 }}>Actions</TableCell>
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                {filteredAndSortedUsers.map((user: any) => (
                 <TableRow key={user.id} hover>
                   <TableCell>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
@@ -1109,8 +1263,13 @@ const SuperAdminDashboard: React.FC = () => {
                       <Chip
                         label={user.subscription}
                         size="small"
-                        color={user.subscription === 'Premium' ? 'primary' : 'default'}
-                        variant={user.subscription === 'Essentials' ? 'outlined' : 'filled'}
+                        color={
+                          user.subscription === 'Premium' ? 'primary' :
+                          user.subscription === 'Essentials' ? 'success' :
+                          user.subscription === 'Li' ? 'info' :
+                          'default'
+                        }
+                        variant="filled"
                       />
                     ) : (
                       <Chip
@@ -1179,6 +1338,7 @@ const SuperAdminDashboard: React.FC = () => {
             </TableBody>
           </Table>
         </TableContainer>
+        )}
       </StyledCard>
 
       {/* Enhanced Edit User Modal */}

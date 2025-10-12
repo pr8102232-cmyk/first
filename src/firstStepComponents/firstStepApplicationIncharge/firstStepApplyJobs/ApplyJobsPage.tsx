@@ -30,6 +30,9 @@ import {
   Alert,
 } from '@mui/material';
 import { styled } from '@mui/material/styles';
+import { DatePicker } from '@mui/x-date-pickers/DatePicker';
+import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
+import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns';
 import { 
   User,
   ExternalLink,
@@ -40,9 +43,20 @@ import {
 } from 'lucide-react';
 import { useTheme } from '@mui/material/styles';
 import { useSearchParams } from 'react-router-dom';
-import { useSelector } from 'react-redux';
-import ApplicationInchargeService from '../../../firstStepServices/firstStepUserDetail';
-import FirstStepApplicationInchargeService from '../../../firstStepServices/firstStepApplicationInchargeService';
+import { useSelector, useDispatch } from 'react-redux';
+import {
+  fetchApplicationInchargeUsers,
+  fetchJobIdsForUser,
+  fetchJobsByIds,
+  flagJobForUser,
+  unflagJobForUser,
+  saveJobForUser,
+  unsaveJobForUser,
+  addToDashboardForUser,
+  removeFromDashboardForUser,
+  addJobIdsForUser
+} from '../../../firstStepStore/firstStepReducer';
+import type { AppDispatch } from '../../../firstStepStore/firstStepStore';
 
 const StyledCard = styled(Card)(({ theme }) => ({
   borderRadius: 6,
@@ -194,48 +208,35 @@ const mockJobs = [
 
 const ApplyJobsPage: React.FC = () => {
   const theme = useTheme();
+  const dispatch = useDispatch<AppDispatch>();
   const [searchParams] = useSearchParams();
   const backendUser = useSelector((state: any) => state.userInformation?.user);
   
   // Get pre-selected candidate from URL params
   const preSelectedCandidateId = searchParams.get('userId');
   
-  // Generate date options (last 7 days)
-  const generateDateOptions = () => {
-    const dates = [];
-    const today = new Date();
-    
-    for (let i = 0; i < 7; i++) {
-      const date = new Date(today);
-      date.setDate(today.getDate() - i);
-      dates.push({
-        value: date.toISOString().split('T')[0], // YYYY-MM-DD format
-        label: date.toLocaleDateString('en-US', { 
-          weekday: 'short', 
-          month: 'short', 
-          day: 'numeric',
-          year: 'numeric'
-        })
-      });
-    }
-    return dates;
-  };
+  // Date range for last 7 days
+  const today = new Date();
+  const sevenDaysAgo = new Date(today);
+  sevenDaysAgo.setDate(today.getDate() - 6); // Last 7 days including today
   
-  const dateOptions = generateDateOptions();
+  // Get candidates from Redux store
+  const candidates = useSelector((state: any) => state.userInformation?.applicationIncharge?.users || []);
+  const isLoadingCandidates = useSelector((state: any) => state.userInformation?.applicationIncharge?.usersLoading || false);
+  const candidatesError = useSelector((state: any) => state.userInformation?.applicationIncharge?.usersError || null);
   
-  // Real users data state
-  const [candidates, setCandidates] = useState<any[]>([]);
-  const [isLoadingCandidates, setIsLoadingCandidates] = useState(false);
-  const [candidatesError, setCandidatesError] = useState<string | null>(null);
-  
-  // Jobs data state
+  // Jobs data state (keep local for now as we need complex filtering)
   const [jobs, setJobs] = useState<any[]>([]);
   const [isLoadingJobs, setIsLoadingJobs] = useState(false);
   const [jobsError, setJobsError] = useState<string | null>(null);
   
+  // Jobs with applications (when no candidate is selected)
+  const [jobsWithApplications, setJobsWithApplications] = useState<any[]>([]);
+  const [isLoadingJobsWithApplications, setIsLoadingJobsWithApplications] = useState(false);
+  
   // State management
   const [selectedCandidateId, setSelectedCandidateId] = useState<string | ''>('');
-  const [selectedDateRange, setSelectedDateRange] = useState<string>(dateOptions[0]?.value || ''); // Default to today
+  const [selectedDate, setSelectedDate] = useState<Date | null>(today); // Default to today
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [page, setPage] = useState(0);
   const [rowsPerPage, setRowsPerPage] = useState(10);
@@ -257,6 +258,7 @@ const ApplyJobsPage: React.FC = () => {
   });
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [savedFilter, setSavedFilter] = useState<string>('all'); // 'all', 'saved', 'unsaved'
+  const [createdByFilter, setCreatedByFilter] = useState<string>('all'); // 'all', 'job_collector', 'user'
   const [isResumeModalOpen, setIsResumeModalOpen] = useState(false);
   const [selectedJobForResume, setSelectedJobForResume] = useState<any>(null);
   const [extraKeywords, setExtraKeywords] = useState<string>('');
@@ -269,35 +271,71 @@ const ApplyJobsPage: React.FC = () => {
     severity: 'success' as 'success' | 'error' | 'warning' | 'info'
   });
   
-  // Fetch candidates from backend on component mount
+  // Fetch candidates from Redux on component mount
   useEffect(() => {
-    fetchCandidates();
-  }, []);
+    console.log('🔄 ApplyJobsPage: Dispatching fetchApplicationInchargeUsers thunk');
+    dispatch(fetchApplicationInchargeUsers({ limit: 100, skip: 0 }));
+  }, [dispatch]);
 
-  const fetchCandidates = async () => {
-    setIsLoadingCandidates(true);
-    setCandidatesError(null);
+  // Fetch jobs with applications when no candidate is selected
+  const fetchJobsWithApplications = async () => {
+    setIsLoadingJobsWithApplications(true);
+    setJobsError(null);
     try {
-      const response = await ApplicationInchargeService.getAllUsers(100, 0);
-      const transformedCandidates = ApplicationInchargeService.transformUsersData(response.users || []);
-      setCandidates(transformedCandidates);
-      console.log('✅ ApplyJobsPage: Candidates loaded from backend:', transformedCandidates);
+      console.log('🔄 ApplyJobsPage: Fetching all jobs with applications');
+      
+      const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
+      const categoryParam = selectedCategory !== 'all' ? `&category=${selectedCategory}` : '';
+      const response = await fetch(`${API_BASE_URL}/api/jobs/with-applications?limit=100&skip=0${categoryParam}`);
+      
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+      
+      const result = await response.json();
+      
+      if (result.success && result.data?.jobs) {
+        console.log('✅ ApplyJobsPage: Fetched jobs with applications:', result.data.jobs.length);
+        // Transform jobs to match expected format
+        const transformedJobs = result.data.jobs.map((job: any) => ({
+          id: job.jobId,
+          title: job.jobTitle,
+          company: job.companyName,
+          url: job.jobUrl,
+          category: job.jobCategory,
+          job_creation_type: job.job_creation_type,
+          applicationCount: job.applicationCount || 0,
+          date: job.date,
+          createdAt: job.createdAt
+        }));
+        setJobsWithApplications(transformedJobs);
+      } else {
+        setJobsWithApplications([]);
+      }
     } catch (error: any) {
-      console.error('❌ ApplyJobsPage: Error loading candidates:', error);
-      setCandidatesError(error.message || 'Failed to load candidates');
+      console.error('❌ ApplyJobsPage: Error loading jobs with applications:', error);
+      setJobsError(error.message || 'Failed to load jobs with applications');
+      setJobsWithApplications([]);
     } finally {
-      setIsLoadingCandidates(false);
+      setIsLoadingJobsWithApplications(false);
     }
   };
+
+  // Fetch jobs with applications when no candidate is selected
+  useEffect(() => {
+    if (!selectedCandidateId) {
+      fetchJobsWithApplications();
+    }
+  }, [selectedCandidateId, selectedCategory]);
 
   const fetchJobsForUser = async (userId: string) => {
     setIsLoadingJobs(true);
     setJobsError(null);
     try {
-      console.log('🔄 ApplyJobsPage: Fetching jobs for user:', userId);
+      console.log('🔄 ApplyJobsPage: Fetching jobs for user via Redux:', userId);
       
-      // First, get the applied jobs data for this user
-      const userJobIdsResponse = await FirstStepApplicationInchargeService.getJobIdsForUser(userId);
+      // First, get the applied jobs data for this user via Redux
+      const userJobIdsResponse = await dispatch(fetchJobIdsForUser(userId)).unwrap();
       const appliedJobs = userJobIdsResponse.appliedJobs || [];
       
       if (appliedJobs.length === 0) {
@@ -306,7 +344,7 @@ const ApplyJobsPage: React.FC = () => {
         return;
       }
       
-      console.log('📋 ApplyJobsPage: Found applied jobs for user:', appliedJobs);
+      console.log('📋 ApplyJobsPage: Found applied jobs for user via Redux:', appliedJobs);
       
       // Get unique job IDs to fetch job data
       const uniqueJobIds = [...new Set(appliedJobs.map((job: any) => job.jobId))] as string[];
@@ -321,9 +359,11 @@ const ApplyJobsPage: React.FC = () => {
       setSavedJobs(new Set(savedJobKeys));
       setDashboardJobs(new Set(dashboardJobKeys));
       
-      // Fetch the actual job data for these IDs
-      const jobsResponse = await FirstStepApplicationInchargeService.getJobsByIds(uniqueJobIds);
-      const transformedJobs = FirstStepApplicationInchargeService.transformJobsData(jobsResponse.jobs);
+      // Fetch the actual job data for these IDs via Redux
+      const transformedJobs = await dispatch(fetchJobsByIds(uniqueJobIds)).unwrap();
+      
+      // Note: jobsResponse.jobs is now just transformedJobs from Redux
+      const jobsResponse = { jobs: transformedJobs, failedJobs: [] };
       
       // Create jobs with application data - each applied job becomes a separate entry
       const jobsWithApplicationData = appliedJobs.map((appliedJob: any) => {
@@ -371,10 +411,12 @@ const ApplyJobsPage: React.FC = () => {
   }, [preSelectedCandidateId, candidates]);
   
   // Get selected candidate
-  const selectedCandidate = candidates.find(candidate => candidate.id === selectedCandidateId);
+  const selectedCandidate = candidates.find((candidate: any) => candidate.id === selectedCandidateId);
 
-  // Filter jobs based on category, search query, saved status, and assignment date
-  const filteredJobs = jobs.filter(job => {
+  // Determine which jobs to display and filter them
+  const displayJobs = selectedCandidateId ? jobs : jobsWithApplications;
+  
+  const filteredJobs = displayJobs.filter(job => {
     // Category filter
     const categoryMatch = selectedCategory === 'all' || job.category === selectedCategory;
     
@@ -384,17 +426,27 @@ const ApplyJobsPage: React.FC = () => {
       job.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
       job.company.toLowerCase().includes(searchQuery.toLowerCase());
     
-    // Saved jobs filter - use job ID + applied date as key
-    const jobKey = `${job.id}_${job.appliedAt}`;
-    const savedMatch = savedFilter === 'all' || 
-      (savedFilter === 'saved' && savedJobs.has(jobKey)) ||
-      (savedFilter === 'unsaved' && !savedJobs.has(jobKey));
+    // Created By filter - filter by job_creation_type
+    const createdByMatch = createdByFilter === 'all' || 
+      job.job_creation_type === createdByFilter;
     
-    // Date filter - filter by assignment date (appliedAt)
-    const dateMatch = job.appliedAt && new Date(job.appliedAt).toISOString().split('T')[0] === selectedDateRange;
+    // When a candidate is selected, apply additional filters
+    if (selectedCandidateId) {
+      // Saved jobs filter - use job ID + applied date as key
+      const jobKey = `${job.id}_${job.appliedAt}`;
+      const savedMatch = savedFilter === 'all' || 
+        (savedFilter === 'saved' && savedJobs.has(jobKey)) ||
+        (savedFilter === 'unsaved' && !savedJobs.has(jobKey));
+      
+      // Date filter - filter by assignment date (appliedAt)
+      const dateMatch = job.appliedAt && selectedDate && 
+        new Date(job.appliedAt).toISOString().split('T')[0] === selectedDate.toISOString().split('T')[0];
+      
+      return categoryMatch && searchMatch && createdByMatch && savedMatch && dateMatch;
+    }
     
-    
-    return categoryMatch && searchMatch && savedMatch && dateMatch;
+    // When no candidate is selected, apply category, search, and createdBy filters
+    return categoryMatch && searchMatch && createdByMatch;
   });
   
   // Paginated jobs
@@ -415,9 +467,9 @@ const ApplyJobsPage: React.FC = () => {
     }
   };
   
-  const handleDateRangeChange = (dateRange: string) => {
-    setSelectedDateRange(dateRange);
-    console.log('Date range selected:', dateRange);
+  const handleDateChange = (newDate: any) => {
+    setSelectedDate(newDate);
+    console.log('Date selected:', newDate);
   };
   
   const handleCategoryChange = (category: string) => {
@@ -436,6 +488,12 @@ const ApplyJobsPage: React.FC = () => {
     setSavedFilter(filter);
     setPage(0); // Reset to first page when filtering
     console.log('Saved filter selected:', filter);
+  };
+  
+  const handleCreatedByFilterChange = (filter: string) => {
+    setCreatedByFilter(filter);
+    setPage(0); // Reset to first page when filtering
+    console.log('Created By filter selected:', filter);
   };
   
   const handleChangePage = (_event: unknown, newPage: number) => {
@@ -465,8 +523,8 @@ const ApplyJobsPage: React.FC = () => {
       const isCurrentlySaved = savedJobs.has(jobKey);
       
       if (isCurrentlySaved) {
-        // Unsave the job
-        await FirstStepApplicationInchargeService.unsaveJobForUser(selectedCandidateId, job.id, job.appliedAt);
+        // Unsave the job via Redux
+        await dispatch(unsaveJobForUser({ userId: selectedCandidateId, jobId: job.id, appliedAt: job.appliedAt })).unwrap();
         setSavedJobs(prev => {
           const newSavedJobs = new Set(prev);
           newSavedJobs.delete(jobKey);
@@ -480,8 +538,8 @@ const ApplyJobsPage: React.FC = () => {
           return matches ? { ...j, isSaved: false, savedAt: null } : j;
         }));
       } else {
-        // Save the job
-        await FirstStepApplicationInchargeService.saveJobForUser(selectedCandidateId, job.id, job.appliedAt);
+        // Save the job via Redux
+        await dispatch(saveJobForUser({ userId: selectedCandidateId, jobId: job.id, appliedAt: job.appliedAt })).unwrap();
         setSavedJobs(prev => {
           const newSavedJobs = new Set(prev);
           newSavedJobs.add(jobKey);
@@ -512,8 +570,8 @@ const ApplyJobsPage: React.FC = () => {
       const isCurrentlyFlagged = flaggedJobs.has(jobKey);
       
       if (isCurrentlyFlagged) {
-        // Unflag the job
-        await FirstStepApplicationInchargeService.unflagJobForUser(selectedCandidateId, job.id, job.appliedAt);
+        // Unflag the job via Redux
+        await dispatch(unflagJobForUser({ userId: selectedCandidateId, jobId: job.id, appliedAt: job.appliedAt })).unwrap();
         setFlaggedJobs(prev => {
           const newFlaggedJobs = new Set(prev);
           newFlaggedJobs.delete(jobKey);
@@ -527,8 +585,8 @@ const ApplyJobsPage: React.FC = () => {
           return matches ? { ...j, isFlagged: false, flaggedAt: null } : j;
         }));
       } else {
-        // Flag the job
-        await FirstStepApplicationInchargeService.flagJobForUser(selectedCandidateId, job.id, job.appliedAt);
+        // Flag the job via Redux
+        await dispatch(flagJobForUser({ userId: selectedCandidateId, jobId: job.id, appliedAt: job.appliedAt })).unwrap();
         setFlaggedJobs(prev => {
           const newFlaggedJobs = new Set(prev);
           newFlaggedJobs.add(jobKey);
@@ -559,8 +617,8 @@ const ApplyJobsPage: React.FC = () => {
       const isCurrentlyInDashboard = dashboardJobs.has(jobKey);
       
       if (isCurrentlyInDashboard) {
-        // Remove from dashboard
-        await FirstStepApplicationInchargeService.removeFromDashboardForUser(selectedCandidateId, job.id, job.appliedAt);
+        // Remove from dashboard via Redux
+        await dispatch(removeFromDashboardForUser({ userId: selectedCandidateId, jobId: job.id, appliedAt: job.appliedAt })).unwrap();
         setDashboardJobs(prev => {
           const newDashboardJobs = new Set(prev);
           newDashboardJobs.delete(jobKey);
@@ -574,8 +632,8 @@ const ApplyJobsPage: React.FC = () => {
           return matches ? { ...j, isDashboard: false, dashboardAt: null } : j;
         }));
       } else {
-        // Add to dashboard
-        await FirstStepApplicationInchargeService.addToDashboardForUser(selectedCandidateId, job.id, job.appliedAt);
+        // Add to dashboard via Redux
+        await dispatch(addToDashboardForUser({ userId: selectedCandidateId, jobId: job.id, appliedAt: job.appliedAt })).unwrap();
         setDashboardJobs(prev => {
           const newDashboardJobs = new Set(prev);
           newDashboardJobs.add(jobKey);
@@ -604,7 +662,7 @@ const ApplyJobsPage: React.FC = () => {
     setIsAddJobModalOpen(true);
     // Reset form
     setNewJob({
-      date: dateOptions[1].value, // Today's date (skip "all" option)
+      date: today.toISOString().split('T')[0], // Today's date in YYYY-MM-DD format
       url: '',
       category: ''
     });
@@ -710,18 +768,18 @@ const ApplyJobsPage: React.FC = () => {
           // New job was created
           const createdJob = result.data.insertedJobs[0];
           
-          // Step 2: Add the job ID to the selected user's assigned jobs
+          // Step 2: Add the job ID to the selected user's assigned jobs via Redux
           setJobCreationProgress(prev => ({
             ...prev,
             progress: 80,
             currentStep: 'Assigning job to user...'
           }));
 
-          await FirstStepApplicationInchargeService.addJobIdsForUser(
-            selectedCandidateId,
-            [createdJob.jobId],
-            newJob.date
-          );
+          await dispatch(addJobIdsForUser({
+            userId: selectedCandidateId,
+            jobIds: [createdJob.jobId],
+            date: newJob.date
+          })).unwrap();
 
           setJobCreationProgress(prev => ({
             ...prev,
@@ -754,11 +812,11 @@ const ApplyJobsPage: React.FC = () => {
             currentStep: 'Assigning existing job to user...'
           }));
 
-          await FirstStepApplicationInchargeService.addJobIdsForUser(
-            selectedCandidateId,
-            [existingJob.jobId],
-            newJob.date
-          );
+          await dispatch(addJobIdsForUser({
+            userId: selectedCandidateId,
+            jobIds: [existingJob.jobId],
+            date: newJob.date
+          })).unwrap();
 
           setJobCreationProgress(prev => ({
             ...prev,
@@ -792,11 +850,11 @@ const ApplyJobsPage: React.FC = () => {
             currentStep: 'Assigning similar job to user...'
           }));
 
-          await FirstStepApplicationInchargeService.addJobIdsForUser(
-            selectedCandidateId,
-            [existingJob.jobId],
-            newJob.date
-          );
+          await dispatch(addJobIdsForUser({
+            userId: selectedCandidateId,
+            jobIds: [existingJob.jobId],
+            date: newJob.date
+          })).unwrap();
 
           setJobCreationProgress(prev => ({
             ...prev,
@@ -935,7 +993,7 @@ const ApplyJobsPage: React.FC = () => {
           Filters & Controls
         </Typography>
           
-          <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'repeat(3, 1fr)' }, gap: 3 }}>
+          <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: selectedCandidateId ? 'repeat(3, 1fr)' : 'repeat(2, 1fr)' }, gap: 3 }}>
             {/* Candidate Selection */}
             <FormControl fullWidth>
               <InputLabel>Select Candidate</InputLabel>
@@ -951,7 +1009,7 @@ const ApplyJobsPage: React.FC = () => {
                 }}
                 renderValue={(value) => {
                   if (!value) return '';
-                  const candidate = candidates.find(c => c.id === value);
+                  const candidate = candidates.find((c: any) => c.id === value);
                   return candidate ? (
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
                       <Avatar src={candidate.avatar} sx={{ width: 28, height: 28 }} />
@@ -991,7 +1049,7 @@ const ApplyJobsPage: React.FC = () => {
                     </Box>
                   </MenuItem>
                 ) : (
-                  candidates.map((candidate) => (
+                  candidates.map((candidate: any) => (
                   <MenuItem key={candidate.id} value={candidate.id} sx={{ py: 1.5 }}>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, width: '100%' }}>
                       <Avatar 
@@ -1017,36 +1075,36 @@ const ApplyJobsPage: React.FC = () => {
               </Select>
             </FormControl>
 
-            {/* Date Selection */}
-            <FormControl fullWidth disabled={!selectedCandidateId}>
-              <InputLabel>Select Date</InputLabel>
-              <Select
-                value={selectedDateRange}
-                label="Select Date"
-                onChange={(e) => handleDateRangeChange(e.target.value)}
-                disabled={!selectedCandidateId}
-                sx={{
-                  '& .MuiOutlinedInput-root': {
-                    borderRadius: 2,
-                  }
-                }}
-              >
-                {dateOptions.map((date) => (
-                  <MenuItem key={date.value} value={date.value}>
-                    {date.label}
-                  </MenuItem>
-                ))}
-              </Select>
-            </FormControl>
+            {/* Date Selection - Only show when candidate is selected */}
+            {selectedCandidateId && (
+              <LocalizationProvider dateAdapter={AdapterDateFns}>
+                <DatePicker
+                  label="Select Date"
+                  value={selectedDate}
+                  onChange={handleDateChange}
+                  minDate={sevenDaysAgo}
+                  maxDate={today}
+                  slotProps={{
+                    textField: {
+                      fullWidth: true,
+                      sx: {
+                        '& .MuiOutlinedInput-root': {
+                          borderRadius: 2,
+                        }
+                      }
+                    }
+                  }}
+                />
+              </LocalizationProvider>
+            )}
 
             {/* Category Filter */}
-            <FormControl fullWidth disabled={!selectedCandidateId}>
+            <FormControl fullWidth>
               <InputLabel>Category</InputLabel>
               <Select
                 value={selectedCategory}
                 label="Category"
                 onChange={(e) => handleCategoryChange(e.target.value)}
-                disabled={!selectedCandidateId}
                 sx={{
                   '& .MuiOutlinedInput-root': {
                     borderRadius: 2,
@@ -1062,6 +1120,25 @@ const ApplyJobsPage: React.FC = () => {
                 <MenuItem value="full stack">Full Stack</MenuItem>
                 <MenuItem value="devops">DevOps</MenuItem>
                 <MenuItem value="cybersecurity">Cybersecurity</MenuItem>
+              </Select>
+            </FormControl>
+
+            {/* Created By Filter */}
+            <FormControl fullWidth>
+              <InputLabel>Created By</InputLabel>
+              <Select
+                value={createdByFilter}
+                label="Created By"
+                onChange={(e) => handleCreatedByFilterChange(e.target.value)}
+                sx={{
+                  '& .MuiOutlinedInput-root': {
+                    borderRadius: 2,
+                  }
+                }}
+              >
+                <MenuItem value="all">All</MenuItem>
+                <MenuItem value="job_collector">Job Collector</MenuItem>
+                <MenuItem value="user">User</MenuItem>
               </Select>
             </FormControl>
           </Box>
@@ -1108,11 +1185,16 @@ const ApplyJobsPage: React.FC = () => {
 
            {/* Info Text */}
            <Typography variant="body2" color="text.secondary" sx={{ mt: 2, fontStyle: 'italic' }}>
-             {selectedCandidateId && selectedDateRange
-              ? `Showing jobs assigned on: ${dateOptions.find(date => date.value === selectedDateRange)?.label || selectedDateRange}`
+             {selectedCandidateId && selectedDate
+              ? `Showing jobs assigned on: ${selectedDate.toLocaleDateString('en-US', { 
+                  weekday: 'short', 
+                  month: 'short', 
+                  day: 'numeric',
+                  year: 'numeric'
+                })}`
               : selectedCandidateId 
                 ? 'Please select a date to view jobs'
-                : 'Please select a candidate and date'
+                : 'Showing all jobs with at least one application'
              }
            </Typography>
       </StyledCard>
@@ -1128,80 +1210,80 @@ const ApplyJobsPage: React.FC = () => {
               fontWeight: 700
             }}
           >
-            Available Jobs ({filteredJobs.length})
+            {selectedCandidateId 
+              ? `Available Jobs (${filteredJobs.length})`
+              : `Available Jobs (${filteredJobs.length})`
+            }
           </Typography>
-          <Tooltip 
-            title={!selectedCandidateId ? "Please select a candidate first" : "Add a new job for the selected candidate"}
-            arrow
-          >
-            <span>
-              <Button
-                variant="contained"
-                startIcon={<Plus size={18} />}
-                onClick={handleOpenAddJobModal}
-                disabled={!selectedCandidateId}
-                sx={{
-                  background: selectedCandidateId ? theme.palette.success.main : theme.palette.grey[400],
-                  '&:hover': selectedCandidateId ? { 
-                    background: theme.palette.success.dark,
-                    transform: 'translateY(-1px)',
-                    boxShadow: '0 4px 12px rgba(0, 0, 0, 0.15)'
-                  } : {},
-                  '&:disabled': {
-                    background: theme.palette.grey[400],
-                    color: theme.palette.grey[600]
-                  },
-                  px: 3,
-                  py: 1,
-                  fontSize: '0.875rem',
-                  fontWeight: 600,
-                  borderRadius: 2,
-                  transition: 'all 0.2s ease-in-out'
-                }}
-              >
-                Add Job
-              </Button>
-            </span>
-          </Tooltip>
+          {selectedCandidateId && (
+            <Tooltip 
+              title="Add a new job for the selected candidate"
+              arrow
+            >
+              <span>
+                <Button
+                  variant="contained"
+                  startIcon={<Plus size={18} />}
+                  onClick={handleOpenAddJobModal}
+                  sx={{
+                    background: theme.palette.success.main,
+                    '&:hover': { 
+                      background: theme.palette.success.dark,
+                      transform: 'translateY(-1px)',
+                      boxShadow: '0 4px 12px rgba(0, 0, 0, 0.15)'
+                    },
+                    px: 3,
+                    py: 1,
+                    fontSize: '0.875rem',
+                    fontWeight: 600,
+                    borderRadius: 2,
+                    transition: 'all 0.2s ease-in-out'
+                  }}
+                >
+                  Add Job
+                </Button>
+              </span>
+            </Tooltip>
+          )}
         </Box>
 
         {/* Search and Filter Bar */}
-        {selectedCandidateId && (
-          <Box sx={{ mb: 3, display: 'flex', gap: 2, alignItems: 'center' }}>
-            <TextField
-              fullWidth
-              placeholder="Search for job ID, title or company name"
-              value={searchQuery}
-              onChange={(e) => handleSearchChange(e.target.value)}
-              InputProps={{
-                startAdornment: (
-                  <Box sx={{ display: 'flex', alignItems: 'center', mr: 1, color: theme.palette.text.secondary }}>
-                    <Search size={20} />
-                  </Box>
-                ),
-              }}
-              sx={{
-                '& .MuiOutlinedInput-root': {
-                  borderRadius: 2,
-                  backgroundColor: theme.palette.grey[50],
-                  '&:hover': {
-                    backgroundColor: theme.palette.grey[100],
-                  },
-                  '&.Mui-focused': {
-                    backgroundColor: 'white',
-                    boxShadow: `0 0 0 2px ${theme.palette.primary.main}20`,
-                  },
+        <Box sx={{ mb: 3, display: 'flex', gap: 2, alignItems: 'center' }}>
+          <TextField
+            fullWidth
+            placeholder="Search for job ID, title or company name"
+            value={searchQuery}
+            onChange={(e) => handleSearchChange(e.target.value)}
+            InputProps={{
+              startAdornment: (
+                <Box sx={{ display: 'flex', alignItems: 'center', mr: 1, color: theme.palette.text.secondary }}>
+                  <Search size={20} />
+                </Box>
+              ),
+            }}
+            sx={{
+              '& .MuiOutlinedInput-root': {
+                borderRadius: 2,
+                backgroundColor: theme.palette.grey[50],
+                '&:hover': {
+                  backgroundColor: theme.palette.grey[100],
                 },
-                '& .MuiInputBase-input': {
-                  fontSize: '1rem',
-                  fontWeight: 500,
-                  '&::placeholder': {
-                    color: theme.palette.text.secondary,
-                    opacity: 0.8,
-                  },
+                '&.Mui-focused': {
+                  backgroundColor: 'white',
+                  boxShadow: `0 0 0 2px ${theme.palette.primary.main}20`,
                 },
-              }}
-            />
+              },
+              '& .MuiInputBase-input': {
+                fontSize: '1rem',
+                fontWeight: 500,
+                '&::placeholder': {
+                  color: theme.palette.text.secondary,
+                  opacity: 0.8,
+                },
+              },
+            }}
+          />
+          {selectedCandidateId && (
             <FormControl sx={{ minWidth: 180 }}>
               <InputLabel>Filter by Status</InputLabel>
               <Select
@@ -1279,8 +1361,8 @@ const ApplyJobsPage: React.FC = () => {
                 </MenuItem>
               </Select>
             </FormControl>
-          </Box>
-        )}
+          )}
+        </Box>
           
           <TableContainer component={Paper} sx={{ borderRadius: 2, boxShadow: 'none', border: `1px solid ${theme.palette.grey[200]}` }}>
             <Table sx={{ minWidth: 650 }}>
@@ -1289,28 +1371,66 @@ const ApplyJobsPage: React.FC = () => {
                   <TableCell sx={{ fontWeight: 600, fontSize: '1rem', color: theme.palette.text.primary }}>Job ID</TableCell>
                   <TableCell sx={{ fontWeight: 600, fontSize: '1rem', color: theme.palette.text.primary }}>Title</TableCell>
                   <TableCell sx={{ fontWeight: 600, fontSize: '1rem', color: theme.palette.text.primary }}>Company</TableCell>
+                  <TableCell sx={{ fontWeight: 600, fontSize: '1rem', color: theme.palette.text.primary }} align="center">Created By</TableCell>
                   <TableCell sx={{ fontWeight: 600, fontSize: '1rem', color: theme.palette.text.primary }}>URL</TableCell>
-                  <TableCell sx={{ fontWeight: 600, fontSize: '1rem', color: theme.palette.text.primary }} align="center">Flag</TableCell>
-                  <TableCell sx={{ fontWeight: 600, fontSize: '1rem', color: theme.palette.text.primary }} align="center">Save Job</TableCell>
-                  <TableCell sx={{ fontWeight: 600, fontSize: '1rem', color: theme.palette.text.primary }} align="center">Add to dashboard</TableCell>
-                  <TableCell sx={{ fontWeight: 600, fontSize: '1rem', color: theme.palette.text.primary }} align="center">Actions</TableCell>
+                  {!selectedCandidateId && (
+                    <TableCell sx={{ fontWeight: 600, fontSize: '1rem', color: theme.palette.text.primary }} align="center">Applications</TableCell>
+                  )}
+                  {selectedCandidateId && (
+                    <>
+                      <TableCell sx={{ fontWeight: 600, fontSize: '1rem', color: theme.palette.text.primary }} align="center">Flag</TableCell>
+                      <TableCell sx={{ fontWeight: 600, fontSize: '1rem', color: theme.palette.text.primary }} align="center">Save Job</TableCell>
+                      <TableCell sx={{ fontWeight: 600, fontSize: '1rem', color: theme.palette.text.primary }} align="center">Add to dashboard</TableCell>
+                      <TableCell sx={{ fontWeight: 600, fontSize: '1rem', color: theme.palette.text.primary }} align="center">Actions</TableCell>
+                    </>
+                  )}
                 </TableRow>
               </TableHead>
               <TableBody>
-                {!selectedCandidateId || !selectedDateRange ? (
+                {!selectedCandidateId && isLoadingJobsWithApplications ? (
                   <TableRow>
-                    <TableCell colSpan={8} align="center" sx={{ py: 4 }}>
-                      <Typography variant="h6" color="text.secondary">
-                        {!selectedCandidateId 
-                          ? 'Please select a candidate and date to view available jobs'
-                          : 'Please select a date to view available jobs'
-                        }
+                    <TableCell colSpan={6} align="center" sx={{ py: 4 }}>
+                      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 2 }}>
+                        <CircularProgress size={24} />
+                        <Typography variant="h6" color="text.secondary">
+                          Loading jobs with applications...
+                        </Typography>
+                      </Box>
+                    </TableCell>
+                  </TableRow>
+                ) : !selectedCandidateId && jobsError ? (
+                  <TableRow>
+                    <TableCell colSpan={6} align="center" sx={{ py: 4 }}>
+                      <Typography variant="h6" color="error">
+                        Error loading jobs: {jobsError}
+                      </Typography>
+                      <Typography variant="body2" color="text.disabled" sx={{ mt: 1 }}>
+                        Please try again or contact support
                       </Typography>
                     </TableCell>
                   </TableRow>
-                ) : isLoadingJobs ? (
+                ) : !selectedCandidateId && paginatedJobs.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={6} align="center" sx={{ py: 4 }}>
+                      <Typography variant="h6" color="text.secondary">
+                        No jobs with applications found
+                      </Typography>
+                      <Typography variant="body2" color="text.disabled">
+                        Jobs will appear here once candidates apply to them
+                      </Typography>
+                    </TableCell>
+                  </TableRow>
+                ) : selectedCandidateId && !selectedDate ? (
+                  <TableRow>
+                    <TableCell colSpan={9} align="center" sx={{ py: 4 }}>
+                      <Typography variant="h6" color="text.secondary">
+                        Please select a date to view available jobs
+                      </Typography>
+                    </TableCell>
+                  </TableRow>
+                ) : selectedCandidateId && isLoadingJobs ? (
                    <TableRow>
-                     <TableCell colSpan={8} align="center" sx={{ py: 4 }}>
+                     <TableCell colSpan={9} align="center" sx={{ py: 4 }}>
                       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 2 }}>
                         <CircularProgress size={24} />
                         <Typography variant="h6" color="text.secondary">
@@ -1319,9 +1439,9 @@ const ApplyJobsPage: React.FC = () => {
                       </Box>
                     </TableCell>
                   </TableRow>
-                ) : jobsError ? (
+                 ) : selectedCandidateId && jobsError ? (
                   <TableRow>
-                    <TableCell colSpan={8} align="center" sx={{ py: 4 }}>
+                    <TableCell colSpan={9} align="center" sx={{ py: 4 }}>
                       <Typography variant="h6" color="error">
                         Error loading jobs: {jobsError}
                          </Typography>
@@ -1330,9 +1450,9 @@ const ApplyJobsPage: React.FC = () => {
                       </Typography>
                      </TableCell>
                    </TableRow>
-                 ) : paginatedJobs.length === 0 ? (
+                 ) : selectedCandidateId && paginatedJobs.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={8} align="center" sx={{ py: 4 }}>
+                    <TableCell colSpan={9} align="center" sx={{ py: 4 }}>
                       <Typography variant="h6" color="text.secondary">
                         No jobs found for {selectedCandidate?.name}
                       </Typography>
@@ -1343,7 +1463,7 @@ const ApplyJobsPage: React.FC = () => {
                   </TableRow>
                 ) : (
                   paginatedJobs.map((job) => (
-                    <TableRow key={`${job.id}_${job.appliedAt}`} hover sx={{ '&:hover': { backgroundColor: theme.palette.grey[50] } }}>
+                    <TableRow key={selectedCandidateId ? `${job.id}_${job.appliedAt}` : job.id} hover sx={{ '&:hover': { backgroundColor: theme.palette.grey[50] } }}>
                       <TableCell sx={{ py: 2 }}>
                         <Chip 
                           label={job.id} 
@@ -1367,6 +1487,24 @@ const ApplyJobsPage: React.FC = () => {
                           {job.company}
                         </Typography>
                       </TableCell>
+                      <TableCell align="center" sx={{ py: 2 }}>
+                        <Chip 
+                          label={job.job_creation_type === 'user' ? 'User' : 'Job Collector'}
+                          size="small"
+                          sx={{
+                            backgroundColor: job.job_creation_type === 'user' 
+                              ? theme.palette.success.light 
+                              : theme.palette.primary.light,
+                            color: job.job_creation_type === 'user' 
+                              ? theme.palette.success.dark 
+                              : theme.palette.primary.dark,
+                            fontWeight: 600,
+                            fontSize: '0.8rem',
+                            height: 26,
+                            minWidth: 100
+                          }}
+                        />
+                      </TableCell>
                       <TableCell sx={{ py: 2 }}>
                         <Button
                           size="small"
@@ -1383,107 +1521,125 @@ const ApplyJobsPage: React.FC = () => {
                           View Job
                         </Button>
                       </TableCell>
-                      <TableCell align="center" sx={{ py: 2 }}>
-                        <Button
-                          variant={flaggedJobs.has(`${job.id}_${job.appliedAt}`) ? "contained" : "outlined"}
-                          size="small" 
-                          onClick={() => handleToggleFlag(job)}
-                          startIcon={<Flag size={16} />}
-                          sx={{
-                            textTransform: 'none',
-                            fontSize: '0.875rem',
-                            fontWeight: 600,
-                            px: 1.5,
-                            py: 0.5,
-                            minWidth: 80,
-                            backgroundColor: flaggedJobs.has(`${job.id}_${job.appliedAt}`) ? theme.palette.error.main : 'transparent',
-                            color: flaggedJobs.has(`${job.id}_${job.appliedAt}`) ? 'white' : theme.palette.error.main,
-                            borderColor: theme.palette.error.main,
-                            '&:hover': {
-                              backgroundColor: flaggedJobs.has(`${job.id}_${job.appliedAt}`) ? theme.palette.error.dark : theme.palette.error.light,
-                              borderColor: theme.palette.error.dark,
-                            }
-                          }}
-                        >
-                          {flaggedJobs.has(`${job.id}_${job.appliedAt}`) ? 'Flagged' : 'Flag'}
-                        </Button>
-                      </TableCell>
-                      <TableCell align="center" sx={{ py: 2 }}>
-                        <Button
-                          variant={savedJobs.has(`${job.id}_${job.appliedAt}`) ? "contained" : "outlined"}
-                          size="small"
-                          onClick={() => handleToggleSave(job)}
-                          sx={{
-                            background: savedJobs.has(`${job.id}_${job.appliedAt}`) ? theme.palette.success.main : 'transparent',
-                            color: savedJobs.has(`${job.id}_${job.appliedAt}`) ? 'white' : theme.palette.text.primary,
-                            borderColor: savedJobs.has(`${job.id}_${job.appliedAt}`) ? theme.palette.success.main : theme.palette.grey[400],
-                            '&:hover': { 
-                              background: savedJobs.has(`${job.id}_${job.appliedAt}`) ? theme.palette.success.dark : theme.palette.grey[100],
-                              borderColor: savedJobs.has(`${job.id}_${job.appliedAt}`) ? theme.palette.success.dark : theme.palette.grey[600],
-                              transform: 'translateY(-1px)',
-                              boxShadow: '0 4px 12px rgba(0, 0, 0, 0.15)'
-                            },
-                            minWidth: 'auto',
-                            px: 2,
-                            py: 0.5,
-                            fontSize: '0.875rem',
-                            fontWeight: 600,
-                            borderRadius: 2,
-                            transition: 'all 0.2s ease-in-out'
-                          }}
-                        >
-                          {savedJobs.has(`${job.id}_${job.appliedAt}`) ? 'Saved' : 'Save Job'}
-                        </Button>
-                      </TableCell>
-                      <TableCell align="center" sx={{ py: 2 }}>
-                        <IconButton
-                          size="small"
-                          onClick={() => handleToggleDashboard(job)}
-                          sx={{
-                            background: dashboardJobs.has(`${job.id}_${job.appliedAt}`) ? theme.palette.primary.main : theme.palette.grey[100],
-                            color: dashboardJobs.has(`${job.id}_${job.appliedAt}`) ? 'white' : theme.palette.text.secondary,
-                            '&:hover': { 
-                              background: dashboardJobs.has(`${job.id}_${job.appliedAt}`) ? theme.palette.primary.dark : theme.palette.primary.main,
-                              color: 'white',
-                              transform: 'translateY(-1px)',
-                              boxShadow: '0 4px 12px rgba(0, 0, 0, 0.15)'
-                            },
-                            width: 32,
-                            height: 32,
-                            borderRadius: 2,
-                            transition: 'all 0.2s ease-in-out'
-                          }}
-                        >
-                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                            <LayoutDashboard size={12} />
-                            {dashboardJobs.has(`${job.id}_${job.appliedAt}`) ? null : <Plus size={10} />}
-                          </Box>
-                        </IconButton>
-                      </TableCell>
-                      <TableCell align="center" sx={{ py: 2 }}>
-                        <Button
-                          variant="contained"
-                          size="small"
-                          onClick={() => handleApplyJob(job)}
-                          sx={{
-                            background: theme.palette.primary.main,
-                            '&:hover': { 
-                              background: theme.palette.primary.dark,
-                              transform: 'translateY(-1px)',
-                              boxShadow: '0 4px 12px rgba(0, 0, 0, 0.15)'
-                            },
-                            minWidth: 'auto',
-                            px: 2.5,
-                            py: 0.75,
-                            fontSize: '0.875rem',
-                            fontWeight: 600,
-                            borderRadius: 2,
-                            transition: 'all 0.2s ease-in-out'
-                          }}
-                        >
-                          Apply
-                        </Button>
-                      </TableCell>
+                      {!selectedCandidateId && (
+                        <TableCell align="center" sx={{ py: 2 }}>
+                          <Chip 
+                            label={`${job.applicationCount} ${job.applicationCount === 1 ? 'Application' : 'Applications'}`}
+                            size="small"
+                            sx={{
+                              backgroundColor: theme.palette.info.light,
+                              color: theme.palette.info.dark,
+                              fontWeight: 600,
+                              fontSize: '0.875rem'
+                            }}
+                          />
+                        </TableCell>
+                      )}
+                      {selectedCandidateId && (
+                        <>
+                          <TableCell align="center" sx={{ py: 2 }}>
+                            <Button
+                              variant={flaggedJobs.has(`${job.id}_${job.appliedAt}`) ? "contained" : "outlined"}
+                              size="small" 
+                              onClick={() => handleToggleFlag(job)}
+                              startIcon={<Flag size={16} />}
+                              sx={{
+                                textTransform: 'none',
+                                fontSize: '0.875rem',
+                                fontWeight: 600,
+                                px: 1.5,
+                                py: 0.5,
+                                minWidth: 80,
+                                backgroundColor: flaggedJobs.has(`${job.id}_${job.appliedAt}`) ? theme.palette.error.main : 'transparent',
+                                color: flaggedJobs.has(`${job.id}_${job.appliedAt}`) ? 'white' : theme.palette.error.main,
+                                borderColor: theme.palette.error.main,
+                                '&:hover': {
+                                  backgroundColor: flaggedJobs.has(`${job.id}_${job.appliedAt}`) ? theme.palette.error.dark : theme.palette.error.light,
+                                  borderColor: theme.palette.error.dark,
+                                }
+                              }}
+                            >
+                              {flaggedJobs.has(`${job.id}_${job.appliedAt}`) ? 'Flagged' : 'Flag'}
+                            </Button>
+                          </TableCell>
+                          <TableCell align="center" sx={{ py: 2 }}>
+                            <Button
+                              variant={savedJobs.has(`${job.id}_${job.appliedAt}`) ? "contained" : "outlined"}
+                              size="small"
+                              onClick={() => handleToggleSave(job)}
+                              sx={{
+                                background: savedJobs.has(`${job.id}_${job.appliedAt}`) ? theme.palette.success.main : 'transparent',
+                                color: savedJobs.has(`${job.id}_${job.appliedAt}`) ? 'white' : theme.palette.text.primary,
+                                borderColor: savedJobs.has(`${job.id}_${job.appliedAt}`) ? theme.palette.success.main : theme.palette.grey[400],
+                                '&:hover': { 
+                                  background: savedJobs.has(`${job.id}_${job.appliedAt}`) ? theme.palette.success.dark : theme.palette.grey[100],
+                                  borderColor: savedJobs.has(`${job.id}_${job.appliedAt}`) ? theme.palette.success.dark : theme.palette.grey[600],
+                                  transform: 'translateY(-1px)',
+                                  boxShadow: '0 4px 12px rgba(0, 0, 0, 0.15)'
+                                },
+                                minWidth: 'auto',
+                                px: 2,
+                                py: 0.5,
+                                fontSize: '0.875rem',
+                                fontWeight: 600,
+                                borderRadius: 2,
+                                transition: 'all 0.2s ease-in-out'
+                              }}
+                            >
+                              {savedJobs.has(`${job.id}_${job.appliedAt}`) ? 'Saved' : 'Save Job'}
+                            </Button>
+                          </TableCell>
+                          <TableCell align="center" sx={{ py: 2 }}>
+                            <IconButton
+                              size="small"
+                              onClick={() => handleToggleDashboard(job)}
+                              sx={{
+                                background: dashboardJobs.has(`${job.id}_${job.appliedAt}`) ? theme.palette.primary.main : theme.palette.grey[100],
+                                color: dashboardJobs.has(`${job.id}_${job.appliedAt}`) ? 'white' : theme.palette.text.secondary,
+                                '&:hover': { 
+                                  background: dashboardJobs.has(`${job.id}_${job.appliedAt}`) ? theme.palette.primary.dark : theme.palette.primary.main,
+                                  color: 'white',
+                                  transform: 'translateY(-1px)',
+                                  boxShadow: '0 4px 12px rgba(0, 0, 0, 0.15)'
+                                },
+                                width: 32,
+                                height: 32,
+                                borderRadius: 2,
+                                transition: 'all 0.2s ease-in-out'
+                              }}
+                            >
+                              <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                                <LayoutDashboard size={12} />
+                                {dashboardJobs.has(`${job.id}_${job.appliedAt}`) ? null : <Plus size={10} />}
+                              </Box>
+                            </IconButton>
+                          </TableCell>
+                          <TableCell align="center" sx={{ py: 2 }}>
+                            <Button
+                              variant="contained"
+                              size="small"
+                              onClick={() => handleApplyJob(job)}
+                              sx={{
+                                background: theme.palette.primary.main,
+                                '&:hover': { 
+                                  background: theme.palette.primary.dark,
+                                  transform: 'translateY(-1px)',
+                                  boxShadow: '0 4px 12px rgba(0, 0, 0, 0.15)'
+                                },
+                                minWidth: 'auto',
+                                px: 2.5,
+                                py: 0.75,
+                                fontSize: '0.875rem',
+                                fontWeight: 600,
+                                borderRadius: 2,
+                                transition: 'all 0.2s ease-in-out'
+                              }}
+                            >
+                              Apply
+                            </Button>
+                          </TableCell>
+                        </>
+                      )}
                     </TableRow>
                   ))
                 )}
@@ -1580,25 +1736,26 @@ const ApplyJobsPage: React.FC = () => {
               </Box>
             )}
 
-            <FormControl fullWidth disabled={isCreatingJob}>
-              <InputLabel>Select Date</InputLabel>
-              <Select
-                value={newJob.date}
+            <LocalizationProvider dateAdapter={AdapterDateFns}>
+              <DatePicker
                 label="Select Date"
-                onChange={(e) => handleNewJobChange('date', e.target.value)}
-                sx={{
-                  '& .MuiOutlinedInput-root': {
-                    borderRadius: 2,
+                value={newJob.date ? new Date(newJob.date) : null}
+                onChange={(newDate) => handleNewJobChange('date', newDate ? newDate.toISOString().split('T')[0] : '')}
+                minDate={sevenDaysAgo}
+                maxDate={today}
+                disabled={isCreatingJob}
+                slotProps={{
+                  textField: {
+                    fullWidth: true,
+                    sx: {
+                      '& .MuiOutlinedInput-root': {
+                        borderRadius: 2,
+                      }
+                    }
                   }
                 }}
-              >
-                {dateOptions.map((date) => (
-                  <MenuItem key={date.value} value={date.value}>
-                    {date.label}
-                  </MenuItem>
-                ))}
-              </Select>
-            </FormControl>
+              />
+            </LocalizationProvider>
             <TextField
               fullWidth
               label="Job URL"

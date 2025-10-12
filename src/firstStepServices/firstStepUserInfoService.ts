@@ -4,7 +4,79 @@ import { useDispatch, useSelector } from "react-redux";
 import { updatePremiumSubscription, setUserFromBackend, setUserRole } from "../firstStepStore/firstStepReducer";
 import { fetchSubscriptionData } from "../firstStepStore/firstStepReducer";
 
+// ==================== CONSTANTS ====================
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
+const HEADERS = {
+  'Content-Type': 'application/json',
+};
+
 let currentAuthUserInformation: any = {};
+
+// ==================== HELPER FUNCTIONS ====================
+/**
+ * Generic fetch wrapper with error handling
+ */
+const fetchWithErrorHandling = async (
+  url: string,
+  options: RequestInit,
+  errorMessage: string
+) => {
+  const response = await fetch(url, options);
+
+  if (!response.ok) {
+    throw new Error(`${errorMessage}: ${response.statusText}`);
+  }
+
+  return await response.json();
+};
+
+// ==================== USER API FUNCTIONS ====================
+
+/**
+ * Get user by ID using Auth0 endpoint (different from getUserById)
+ */
+const getUserByIdFromAuth0 = async (userId: string) => {
+  try {
+    const data = await fetchWithErrorHandling(
+      `${API_BASE_URL}/firstStep/getUserInfoById`,
+      {
+        method: 'POST',
+        headers: HEADERS,
+        body: JSON.stringify({ user_id: userId }),
+      },
+      'Failed to fetch user from Auth0'
+    );
+    return data.user || data;
+  } catch (error) {
+    console.error('Error fetching user from Auth0:', error);
+    throw error;
+  }
+};
+
+/**
+ * Get user by email from backend (used internally and exported)
+ */
+const getUserByEmailInternal = async (email: string) => {
+  try {
+    console.log('🔄 UserInfoService: Fetching user by email:', email);
+    
+    const data = await fetchWithErrorHandling(
+      `${API_BASE_URL}/firstStep/user/getByEmail`,
+      {
+        method: 'POST',
+        headers: HEADERS,
+        body: JSON.stringify({ email }),
+      },
+      'Failed to fetch user'
+    );
+    
+    console.log('✅ UserInfoService: User fetched successfully:', data);
+    return data;
+  } catch (error) {
+    console.error('❌ UserInfoService: Error fetching user by email:', error);
+    throw error;
+  }
+};
 
 // API Call function - Fetch from backend
 const APICALL = async () => {
@@ -12,7 +84,6 @@ const APICALL = async () => {
     console.log('🔄 FirstStepUserInfoService: Starting API call for user info');
     console.log('📤 Current Auth User:', currentAuthUserInformation);
     
-    const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
     const userId = currentAuthUserInformation?.sub || currentAuthUserInformation?.user_id;
     const userEmail = currentAuthUserInformation?.email;
     
@@ -26,37 +97,16 @@ const APICALL = async () => {
     try {
       if (userId) {
         console.log('📤 Fetching user by ID:', userId);
-        const response = await fetch(`${API_BASE_URL}/firstStep/getUserInfoById`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({ user_id: userId }),
-        });
-        
-        if (response.ok) {
-          const data = await response.json();
-          backendUserData = data.user || data;
-          console.log('✅ User data fetched by ID:', backendUserData);
-        }
+        backendUserData = await getUserByIdFromAuth0(userId);
+        console.log('✅ User data fetched by ID:', backendUserData);
       }
       
       // If no data found by ID and we have email, try by email
       if (!backendUserData && userEmail) {
         console.log('📤 Fetching user by email:', userEmail);
-        const response = await fetch(`${API_BASE_URL}/firstStep/user/getByEmail`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({ email: userEmail }),
-        });
-        
-        if (response.ok) {
-          const data = await response.json();
-          backendUserData = data.user || data;
-          console.log('✅ User data fetched by email:', backendUserData);
-        }
+        const data = await getUserByEmailInternal(userEmail);
+        backendUserData = data.user || data;
+        console.log('✅ User data fetched by email:', backendUserData);
       }
     } catch (backendError) {
       console.warn('⚠️ Backend API call failed, using Auth0 data:', backendError);
@@ -170,7 +220,130 @@ export const useUserInfoWithRedux = (authUserInformation: any) => {
   return query;
 };
 
+// ==================== ADDITIONAL USER MANAGEMENT METHODS ====================
+// These methods are for Application Incharge / Admin operations
+
+/**
+ * Fetch all users from backend for ApplicationIncharge to manage
+ */
+export const getAllUsers = async (limit: number = 50, skip: number = 0) => {
+  try {
+    console.log('🔄 UserInfoService: Fetching all users from backend');
+    
+    const data = await fetchWithErrorHandling(
+      `${API_BASE_URL}/firstStep/users?limit=${limit}&skip=${skip}`,
+      {
+        method: 'GET',
+        headers: HEADERS,
+      },
+      'Failed to fetch users'
+    );
+    
+    console.log('✅ UserInfoService: Users fetched successfully:', data);
+    return data;
+  } catch (error) {
+    console.error('❌ UserInfoService: Error fetching users:', error);
+    throw error;
+  }
+};
+
+/**
+ * Get user by ID from backend
+ */
+export const getUserById = async (userId: string) => {
+  try {
+    console.log('🔄 UserInfoService: Fetching user by ID:', userId);
+    
+    const data = await fetchWithErrorHandling(
+      `${API_BASE_URL}/firstStep/user/getById`,
+      {
+        method: 'POST',
+        headers: HEADERS,
+        body: JSON.stringify({ user_id: userId }),
+      },
+      'Failed to fetch user'
+    );
+    
+    console.log('✅ UserInfoService: User fetched successfully:', data);
+    return data;
+  } catch (error) {
+    console.error('❌ UserInfoService: Error fetching user by ID:', error);
+    throw error;
+  }
+};
+
+/**
+ * Get user by email from backend (exported wrapper for internal function)
+ */
+export const getUserByEmail = getUserByEmailInternal;
+
+/**
+ * Update user profile
+ */
+export const updateUserProfile = async (userId: string, profileData: any) => {
+  try {
+    console.log('🔄 UserInfoService: Updating user profile:', userId);
+    
+    const data = await fetchWithErrorHandling(
+      `${API_BASE_URL}/firstStep/user/updateProfile`,
+      {
+        method: 'POST',
+        headers: HEADERS,
+        body: JSON.stringify({
+          user_id: userId,
+          ...profileData
+        }),
+      },
+      'Failed to update user profile'
+    );
+    
+    console.log('✅ UserInfoService: User profile updated successfully:', data);
+    return data;
+  } catch (error) {
+    console.error('❌ UserInfoService: Error updating user profile:', error);
+    throw error;
+  }
+};
+
+/**
+ * Transform backend user data to match frontend format
+ */
+export const transformUserData = (backendUser: any) => {
+  return {
+    id: backendUser.user_id || backendUser._id,
+    name: backendUser.name || `${backendUser.given_name || ''} ${backendUser.family_name || ''}`.trim(),
+    email: backendUser.email,
+    avatar: backendUser.picture,
+    role: backendUser.user_metadata?.role || 'User',
+    status: backendUser.email_verified ? 'Active' : 'Pending',
+    given_name: backendUser.given_name,
+    family_name: backendUser.family_name,
+    nickname: backendUser.nickname,
+    locale: backendUser.locale,
+    email_verified: backendUser.email_verified,
+    last_login: backendUser.last_login,
+    created_at: backendUser.created_at,
+    updated_at: backendUser.updated_at,
+    // Keep original backend data for reference
+    _backendData: backendUser
+  };
+};
+
+/**
+ * Transform multiple users data
+ */
+export const transformUsersData = (backendUsers: any[]) => {
+  return backendUsers.map(user => transformUserData(user));
+};
+
+// Export everything as default object and individual exports
 export default {
   RetriveUserInfo,
-  useUserInfoWithRedux
+  useUserInfoWithRedux,
+  getAllUsers,
+  getUserById,
+  getUserByEmail,
+  updateUserProfile,
+  transformUserData,
+  transformUsersData
 };

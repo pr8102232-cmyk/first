@@ -74,10 +74,23 @@ const AddJobsPage: React.FC = () => {
   const { urlReview } = useSelector((state: any) => state.userInformation);
   const userName = backendUser?.name || backendUser?.given_name || 'Job Collector';
   
+  // Helper function to get next available date (skip Sunday)
+  const getNextAvailableDate = (): Date => {
+    const today = new Date();
+    const dayOfWeek = today.getDay();
+    
+    // If today is Sunday (0), return Monday
+    if (dayOfWeek === 0) {
+      return new Date(today.getTime() + 1 * 24 * 60 * 60 * 1000); // Monday
+    }
+    
+    return today;
+  };
+  
   // Upload Jobs form state
   const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
   const [uploadForm, setUploadForm] = useState({
-    date: new Date(),
+    date: getNextAvailableDate(),
     category: '',
     urls: ''
   });
@@ -100,7 +113,7 @@ const AddJobsPage: React.FC = () => {
 
   // Manual Add Jobs state
   const [manualForm, setManualForm] = useState({
-    date: new Date(),
+    date: getNextAvailableDate(),
     category: '',
     companyName: '',
     jobTitle: '',
@@ -110,7 +123,7 @@ const AddJobsPage: React.FC = () => {
 
   // URL-to-Job conversion state
   const [urlToJobForm, setUrlToJobForm] = useState({
-    date: new Date(),
+    date: getNextAvailableDate(),
     category: '',
     sourceUrls: [] as string[],
     createdBy: 'application_incharge' as 'user' | 'application_incharge',
@@ -203,7 +216,7 @@ const AddJobsPage: React.FC = () => {
   const handleOpenUploadModal = () => {
     setIsUploadModalOpen(true);
     setUploadForm({
-      date: new Date(),
+      date: getNextAvailableDate(),
       category: '',
       urls: ''
     });
@@ -212,7 +225,7 @@ const AddJobsPage: React.FC = () => {
   const handleCloseUploadModal = () => {
     setIsUploadModalOpen(false);
     setUploadForm({
-      date: new Date(),
+      date: getNextAvailableDate(),
       category: '',
       urls: ''
     });
@@ -303,7 +316,8 @@ const AddJobsPage: React.FC = () => {
       date: uploadForm.date.toISOString().split('T')[0], // Format as YYYY-MM-DD
       category: uploadForm.category,
       jobUrls: validUrls,
-      createdBy: backendUser?.user_id || backendUser?.sub || 'unknown'
+      createdBy: backendUser?.user_id || backendUser?.sub || 'unknown',
+      job_creation_type: 'job_collector' as const // Job collector creating jobs
     };
 
     let progressInterval: NodeJS.Timeout | undefined;
@@ -579,7 +593,8 @@ const AddJobsPage: React.FC = () => {
         jobTitle: manualForm.jobTitle,
         jobUrl: manualForm.jobUrl,
         jobDescription: manualForm.jobDescription || '',
-        createdBy: backendUser?.user_id || backendUser?.sub || 'unknown'
+        createdBy: backendUser?.user_id || backendUser?.sub || 'unknown',
+        job_creation_type: 'job_collector' as const // Job collector creating manual jobs
       };
 
       // Use Redux action to create job
@@ -622,7 +637,7 @@ const AddJobsPage: React.FC = () => {
   const handleOpenUrlConversionModal = () => {
     setIsUrlConversionModalOpen(true);
     setUrlToJobForm({
-      date: new Date(),
+      date: getNextAvailableDate(),
       category: '',
       sourceUrls: [],
       createdBy: 'application_incharge',
@@ -635,7 +650,7 @@ const AddJobsPage: React.FC = () => {
   const handleCloseUrlConversionModal = () => {
     setIsUrlConversionModalOpen(false);
     setUrlToJobForm({
-      date: new Date(),
+      date: getNextAvailableDate(),
       category: '',
       sourceUrls: [],
       createdBy: 'application_incharge',

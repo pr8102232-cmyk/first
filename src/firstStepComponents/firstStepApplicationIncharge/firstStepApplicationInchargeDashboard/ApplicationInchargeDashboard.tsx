@@ -36,9 +36,9 @@ import {
 } from 'lucide-react';
 import { useTheme } from '@mui/material/styles';
 import { connect } from 'react-redux';
-import { useSelector } from 'react-redux';
-import ApplicationInchargeService from '../../../firstStepServices/firstStepUserDetail';
-import FirstStepApplicationInchargeService from '../../../firstStepServices/firstStepApplicationInchargeService';
+import { useSelector, useDispatch } from 'react-redux';
+import { fetchApplicationInchargeUsers, addJobIdsForUser } from '../../../firstStepStore/firstStepReducer';
+import type { AppDispatch } from '../../../firstStepStore/firstStepStore';
 
 // Debug: Check if connect is available
 console.log('🔧 AdminDashboard: connect function available:', typeof connect);
@@ -75,22 +75,36 @@ const StyledCard = styled(Card)(({ theme }) => ({
 
 const AdminDashboard: React.FC = () => {
   const theme = useTheme();
+  const dispatch = useDispatch<AppDispatch>();
   const backendUser = useSelector((state: any) => state.userInformation?.user);
   const userName = backendUser?.name || backendUser?.given_name || 'Admin User';
   
-  // Real users data state
-  const [users, setUsers] = useState<any[]>([]);
-  const [isLoadingUsers, setIsLoadingUsers] = useState(false);
-  const [usersError, setUsersError] = useState<string | null>(null);
+  // Get users data from Redux store
+  const users = useSelector((state: any) => state.userInformation?.applicationIncharge?.users || []);
+  const isLoadingUsers = useSelector((state: any) => state.userInformation?.applicationIncharge?.usersLoading || false);
+  const usersError = useSelector((state: any) => state.userInformation?.applicationIncharge?.usersError || null);
   
   // Candidate selection state
   const [selectedCandidateId, setSelectedCandidateId] = useState<string | ''>('');
   
+  // Helper function to get a valid date (skips Sunday if today is Sunday)
+  const getValidInitialDate = () => {
+    const today = new Date();
+    const dayOfWeek = today.getDay(); // 0 = Sunday, 1 = Monday, ..., 6 = Saturday
+    
+    // If today is Sunday, return Monday
+    if (dayOfWeek === 0) {
+      return new Date(today.getTime() + 1 * 24 * 60 * 60 * 1000); // Monday
+    }
+    
+    return today;
+  };
+
   // Add Response form state
   const [isAddResponseModalOpen, setIsAddResponseModalOpen] = useState(false);
   const [newResponse, setNewResponse] = useState({
     responseType: '',
-    date: new Date(),
+    date: getValidInitialDate(),
     file: null as File | null
   });
   const [uploadProgress, setUploadProgress] = useState(0);
@@ -99,7 +113,7 @@ const AdminDashboard: React.FC = () => {
   const [isAddResumeModalOpen, setIsAddResumeModalOpen] = useState(false);
   const [newResume, setNewResume] = useState({
     candidateId: '',
-    date: new Date(),
+    date: getValidInitialDate(),
     files: [] as File[]
   });
   const [resumeUploadProgress, setResumeUploadProgress] = useState(0);
@@ -108,7 +122,7 @@ const AdminDashboard: React.FC = () => {
   const [isAddJobIdsModalOpen, setIsAddJobIdsModalOpen] = useState(false);
   const [newJobIds, setNewJobIds] = useState({
     candidateId: '',
-    date: new Date(),
+    date: getValidInitialDate(),
     jobIds: ''
   });
 
@@ -119,44 +133,11 @@ const AdminDashboard: React.FC = () => {
     severity: 'success' as 'success' | 'error' | 'warning' | 'info'
   });
 
-  // Fetch users from backend on component mount
+  // Fetch users from Redux on component mount
   useEffect(() => {
-    fetchUsers();
-  }, []);
-
-  const fetchUsers = async () => {
-    setIsLoadingUsers(true);
-    setUsersError(null);
-    try {
-      const response = await ApplicationInchargeService.getAllUsers(100, 0);
-      const allUsers = ApplicationInchargeService.transformUsersData(response.users || []);
-      
-      // Filter out admin/management roles from candidate list
-      const adminRoles = ['superadmin', 'application_incharge', 'job_collector'];
-      const candidateUsers = allUsers.filter(user => {
-        const userRole = user.role?.toLowerCase() || '';
-        const isAdminRole = adminRoles.includes(userRole);
-        
-        if (isAdminRole) {
-          console.log(`🚫 Filtered out admin user: ${user.name} (role: ${user.role})`);
-        }
-        
-        return !isAdminRole;
-      });
-      
-      setUsers(candidateUsers);
-      console.log('✅ AdminDashboard: Candidate users loaded (admin roles filtered):', {
-        totalUsers: allUsers.length,
-        candidateUsers: candidateUsers.length,
-        filteredOut: allUsers.length - candidateUsers.length
-      });
-    } catch (error: any) {
-      console.error('❌ AdminDashboard: Error loading users:', error);
-      setUsersError(error.message || 'Failed to load users');
-    } finally {
-      setIsLoadingUsers(false);
-    }
-  };
+    console.log('🔄 AdminDashboard: Dispatching fetchApplicationInchargeUsers thunk');
+    dispatch(fetchApplicationInchargeUsers({ limit: 100, skip: 0 }));
+  }, [dispatch]);
 
   // Debug logging for admin dashboard
   console.log('🎯 Admin Dashboard Rendered:', {
@@ -173,7 +154,7 @@ const AdminDashboard: React.FC = () => {
   });
 
   // Get selected candidate
-  const selectedCandidate = users.find(user => user.id === selectedCandidateId);
+  const selectedCandidate = users.find((user: any) => user.id === selectedCandidateId);
 
   const handleCandidateChange = (candidateId: string | '') => {
     setSelectedCandidateId(candidateId);
@@ -195,7 +176,7 @@ const AdminDashboard: React.FC = () => {
     // Reset form
     setNewResume({
       candidateId: selectedCandidateId.toString(),
-      date: new Date(), // Today's date
+      date: getValidInitialDate(), // Valid date (Monday if today is Sunday)
       files: []
     });
     setResumeUploadProgress(0);
@@ -205,7 +186,7 @@ const AdminDashboard: React.FC = () => {
     setIsAddResumeModalOpen(false);
     setNewResume({
       candidateId: '',
-      date: new Date(),
+      date: getValidInitialDate(),
       files: []
     });
     setResumeUploadProgress(0);
@@ -309,7 +290,7 @@ const AdminDashboard: React.FC = () => {
     // Reset form
     setNewJobIds({
       candidateId: selectedCandidateId.toString(),
-      date: new Date(), // Today's date
+      date: getValidInitialDate(), // Valid date (Monday if today is Sunday)
       jobIds: ''
     });
   };
@@ -324,7 +305,7 @@ const AdminDashboard: React.FC = () => {
     // Reset form
     setNewResponse({
       responseType: '',
-      date: new Date(),
+      date: getValidInitialDate(), // Valid date (Monday if today is Sunday)
       file: null
     });
     setUploadProgress(0);
@@ -334,7 +315,7 @@ const AdminDashboard: React.FC = () => {
     setIsAddResponseModalOpen(false);
     setNewResponse({
       responseType: '',
-      date: new Date(),
+      date: getValidInitialDate(),
       file: null
     });
     setUploadProgress(0);
@@ -393,7 +374,7 @@ const AdminDashboard: React.FC = () => {
   const handleResponseDateChange = (date: any) => {
     setNewResponse(prev => ({
       ...prev,
-      date: date || new Date()
+      date: date || getValidInitialDate()
     }));
   };
 
@@ -449,7 +430,7 @@ const AdminDashboard: React.FC = () => {
     setIsAddJobIdsModalOpen(false);
     setNewJobIds({
       candidateId: '',
-      date: new Date(),
+      date: getValidInitialDate(),
       jobIds: ''
     });
   };
@@ -501,20 +482,21 @@ const AdminDashboard: React.FC = () => {
     }
 
     try {
-      console.log('🔄 Adding Job IDs to backend:', {
+      console.log('🔄 Adding Job IDs to backend via Redux:', {
         userId: newJobIds.candidateId,
         jobIds: jobIdList,
         date: newJobIds.date.toISOString().split('T')[0]
       });
 
-      // Call backend service to add job applications for the user
-      const response = await FirstStepApplicationInchargeService.addJobIdsForUser(
-        newJobIds.candidateId,
-        jobIdList,
-        newJobIds.date.toISOString().split('T')[0]
-      );
+      // Dispatch Redux thunk to add job applications for the user
+      const result = await dispatch(addJobIdsForUser({
+        userId: newJobIds.candidateId,
+        jobIds: jobIdList,
+        date: newJobIds.date.toISOString().split('T')[0]
+      })).unwrap();
 
-      console.log('✅ Job applications added successfully:', response);
+      console.log('✅ Job applications added successfully via Redux:', result);
+      const response = result;
       
       // Show success message with validated job details
       const validatedJobs = response.validatedJobs || [];
@@ -752,7 +734,7 @@ const AdminDashboard: React.FC = () => {
           <Button
             variant="outlined"
             startIcon={<RefreshCw size={16} />}
-            onClick={fetchUsers}
+            onClick={() => dispatch(fetchApplicationInchargeUsers({ limit: 100, skip: 0 }))}
             disabled={isLoadingUsers}
             sx={{
               borderColor: theme.palette.primary.main,
@@ -776,7 +758,7 @@ const AdminDashboard: React.FC = () => {
               <Button 
                 color="inherit" 
                 size="small" 
-                onClick={fetchUsers}
+                onClick={() => dispatch(fetchApplicationInchargeUsers({ limit: 100, skip: 0 }))}
                 disabled={isLoadingUsers}
               >
                 Retry
@@ -801,7 +783,7 @@ const AdminDashboard: React.FC = () => {
             }}
             renderValue={(value) => {
               if (!value) return '';
-              const candidate = users.find(c => c.id === value);
+              const candidate = users.find((c: any) => c.id === value);
               return candidate ? (
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
                   <Avatar src={candidate.avatar} sx={{ width: 28, height: 28 }} />
@@ -843,7 +825,7 @@ const AdminDashboard: React.FC = () => {
                     startIcon={<RefreshCw size={16} />}
                     onClick={(e) => {
                       e.stopPropagation();
-                      fetchUsers();
+                      dispatch(fetchApplicationInchargeUsers({ limit: 100, skip: 0 }));
                     }}
                   >
                     Retry
@@ -851,7 +833,7 @@ const AdminDashboard: React.FC = () => {
                 </Box>
               </MenuItem>
             ) : (
-              users.map((candidate) => (
+              users.map((candidate: any) => (
                 <MenuItem key={candidate.id} value={candidate.id}>
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, width: '100%' }}>
                     <Avatar src={candidate.avatar} sx={{ width: 32, height: 32 }} />
@@ -1271,7 +1253,7 @@ const AdminDashboard: React.FC = () => {
                   }
                 }}
               >
-                {users.map((candidate) => (
+                {users.map((candidate: any) => (
                   <MenuItem key={candidate.id} value={candidate.id.toString()}>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, width: '100%' }}>
                       <Avatar src={candidate.avatar} sx={{ width: 32, height: 32 }} />
@@ -1467,7 +1449,7 @@ const AdminDashboard: React.FC = () => {
                   }
                 }}
               >
-                {users.map((candidate) => (
+                {users.map((candidate: any) => (
                   <MenuItem key={candidate.id} value={candidate.id.toString()}>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, width: '100%' }}>
                       <Avatar src={candidate.avatar} sx={{ width: 32, height: 32 }} />

@@ -12,7 +12,6 @@ import FirstStepUnifiedLayout from "../firstStepCommon/firstStepUserDashboardLay
 import FirstStepDashboard from "../firstStepUser/firstStepDashboard/Dashboard";
 import AdminDashboard from "../firstStepApplicationIncharge/firstStepApplicationInchargeDashboard/ApplicationInchargeDashboard";
 import ApplicationInchargeProfile from "../firstStepApplicationIncharge/firstStepProfile/ApplicationInchargeProfile";
-import URLReviewDashboard from "../firstStepApplicationIncharge/URLReview/URLReview";
 import JobCollectorDashboard from "../firstStepJobCollector/JobCollectorDashboard/JobCollectorDashboard";
 import AddJobsPage from "../firstStepJobCollector/AddJobsPage/JobCollectorAddJobsPage";
 import SuperAdminDashboard from "../firstStepSuperAdmin/SuperAdminDashboard/SuperAdminDashboard";
@@ -104,11 +103,6 @@ console.log(' AuthGuard:', typeof FirstStepAuthGuard !== 'undefined');
             path: "application-incharge/profile",
             Component: () => <FirstStepAuthGuard Component={ApplicationInchargeProfile} />,
             errorElement: <div>Error loading application incharge profile page</div>,
-          },
-          {
-            path: "application-incharge/url-review",
-            Component: () => <FirstStepAuthGuard Component={URLReviewDashboard} />,
-            errorElement: <div>Error loading URL review dashboard</div>,
           },
           {
             path: "job-collector/dashboard",

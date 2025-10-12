@@ -8,14 +8,14 @@ import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
 import { Dayjs } from 'dayjs';
 import dayjs from 'dayjs';
 import isSameOrAfter from 'dayjs/plugin/isSameOrAfter';
-import { ArrowLeft, Calendar, Crown, Eye, Download, MessageCircle, FileText, Briefcase, Building, MapPin, Clock } from 'lucide-react';
+import { ArrowLeft, Calendar, Crown, Eye, Download, MessageCircle, FileText, Building, MapPin, Clock } from 'lucide-react';
 import { useNavigate, Outlet, useLocation } from 'react-router-dom';
 import { useSelector, useDispatch } from 'react-redux';
 import { useAuth0 } from '@auth0/auth0-react';
 import Navbar from './firstStepNavbar';
 import { setUser as setUserAction, setLoggingOut as setLoggingOutAction, setUserRole as setUserRoleAction } from '../../firstStepStore/firstStepReducer';
+import type { AppDispatch } from '../../firstStepStore/firstStepStore';
 import { useUserInfoWithRedux } from '../../firstStepServices/firstStepUserInfoService';
-import FirstStepUserDashboardService from '../../firstStepServices/firstStepUserDashboardService';
 
 dayjs.extend(isSameOrAfter);
 
@@ -24,7 +24,6 @@ interface DashboardDataContextType {
   userInformation: any;
   applicationState: any;
   resumes: any[];
-  appliedJobs: any[];
   userInfoQuery: any;
   isUserInfoLoading: boolean;
   userInfoError: any;
@@ -51,7 +50,7 @@ interface PageLayoutProps {
   backButtonText?: string;
   maxWidth?: string;
   // Page type props
-  pageType?: 'resumes' | 'jobs';
+  pageType?: 'resumes';
   // Calendar props
   showCalendar?: boolean;
   // Content display props
@@ -73,8 +72,6 @@ const ContentDisplay: React.FC<{
   handleScroll: () => void;
   renderItemContent: (item: any) => React.ReactNode;
   theme: any;
-  isLoadingJobs?: boolean;
-  jobsError?: string | null;
 }> = ({
   contentConfig,
   selectedDate,
@@ -86,9 +83,7 @@ const ContentDisplay: React.FC<{
   scrollContainerRef,
   handleScroll,
   renderItemContent,
-  theme,
-  isLoadingJobs = false,
-  jobsError = null
+  theme
 }) => {
      return (
      <Card elevation={3} sx={{ borderRadius: 3, overflow: 'hidden', minHeight: '1000px' }}>
@@ -117,40 +112,8 @@ const ContentDisplay: React.FC<{
           </Alert>
         )}
 
-        {/* Loading state for backend API call */}
-        {isLoadingJobs ? (
-          <Box sx={{ 
-            textAlign: 'center', 
-            py: 8,
-            color: 'text.secondary'
-          }}>
-            <CircularProgress size={48} sx={{ mb: 2 }} />
-            <Typography variant="h6" sx={{ mb: 1 }}>
-              Loading jobs...
-            </Typography>
-            <Typography variant="body2">
-              Fetching your applied jobs from the server
-            </Typography>
-          </Box>
-        ) : jobsError ? (
-          /* Error state */
-          <Box sx={{ 
-            textAlign: 'center', 
-            py: 8
-          }}>
-            <Alert severity="error" sx={{ mb: 2 }}>
-              <Typography variant="body1" sx={{ fontWeight: 600, mb: 1 }}>
-                Failed to load applied jobs
-              </Typography>
-              <Typography variant="body2">
-                {jobsError}
-              </Typography>
-            </Alert>
-            <Typography variant="body2" color="text.secondary">
-              Please try selecting a different date or contact support if the issue persists.
-            </Typography>
-          </Box>
-        ) : selectedDateItems.length > 0 ? (
+        {/* Content display */}
+        {selectedDateItems.length > 0 ? (
           <Box
             ref={scrollContainerRef}
             onScroll={handleScroll}
@@ -424,7 +387,7 @@ const FirstStepUnifiedLayout: React.FC<PageLayoutProps> = ({
   // Get Redux data
   const userInformation = useSelector((state: any) => state.userInformation);
   const applicationState = useSelector((state: any) => state.applicationState);
-  const dispatch = useDispatch();
+  const dispatch = useDispatch<AppDispatch>();
   const { user, isAuthenticated, isLoading: auth0Loading } = useAuth0();
   const location = useLocation();
   const navigate = useNavigate();
@@ -433,7 +396,6 @@ const FirstStepUnifiedLayout: React.FC<PageLayoutProps> = ({
 
   // Extract data from store
   const resumes = applicationState?.resumes || [];
-  const appliedJobs = applicationState?.appliedJobs || [];
 
   // Fetch user info
   const userInfoQuery = useUserInfoWithRedux(user);
@@ -443,11 +405,6 @@ const FirstStepUnifiedLayout: React.FC<PageLayoutProps> = ({
   const [visibleItems, setVisibleItems] = useState(8);
   const [showContactDialog, setShowContactDialog] = useState(false);
   const itemsPerPage = 8;
-
-  // State for fetching applied jobs from backend
-  const [backendAppliedJobs, setBackendAppliedJobs] = useState<any[]>([]);
-  const [isLoadingJobs, setIsLoadingJobs] = useState(false);
-  const [jobsError, setJobsError] = useState<string | null>(null);
 
   // State for expanded descriptions
   const [expandedDescriptions, setExpandedDescriptions] = useState<Set<string>>(new Set());
@@ -575,77 +532,6 @@ const FirstStepUnifiedLayout: React.FC<PageLayoutProps> = ({
     }
   }, [isAuthenticated, userInformation?.userRole, userInformation?.isAdmin, location.pathname, shouldShowLoader, navigate]);
 
-  // Fetch applied jobs from backend when date or user changes (for jobs pageType only)
-  useEffect(() => {
-    const fetchAppliedJobs = async () => {
-      // Get user ID from multiple possible sources
-      const userId = userInformation?.user?.user_id || 
-                     userInformation?.user?.sub || 
-                     userInformation?.user?.id ||
-                     user?.sub;
-      
-      // Only fetch for jobs pageType and when we have a selected date and user
-      if (pageType !== 'jobs' || !selectedDate || !userId) {
-        console.log('🔍 Skipping fetch - missing requirements:', { 
-          pageType, 
-          hasSelectedDate: !!selectedDate,
-          userId,
-          userInfo: userInformation?.user
-        });
-        return;
-      }
-
-      // Check if user has premium subscription
-      if (!userInformation?.premiumSubscription) {
-        console.log('ℹ️ User does not have premium subscription');
-        setBackendAppliedJobs([]);
-        return;
-      }
-
-      setIsLoadingJobs(true);
-      setJobsError(null);
-
-      try {
-        const dateStr = selectedDate.format('YYYY-MM-DD');
-        
-        console.log('🔄 Fetching applied jobs for:', { userId, dateStr, userInfo: userInformation?.user });
-        
-        // Call the new API to get applied jobs with full details
-        const response = await FirstStepUserDashboardService.getAppliedJobsWithDetails(userId, dateStr);
-        
-        const jobs = response.jobs || [];
-        
-        console.log('📋 Raw jobs from API:', jobs);
-        
-        // Transform jobs to match the expected format
-        const transformedJobs = jobs.map((job: any) => ({
-          id: job.id || job.jobId,
-          name: job.title || job.jobTitle,
-          position: job.title || job.jobTitle,
-          description: job.description || job.jobDescription,
-          companyName: job.company || job.companyName,
-          location: job.location || 'Remote', // Default if not provided
-          applicationDate: job.appliedAt,
-          status: 'Applied', // Default status
-          url: job.url || job.jobUrl,
-          category: job.category || job.jobCategory,
-          ...job // Include all other properties
-        }));
-        
-        console.log('✅ Applied jobs fetched successfully:', transformedJobs);
-        setBackendAppliedJobs(transformedJobs);
-      } catch (error: any) {
-        console.error('❌ Error fetching applied jobs:', error);
-        setJobsError(error.message || 'Failed to fetch applied jobs');
-        setBackendAppliedJobs([]);
-      } finally {
-        setIsLoadingJobs(false);
-      }
-    };
-
-    fetchAppliedJobs();
-  }, [selectedDate, pageType, userInformation?.user?.user_id, userInformation?.user?.sub, userInformation?.user?.id, userInformation?.premiumSubscription, user?.sub]);
-
   // Date selection logic
   const isDateSelectable = (date: Dayjs) => {
     return date.isSameOrAfter(premiumStartDate, 'day');
@@ -656,24 +542,9 @@ const FirstStepUnifiedLayout: React.FC<PageLayoutProps> = ({
     if (!date) return [];
     const dateString = date.format('YYYY-MM-DD');
     
-    if (pageType === 'resumes') {
-      return (resumes || []).filter((resume: any) => 
-        resume.uploadDate === dateString
-      );
-    } else {
-      // For jobs, use backend data if available, otherwise fall back to Redux store
-      if (backendAppliedJobs && backendAppliedJobs.length > 0) {
-        return backendAppliedJobs.filter((job: any) => {
-          const jobDate = dayjs(job.applicationDate).format('YYYY-MM-DD');
-          return jobDate === dateString;
-        });
-      }
-      
-      // Fallback to Redux store data (for non-premium users or when API fails)
-      return (appliedJobs || []).filter((job: any) => 
-        job.applicationDate === dateString
-      );
-    }
+    return (resumes || []).filter((resume: any) => 
+      resume.uploadDate === dateString
+    );
   };
 
   const selectedDateItems = getItemsForDate(selectedDate);
@@ -951,27 +822,15 @@ const FirstStepUnifiedLayout: React.FC<PageLayoutProps> = ({
 
   // Content configuration
   const getContentConfig = () => {
-    if (pageType === 'resumes') {
-      return {
-        contentTitle: selectedDate ? `Resumes for ${selectedDate.format('MMMM DD, YYYY')}` : 'Select a date to view resumes',
-        contentIcon: <FileText size={24} />,
-        emptyStateIcon: <FileText size={48} style={{ opacity: 0.5, marginBottom: '16px' }} />,
-        emptyStateTitle: "No resumes found",
-        emptyStateMessage: selectedDate 
-          ? `No resumes were uploaded on ${selectedDate.format('MMMM DD, YYYY')}`
-          : 'Please select a date to view uploaded resumes'
-      };
-    } else {
-      return {
-        contentTitle: selectedDate ? `Jobs Applied on ${selectedDate.format('MMMM DD, YYYY')}` : 'Select a date to view applied jobs',
-        contentIcon: <Briefcase size={24} />,
-        emptyStateIcon: <Briefcase size={48} style={{ opacity: 0.5, marginBottom: '16px' }} />,
-        emptyStateTitle: "No jobs found",
-        emptyStateMessage: selectedDate 
-          ? `No jobs were applied to on ${selectedDate.format('MMMM DD, YYYY')}`
-          : 'Please select a date to view applied jobs'
-      };
-    }
+    return {
+      contentTitle: selectedDate ? `Resumes for ${selectedDate.format('MMMM DD, YYYY')}` : 'Select a date to view resumes',
+      contentIcon: <FileText size={24} />,
+      emptyStateIcon: <FileText size={48} style={{ opacity: 0.5, marginBottom: '16px' }} />,
+      emptyStateTitle: "No resumes found",
+      emptyStateMessage: selectedDate 
+        ? `No resumes were uploaded on ${selectedDate.format('MMMM DD, YYYY')}`
+        : 'Please select a date to view uploaded resumes'
+    };
   };
 
   const contentConfig = getContentConfig();
@@ -981,7 +840,6 @@ const FirstStepUnifiedLayout: React.FC<PageLayoutProps> = ({
     userInformation,
     applicationState,
     resumes,
-    appliedJobs,
     userInfoQuery,
     isUserInfoLoading: userInfoQuery.isLoading,
     userInfoError: userInfoQuery.error
@@ -1241,7 +1099,7 @@ const FirstStepUnifiedLayout: React.FC<PageLayoutProps> = ({
                             Selected: {selectedDate.format('MMMM DD, YYYY')}
                           </Typography>
                           <Typography variant="body2" color="text.secondary">
-                            {pageType === 'resumes' ? 'Resumes' : 'Jobs Applied'}: {selectedDateItems.length}
+                            Resumes: {selectedDateItems.length}
                           </Typography>
                           {!isDateSelectable(selectedDate) && (
                             <Typography variant="caption" color="error" sx={{ mt: 1, display: 'block' }}>
@@ -1294,8 +1152,6 @@ const FirstStepUnifiedLayout: React.FC<PageLayoutProps> = ({
                       handleScroll={handleScroll}
                       renderItemContent={renderItemContent}
                       theme={theme}
-                      isLoadingJobs={isLoadingJobs}
-                      jobsError={jobsError}
                     />
                   ) : (
                     children
@@ -1318,8 +1174,6 @@ const FirstStepUnifiedLayout: React.FC<PageLayoutProps> = ({
                 handleScroll={handleScroll}
                 renderItemContent={renderItemContent}
                 theme={theme}
-                isLoadingJobs={isLoadingJobs}
-                jobsError={jobsError}
               />
             )}
 

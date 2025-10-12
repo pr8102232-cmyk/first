@@ -33,7 +33,6 @@ import {
   Flag,
   AlertTriangle,
   Shield,
-  Target,
   Search,
   User,
   Power,
@@ -68,10 +67,9 @@ interface Job {
   createdBy?: string; // Backend value directly
   createdByUserId?: string;
   createdByNickname?: string; // User's nickname
+  job_creation_type?: 'job_collector' | 'user'; // Type of job creator
   isFromURL?: boolean;
   trustWeight?: number;
-  isDuplicate?: boolean;
-  duplicateOf?: string;
   isActive?: boolean;
   lastModified?: string;
 }
@@ -122,9 +120,8 @@ const JobCollectorDashboard: React.FC = () => {
   const [displayedJobs, setDisplayedJobs] = useState(10); // Show 10 jobs initially
   const [isLoading, setIsLoading] = useState(false);
   
-  // Duplicate detection filters
+  // Filters
   const [createdByFilter, setCreatedByFilter] = useState<string>('all');
-  const [showDuplicatesOnly, setShowDuplicatesOnly] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   
   // Flag dialog state
@@ -518,30 +515,10 @@ const JobCollectorDashboard: React.FC = () => {
                 onChange={(e) => setCreatedByFilter(e.target.value)}
               >
                 <MenuItem value="all">All Jobs</MenuItem>
-                <MenuItem value={backendUser.user_id || backendUser.sub}>
-                  {backendUser?.nickname || backendUser?.name || 'My Jobs'}
-                </MenuItem>
-                <MenuItem value="application_incharge">App Incharge</MenuItem>
+                <MenuItem value="job_collector">Job Collector</MenuItem>
+                <MenuItem value="user">User</MenuItem>
               </Select>
             </FormControl>
-
-            <Button
-              variant={showDuplicatesOnly ? "contained" : "outlined"}
-              size="small"
-              startIcon={<Target size={16} />}
-              onClick={() => setShowDuplicatesOnly(!showDuplicatesOnly)}
-              sx={{
-                borderColor: theme.palette.warning.main,
-                color: showDuplicatesOnly ? 'white' : theme.palette.warning.main,
-                backgroundColor: showDuplicatesOnly ? theme.palette.warning.main : 'transparent',
-                '&:hover': {
-                  borderColor: theme.palette.warning.dark,
-                  backgroundColor: showDuplicatesOnly ? theme.palette.warning.dark : theme.palette.warning.light
-                }
-              }}
-            >
-              Show Duplicates Only
-            </Button>
           </Box>
 
           {/* Loading State */}
@@ -646,17 +623,10 @@ const JobCollectorDashboard: React.FC = () => {
               });
             }
             
-            // Created by filter
+            // Created by filter (using job_creation_type)
             if (createdByFilter !== 'all') {
               filteredJobs = filteredJobs.filter((job: Job) => 
-                job.createdBy === createdByFilter
-              );
-            }
-            
-            // Duplicates only filter
-            if (showDuplicatesOnly) {
-              filteredJobs = filteredJobs.filter((job: Job) => 
-                job.isDuplicate === true
+                job.job_creation_type === createdByFilter
               );
             }
             
@@ -682,8 +652,8 @@ const JobCollectorDashboard: React.FC = () => {
                     <TableCell sx={{ fontWeight: 600, fontSize: '1rem', color: theme.palette.text.primary }}>Category</TableCell>
                     <TableCell sx={{ fontWeight: 600, fontSize: '1rem', color: theme.palette.text.primary }}>Company</TableCell>
                     <TableCell sx={{ fontWeight: 600, fontSize: '1rem', color: theme.palette.text.primary }}>Job Title</TableCell>
-                    <TableCell sx={{ fontWeight: 600, fontSize: '1rem', color: theme.palette.text.primary }}>Created By</TableCell>
-                    <TableCell sx={{ fontWeight: 600, fontSize: '1rem', color: theme.palette.text.primary }}>URL</TableCell>
+                    <TableCell sx={{ fontWeight: 600, fontSize: '1rem', color: theme.palette.text.primary, pr: 4 }}>Created By</TableCell>
+                    <TableCell sx={{ fontWeight: 600, fontSize: '1rem', color: theme.palette.text.primary, pl: 8 }}>URL</TableCell>
                     <TableCell sx={{ fontWeight: 600, fontSize: '1rem', color: theme.palette.text.primary }} align="center">Actions</TableCell>
                   </TableRow>
                 </TableHead>
@@ -696,6 +666,7 @@ const JobCollectorDashboard: React.FC = () => {
                     if (searchQuery) {
                       const query = searchQuery.toLowerCase();
                       filteredJobs = filteredJobs.filter((job: Job) => 
+                        job.id.toLowerCase().includes(query) ||
                         job.companyName.toLowerCase().includes(query) ||
                         job.jobTitle.toLowerCase().includes(query) ||
                         job.category.toLowerCase().includes(query) ||
@@ -703,17 +674,10 @@ const JobCollectorDashboard: React.FC = () => {
                       );
                     }
                     
-                    // Created by filter
+                    // Created by filter (using job_creation_type)
                     if (createdByFilter !== 'all') {
                       filteredJobs = filteredJobs.filter((job: Job) => 
-                        job.createdBy === createdByFilter
-                      );
-                    }
-                    
-                    // Duplicates only filter
-                    if (showDuplicatesOnly) {
-                      filteredJobs = filteredJobs.filter((job: Job) => 
-                        job.isDuplicate === true
+                        job.job_creation_type === createdByFilter
                       );
                     }
                     
@@ -775,8 +739,8 @@ const JobCollectorDashboard: React.FC = () => {
                             variant="outlined"
                             sx={{ 
                               fontFamily: 'monospace',
-                              fontSize: '0.875rem',
-                              height: 28,
+                              fontSize: '1rem',
+                              height: 32,
                               fontWeight: 600
                             }}
                           />
@@ -808,13 +772,35 @@ const JobCollectorDashboard: React.FC = () => {
                         <TableCell sx={{ py: 2 }}>
                           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                             {(() => {
-                              const currentUserId = backendUser.user_id || backendUser.sub;
-                              // If createdBy matches current user ID, show current user's nickname
-                              if (job.createdBy === currentUserId) {
+                              // Use job_creation_type to determine the chip display
+                              if (job.job_creation_type === 'job_collector') {
+                                return (
+                                  <Chip
+                                    icon={<Shield size={14} />}
+                                    label="Job Collector"
+                                    size="small"
+                                    color="primary"
+                                    variant="filled"
+                                    sx={{ fontSize: '0.75rem', height: 24, fontWeight: 600 }}
+                                  />
+                                );
+                              } else if (job.job_creation_type === 'user') {
                                 return (
                                   <Chip
                                     icon={<User size={14} />}
-                                    label={backendUser?.nickname || backendUser?.name || 'Current User'}
+                                    label="User"
+                                    size="small"
+                                    color="secondary"
+                                    variant="outlined"
+                                    sx={{ fontSize: '0.75rem', height: 24, fontWeight: 600 }}
+                                  />
+                                );
+                              } else {
+                                // Fallback if job_creation_type is not set
+                                return (
+                                  <Chip
+                                    icon={<User size={14} />}
+                                    label="Unknown"
                                     size="small"
                                     color="default"
                                     variant="outlined"
@@ -822,41 +808,7 @@ const JobCollectorDashboard: React.FC = () => {
                                   />
                                 );
                               }
-                              // If createdBy is 'application_incharge', show as "App Incharge"
-                              if (job.createdBy === 'application_incharge') {
-                                return (
-                                  <Chip
-                                    icon={<Shield size={14} />}
-                                    label="App Incharge"
-                                    size="small"
-                                    color="primary"
-                                    variant="filled"
-                                    sx={{ fontSize: '0.75rem', height: 24, fontWeight: 600 }}
-                                  />
-                                );
-                              }
-                              // For any other case, show the nickname if available, otherwise show createdBy
-                              return (
-                                <Chip
-                                  icon={<User size={14} />}
-                                  label={job.createdByNickname || job.createdBy || 'Unknown'}
-                                  size="small"
-                                  color="secondary"
-                                  variant="outlined"
-                                  sx={{ fontSize: '0.75rem', height: 24, fontWeight: 600 }}
-                                />
-                              );
                             })()}
-                            {job.isDuplicate && (
-                              <Chip
-                                icon={<Target size={14} />}
-                                label="Duplicate"
-                                size="small"
-                                color="warning"
-                                variant="filled"
-                                sx={{ fontSize: '0.75rem', height: 24, fontWeight: 600 }}
-                              />
-                            )}
                           </Box>
                         </TableCell>
                         <TableCell sx={{ py: 2 }}>
@@ -959,17 +911,10 @@ const JobCollectorDashboard: React.FC = () => {
               );
             }
             
-            // Created by filter
+            // Created by filter (using job_creation_type)
             if (createdByFilter !== 'all') {
               filteredJobs = filteredJobs.filter((job: Job) => 
-                job.createdBy === createdByFilter
-              );
-            }
-            
-            // Duplicates only filter
-            if (showDuplicatesOnly) {
-              filteredJobs = filteredJobs.filter((job: Job) => 
-                job.isDuplicate === true
+                job.job_creation_type === createdByFilter
               );
             }
             
@@ -1038,6 +983,7 @@ const JobCollectorDashboard: React.FC = () => {
                   if (searchQuery) {
                     const query = searchQuery.toLowerCase();
                     filteredJobs = filteredJobs.filter((job: Job) => 
+                      job.id.toLowerCase().includes(query) ||
                       job.companyName.toLowerCase().includes(query) ||
                       job.jobTitle.toLowerCase().includes(query) ||
                       job.category.toLowerCase().includes(query) ||
@@ -1046,12 +992,7 @@ const JobCollectorDashboard: React.FC = () => {
                   }
                   if (createdByFilter !== 'all') {
                     filteredJobs = filteredJobs.filter((job: Job) => 
-                      job.createdBy === createdByFilter
-                    );
-                  }
-                  if (showDuplicatesOnly) {
-                    filteredJobs = filteredJobs.filter((job: Job) => 
-                      job.isDuplicate === true
+                      job.job_creation_type === createdByFilter
                     );
                   }
                   return filteredJobs.length;
@@ -1060,6 +1001,7 @@ const JobCollectorDashboard: React.FC = () => {
                   if (searchQuery) {
                     const query = searchQuery.toLowerCase();
                     filteredJobs = filteredJobs.filter((job: Job) => 
+                      job.id.toLowerCase().includes(query) ||
                       job.companyName.toLowerCase().includes(query) ||
                       job.jobTitle.toLowerCase().includes(query) ||
                       job.category.toLowerCase().includes(query) ||
@@ -1068,12 +1010,7 @@ const JobCollectorDashboard: React.FC = () => {
                   }
                   if (createdByFilter !== 'all') {
                     filteredJobs = filteredJobs.filter((job: Job) => 
-                      job.createdBy === createdByFilter
-                    );
-                  }
-                  if (showDuplicatesOnly) {
-                    filteredJobs = filteredJobs.filter((job: Job) => 
-                      job.isDuplicate === true
+                      job.job_creation_type === createdByFilter
                     );
                   }
                   return filteredJobs.length;

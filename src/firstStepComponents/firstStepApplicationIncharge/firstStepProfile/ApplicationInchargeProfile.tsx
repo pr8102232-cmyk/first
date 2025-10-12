@@ -3,7 +3,6 @@ import {
   Box,
   Typography,
   Card,
-  CardContent,
   FormControl,
   InputLabel,
   Select,
@@ -24,9 +23,11 @@ import {
 } from 'lucide-react';
 import { useTheme } from '@mui/material/styles';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import ApplicationInchargeService from '../../../firstStepServices/firstStepUserDetail';
+import { useSelector, useDispatch } from 'react-redux';
+import { fetchApplicationInchargeUsers } from '../../../firstStepStore/firstStepReducer';
+import type { AppDispatch } from '../../../firstStepStore/firstStepStore';
 
-const StyledCard = styled(Card)(({ theme }) => ({
+const StyledCard = styled(Card)(() => ({
   borderRadius: 12,
   background: 'linear-gradient(135deg, #ffffff 0%, #f8fafc 100%)',
   border: '1px solid rgba(226, 232, 240, 0.8)',
@@ -41,59 +42,27 @@ const StyledCard = styled(Card)(({ theme }) => ({
 const ApplicationInchargeProfile: React.FC = () => {
   const theme = useTheme();
   const navigate = useNavigate();
+  const dispatch = useDispatch<AppDispatch>();
   const [searchParams] = useSearchParams();
   
   // Get pre-selected candidate from URL params
   const preSelectedCandidateId = searchParams.get('candidateId');
   
-  // Real users data state
-  const [users, setUsers] = useState<any[]>([]);
-  const [isLoadingUsers, setIsLoadingUsers] = useState(false);
-  const [usersError, setUsersError] = useState<string | null>(null);
+  // Get users data from Redux store
+  const users = useSelector((state: any) => state.userInformation?.applicationIncharge?.users || []);
+  const isLoadingUsers = useSelector((state: any) => state.userInformation?.applicationIncharge?.usersLoading || false);
+  const usersError = useSelector((state: any) => state.userInformation?.applicationIncharge?.usersError || null);
   
-  // State management
+  // State management (UI-only state)
   const [selectedCandidateId, setSelectedCandidateId] = useState<string | ''>('');
   const [summary, setSummary] = useState('');
   const [professionalExperience, setProfessionalExperience] = useState('');
   
-  // Fetch users from backend on component mount
+  // Fetch users from Redux on component mount
   useEffect(() => {
-    fetchUsers();
-  }, []);
-
-  const fetchUsers = async () => {
-    setIsLoadingUsers(true);
-    setUsersError(null);
-    try {
-      const response = await ApplicationInchargeService.getAllUsers(100, 0);
-      const allUsers = ApplicationInchargeService.transformUsersData(response.users || []);
-      
-      // Filter out admin/management roles from candidate list
-      const adminRoles = ['superadmin', 'application_incharge', 'job_collector'];
-      const candidateUsers = allUsers.filter(user => {
-        const userRole = user.role?.toLowerCase() || '';
-        const isAdminRole = adminRoles.includes(userRole);
-        
-        if (isAdminRole) {
-          console.log(`🚫 Filtered out admin user: ${user.name} (role: ${user.role})`);
-        }
-        
-        return !isAdminRole;
-      });
-      
-      setUsers(candidateUsers);
-      console.log('✅ ApplicationInchargeProfile: Candidate users loaded (admin roles filtered):', {
-        totalUsers: allUsers.length,
-        candidateUsers: candidateUsers.length,
-        filteredOut: allUsers.length - candidateUsers.length
-      });
-    } catch (error: any) {
-      console.error('❌ ApplicationInchargeProfile: Error loading users:', error);
-      setUsersError(error.message || 'Failed to load users');
-    } finally {
-      setIsLoadingUsers(false);
-    }
-  };
+    console.log('🔄 ApplicationInchargeProfile: Dispatching fetchApplicationInchargeUsers thunk');
+    dispatch(fetchApplicationInchargeUsers({ limit: 100, skip: 0 }));
+  }, [dispatch]);
 
   // Set pre-selected candidate
   useEffect(() => {
@@ -104,7 +73,7 @@ const ApplicationInchargeProfile: React.FC = () => {
   }, [preSelectedCandidateId, users]);
   
   // Get selected candidate
-  const selectedCandidate = users.find(user => user.id === selectedCandidateId);
+  const selectedCandidate = users.find((user: any) => user.id === selectedCandidateId);
   
   const handleCandidateChange = (candidateId: string | '') => {
     setSelectedCandidateId(candidateId);
@@ -174,10 +143,10 @@ const ApplicationInchargeProfile: React.FC = () => {
             Select Candidate
           </Typography>
           <Button
-            variant="outlined"
-            startIcon={<RefreshCw size={16} />}
-            onClick={fetchUsers}
-            disabled={isLoadingUsers}
+              variant="outlined"
+              startIcon={<RefreshCw size={16} />}
+              onClick={() => dispatch(fetchApplicationInchargeUsers({ limit: 100, skip: 0 }))}
+              disabled={isLoadingUsers}
             sx={{
               borderColor: theme.palette.primary.main,
               color: theme.palette.primary.main,
@@ -198,10 +167,10 @@ const ApplicationInchargeProfile: React.FC = () => {
             sx={{ mb: 3 }}
             action={
               <Button 
-                color="inherit" 
-                size="small" 
-                onClick={fetchUsers}
-                disabled={isLoadingUsers}
+                  color="inherit" 
+                  size="small" 
+                  onClick={() => dispatch(fetchApplicationInchargeUsers({ limit: 100, skip: 0 }))}
+                  disabled={isLoadingUsers}
               >
                 Retry
               </Button>
@@ -250,16 +219,16 @@ const ApplicationInchargeProfile: React.FC = () => {
                     startIcon={<RefreshCw size={16} />}
                     onClick={(e) => {
                       e.stopPropagation();
-                      fetchUsers();
+                      dispatch(fetchApplicationInchargeUsers({ limit: 100, skip: 0 }));
                     }}
                   >
                     Retry
                   </Button>
                 </Box>
-              </MenuItem>
-            ) : (
-              users.map((candidate) => (
-                <MenuItem key={candidate.id} value={candidate.id}>
+                </MenuItem>
+              ) : (
+                users.map((candidate: any) => (
+                  <MenuItem key={candidate.id} value={candidate.id}>
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, width: '100%' }}>
                     <Avatar src={candidate.avatar} sx={{ width: 32, height: 32 }} />
                     <Box sx={{ flexGrow: 1 }}>

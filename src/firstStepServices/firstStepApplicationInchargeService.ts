@@ -84,6 +84,7 @@ export class FirstStepApplicationInchargeService {
       category: backendJob.jobCategory,
       date: backendJob.date,
       createdBy: backendJob.createdBy,
+      job_creation_type: backendJob.job_creation_type,
       status: backendJob.status,
       isFlagged: backendJob.isFlagged,
       flagReason: backendJob.flagReason,

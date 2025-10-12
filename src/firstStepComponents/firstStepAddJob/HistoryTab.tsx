@@ -1,0 +1,699 @@
+import React, { useState, useEffect } from 'react';
+import {
+  Box,
+  Typography,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
+  Paper,
+  Chip,
+  CircularProgress,
+  Alert,
+  FormControl,
+  InputLabel,
+  Select,
+  MenuItem,
+  Card,
+  Button,
+} from '@mui/material';
+import { styled } from '@mui/material/styles';
+import { useTheme } from '@mui/material/styles';
+import { CheckCircle, XCircle, Calendar, ExternalLink } from 'lucide-react';
+import { useSelector } from 'react-redux';
+import FirstStepUserHistoryService from '../../firstStepServices/firstStepUserHistoryService';
+
+const StyledCard = styled(Card)(({ theme }) => ({
+  borderRadius: 6,
+  background: 'linear-gradient(135deg, #ffffff 0%, #f8fafc 100%)',
+  border: '1px solid rgba(226, 232, 240, 0.8)',
+  transition: 'all 0.4s cubic-bezier(0.4, 0, 0.2, 1)',
+  position: 'relative',
+  overflow: 'hidden',
+  '&:hover': {
+    transform: 'translateY(-2px)',
+    boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)',
+    border: '1px solid rgba(226, 232, 240, 1)',
+  },
+  '&::before': {
+    content: '""',
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: '3px',
+    background: `linear-gradient(90deg, ${theme.palette.primary.main}, ${theme.palette.secondary.main})`,
+    opacity: 0,
+    transition: 'opacity 0.3s ease',
+  },
+  '&:hover::before': {
+    opacity: 1,
+  },
+}));
+
+interface HistoryTabProps {}
+
+const HistoryTab: React.FC<HistoryTabProps> = () => {
+  const theme = useTheme();
+  const user = useSelector((state: any) => state.userInformation?.user);
+  
+  const [selectedDate, setSelectedDate] = useState<string>('');
+  const [historyData, setHistoryData] = useState<any>(null);
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [selectedYear, setSelectedYear] = useState<string>('all');
+  const [selectedMonth, setSelectedMonth] = useState<string>('');
+
+  // Fetch history data when component mounts
+  useEffect(() => {
+    if (user?.id) {
+      fetchHistory();
+    }
+  }, [user?.id]);
+
+  // Reset month and selected date when year changes
+  useEffect(() => {
+    if (selectedYear !== 'all') {
+      setSelectedMonth('');
+      setSelectedDate('');
+    }
+  }, [selectedYear]);
+
+  // Reset selected date when month changes
+  useEffect(() => {
+    setSelectedDate('');
+  }, [selectedMonth]);
+
+  const fetchHistory = async () => {
+    if (!user?.id) {
+      setError('User not found');
+      return;
+    }
+
+    setIsLoading(true);
+    setError(null);
+
+    try {
+      const response = await FirstStepUserHistoryService.getUserHistory(user.id);
+      const transformedData = FirstStepUserHistoryService.transformHistoryForUI(response);
+      setHistoryData(transformedData);
+      
+      // Don't auto-select any date on initial load
+    } catch (err: any) {
+      console.error('Error fetching history:', err);
+      setError(err.message || 'Failed to load history');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // Get submissions for selected date
+  const getSubmissionsForDate = () => {
+    if (!selectedDate || !historyData?.groupedByDate) {
+      return [];
+    }
+    return historyData.groupedByDate[selectedDate] || [];
+  };
+
+  // Group dates by year and month
+  const groupDatesByYearMonth = (dates: string[]) => {
+    const grouped: { [key: string]: string[] } = {};
+    
+    dates.forEach(dateStr => {
+      const date = new Date(dateStr);
+      const year = date.getFullYear();
+      const month = date.toLocaleString('en-US', { month: 'long' });
+      const key = `${year}-${month}`;
+      
+      if (!grouped[key]) {
+        grouped[key] = [];
+      }
+      grouped[key].push(dateStr);
+    });
+    
+    return grouped;
+  };
+
+  const submissions = getSubmissionsForDate();
+  const yearMonthGroups = historyData ? groupDatesByYearMonth(historyData.availableDates) : {};
+  
+  // Get available years (sorted newest first)
+  const availableYears: string[] = historyData 
+    ? (Array.from(new Set(historyData.availableDates.map((d: string) => new Date(d).getFullYear().toString()))) as string[])
+        .sort((a, b) => parseInt(b) - parseInt(a)) 
+    : [];
+  
+  // Get available months based on selected year (sorted chronologically)
+  const availableMonths: string[] = historyData 
+    ? (() => {
+        const dates = selectedYear === 'all' 
+          ? historyData.availableDates 
+          : historyData.availableDates.filter((d: string) => new Date(d).getFullYear().toString() === selectedYear);
+        
+        interface MonthWithIndex {
+          name: string;
+          index: number;
+        }
+        
+        const monthsWithIndex: MonthWithIndex[] = dates.map((d: string) => {
+          const date = new Date(d);
+          return {
+            name: date.toLocaleString('en-US', { month: 'long' }),
+            index: date.getMonth()
+          };
+        });
+        
+        // Remove duplicates and sort by month index
+        const monthMap = new Map(monthsWithIndex.map((m) => [m.name, m]));
+        const uniqueMonths = Array.from(monthMap.values()) as MonthWithIndex[];
+        uniqueMonths.sort((a, b) => a.index - b.index);
+        
+        return uniqueMonths.map((m) => m.name);
+      })()
+    : [];
+  
+  // Filter yearMonthGroups based on selected year and month
+  const filteredYearMonthGroups = Object.entries(yearMonthGroups).reduce((acc: any, [key, dates]) => {
+    const [year, month] = key.split('-');
+    
+    if (selectedYear !== 'all' && year !== selectedYear) {
+      return acc;
+    }
+    
+    // Only show dates if a specific month is selected
+    if (selectedMonth && month !== selectedMonth) {
+      return acc;
+    }
+    
+    // Don't show anything if no month is selected
+    if (!selectedMonth) {
+      return acc;
+    }
+    
+    acc[key] = dates;
+    return acc;
+  }, {});
+
+  if (isLoading) {
+    return (
+      <Box sx={{ p: 3, background: '#f8fafc', minHeight: 'calc(100vh - 80px)' }}>
+        <StyledCard sx={{ p: 6, background: 'white', display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '400px' }}>
+          <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3 }}>
+            <CircularProgress size={50} thickness={4} />
+            <Typography variant="h6" color="text.secondary" sx={{ fontWeight: 600 }}>
+              Loading your job submission history...
+            </Typography>
+          </Box>
+        </StyledCard>
+      </Box>
+    );
+  }
+
+  if (error) {
+    return (
+      <Box sx={{ p: 3, background: '#f8fafc', minHeight: 'calc(100vh - 80px)' }}>
+        <StyledCard sx={{ p: 4, background: 'white' }}>
+          <Alert 
+            severity="error" 
+            sx={{ 
+              borderRadius: 2,
+              '& .MuiAlert-message': {
+                width: '100%'
+              }
+            }}
+          >
+            <Typography variant="h6" sx={{ fontWeight: 600, mb: 1 }}>
+              Error Loading History
+            </Typography>
+            <Typography variant="body2">
+              {error}
+            </Typography>
+          </Alert>
+        </StyledCard>
+      </Box>
+    );
+  }
+
+  if (!historyData || historyData.availableDates.length === 0) {
+    return (
+      <Box sx={{ p: 3, background: '#f8fafc', minHeight: 'calc(100vh - 80px)' }}>
+        <Box sx={{ mb: 4 }}>
+          <Typography 
+            variant="h4" 
+            sx={{ 
+              fontFamily: "Rotunda Regular, sans-serif",
+              fontWeight: 700, 
+              color: theme.palette.text.primary, 
+              mb: 1 
+            }}
+          >
+            Job Submission History
+          </Typography>
+          <Typography variant="body1" sx={{ color: theme.palette.text.secondary }}>
+            Track your job submissions and their acceptance status.
+          </Typography>
+        </Box>
+        
+        <StyledCard sx={{ p: 6, background: 'white', textAlign: 'center' }}>
+          <Typography 
+            variant="h5" 
+            sx={{ 
+              fontWeight: 600, 
+              color: theme.palette.text.primary,
+              mb: 2
+            }}
+          >
+            No Submission History Yet
+          </Typography>
+          <Typography variant="body1" color="text.secondary">
+            Start adding jobs to see your submission history here!
+          </Typography>
+        </StyledCard>
+      </Box>
+    );
+  }
+
+  return (
+    <Box sx={{ p: 3, background: '#f8fafc', minHeight: 'calc(100vh - 80px)' }}>
+      {/* Header */}
+      <Box sx={{ mb: 4 }}>
+        <Typography 
+          variant="h4" 
+          sx={{ 
+            fontFamily: "Rotunda Regular, sans-serif",
+            fontWeight: 700, 
+            color: theme.palette.text.primary, 
+            mb: 1 
+          }}
+        >
+          Job Submission History
+        </Typography>
+        <Typography variant="body1" sx={{ color: theme.palette.text.secondary }}>
+          Track your job submissions and their acceptance status.
+        </Typography>
+      </Box>
+
+      {/* Split Layout: Left Date Selector, Right Data Display */}
+      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', lg: '500px 1fr' }, gap: 4 }}>
+        {/* Left Side - Date Selector */}
+        <StyledCard sx={{ p: 4, background: 'white', height: 'fit-content', position: { lg: 'sticky' }, top: { lg: 20 } }}>
+          <Typography 
+            variant="h5"
+            sx={{ 
+              fontFamily: "Rotunda Regular, sans-serif",
+              color: theme.palette.primary.main,
+              fontWeight: 700,
+              mb: 3,
+              display: 'flex',
+              alignItems: 'center',
+              gap: 1
+            }}
+          >
+            <Calendar size={24} />
+            Select Date
+          </Typography>
+
+          <Typography variant="body2" color="text.secondary" sx={{ mb: 2, fontWeight: 600 }}>
+            Select a Date (click to view submissions)
+          </Typography>
+          
+          {/* Year and Month Filters */}
+          <Box sx={{ display: 'flex', gap: 2, mb: 3 }}>
+            <FormControl size="small" sx={{ minWidth: 140, flex: 1 }}>
+              <InputLabel>Year</InputLabel>
+              <Select
+                value={selectedYear}
+                label="Year"
+                onChange={(e) => setSelectedYear(e.target.value)}
+                sx={{ borderRadius: 2 }}
+              >
+                <MenuItem value="all">All Years</MenuItem>
+                {availableYears.map((year: string) => (
+                  <MenuItem key={year} value={year}>
+                    {year}
+                  </MenuItem>
+                ))}
+              </Select>
+            </FormControl>
+            
+            <FormControl size="small" sx={{ minWidth: 140, flex: 1 }}>
+              <InputLabel>Month</InputLabel>
+              <Select
+                value={selectedMonth}
+                label="Month"
+                onChange={(e) => setSelectedMonth(e.target.value)}
+                sx={{ borderRadius: 2 }}
+                displayEmpty
+              >
+                <MenuItem value="">
+                  <em></em>
+                </MenuItem>
+                {availableMonths.map((month: string) => (
+                  <MenuItem key={month} value={month}>
+                    {month}
+                  </MenuItem>
+                ))}
+              </Select>
+            </FormControl>
+          </Box>
+          
+          {/* Custom Calendar Grid - Grouped by Year and Month */}
+          <Box sx={{ mb: 3, maxHeight: 500, overflowY: 'auto' }}>
+            {Object.entries(filteredYearMonthGroups).length === 0 ? (
+              <Box sx={{ 
+                p: 4, 
+                textAlign: 'center',
+                borderRadius: 2,
+                backgroundColor: theme.palette.grey[50],
+                border: `1px solid ${theme.palette.grey[200]}`
+              }}>
+                <Calendar size={48} color={theme.palette.text.disabled} style={{ marginBottom: 16 }} />
+                <Typography variant="h6" color="text.secondary" sx={{ mb: 1 }}>
+                  {!selectedMonth ? 'Select a Month' : 'No dates found'}
+                </Typography>
+                <Typography variant="body2" color="text.disabled">
+                  {!selectedMonth 
+                    ? 'Please select a month from the dropdown above to view submission dates' 
+                    : `No submissions for the selected ${selectedMonth}${selectedYear !== 'all' ? ` ${selectedYear}` : ''}`
+                  }
+                </Typography>
+              </Box>
+            ) : (
+              Object.entries(filteredYearMonthGroups).map(([key, dates]) => {
+              const [year, month] = key.split('-');
+              
+              return (
+                <Box key={key} sx={{ mb: 3 }}>
+                  {/* Year/Month Header */}
+                  <Box
+                    sx={{
+                      mb: 2,
+                      p: 1.5,
+                      borderRadius: 2,
+                      background: `linear-gradient(135deg, ${theme.palette.primary.main}15, ${theme.palette.primary.light}08)`,
+                      border: `1px solid ${theme.palette.primary.light}40`,
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 1
+                    }}
+                  >
+                    <Calendar size={18} color={theme.palette.primary.main} />
+                    <Typography 
+                      variant="subtitle1" 
+                      sx={{ 
+                        fontWeight: 700, 
+                        color: theme.palette.primary.main 
+                      }}
+                    >
+                      {month} {year}
+                    </Typography>
+                    <Chip 
+                      label={`${(dates as string[]).length} ${(dates as string[]).length === 1 ? 'date' : 'dates'}`}
+                      size="small"
+                      sx={{ 
+                        ml: 'auto',
+                        fontWeight: 600,
+                        fontSize: '0.75rem'
+                      }}
+                    />
+                  </Box>
+                  
+                  {/* Dates Grid */}
+                  <Box
+                    sx={{
+                      display: 'grid', 
+                      gridTemplateColumns: 'repeat(auto-fill, minmax(75px, 1fr))',
+                      gap: 1.2,
+                      p: 2,
+                      borderRadius: 2,
+                      backgroundColor: theme.palette.grey[50],
+                      border: `1px solid ${theme.palette.grey[200]}`
+                    }}
+                  >
+                    {(dates as string[]).map((dateStr: string) => {
+                      const date = new Date(dateStr);
+                      const isSelected = selectedDate === dateStr;
+                      const dayName = date.toLocaleDateString('en-US', { weekday: 'short' });
+                      const dayNumber = date.getDate();
+                      
+                      return (
+                        <Button
+                          key={dateStr}
+                          onClick={() => setSelectedDate(dateStr)}
+                          variant={isSelected ? "contained" : "outlined"}
+                          sx={{
+                            minHeight: 60,
+                            display: 'flex',
+                            flexDirection: 'column',
+                            justifyContent: 'center',
+                            alignItems: 'center',
+                            gap: 0.3,
+                            borderRadius: 2,
+                            textTransform: 'none',
+                            border: isSelected 
+                              ? `2px solid ${theme.palette.primary.main}` 
+                              : `2px solid ${theme.palette.grey[300]}`,
+                            backgroundColor: isSelected 
+                              ? theme.palette.primary.main 
+                              : 'white',
+                            color: isSelected 
+                              ? 'white' 
+                              : theme.palette.text.primary,
+                            '&:hover': {
+                              backgroundColor: isSelected 
+                                ? theme.palette.primary.dark 
+                                : theme.palette.primary.light + '30',
+                              borderColor: theme.palette.primary.main,
+                              transform: 'translateY(-2px)',
+                              boxShadow: '0 4px 12px rgba(0, 0, 0, 0.15)'
+                            },
+                            transition: 'all 0.2s ease'
+                          }}
+                        >
+                          <Typography variant="caption" sx={{ 
+                            fontSize: '0.6rem',
+                            fontWeight: 500,
+                            opacity: isSelected ? 0.9 : 0.7
+                          }}>
+                            {dayName}
+                          </Typography>
+                          <Typography variant="h5" sx={{ 
+                            fontWeight: 700,
+                            lineHeight: 1,
+                            fontSize: '1.3rem'
+                          }}>
+                            {dayNumber}
+                          </Typography>
+                        </Button>
+                      );
+                    })}
+                  </Box>
+                </Box>
+              );
+            })
+            )}
+          </Box>
+
+          {selectedDate && (
+            <Box 
+              sx={{ 
+                p: 2.5, 
+                borderRadius: 2, 
+                background: `linear-gradient(135deg, ${theme.palette.primary.light}15, ${theme.palette.primary.light}08)`,
+                border: `1px solid ${theme.palette.primary.light}40`
+              }}
+            >
+              <Typography variant="body2" color="text.secondary" sx={{ mb: 0.5, fontWeight: 600 }}>
+                Selected Date
+              </Typography>
+              <Typography variant="h6" color="primary" sx={{ fontWeight: 700, mb: 1 }}>
+                {FirstStepUserHistoryService.formatDate(selectedDate)}
+              </Typography>
+              <Typography variant="body2" color="text.secondary">
+                {submissions.length} submission{submissions.length !== 1 ? 's' : ''}
+              </Typography>
+            </Box>
+          )}
+
+          {/* Summary Info */}
+          <Box sx={{ mt: 4, pt: 3, borderTop: `1px solid ${theme.palette.grey[200]}` }}>
+            <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 600, mb: 2 }}>
+              Overall Statistics
+            </Typography>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <Typography variant="body2" color="text.secondary">Total</Typography>
+                <Chip 
+                  label={historyData.summary.total} 
+                  size="small" 
+                  sx={{ 
+                    fontWeight: 700,
+                    minWidth: 45
+                  }} 
+                />
+              </Box>
+              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                  <CheckCircle size={16} color={theme.palette.success.main} />
+                  <Typography variant="body2" color="text.secondary">Accepted</Typography>
+                </Box>
+                <Chip 
+                  label={historyData.summary.accepted} 
+                  size="small" 
+                  color="success"
+                  sx={{ 
+                    fontWeight: 700,
+                    minWidth: 45
+                  }} 
+                />
+              </Box>
+              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                  <XCircle size={16} color={theme.palette.error.main} />
+                  <Typography variant="body2" color="text.secondary">Rejected</Typography>
+                </Box>
+                <Chip 
+                  label={historyData.summary.rejected} 
+                  size="small" 
+                  color="error"
+                  sx={{ 
+                    fontWeight: 700,
+                    minWidth: 45
+                  }} 
+                />
+              </Box>
+            </Box>
+          </Box>
+        </StyledCard>
+
+        {/* Right Side - Submissions Table */}
+        <StyledCard sx={{ p: 4, background: 'white' }}>
+        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
+          <Typography 
+            variant="h4"
+            sx={{ 
+              fontFamily: "Rotunda Regular, sans-serif",
+              color: theme.palette.primary.main,
+              fontWeight: 700
+            }}
+          >
+            Job Submissions ({selectedDate && submissions.length > 0 ? submissions.length : 0})
+          </Typography>
+        </Box>
+        
+        {selectedDate && submissions.length > 0 ? (
+          <TableContainer component={Paper} sx={{ borderRadius: 2, boxShadow: 'none', border: `1px solid ${theme.palette.grey[200]}` }}>
+            <Table sx={{ minWidth: 650 }}>
+              <TableHead>
+                <TableRow sx={{ backgroundColor: theme.palette.grey[50] }}>
+                  <TableCell sx={{ fontWeight: 600, fontSize: '1rem', color: theme.palette.text.primary }}>URL</TableCell>
+                  <TableCell align="center" sx={{ fontWeight: 600, fontSize: '1rem', color: theme.palette.text.primary }}>Status</TableCell>
+                  <TableCell sx={{ fontWeight: 600, fontSize: '1rem', color: theme.palette.text.primary }}>Company</TableCell>
+                  <TableCell sx={{ fontWeight: 600, fontSize: '1rem', color: theme.palette.text.primary }}>Role</TableCell>
+                  <TableCell sx={{ fontWeight: 600, fontSize: '1rem', color: theme.palette.text.primary }}>Reason</TableCell>
+                  <TableCell align="center" sx={{ fontWeight: 600, fontSize: '1rem', color: theme.palette.text.primary }}>Time</TableCell>
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                {submissions.map((submission: any, index: number) => (
+                  <TableRow key={index} hover sx={{ '&:hover': { backgroundColor: theme.palette.grey[50] } }}>
+                    <TableCell sx={{ py: 2 }}>
+                      <Button
+                        size="small"
+                        startIcon={<ExternalLink size={16} />}
+                        onClick={() => window.open(submission.url, '_blank')}
+                        sx={{ 
+                          textTransform: 'none',
+                          fontSize: '0.875rem',
+                          fontWeight: 600,
+                          px: 1.5,
+                          py: 0.5
+                        }}
+                      >
+                        View Job
+                      </Button>
+                    </TableCell>
+                    <TableCell align="center" sx={{ py: 2 }}>
+                      <Chip
+                        icon={submission.status === 'accepted' ? <CheckCircle size={16} /> : <XCircle size={16} />}
+                        label={FirstStepUserHistoryService.formatStatus(submission.status)}
+                        color={FirstStepUserHistoryService.getStatusColor(submission.status)}
+                        size="small"
+                        sx={{ 
+                          fontWeight: 600,
+                          fontSize: '0.8rem',
+                          height: 26,
+                          minWidth: 90
+                        }}
+                      />
+                    </TableCell>
+                    <TableCell sx={{ py: 2 }}>
+                      <Typography variant="body1" color="text.secondary" sx={{ fontWeight: 600, fontSize: '0.95rem' }}>
+                        {submission.company}
+                      </Typography>
+                    </TableCell>
+                    <TableCell sx={{ py: 2 }}>
+                      <Typography variant="body1" sx={{ fontWeight: 700, color: theme.palette.text.primary, fontSize: '0.95rem' }}>
+                        {submission.role}
+                      </Typography>
+                    </TableCell>
+                    <TableCell sx={{ py: 2 }}>
+                      {submission.reason ? (
+                        <Chip
+                          label={submission.reason}
+                          size="small"
+                          sx={{
+                            backgroundColor: theme.palette.error.main,
+                            color: 'white',
+                            fontWeight: 600,
+                            fontSize: '0.75rem',
+                            height: 26
+                          }}
+                        />
+                      ) : (
+                        <Typography variant="body2" color="text.disabled">
+                          —
+                        </Typography>
+                      )}
+                    </TableCell>
+                    <TableCell align="center" sx={{ py: 2 }}>
+                      <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 500 }}>
+                        {new Date(submission.createdAt).toLocaleTimeString('en-US', {
+                          hour: '2-digit',
+                          minute: '2-digit'
+                        })}
+                      </Typography>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </TableContainer>
+        ) : selectedDate && submissions.length === 0 ? (
+          <Box sx={{ py: 8, textAlign: 'center' }}>
+            <Typography variant="h6" color="text.secondary" sx={{ mb: 1 }}>
+              No submissions found for {FirstStepUserHistoryService.formatDate(selectedDate)}
+            </Typography>
+            <Typography variant="body2" color="text.disabled">
+              Try selecting a different date to view your submission history
+            </Typography>
+          </Box>
+        ) : (
+          <Box sx={{ py: 8, textAlign: 'center' }}>
+            <Typography variant="h6" color="text.secondary" sx={{ mb: 1 }}>
+              Please select a date to view submissions
+            </Typography>
+            <Typography variant="body2" color="text.disabled">
+              Use the date selector above to choose a date
+            </Typography>
+          </Box>
+        )}
+        </StyledCard>
+      </Box>
+    </Box>
+  );
+};
+
+export default HistoryTab;

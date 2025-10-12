@@ -1,10 +1,10 @@
 import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
 import FirstStepSubscriptionDetailService from "../firstStepServices/firstStepSubscriptionDetailService";
-import UserDetail from "../firstStepServices/firstStepUserDetail";  
+import UserInfoService from "../firstStepServices/firstStepUserInfoService";
 import FirstStepApplicationInchargeService from "../firstStepServices/firstStepApplicationInchargeService";
 import { firstStepJobService } from "../firstStepServices/firstStepAddedJobsService";
+import FirstStepUserDashboardService from "../firstStepServices/firstStepUserDashboardService";
 
-// Removed dummy data generation - now using empty arrays for real data
 
 // Function to fetch subscription data from backend and map to premiumSubscription format
 const fetchSubscriptionData = async (userId: string) => {
@@ -59,8 +59,8 @@ export const fetchApplicationInchargeUsers = createAsyncThunk(
     'userInformation/fetchApplicationInchargeUsers',
     async ({ limit = 100, skip = 0 }: { limit?: number; skip?: number }) => {
         try {
-            const response = await UserDetail.getAllUsers(limit, skip);
-            const allUsers = UserDetail.transformUsersData(response.users || []);
+            const response = await UserInfoService.getAllUsers(limit, skip);
+            const allUsers = UserInfoService.transformUsersData(response.users || []);
             
             // Filter out admin/management roles from candidate list
             const adminRoles = ['superadmin', 'application_incharge', 'job_collector'];
@@ -89,6 +89,142 @@ export const addJobIdsForUser = createAsyncThunk(
     }
 );
 
+// Fetch job IDs for a specific user
+export const fetchJobIdsForUser = createAsyncThunk(
+    'userInformation/fetchJobIdsForUser',
+    async (userId: string) => {
+        try {
+            const response = await FirstStepApplicationInchargeService.getJobIdsForUser(userId);
+            return response;
+        } catch (error: any) {
+            throw new Error(error.message || 'Failed to fetch job IDs');
+        }
+    }
+);
+
+// Fetch job details by IDs
+export const fetchJobsByIds = createAsyncThunk(
+    'userInformation/fetchJobsByIds',
+    async (jobIds: string[]) => {
+        try {
+            const response = await FirstStepApplicationInchargeService.getJobsByIds(jobIds);
+            const transformedJobs = FirstStepApplicationInchargeService.transformJobsData(response.jobs);
+            return transformedJobs;
+        } catch (error: any) {
+            throw new Error(error.message || 'Failed to fetch jobs');
+        }
+    }
+);
+
+// Flag job for user
+export const flagJobForUser = createAsyncThunk(
+    'userInformation/flagJobForUser',
+    async ({ userId, jobId, appliedAt }: { userId: string; jobId: string; appliedAt: string }) => {
+        try {
+            const response = await FirstStepApplicationInchargeService.flagJobForUser(userId, jobId, appliedAt);
+            return { userId, jobId, appliedAt, response };
+        } catch (error: any) {
+            throw new Error(error.message || 'Failed to flag job');
+        }
+    }
+);
+
+// Unflag job for user
+export const unflagJobForUser = createAsyncThunk(
+    'userInformation/unflagJobForUser',
+    async ({ userId, jobId, appliedAt }: { userId: string; jobId: string; appliedAt: string }) => {
+        try {
+            const response = await FirstStepApplicationInchargeService.unflagJobForUser(userId, jobId, appliedAt);
+            return { userId, jobId, appliedAt, response };
+        } catch (error: any) {
+            throw new Error(error.message || 'Failed to unflag job');
+        }
+    }
+);
+
+// Save job for user
+export const saveJobForUser = createAsyncThunk(
+    'userInformation/saveJobForUser',
+    async ({ userId, jobId, appliedAt }: { userId: string; jobId: string; appliedAt: string }) => {
+        try {
+            const response = await FirstStepApplicationInchargeService.saveJobForUser(userId, jobId, appliedAt);
+            return { userId, jobId, appliedAt, response };
+        } catch (error: any) {
+            throw new Error(error.message || 'Failed to save job');
+        }
+    }
+);
+
+// Unsave job for user
+export const unsaveJobForUser = createAsyncThunk(
+    'userInformation/unsaveJobForUser',
+    async ({ userId, jobId, appliedAt }: { userId: string; jobId: string; appliedAt: string }) => {
+        try {
+            const response = await FirstStepApplicationInchargeService.unsaveJobForUser(userId, jobId, appliedAt);
+            return { userId, jobId, appliedAt, response };
+        } catch (error: any) {
+            throw new Error(error.message || 'Failed to unsave job');
+        }
+    }
+);
+
+// Add to dashboard for user
+export const addToDashboardForUser = createAsyncThunk(
+    'userInformation/addToDashboardForUser',
+    async ({ userId, jobId, appliedAt }: { userId: string; jobId: string; appliedAt: string }) => {
+        try {
+            const response = await FirstStepApplicationInchargeService.addToDashboardForUser(userId, jobId, appliedAt);
+            return { userId, jobId, appliedAt, response };
+        } catch (error: any) {
+            throw new Error(error.message || 'Failed to add to dashboard');
+        }
+    }
+);
+
+// Remove from dashboard for user
+export const removeFromDashboardForUser = createAsyncThunk(
+    'userInformation/removeFromDashboardForUser',
+    async ({ userId, jobId, appliedAt }: { userId: string; jobId: string; appliedAt: string }) => {
+        try {
+            const response = await FirstStepApplicationInchargeService.removeFromDashboardForUser(userId, jobId, appliedAt);
+            return { userId, jobId, appliedAt, response };
+        } catch (error: any) {
+            throw new Error(error.message || 'Failed to remove from dashboard');
+        }
+    }
+);
+
+// Fetch applied jobs with details for user dashboard
+export const fetchAppliedJobsWithDetails = createAsyncThunk(
+    'userInformation/fetchAppliedJobsWithDetails',
+    async ({ userId, appliedAt }: { userId: string; appliedAt: string }) => {
+        try {
+            const response = await FirstStepUserDashboardService.getAppliedJobsWithDetails(userId, appliedAt);
+            
+            const jobs = response.jobs || [];
+            
+            // Transform jobs to match the expected format
+            const transformedJobs = jobs.map((job: any) => ({
+                id: job.id || job.jobId,
+                name: job.title || job.jobTitle,
+                position: job.title || job.jobTitle,
+                description: job.description || job.jobDescription,
+                companyName: job.company || job.companyName,
+                location: job.location || 'Remote',
+                applicationDate: job.appliedAt,
+                status: 'Applied',
+                url: job.url || job.jobUrl,
+                category: job.category || job.jobCategory,
+                ...job
+            }));
+            
+            return transformedJobs;
+        } catch (error: any) {
+            throw new Error(error.message || 'Failed to fetch applied jobs');
+        }
+    }
+);
+
 // Async thunks for Job Collector operations
 export const fetchJobCollectorJobs = createAsyncThunk(
     'userInformation/fetchJobCollectorJobs',
@@ -111,14 +247,13 @@ export const fetchJobCollectorJobs = createAsyncThunk(
                     jobDescription: job.jobDescription,
                     createdBy: job.createdBy,
                     createdByUserId: job.createdBy,
+                    job_creation_type: job.job_creation_type,
                     isFromURL: false,
                     trustWeight: 0.8,
                     isActive: job.status === 'active',
                     isFlagged: job.isFlagged || false,
                     flagReason: job.flagReason || '',
                     flaggedAt: job.flaggedAt || null,
-                    isDuplicate: false,
-                    duplicateOf: null,
                     lastModified: job.updatedAt
                 }));
                 
@@ -314,33 +449,6 @@ const userInformation = createSlice({
         jobsError: null as string | null,
         // URL Submission state
         urlSubmissions: [],
-        // URL Review state for Application Incharge
-        urlReview: {
-            pendingUrls: [],
-            selectedUrls: [],
-            filterBy: 'all',
-            searchQuery: '',
-            isProcessing: false,
-            processingStats: {
-                totalPending: 0,
-                processedToday: 0,
-                averageProcessingTime: '0 minutes',
-                successRate: 0
-            }
-        },
-        // Duplicate Detection state
-        duplicateDetection: {
-            potentialDuplicates: [],
-            selectedDuplicates: [],
-            mergeOptions: [],
-            isProcessing: false,
-            detectionStats: {
-                totalDuplicates: 0,
-                resolvedToday: 0,
-                averageConfidence: 0,
-                falsePositiveRate: 0
-            }
-        },
         // Application Incharge specific state
         applicationIncharge: {
             users: [] as any[],
@@ -348,7 +456,17 @@ const userInformation = createSlice({
             usersError: null as string | null,
             selectedCandidateId: '',
             jobIdsLoading: false,
-            jobIdsError: null as string | null
+            jobIdsError: null as string | null,
+            appliedJobs: [] as any[],
+            jobsByIds: [] as any[],
+            jobsByIdsLoading: false,
+            jobsByIdsError: null as string | null
+        },
+        // User Dashboard specific state
+        userDashboard: {
+            appliedJobs: [] as any[],
+            appliedJobsLoading: false,
+            appliedJobsError: null as string | null
         }
     },
     reducers: {
@@ -533,132 +651,6 @@ const userInformation = createSlice({
                 state.urlSubmissions = action.payload;
             }
         },
-        // URL Review actions
-        setPendingUrls: (state: any, action: { payload: any[] }) => {
-            if(action.payload) {
-                state.urlReview.pendingUrls = action.payload;
-            }
-        },
-        selectUrl: (state: any, action: { payload: string }) => {
-            if(action.payload && !state.urlReview.selectedUrls.includes(action.payload)) {
-                state.urlReview.selectedUrls.push(action.payload);
-            }
-        },
-        deselectUrl: (state: any, action: { payload: string }) => {
-            if(action.payload) {
-                state.urlReview.selectedUrls = state.urlReview.selectedUrls.filter((id: string) => id !== action.payload);
-            }
-        },
-        selectAllUrls: (state: any) => {
-            state.urlReview.selectedUrls = state.urlReview.pendingUrls.map((url: any) => url.id);
-        },
-        deselectAllUrls: (state: any) => {
-            state.urlReview.selectedUrls = [];
-        },
-        setUrlFilter: (state: any, action: { payload: string }) => {
-            state.urlReview.filterBy = action.payload;
-        },
-        setUrlSearchQuery: (state: any, action: { payload: string }) => {
-            state.urlReview.searchQuery = action.payload;
-        },
-        setUrlProcessing: (state: any, action: { payload: boolean }) => {
-            state.urlReview.isProcessing = action.payload;
-        },
-        processUrls: (state: any, action: { payload: { urlIds: string[], processedBy: string } }) => {
-            if(action.payload) {
-                const { urlIds, processedBy } = action.payload;
-                urlIds.forEach((urlId: string) => {
-                    const urlIndex = state.urlReview.pendingUrls.findIndex((url: any) => url.id === urlId);
-                    if(urlIndex !== -1) {
-                        state.urlReview.pendingUrls[urlIndex].status = 'processing';
-                        state.urlReview.pendingUrls[urlIndex].processedBy = processedBy;
-                        state.urlReview.pendingUrls[urlIndex].processedAt = new Date().toISOString();
-                    }
-                });
-                state.urlReview.selectedUrls = [];
-            }
-        },
-        completeUrlProcessing: (state: any, action: { payload: { urlId: string, jobId?: string, status: 'completed' | 'rejected' } }) => {
-            if(action.payload) {
-                const { urlId, jobId, status } = action.payload;
-                const urlIndex = state.urlReview.pendingUrls.findIndex((url: any) => url.id === urlId);
-                if(urlIndex !== -1) {
-                    state.urlReview.pendingUrls[urlIndex].status = status;
-                    if(jobId) {
-                        state.urlReview.pendingUrls[urlIndex].jobId = jobId;
-                    }
-                    state.urlReview.pendingUrls[urlIndex].completedAt = new Date().toISOString();
-                }
-            }
-        },
-        updateProcessingStats: (state: any, action: { payload: any }) => {
-            if(action.payload) {
-                state.urlReview.processingStats = { ...state.urlReview.processingStats, ...action.payload };
-            }
-        },
-        // Duplicate Detection actions
-        setPotentialDuplicates: (state: any, action: { payload: any[] }) => {
-            if(action.payload) {
-                state.duplicateDetection.potentialDuplicates = action.payload;
-            }
-        },
-        selectDuplicate: (state: any, action: { payload: string }) => {
-            if(action.payload && !state.duplicateDetection.selectedDuplicates.includes(action.payload)) {
-                state.duplicateDetection.selectedDuplicates.push(action.payload);
-            }
-        },
-        deselectDuplicate: (state: any, action: { payload: string }) => {
-            if(action.payload) {
-                state.duplicateDetection.selectedDuplicates = state.duplicateDetection.selectedDuplicates.filter((id: string) => id !== action.payload);
-            }
-        },
-        selectAllDuplicates: (state: any) => {
-            state.duplicateDetection.selectedDuplicates = state.duplicateDetection.potentialDuplicates.map((duplicate: any) => duplicate.id);
-        },
-        deselectAllDuplicates: (state: any) => {
-            state.duplicateDetection.selectedDuplicates = [];
-        },
-        setDuplicateProcessing: (state: any, action: { payload: boolean }) => {
-            state.duplicateDetection.isProcessing = action.payload;
-        },
-        flagAsDuplicate: (state: any, action: { payload: { jobId: string, duplicateOf: string } }) => {
-            if(action.payload) {
-                const { jobId, duplicateOf } = action.payload;
-                const jobIndex = state.jobs.findIndex((job: any) => job.id === jobId);
-                if(jobIndex !== -1) {
-                    state.jobs[jobIndex].isDuplicate = true;
-                    state.jobs[jobIndex].duplicateOf = duplicateOf;
-                    state.jobs[jobIndex].flaggedAt = new Date().toISOString();
-                }
-            }
-        },
-        mergeDuplicateJobs: (state: any, action: { payload: { jobIds: string[], mergedJob: any } }) => {
-            if(action.payload) {
-                const { jobIds, mergedJob } = action.payload;
-                // Remove duplicate jobs
-                state.jobs = state.jobs.filter((job: any) => !jobIds.includes(job.id));
-                // Add merged job
-                state.jobs.push(mergedJob);
-            }
-        },
-        resolveDuplicate: (state: any, action: { payload: { duplicateId: string, resolution: any } }) => {
-            if(action.payload) {
-                const { duplicateId, resolution } = action.payload;
-                const duplicateIndex = state.duplicateDetection.potentialDuplicates.findIndex((dup: any) => dup.id === duplicateId);
-                if(duplicateIndex !== -1) {
-                    state.duplicateDetection.potentialDuplicates[duplicateIndex].status = 'resolved';
-                    state.duplicateDetection.potentialDuplicates[duplicateIndex].resolution = {
-                        ...resolution,
-                        resolvedAt: new Date().toISOString()
-                    };
-                }
-            }
-        },
-        updateDetectionStats: (state: any, action: { payload: any }) => {
-            if(action.payload) {
-                state.duplicateDetection.detectionStats = { ...state.duplicateDetection.detectionStats, ...action.payload };
-            }
-        },
         // Application Incharge actions
         setApplicationInchargeUsers: (state: any, action: { payload: any[] }) => {
             if(action.payload) {
@@ -679,6 +671,33 @@ const userInformation = createSlice({
         },
         setJobIdsError: (state: any, action: { payload: string | null }) => {
             state.applicationIncharge.jobIdsError = action.payload;
+        },
+        setAppliedJobsForUser: (state: any, action: { payload: any[] }) => {
+            if(action.payload) {
+                state.applicationIncharge.appliedJobs = action.payload;
+            }
+        },
+        setJobsByIds: (state: any, action: { payload: any[] }) => {
+            if(action.payload) {
+                state.applicationIncharge.jobsByIds = action.payload;
+            }
+        },
+        setJobsByIdsLoading: (state: any, action: { payload: boolean }) => {
+            state.applicationIncharge.jobsByIdsLoading = action.payload;
+        },
+        setJobsByIdsError: (state: any, action: { payload: string | null }) => {
+            state.applicationIncharge.jobsByIdsError = action.payload;
+        },
+        setUserDashboardAppliedJobs: (state: any, action: { payload: any[] }) => {
+            if(action.payload) {
+                state.userDashboard.appliedJobs = action.payload;
+            }
+        },
+        setUserDashboardAppliedJobsLoading: (state: any, action: { payload: boolean }) => {
+            state.userDashboard.appliedJobsLoading = action.payload;
+        },
+        setUserDashboardAppliedJobsError: (state: any, action: { payload: string | null }) => {
+            state.userDashboard.appliedJobsError = action.payload;
         },
         clearUserInformation: () => {
             return {
@@ -720,38 +739,22 @@ const userInformation = createSlice({
                 jobsLoading: false,
                 jobsError: null,
                 urlSubmissions: [],
-                urlReview: {
-                    pendingUrls: [],
-                    selectedUrls: [],
-                    filterBy: 'all',
-                    searchQuery: '',
-                    isProcessing: false,
-                    processingStats: {
-                        totalPending: 0,
-                        processedToday: 0,
-                        averageProcessingTime: '0 minutes',
-                        successRate: 0
-                    }
-                },
-                duplicateDetection: {
-                    potentialDuplicates: [],
-                    selectedDuplicates: [],
-                    mergeOptions: [],
-                    isProcessing: false,
-                    detectionStats: {
-                        totalDuplicates: 0,
-                        resolvedToday: 0,
-                        averageConfidence: 0,
-                        falsePositiveRate: 0
-                    }
-                },
                 applicationIncharge: {
                     users: [] as any[],
                     usersLoading: false,
                     usersError: null as string | null,
                     selectedCandidateId: '',
                     jobIdsLoading: false,
-                    jobIdsError: null as string | null
+                    jobIdsError: null as string | null,
+                    appliedJobs: [] as any[],
+                    jobsByIds: [] as any[],
+                    jobsByIdsLoading: false,
+                    jobsByIdsError: null as string | null
+                },
+                userDashboard: {
+                    appliedJobs: [] as any[],
+                    appliedJobsLoading: false,
+                    appliedJobsError: null as string | null
                 }
             };
         }
@@ -834,6 +837,78 @@ const userInformation = createSlice({
             // Handle createManualJob
             .addCase(createManualJob.fulfilled, (state, action) => {
                 state.jobs = [action.payload, ...state.jobs];
+            })
+            // Handle fetchJobIdsForUser
+            .addCase(fetchJobIdsForUser.pending, (state) => {
+                state.applicationIncharge.jobIdsLoading = true;
+                state.applicationIncharge.jobIdsError = null;
+            })
+            .addCase(fetchJobIdsForUser.fulfilled, (state, action) => {
+                state.applicationIncharge.jobIdsLoading = false;
+                state.applicationIncharge.appliedJobs = action.payload.appliedJobs || [];
+                state.applicationIncharge.jobIdsError = null;
+            })
+            .addCase(fetchJobIdsForUser.rejected, (state, action) => {
+                state.applicationIncharge.jobIdsLoading = false;
+                state.applicationIncharge.jobIdsError = action.error.message || 'Failed to fetch job IDs';
+            })
+            // Handle fetchJobsByIds
+            .addCase(fetchJobsByIds.pending, (state) => {
+                state.applicationIncharge.jobsByIdsLoading = true;
+                state.applicationIncharge.jobsByIdsError = null;
+            })
+            .addCase(fetchJobsByIds.fulfilled, (state, action) => {
+                state.applicationIncharge.jobsByIdsLoading = false;
+                state.applicationIncharge.jobsByIds = action.payload;
+                state.applicationIncharge.jobsByIdsError = null;
+            })
+            .addCase(fetchJobsByIds.rejected, (state, action) => {
+                state.applicationIncharge.jobsByIdsLoading = false;
+                state.applicationIncharge.jobsByIdsError = action.error.message || 'Failed to fetch jobs';
+            })
+            // Handle flagJobForUser
+            .addCase(flagJobForUser.fulfilled, () => {
+                // Success - component will refetch data
+                console.log('✅ Job flagged successfully');
+            })
+            // Handle unflagJobForUser
+            .addCase(unflagJobForUser.fulfilled, () => {
+                // Success - component will refetch data
+                console.log('✅ Job unflagged successfully');
+            })
+            // Handle saveJobForUser
+            .addCase(saveJobForUser.fulfilled, () => {
+                // Success - component will refetch data
+                console.log('✅ Job saved successfully');
+            })
+            // Handle unsaveJobForUser
+            .addCase(unsaveJobForUser.fulfilled, () => {
+                // Success - component will refetch data
+                console.log('✅ Job unsaved successfully');
+            })
+            // Handle addToDashboardForUser
+            .addCase(addToDashboardForUser.fulfilled, () => {
+                // Success - component will refetch data
+                console.log('✅ Job added to dashboard successfully');
+            })
+            // Handle removeFromDashboardForUser
+            .addCase(removeFromDashboardForUser.fulfilled, () => {
+                // Success - component will refetch data
+                console.log('✅ Job removed from dashboard successfully');
+            })
+            // Handle fetchAppliedJobsWithDetails
+            .addCase(fetchAppliedJobsWithDetails.pending, (state) => {
+                state.userDashboard.appliedJobsLoading = true;
+                state.userDashboard.appliedJobsError = null;
+            })
+            .addCase(fetchAppliedJobsWithDetails.fulfilled, (state, action) => {
+                state.userDashboard.appliedJobsLoading = false;
+                state.userDashboard.appliedJobs = action.payload;
+                state.userDashboard.appliedJobsError = null;
+            })
+            .addCase(fetchAppliedJobsWithDetails.rejected, (state, action) => {
+                state.userDashboard.appliedJobsLoading = false;
+                state.userDashboard.appliedJobsError = action.error.message || 'Failed to fetch applied jobs';
             });
     }
 })
@@ -869,33 +944,19 @@ export const {
     submitURLs,
     updateURLSubmissionStatus,
     setURLSubmissions,
-    setPendingUrls,
-    selectUrl,
-    deselectUrl,
-    selectAllUrls,
-    deselectAllUrls,
-    setUrlFilter,
-    setUrlSearchQuery,
-    setUrlProcessing,
-    processUrls,
-    completeUrlProcessing,
-    updateProcessingStats,
-    setPotentialDuplicates,
-    selectDuplicate,
-    deselectDuplicate,
-    selectAllDuplicates,
-    deselectAllDuplicates,
-    setDuplicateProcessing,
-    flagAsDuplicate,
-    mergeDuplicateJobs,
-    resolveDuplicate,
-    updateDetectionStats,
     setApplicationInchargeUsers,
     setApplicationInchargeUsersLoading,
     setApplicationInchargeUsersError,
     setSelectedCandidateId,
     setJobIdsLoading,
     setJobIdsError,
+    setAppliedJobsForUser,
+    setJobsByIds,
+    setJobsByIdsLoading,
+    setJobsByIdsError,
+    setUserDashboardAppliedJobs,
+    setUserDashboardAppliedJobsLoading,
+    setUserDashboardAppliedJobsError,
     clearUserInformation,
 } = userInformation.actions
 
@@ -1270,4 +1331,3 @@ const combineReducers = {
 export { fetchSubscriptionData };
 
 export default combineReducers
-
