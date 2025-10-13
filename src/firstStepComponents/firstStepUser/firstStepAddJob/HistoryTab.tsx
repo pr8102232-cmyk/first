@@ -23,7 +23,7 @@ import { styled } from '@mui/material/styles';
 import { useTheme } from '@mui/material/styles';
 import { CheckCircle, XCircle, Calendar, ExternalLink } from 'lucide-react';
 import { useSelector } from 'react-redux';
-import FirstStepUserHistoryService from '../../firstStepServices/firstStepUserHistoryService';
+import FirstStepUserHistoryService from '../../../firstStepServices/firstStepUserHistoryService';
 
 const StyledCard = styled(Card)(({ theme }) => ({
   borderRadius: 6,

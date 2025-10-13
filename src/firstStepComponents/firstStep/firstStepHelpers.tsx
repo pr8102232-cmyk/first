@@ -20,7 +20,7 @@ import CommunicationNotifications from "../firstStepSuperAdmin/CommunicationNoti
 import ApplyJobsPage from "../firstStepApplicationIncharge/firstStepApplyJobs/ApplyJobsPage";
 import ResumeAccess from "../firstStepUser/firstStepResumeAccess/ResumeAccess";
 import AppliedJobs from "../firstStepUser/firstStepAppliedJobs/AppliedJobs";
-import AddJobPage from "../firstStepAddJob/AddJobPage";
+import AddJobPage from "../firstStepUser/firstStepAddJob/AddJobPage";
 import FirstStepAuthGuard from "../firstStepCommon/firstStepAuthGuard";
 
 import SchoolIcon from "@mui/icons-material/School";

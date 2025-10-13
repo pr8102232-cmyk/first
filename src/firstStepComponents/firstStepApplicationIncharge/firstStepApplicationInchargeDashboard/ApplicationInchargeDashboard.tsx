@@ -521,6 +521,10 @@ const AdminDashboard: React.FC = () => {
       // Close modal and reset form
       handleCloseAddJobIdsModal();
       
+      // Refresh users data to show updated job counts
+      console.log('🔄 Refreshing users data after job assignment...');
+      await dispatch(fetchApplicationInchargeUsers({ limit: 100, skip: 0 }));
+      
     } catch (error: any) {
       console.error('❌ Error adding Job IDs:', error);
       

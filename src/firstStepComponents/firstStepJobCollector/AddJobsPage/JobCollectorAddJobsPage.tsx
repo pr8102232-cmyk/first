@@ -86,6 +86,14 @@ const AddJobsPage: React.FC = () => {
     
     return today;
   };
+
+  // Helper function to format date in local timezone (fixes timezone issues)
+  const formatDateLocal = (date: Date): string => {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  };
   
   // Upload Jobs form state
   const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
@@ -313,7 +321,7 @@ const AddJobsPage: React.FC = () => {
 
     // Prepare JSON payload
     const payload = {
-      date: uploadForm.date.toISOString().split('T')[0], // Format as YYYY-MM-DD
+      date: formatDateLocal(uploadForm.date), // Format as YYYY-MM-DD in local timezone
       category: uploadForm.category,
       jobUrls: validUrls,
       createdBy: backendUser?.user_id || backendUser?.sub || 'unknown',
@@ -587,7 +595,7 @@ const AddJobsPage: React.FC = () => {
     try {
       // Prepare job data for API
       const jobData = {
-        date: manualForm.date.toISOString().split('T')[0], // Format as YYYY-MM-DD
+        date: formatDateLocal(manualForm.date), // Format as YYYY-MM-DD in local timezone
         category: manualForm.category,
         companyName: manualForm.companyName,
         jobTitle: manualForm.jobTitle,
@@ -976,6 +984,14 @@ const AddJobsPage: React.FC = () => {
                      <MenuItem value="Design">Design</MenuItem>
                      <MenuItem value="Data Analytics">Data Analytics</MenuItem>
                      <MenuItem value="Engineering">Engineering</MenuItem>
+                     <MenuItem value="data analyst">Data Analytics</MenuItem>
+                     <MenuItem value="data engineer">Data Engineer</MenuItem>
+                     <MenuItem value="ai/ml">AI/ML</MenuItem>
+                     <MenuItem value="full stack">Full Stack</MenuItem>
+                     <MenuItem value="data scientist">Data Scientist</MenuItem>
+                     <MenuItem value="software engineer">Software Engineer</MenuItem>
+                     <MenuItem value="devops">DevOps</MenuItem>
+                     <MenuItem value="cybersecurity">Cybersecurity</MenuItem>
                    </Select>
                  </FormControl>
                </Box>
@@ -1126,6 +1142,14 @@ const AddJobsPage: React.FC = () => {
                    <MenuItem value="Design">Design</MenuItem>
                    <MenuItem value="Data Analytics">Data Analytics</MenuItem>
                    <MenuItem value="Engineering">Engineering</MenuItem>
+                   <MenuItem value="data analyst">Data Analytics</MenuItem>
+                   <MenuItem value="data engineer">Data Engineer</MenuItem>
+                   <MenuItem value="ai/ml">AI/ML</MenuItem>
+                   <MenuItem value="full stack">Full Stack</MenuItem>
+                   <MenuItem value="data scientist">Data Scientist</MenuItem>
+                   <MenuItem value="software engineer">Software Engineer</MenuItem>
+                   <MenuItem value="devops">DevOps</MenuItem>
+                   <MenuItem value="cybersecurity">Cybersecurity</MenuItem>
                  </Select>
                </FormControl>
 
@@ -1397,6 +1421,14 @@ const AddJobsPage: React.FC = () => {
                     <MenuItem value="Design">Design</MenuItem>
                     <MenuItem value="Data Analytics">Data Analytics</MenuItem>
                     <MenuItem value="Engineering">Engineering</MenuItem>
+                    <MenuItem value="data analyst">Data Analytics</MenuItem>
+                    <MenuItem value="data engineer">Data Engineer</MenuItem>
+                    <MenuItem value="ai/ml">AI/ML</MenuItem>
+                    <MenuItem value="full stack">Full Stack</MenuItem>
+                    <MenuItem value="data scientist">Data Scientist</MenuItem>
+                    <MenuItem value="software engineer">Software Engineer</MenuItem>
+                    <MenuItem value="devops">DevOps</MenuItem>
+                    <MenuItem value="cybersecurity">Cybersecurity</MenuItem>
                   </Select>
                 </FormControl>
               </Box>

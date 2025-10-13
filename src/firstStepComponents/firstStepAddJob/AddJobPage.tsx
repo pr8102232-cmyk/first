@@ -435,6 +435,14 @@ const URLSubmissionForm: React.FC<URLSubmissionFormProps> = ({ onClose, isModal 
           <MenuItem value="Design">Design</MenuItem>
           <MenuItem value="Data Analytics">Data Analytics</MenuItem>
           <MenuItem value="Engineering">Engineering</MenuItem>
+          <MenuItem value="data analyst">Data Analytics</MenuItem>
+          <MenuItem value="data engineer">Data Engineer</MenuItem>
+          <MenuItem value="ai/ml">AI/ML</MenuItem>
+          <MenuItem value="full stack">Full Stack</MenuItem>
+          <MenuItem value="data scientist">Data Scientist</MenuItem>
+          <MenuItem value="software engineer">Software Engineer</MenuItem>
+          <MenuItem value="devops">DevOps</MenuItem>
+          <MenuItem value="cybersecurity">Cybersecurity</MenuItem>
         </Select>
       </FormControl>
       
