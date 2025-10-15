@@ -1777,7 +1777,6 @@ const ApplyJobsPage: React.FC = () => {
                   <TableCell sx={{ fontWeight: 600, fontSize: '1rem', color: theme.palette.text.primary }} align="center">Category</TableCell>
                   <TableCell sx={{ fontWeight: 600, fontSize: '1rem', color: theme.palette.text.primary }} align="center">Date</TableCell>
                   <TableCell sx={{ fontWeight: 600, fontSize: '1rem', color: theme.palette.text.primary, pr: 2 }} align="center">Created By</TableCell>
-                  <TableCell sx={{ fontWeight: 600, fontSize: '1rem', color: theme.palette.text.primary, pl: 4 }}>URL</TableCell>
                   {!selectedCandidateId && (
                     <TableCell sx={{ fontWeight: 600, fontSize: '1rem', color: theme.palette.text.primary }} align="center">Applications</TableCell>
                   )}
@@ -1786,7 +1785,8 @@ const ApplyJobsPage: React.FC = () => {
                       <TableCell sx={{ fontWeight: 600, fontSize: '1rem', color: theme.palette.text.primary }} align="center">Flag</TableCell>
                       <TableCell sx={{ fontWeight: 600, fontSize: '1rem', color: theme.palette.text.primary }} align="center">Save Job</TableCell>
                       <TableCell sx={{ fontWeight: 600, fontSize: '1rem', color: theme.palette.text.primary }} align="center">Add to dashboard</TableCell>
-                      <TableCell sx={{ fontWeight: 600, fontSize: '1rem', color: theme.palette.text.primary }} align="center">Actions</TableCell>
+                      <TableCell sx={{ fontWeight: 600, fontSize: '1rem', color: theme.palette.text.primary }} align="center">Create Resume</TableCell>
+                      <TableCell sx={{ fontWeight: 600, fontSize: '1rem', color: theme.palette.text.primary, pl: 4 }}>Job URL</TableCell>
                     </>
                   )}
                 </TableRow>
@@ -1935,22 +1935,6 @@ const ApplyJobsPage: React.FC = () => {
                           }}
                         />
                       </TableCell>
-                      <TableCell sx={{ py: 2 }}>
-                        <Button
-                          size="small"
-                          startIcon={<ExternalLink size={16} />}
-                          onClick={() => window.open(job.url, '_blank')}
-                          sx={{ 
-                            textTransform: 'none',
-                            fontSize: '0.875rem',
-                            fontWeight: 600,
-                            px: 1.5,
-                            py: 0.5
-                          }}
-                        >
-                          View Job
-                        </Button>
-                      </TableCell>
                       {!selectedCandidateId && (
                         <TableCell align="center" sx={{ py: 2 }}>
                           <Chip 
@@ -2075,7 +2059,23 @@ const ApplyJobsPage: React.FC = () => {
                                 transition: 'all 0.2s ease-in-out'
                               }}
                             >
-                              Apply
+                              Create Resume
+                            </Button>
+                          </TableCell>
+                          <TableCell sx={{ py: 2 }}>
+                            <Button
+                              size="small"
+                              startIcon={<ExternalLink size={16} />}
+                              onClick={() => window.open(job.url, '_blank')}
+                              sx={{ 
+                                textTransform: 'none',
+                                fontSize: '0.875rem',
+                                fontWeight: 600,
+                                px: 1.5,
+                                py: 0.5
+                              }}
+                            >
+                              View Job
                             </Button>
                           </TableCell>
                         </>

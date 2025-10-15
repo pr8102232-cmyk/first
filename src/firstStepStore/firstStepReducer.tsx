@@ -54,6 +54,14 @@ const fetchSubscriptionData = async (userId: string) => {
     }
 };
 
+// Async thunk for fetching subscription data
+export const fetchSubscriptionDataAsync = createAsyncThunk(
+    'userInformation/fetchSubscriptionData',
+    async (userId: string) => {
+        return await fetchSubscriptionData(userId);
+    }
+);
+
 // Async thunks for Application Incharge operations
 export const fetchApplicationInchargeUsers = createAsyncThunk(
     'userInformation/fetchApplicationInchargeUsers',
@@ -403,6 +411,7 @@ const userInformation = createSlice({
             type: '',
             avatar: '',
             user_id: '',
+            id: '', // Add id field to initial state
             given_name: '',
             family_name: '',
             nickname: '',
@@ -413,6 +422,7 @@ const userInformation = createSlice({
             updated_at: null
         },
         premiumSubscription: null, // Will be populated from backend
+        isSubscriptionLoading: false, // Loading state for subscription data
         isLoggingOut: false, // Flag to prevent data repopulation during logout
         userRole: null, // User's role from metadata
         isAdmin: false, // Computed admin status
@@ -449,6 +459,23 @@ const userInformation = createSlice({
         jobsError: null as string | null,
         // URL Submission state
         urlSubmissions: [],
+        // URL Submission Form state - to persist data across tab switches
+        urlSubmissionForm: {
+            urls: '',
+            category: '',
+            parsedUrls: [] as string[],
+            validUrls: [] as string[],
+            invalidUrls: [] as string[],
+            uploadProgress: {
+                isUploading: false,
+                progress: 0,
+                currentStep: '',
+                totalUrls: 0,
+                processedUrls: 0,
+                currentUrl: '',
+                status: 'idle' as 'idle' | 'uploading' | 'processing' | 'completed' | 'error'
+            }
+        },
         // Application Incharge specific state
         applicationIncharge: {
             users: [] as any[],
@@ -520,6 +547,9 @@ const userInformation = createSlice({
                 state.premiumSubscription = action.payload;
             }
         },
+        setSubscriptionLoading: (state: any, action: { payload: boolean }) => {
+            state.isSubscriptionLoading = action.payload;
+        },
         setUserFromBackend: (state: any, action: { payload: any }) => {
             if(action.payload) {
                 state.user = {
@@ -530,6 +560,7 @@ const userInformation = createSlice({
                     email: action.payload.email || '',
                     avatar: action.payload.picture || action.payload.avatar || '',
                     user_id: action.payload.user_id || action.payload.id || '',
+                    id: action.payload.id || action.payload.user_id || action.payload.sub || '', // Ensure id field is properly set
                     given_name: action.payload.given_name || '',
                     family_name: action.payload.family_name || '',
                     nickname: action.payload.nickname || '',
@@ -651,6 +682,43 @@ const userInformation = createSlice({
                 state.urlSubmissions = action.payload;
             }
         },
+        // URL Submission Form actions
+        setURLSubmissionFormUrls: (state: any, action: { payload: string }) => {
+            state.urlSubmissionForm.urls = action.payload;
+        },
+        setURLSubmissionFormCategory: (state: any, action: { payload: string }) => {
+            state.urlSubmissionForm.category = action.payload;
+        },
+        setURLSubmissionFormParsedUrls: (state: any, action: { payload: string[] }) => {
+            state.urlSubmissionForm.parsedUrls = action.payload;
+        },
+        setURLSubmissionFormValidUrls: (state: any, action: { payload: string[] }) => {
+            state.urlSubmissionForm.validUrls = action.payload;
+        },
+        setURLSubmissionFormInvalidUrls: (state: any, action: { payload: string[] }) => {
+            state.urlSubmissionForm.invalidUrls = action.payload;
+        },
+        setURLSubmissionFormUploadProgress: (state: any, action: { payload: any }) => {
+            state.urlSubmissionForm.uploadProgress = { ...state.urlSubmissionForm.uploadProgress, ...action.payload };
+        },
+        resetURLSubmissionForm: (state: any) => {
+            state.urlSubmissionForm = {
+                urls: '',
+                category: '',
+                parsedUrls: [],
+                validUrls: [],
+                invalidUrls: [],
+                uploadProgress: {
+                    isUploading: false,
+                    progress: 0,
+                    currentStep: '',
+                    totalUrls: 0,
+                    processedUrls: 0,
+                    currentUrl: '',
+                    status: 'idle'
+                }
+            };
+        },
         // Application Incharge actions
         setApplicationInchargeUsers: (state: any, action: { payload: any[] }) => {
             if(action.payload) {
@@ -707,6 +775,7 @@ const userInformation = createSlice({
                     type: '',
                     avatar: '',
                     user_id: '',
+                    id: '', // Add missing id field
                     given_name: '',
                     family_name: '',
                     nickname: '',
@@ -717,6 +786,7 @@ const userInformation = createSlice({
                     updated_at: null
                 },
                 premiumSubscription: null,
+                isSubscriptionLoading: false,
                 isLoggingOut: false,
                 userRole: null,
                 isAdmin: false,
@@ -739,6 +809,22 @@ const userInformation = createSlice({
                 jobsLoading: false,
                 jobsError: null,
                 urlSubmissions: [],
+                urlSubmissionForm: {
+                    urls: '',
+                    category: '',
+                    parsedUrls: [],
+                    validUrls: [],
+                    invalidUrls: [],
+                    uploadProgress: {
+                        isUploading: false,
+                        progress: 0,
+                        currentStep: '',
+                        totalUrls: 0,
+                        processedUrls: 0,
+                        currentUrl: '',
+                        status: 'idle' as 'idle' | 'uploading' | 'processing' | 'completed' | 'error'
+                    }
+                },
                 applicationIncharge: {
                     users: [] as any[],
                     usersLoading: false,
@@ -760,8 +846,22 @@ const userInformation = createSlice({
         }
     },
     extraReducers: (builder) => {
-        // Handle fetchApplicationInchargeUsers
+        // Handle fetchSubscriptionDataAsync
         builder
+            .addCase(fetchSubscriptionDataAsync.pending, (state) => {
+                state.isSubscriptionLoading = true;
+            })
+            .addCase(fetchSubscriptionDataAsync.fulfilled, (state, action) => {
+                state.isSubscriptionLoading = false;
+                if (action.payload) {
+                    (state as any).premiumSubscription = action.payload;
+                }
+            })
+            .addCase(fetchSubscriptionDataAsync.rejected, (state) => {
+                state.isSubscriptionLoading = false;
+                state.premiumSubscription = null;
+            })
+            // Handle fetchApplicationInchargeUsers
             .addCase(fetchApplicationInchargeUsers.pending, (state) => {
                 state.applicationIncharge.usersLoading = true;
                 state.applicationIncharge.usersError = null;
@@ -944,6 +1044,13 @@ export const {
     submitURLs,
     updateURLSubmissionStatus,
     setURLSubmissions,
+    setURLSubmissionFormUrls,
+    setURLSubmissionFormCategory,
+    setURLSubmissionFormParsedUrls,
+    setURLSubmissionFormValidUrls,
+    setURLSubmissionFormInvalidUrls,
+    setURLSubmissionFormUploadProgress,
+    resetURLSubmissionForm,
     setApplicationInchargeUsers,
     setApplicationInchargeUsersLoading,
     setApplicationInchargeUsersError,

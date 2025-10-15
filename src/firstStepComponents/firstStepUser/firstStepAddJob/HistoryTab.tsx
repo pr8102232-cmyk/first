@@ -21,7 +21,7 @@ import {
 } from '@mui/material';
 import { styled } from '@mui/material/styles';
 import { useTheme } from '@mui/material/styles';
-import { CheckCircle, XCircle, Calendar, ExternalLink } from 'lucide-react';
+import { CheckCircle, XCircle, Calendar, ExternalLink, Clock, RefreshCw } from 'lucide-react';
 import { useSelector } from 'react-redux';
 import FirstStepUserHistoryService from '../../../firstStepServices/firstStepUserHistoryService';
 
@@ -68,8 +68,11 @@ const HistoryTab: React.FC<HistoryTabProps> = () => {
 
   // Fetch history data when component mounts
   useEffect(() => {
+    console.log('🔄 HistoryTab: useEffect triggered with user:', { user, userId: user?.id });
     if (user?.id) {
       fetchHistory();
+    } else {
+      console.warn('⚠️ HistoryTab: User ID not available, skipping history fetch');
     }
   }, [user?.id]);
 
@@ -88,10 +91,12 @@ const HistoryTab: React.FC<HistoryTabProps> = () => {
 
   const fetchHistory = async () => {
     if (!user?.id) {
-      setError('User not found');
+      console.error('❌ HistoryTab: User ID not found in Redux store:', { user, userKeys: user ? Object.keys(user) : 'user is null' });
+      setError('User not found - please refresh the page and try again');
       return;
     }
 
+    console.log('🔄 HistoryTab: Fetching history for user:', user.id);
     setIsLoading(true);
     setError(null);
 
@@ -102,7 +107,7 @@ const HistoryTab: React.FC<HistoryTabProps> = () => {
       
       // Don't auto-select any date on initial load
     } catch (err: any) {
-      console.error('Error fetching history:', err);
+      console.error('❌ HistoryTab: Error fetching history:', err);
       setError(err.message || 'Failed to load history');
     } finally {
       setIsLoading(false);
@@ -240,20 +245,48 @@ const HistoryTab: React.FC<HistoryTabProps> = () => {
     return (
       <Box sx={{ p: 3, background: '#f8fafc', minHeight: 'calc(100vh - 80px)' }}>
         <Box sx={{ mb: 4 }}>
-          <Typography 
-            variant="h4" 
-            sx={{ 
-              fontFamily: "Rotunda Regular, sans-serif",
-              fontWeight: 700, 
-              color: theme.palette.text.primary, 
-              mb: 1 
-            }}
-          >
-            Job Submission History
-          </Typography>
-          <Typography variant="body1" sx={{ color: theme.palette.text.secondary }}>
-            Track your job submissions and their acceptance status.
-          </Typography>
+          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 1 }}>
+            <Box>
+              <Typography 
+                variant="h4" 
+                sx={{ 
+                  fontFamily: "Rotunda Regular, sans-serif",
+                  fontWeight: 700, 
+                  color: theme.palette.text.primary, 
+                  mb: 1 
+                }}
+              >
+                Job Submission History
+              </Typography>
+              <Typography variant="body1" sx={{ color: theme.palette.text.secondary }}>
+                Track your job submissions and their acceptance status.
+              </Typography>
+            </Box>
+            
+            <Button
+              variant="outlined"
+              startIcon={<RefreshCw size={16} />}
+              onClick={() => {
+                console.log('🔄 Refreshing job submission history...');
+                fetchHistory();
+              }}
+              disabled={isLoading}
+              sx={{
+                borderColor: theme.palette.primary.main,
+                color: theme.palette.primary.main,
+                '&:hover': {
+                  borderColor: theme.palette.primary.dark,
+                  backgroundColor: theme.palette.primary.main + '10'
+                },
+                '&:disabled': {
+                  borderColor: theme.palette.grey[300],
+                  color: theme.palette.grey[500]
+                }
+              }}
+            >
+              {isLoading ? 'Refreshing...' : 'Refresh History'}
+            </Button>
+          </Box>
         </Box>
         
         <StyledCard sx={{ p: 6, background: 'white', textAlign: 'center' }}>
@@ -279,20 +312,48 @@ const HistoryTab: React.FC<HistoryTabProps> = () => {
     <Box sx={{ p: 3, background: '#f8fafc', minHeight: 'calc(100vh - 80px)' }}>
       {/* Header */}
       <Box sx={{ mb: 4 }}>
-        <Typography 
-          variant="h4" 
-          sx={{ 
-            fontFamily: "Rotunda Regular, sans-serif",
-            fontWeight: 700, 
-            color: theme.palette.text.primary, 
-            mb: 1 
-          }}
-        >
-          Job Submission History
-        </Typography>
-        <Typography variant="body1" sx={{ color: theme.palette.text.secondary }}>
-          Track your job submissions and their acceptance status.
-        </Typography>
+        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 1 }}>
+          <Box>
+            <Typography 
+              variant="h4" 
+              sx={{ 
+                fontFamily: "Rotunda Regular, sans-serif",
+                fontWeight: 700, 
+                color: theme.palette.text.primary, 
+                mb: 1 
+              }}
+            >
+              Job Submission History
+            </Typography>
+            <Typography variant="body1" sx={{ color: theme.palette.text.secondary }}>
+              Track your job submissions and their acceptance status.
+            </Typography>
+          </Box>
+          
+          <Button
+            variant="outlined"
+            startIcon={<RefreshCw size={16} />}
+            onClick={() => {
+              console.log('🔄 Refreshing job submission history...');
+              fetchHistory();
+            }}
+            disabled={isLoading}
+            sx={{
+              borderColor: theme.palette.primary.main,
+              color: theme.palette.primary.main,
+              '&:hover': {
+                borderColor: theme.palette.primary.dark,
+                backgroundColor: theme.palette.primary.main + '10'
+              },
+              '&:disabled': {
+                borderColor: theme.palette.grey[300],
+                color: theme.palette.grey[500]
+              }
+            }}
+          >
+            {isLoading ? 'Refreshing...' : 'Refresh History'}
+          </Button>
+        </Box>
       </Box>
 
       {/* Split Layout: Left Date Selector, Right Data Display */}
@@ -564,6 +625,21 @@ const HistoryTab: React.FC<HistoryTabProps> = () => {
                   }} 
                 />
               </Box>
+              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                  <Clock size={16} color={theme.palette.warning.main} />
+                  <Typography variant="body2" color="text.secondary">In Progress</Typography>
+                </Box>
+                <Chip 
+                  label={historyData.summary.in_progress || 0} 
+                  size="small" 
+                  color="warning"
+                  sx={{ 
+                    fontWeight: 700,
+                    minWidth: 45
+                  }} 
+                />
+              </Box>
             </Box>
           </Box>
         </StyledCard>
@@ -584,8 +660,32 @@ const HistoryTab: React.FC<HistoryTabProps> = () => {
         </Box>
         
         {selectedDate && submissions.length > 0 ? (
-          <TableContainer component={Paper} sx={{ borderRadius: 2, boxShadow: 'none', border: `1px solid ${theme.palette.grey[200]}` }}>
-            <Table sx={{ minWidth: 650 }}>
+          <TableContainer 
+            component={Paper} 
+            sx={{ 
+              borderRadius: 2, 
+              boxShadow: 'none', 
+              border: `1px solid ${theme.palette.grey[200]}`,
+              maxHeight: '700px', // Set maximum height for the table
+              overflow: 'auto', // Enable scrolling when content exceeds max height
+              // Custom scrollbar styling
+              '&::-webkit-scrollbar': {
+                width: '8px',
+              },
+              '&::-webkit-scrollbar-track': {
+                background: theme.palette.grey[100],
+                borderRadius: '4px',
+              },
+              '&::-webkit-scrollbar-thumb': {
+                background: theme.palette.grey[400],
+                borderRadius: '4px',
+                '&:hover': {
+                  background: theme.palette.grey[600],
+                },
+              },
+            }}
+          >
+            <Table sx={{ minWidth: 650 }} stickyHeader>
               <TableHead>
                 <TableRow sx={{ backgroundColor: theme.palette.grey[50] }}>
                   <TableCell sx={{ fontWeight: 600, fontSize: '1rem', color: theme.palette.text.primary }}>URL</TableCell>
@@ -617,7 +717,11 @@ const HistoryTab: React.FC<HistoryTabProps> = () => {
                     </TableCell>
                     <TableCell align="center" sx={{ py: 2 }}>
                       <Chip
-                        icon={submission.status === 'accepted' ? <CheckCircle size={16} /> : <XCircle size={16} />}
+                        icon={
+                          submission.status === 'accepted' ? <CheckCircle size={16} /> :
+                          submission.status === 'rejected' ? <XCircle size={16} /> :
+                          <Clock size={16} />
+                        }
                         label={FirstStepUserHistoryService.formatStatus(submission.status)}
                         color={FirstStepUserHistoryService.getStatusColor(submission.status)}
                         size="small"

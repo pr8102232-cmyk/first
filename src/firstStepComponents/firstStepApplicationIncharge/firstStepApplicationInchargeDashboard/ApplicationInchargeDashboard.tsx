@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { uploadResumeComplete } from '../../../firstStepServices/firstStepResumeService';
 import {
   Box,
   Typography,
@@ -116,7 +117,12 @@ const AdminDashboard: React.FC = () => {
     date: getValidInitialDate(),
     files: [] as File[]
   });
-  const [resumeUploadProgress, setResumeUploadProgress] = useState(0);
+  const [isUploading, setIsUploading] = useState(false);
+  const [uploadStatus, setUploadStatus] = useState<{
+    completed: number;
+    total: number;
+    currentFile?: string;
+  }>({ completed: 0, total: 0 });
 
   // Add Job IDs form state
   const [isAddJobIdsModalOpen, setIsAddJobIdsModalOpen] = useState(false);
@@ -179,7 +185,6 @@ const AdminDashboard: React.FC = () => {
       date: getValidInitialDate(), // Valid date (Monday if today is Sunday)
       files: []
     });
-    setResumeUploadProgress(0);
   };
 
   const handleCloseAddResumeModal = () => {
@@ -189,7 +194,8 @@ const AdminDashboard: React.FC = () => {
       date: getValidInitialDate(),
       files: []
     });
-    setResumeUploadProgress(0);
+    setIsUploading(false);
+    setUploadStatus({ completed: 0, total: 0 });
   };
 
   const handleResumeCandidateChange = (candidateId: string) => {
@@ -261,23 +267,86 @@ const AdminDashboard: React.FC = () => {
       return;
     }
 
-    // Simulate file upload progress
-    setResumeUploadProgress(0);
-    const interval = setInterval(() => {
-      setResumeUploadProgress(prev => {
-        if (prev >= 100) {
-          clearInterval(interval);
-          // Here you would typically send the data to your backend
-          console.log('Adding new resumes:', {
-            ...newResume,
-            date: newResume.date.toISOString().split('T')[0] // Convert to string for logging
-          });
-          handleCloseAddResumeModal();
-          return 100;
+    // Start actual upload process
+    setIsUploading(true);
+    setUploadStatus({ completed: 0, total: newResume.files.length });
+    handleActualUpload();
+  };
+
+  // Handle actual file upload to backend
+  const handleActualUpload = async () => {
+    try {
+      console.log('Starting actual upload process...');
+      
+      // Get the current user ID (Application Incharge)
+      const currentUserId = 'auth0|68bb21fe7636702154e68483'; // This should come from auth context
+      
+      let completedCount = 0;
+      const results = [];
+      
+      // Upload files one by one to show progress
+      for (const file of newResume.files) {
+        console.log(`Uploading file: ${file.name}`);
+        setUploadStatus(prev => ({ ...prev, currentFile: file.name }));
+        
+        const result = await uploadResumeComplete(file, newResume.candidateId, currentUserId, newResume.date);
+        
+        completedCount++;
+        setUploadStatus(prev => ({ ...prev, completed: completedCount }));
+        
+        if (result.success) {
+          console.log(`✅ File uploaded successfully: ${file.name}`);
+          results.push({ success: true, fileName: file.name });
+        } else {
+          console.error(`❌ File upload failed: ${file.name}`, result.error);
+          results.push({ success: false, fileName: file.name, error: result.error });
         }
-        return prev + 5;
+      }
+      
+      // Check results
+      const successfulUploads = results.filter(r => r.success);
+      const failedUploads = results.filter(r => !r.success);
+      
+      console.log(`Upload complete: ${successfulUploads.length} successful, ${failedUploads.length} failed`);
+      
+      // Show completion notification
+      if (failedUploads.length === 0) {
+        setNotification({
+          open: true,
+          message: `Successfully uploaded ${successfulUploads.length} resumes!`,
+          severity: 'success'
+        });
+      } else if (successfulUploads.length > 0) {
+        setNotification({
+          open: true,
+          message: `Uploaded ${successfulUploads.length} resumes successfully, ${failedUploads.length} failed.`,
+          severity: 'warning'
+        });
+      } else {
+        setNotification({
+          open: true,
+          message: `All ${failedUploads.length} uploads failed. Please try again.`,
+          severity: 'error'
+        });
+      }
+      
+      // Reset upload state
+      setIsUploading(false);
+      setUploadStatus({ completed: 0, total: 0 });
+      
+      // Close modal and reset form
+      handleCloseAddResumeModal();
+      
+    } catch (error) {
+      console.error('Error during upload process:', error);
+      setIsUploading(false);
+      setUploadStatus({ completed: 0, total: 0 });
+      setNotification({
+        open: true,
+        message: 'Upload process failed. Please try again.',
+        severity: 'error'
       });
-    }, 100);
+    }
   };
   
   const handleAddURLs = () => {
@@ -1373,12 +1442,22 @@ const AdminDashboard: React.FC = () => {
             </Box>
 
             {/* Upload Progress */}
-            {resumeUploadProgress > 0 && resumeUploadProgress < 100 && (
+            {isUploading && (
               <Box>
                 <Typography variant="body2" sx={{ mb: 1 }}>
-                  Uploading {newResume.files.length} resumes... {resumeUploadProgress}%
+                  {uploadStatus.currentFile ? (
+                    <>Uploading: {uploadStatus.currentFile}</>
+                  ) : (
+                    <>Preparing upload...</>
+                  )}
                 </Typography>
-                <LinearProgress variant="determinate" value={resumeUploadProgress} />
+                <Typography variant="caption" sx={{ mb: 1, display: 'block' }}>
+                  {uploadStatus.completed} of {uploadStatus.total} files uploaded
+                </Typography>
+                <LinearProgress 
+                  variant="determinate" 
+                  value={uploadStatus.total > 0 ? (uploadStatus.completed / uploadStatus.total) * 100 : 0} 
+                />
               </Box>
             )}
           </Box>
@@ -1397,13 +1476,18 @@ const AdminDashboard: React.FC = () => {
           <Button 
             onClick={handleAddResumeSubmit}
             variant="contained"
-            disabled={resumeUploadProgress > 0 && resumeUploadProgress < 100}
+            disabled={isUploading}
+            startIcon={isUploading ? <CircularProgress size={16} color="inherit" /> : <Upload size={16} />}
             sx={{
               background: theme.palette.primary.main,
               '&:hover': { 
                 background: theme.palette.primary.dark,
                 transform: 'translateY(-1px)',
                 boxShadow: '0 4px 12px rgba(0, 0, 0, 0.15)'
+              },
+              '&:disabled': {
+                background: theme.palette.grey[300],
+                color: theme.palette.grey[500]
               },
               px: 3,
               py: 1,
@@ -1412,7 +1496,7 @@ const AdminDashboard: React.FC = () => {
               transition: 'all 0.2s ease-in-out'
             }}
           >
-            Upload Resumes
+            {isUploading ? 'Uploading...' : 'Upload Resumes'}
           </Button>
         </DialogActions>
       </Dialog>

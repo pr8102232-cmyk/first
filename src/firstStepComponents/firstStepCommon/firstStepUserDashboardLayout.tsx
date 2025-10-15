@@ -8,6 +8,7 @@ import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
 import { Dayjs } from 'dayjs';
 import dayjs from 'dayjs';
 import isSameOrAfter from 'dayjs/plugin/isSameOrAfter';
+import utc from 'dayjs/plugin/utc';
 import { ArrowLeft, Calendar, Crown, Eye, Download, MessageCircle, FileText, Building, MapPin, Clock } from 'lucide-react';
 import { useNavigate, Outlet, useLocation } from 'react-router-dom';
 import { useSelector, useDispatch } from 'react-redux';
@@ -16,8 +17,10 @@ import Navbar from './firstStepNavbar';
 import { setUser as setUserAction, setLoggingOut as setLoggingOutAction, setUserRole as setUserRoleAction } from '../../firstStepStore/firstStepReducer';
 import type { AppDispatch } from '../../firstStepStore/firstStepStore';
 import { useUserInfoWithRedux } from '../../firstStepServices/firstStepUserInfoService';
+import { getUserResumesByDate } from '../../firstStepServices/firstStepResumeService';
 
 dayjs.extend(isSameOrAfter);
+dayjs.extend(utc);
 
 // Context for sharing data between components
 interface DashboardDataContextType {
@@ -409,6 +412,11 @@ const FirstStepUnifiedLayout: React.FC<PageLayoutProps> = ({
   // State for expanded descriptions
   const [expandedDescriptions, setExpandedDescriptions] = useState<Set<string>>(new Set());
 
+  // Resume data state (for pageType="resumes")
+  const [resumeData, setResumeData] = useState<any[]>([]);
+  const [isLoadingResumes, setIsLoadingResumes] = useState(false);
+  const [resumeError, setResumeError] = useState<string | null>(null);
+
   // Premium subscription dates
   const premiumStartDate = dayjs(userInformation?.premiumSubscription?.startDate);
   const premiumEndDate = dayjs(userInformation?.premiumSubscription?.endDate);
@@ -417,6 +425,51 @@ const FirstStepUnifiedLayout: React.FC<PageLayoutProps> = ({
   useEffect(() => {
     window.scrollTo(0, 0);
   }, []);
+
+  // Fetch resume data when pageType is "resumes" and date changes
+  useEffect(() => {
+    const fetchResumes = async () => {
+      const userId = userInformation?.user?.user_id || userInformation?.user?.sub;
+      
+      if (pageType === 'resumes' && selectedDate && userId) {
+        setIsLoadingResumes(true);
+        setResumeError(null);
+        
+        try {
+          const dateString = selectedDate.format('YYYY-MM-DD');
+          const result = await getUserResumesByDate(userId, dateString);
+          
+          if (result.success && result.resumes) {
+            // Transform resume data to match layout expectations
+            const transformedResumes = result.resumes.map((resume: any) => ({
+              id: resume._id,
+              name: resume.resume_name,
+              url: resume.resume_url,
+              uploadDate: dayjs(resume.selected_date).utc().format('YYYY-MM-DD'),
+              createdBy: resume.created_by,
+              createdAt: resume.created_at,
+              selectedDate: resume.selected_date
+            }));
+            setResumeData(transformedResumes);
+          } else {
+            setResumeError(result.error || 'Failed to fetch resumes');
+            setResumeData([]);
+          }
+        } catch (err) {
+          console.error('Error fetching resumes:', err);
+          setResumeError('An unexpected error occurred');
+          setResumeData([]);
+        } finally {
+          setIsLoadingResumes(false);
+        }
+      } else if (pageType === 'resumes') {
+        setResumeData([]);
+        setResumeError(null);
+      }
+    };
+
+    fetchResumes();
+  }, [pageType, selectedDate, userInformation?.user?.user_id, userInformation?.user?.sub]);
 
   // Handle Auth0 user data and role check
   useEffect(() => {
@@ -542,8 +595,11 @@ const FirstStepUnifiedLayout: React.FC<PageLayoutProps> = ({
     if (!date) return [];
     const dateString = date.format('YYYY-MM-DD');
     
-    return (resumes || []).filter((resume: any) => 
-      resume.uploadDate === dateString
+    // Use resumeData for pageType="resumes", otherwise use Redux store data
+    const dataSource = pageType === 'resumes' ? resumeData : (resumes || []);
+    
+    return dataSource.filter((item: any) => 
+      item.uploadDate === dateString
     );
   };
 
@@ -597,16 +653,18 @@ const FirstStepUnifiedLayout: React.FC<PageLayoutProps> = ({
     }
   };
 
-  const handleDownloadItem = (item: any) => {
+  const handleDownloadItem = async (item: any) => {
     if (pageType === 'resumes') {
       try {
-        const link = document.createElement('a');
-        link.href = item.url;
-        link.download = item.name;
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
+        // Import the download function dynamically to avoid circular imports
+        const { downloadResume } = await import('../../firstStepServices/firstStepResumeService');
+        const result = await downloadResume(item.id, item.name);
+        
+        if (!result.success) {
+          alert(`Download failed: ${result.error}`);
+        }
       } catch (error) {
+        console.error('Download error:', error);
         // Fallback: show alert with resume info
         alert(`Download: ${item.name}\nDescription: ${item.description}\nUpload Date: ${item.uploadDate}`);
       }
@@ -822,14 +880,47 @@ const FirstStepUnifiedLayout: React.FC<PageLayoutProps> = ({
 
   // Content configuration
   const getContentConfig = () => {
+    if (pageType === 'resumes') {
+      if (isLoadingResumes) {
+        return {
+          contentTitle: 'Loading resumes...',
+          contentIcon: <FileText size={24} />,
+          emptyStateIcon: <CircularProgress size={48} />,
+          emptyStateTitle: "Loading resumes",
+          emptyStateMessage: 'Please wait while we fetch your resumes...'
+        };
+      }
+      
+      if (resumeError) {
+        return {
+          contentTitle: 'Error loading resumes',
+          contentIcon: <FileText size={24} />,
+          emptyStateIcon: <FileText size={48} style={{ opacity: 0.5, marginBottom: '16px' }} />,
+          emptyStateTitle: "Error loading resumes",
+          emptyStateMessage: resumeError
+        };
+      }
+      
+      return {
+        contentTitle: selectedDate ? `Resumes for ${selectedDate.format('MMMM DD, YYYY')}` : 'Select a date to view resumes',
+        contentIcon: <FileText size={24} />,
+        emptyStateIcon: <FileText size={48} style={{ opacity: 0.5, marginBottom: '16px' }} />,
+        emptyStateTitle: "No resumes found",
+        emptyStateMessage: selectedDate 
+          ? `No resumes were uploaded on ${selectedDate.format('MMMM DD, YYYY')}`
+          : 'Please select a date to view uploaded resumes'
+      };
+    }
+    
+    // Default configuration for other page types
     return {
-      contentTitle: selectedDate ? `Resumes for ${selectedDate.format('MMMM DD, YYYY')}` : 'Select a date to view resumes',
+      contentTitle: selectedDate ? `Content for ${selectedDate.format('MMMM DD, YYYY')}` : 'Select a date to view content',
       contentIcon: <FileText size={24} />,
       emptyStateIcon: <FileText size={48} style={{ opacity: 0.5, marginBottom: '16px' }} />,
-      emptyStateTitle: "No resumes found",
+      emptyStateTitle: "No content found",
       emptyStateMessage: selectedDate 
-        ? `No resumes were uploaded on ${selectedDate.format('MMMM DD, YYYY')}`
-        : 'Please select a date to view uploaded resumes'
+        ? `No content found for ${selectedDate.format('MMMM DD, YYYY')}`
+        : 'Please select a date to view content'
     };
   };
 
@@ -1204,3 +1295,5 @@ const FirstStepUnifiedLayout: React.FC<PageLayoutProps> = ({
 };
 
 export default FirstStepUnifiedLayout;
+
+

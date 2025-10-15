@@ -81,7 +81,7 @@ export class FirstStepUserHistoryService {
         submissions: [],
         groupedByDate: {},
         availableDates: [],
-        summary: { total: 0, accepted: 0, rejected: 0 }
+        summary: { total: 0, accepted: 0, rejected: 0, in_progress: 0 }
       };
     }
 
@@ -91,7 +91,7 @@ export class FirstStepUserHistoryService {
       submissions: submissions || [],
       groupedByDate: groupedByDate || {},
       availableDates: availableDates || [],
-      summary: summary || { total: 0, accepted: 0, rejected: 0 }
+      summary: summary || { total: 0, accepted: 0, rejected: 0, in_progress: 0 }
     };
   }
 
@@ -99,14 +99,32 @@ export class FirstStepUserHistoryService {
    * Format status for display
    */
   static formatStatus(status: string): string {
-    return status === 'accepted' ? 'Accepted' : 'Rejected';
+    switch (status) {
+      case 'accepted':
+        return 'Accepted';
+      case 'rejected':
+        return 'Rejected';
+      case 'in_progress':
+        return 'In Progress';
+      default:
+        return 'In Progress'; // Default to In Progress for unknown statuses
+    }
   }
 
   /**
    * Get status color
    */
-  static getStatusColor(status: string): 'success' | 'error' {
-    return status === 'accepted' ? 'success' : 'error';
+  static getStatusColor(status: string): 'success' | 'error' | 'warning' {
+    switch (status) {
+      case 'accepted':
+        return 'success';
+      case 'rejected':
+        return 'error';
+      case 'in_progress':
+        return 'warning';
+      default:
+        return 'warning'; // Default to warning for unknown statuses
+    }
   }
 
   /**

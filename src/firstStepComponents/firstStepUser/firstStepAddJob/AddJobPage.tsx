@@ -32,10 +32,19 @@ import {
   Loader
 } from 'lucide-react';
 import { useTheme } from '@mui/material/styles';
-import { useSelector } from 'react-redux';
+import { useSelector, useDispatch } from 'react-redux';
 import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
 import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns';
 import HistoryTab from './HistoryTab';
+import { 
+  setURLSubmissionFormUrls,
+  setURLSubmissionFormCategory,
+  setURLSubmissionFormParsedUrls,
+  setURLSubmissionFormValidUrls,
+  setURLSubmissionFormInvalidUrls,
+  setURLSubmissionFormUploadProgress,
+  resetURLSubmissionForm
+} from '../../../firstStepStore/firstStepReducer';
 
 // Styled Components
 const StyledCard = styled(Card)(() => ({
@@ -95,7 +104,9 @@ interface URLSubmissionFormProps {
 
 const URLSubmissionForm: React.FC<URLSubmissionFormProps> = ({ onClose, isModal = false }) => {
   const theme = useTheme();
+  const dispatch = useDispatch();
   const backendUser = useSelector((state: any) => state.userInformation?.user);
+  const urlSubmissionForm = useSelector((state: any) => state.userInformation?.urlSubmissionForm);
 
   // Helper function to get default date (skip Sunday) in local timezone
   const getDefaultDate = () => {
@@ -119,23 +130,23 @@ const URLSubmissionForm: React.FC<URLSubmissionFormProps> = ({ onClose, isModal 
     return `${year}-${month}-${day}`;
   };
 
-  // Form state
-  const [urls, setUrls] = useState('');
+  // Form state - now using Redux
+  const urls = urlSubmissionForm?.urls || '';
   const date = getDefaultDate(); // Automatically set to current date
-  const [category, setCategory] = useState('');
+  const category = urlSubmissionForm?.category || '';
   const [notification, setNotification] = useState({
     open: false,
     message: '',
     severity: 'success' as 'success' | 'error' | 'warning' | 'info'
   });
 
-  // URL validation state
-  const [parsedUrls, setParsedUrls] = useState<string[]>([]);
-  const [validUrls, setValidUrls] = useState<string[]>([]);
-  const [invalidUrls, setInvalidUrls] = useState<string[]>([]);
+  // URL validation state - now using Redux
+  const parsedUrls = urlSubmissionForm?.parsedUrls || [];
+  const validUrls = urlSubmissionForm?.validUrls || [];
+  const invalidUrls = urlSubmissionForm?.invalidUrls || [];
 
-  // Progress tracking state
-  const [uploadProgress, setUploadProgress] = useState({
+  // Progress tracking state - now using Redux
+  const uploadProgress = urlSubmissionForm?.uploadProgress || {
     isUploading: false,
     progress: 0,
     currentStep: '',
@@ -143,7 +154,7 @@ const URLSubmissionForm: React.FC<URLSubmissionFormProps> = ({ onClose, isModal 
     processedUrls: 0,
     currentUrl: '',
     status: 'idle' as 'idle' | 'uploading' | 'processing' | 'completed' | 'error'
-  });
+  };
 
   // Parse and validate URLs
   const parseAndValidateUrls = (urlText: string) => {
@@ -152,7 +163,7 @@ const URLSubmissionForm: React.FC<URLSubmissionFormProps> = ({ onClose, isModal 
       .map(url => url.trim())
       .filter(url => url.length > 0);
 
-    setParsedUrls(urlList);
+    dispatch(setURLSubmissionFormParsedUrls(urlList));
 
     const valid: string[] = [];
     const invalid: string[] = [];
@@ -170,14 +181,14 @@ const URLSubmissionForm: React.FC<URLSubmissionFormProps> = ({ onClose, isModal 
       }
     });
 
-    setValidUrls(valid);
-    setInvalidUrls(invalid);
+    dispatch(setURLSubmissionFormValidUrls(valid));
+    dispatch(setURLSubmissionFormInvalidUrls(invalid));
   };
 
   // Handle URL input change
   const handleUrlChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const value = event.target.value;
-    setUrls(value);
+    dispatch(setURLSubmissionFormUrls(value));
     parseAndValidateUrls(value);
   };
 
@@ -192,8 +203,7 @@ const URLSubmissionForm: React.FC<URLSubmissionFormProps> = ({ onClose, isModal 
     
     const allDuplicates = newJobs === 0 && totalDuplicates > 0;
     
-    setUploadProgress(prev => ({
-      ...prev,
+    dispatch(setURLSubmissionFormUploadProgress({
       progress: 100,
       currentStep: allDuplicates 
         ? `All ${uploadProgress.totalUrls} URLs were duplicates!`
@@ -259,7 +269,7 @@ const URLSubmissionForm: React.FC<URLSubmissionFormProps> = ({ onClose, isModal 
     }
 
     // Initialize progress tracking
-    setUploadProgress({
+    dispatch(setURLSubmissionFormUploadProgress({
       isUploading: true,
       progress: 0,
       currentStep: 'Preparing upload...',
@@ -267,7 +277,7 @@ const URLSubmissionForm: React.FC<URLSubmissionFormProps> = ({ onClose, isModal 
       processedUrls: 0,
       currentUrl: '',
       status: 'uploading'
-    });
+    }));
 
     // Prepare JSON payload
     const payload = {
@@ -279,8 +289,7 @@ const URLSubmissionForm: React.FC<URLSubmissionFormProps> = ({ onClose, isModal 
     };
 
     try {
-      setUploadProgress(prev => ({
-        ...prev,
+      dispatch(setURLSubmissionFormUploadProgress({
         progress: 5,
         currentStep: 'Sending URLs to server...',
         status: 'uploading'
@@ -321,13 +330,12 @@ const URLSubmissionForm: React.FC<URLSubmissionFormProps> = ({ onClose, isModal 
                     const progressData = JSON.parse(line.slice(6));
                     
                     if (progressData.progress !== undefined) {
-                      setUploadProgress(prev => ({
-                        ...prev,
+                      dispatch(setURLSubmissionFormUploadProgress({
                         progress: progressData.progress,
                         currentStep: progressData.currentStep,
                         status: progressData.status,
-                        processedUrls: progressData.processedUrls || prev.processedUrls,
-                        currentUrl: progressData.currentUrl || prev.currentUrl
+                        processedUrls: progressData.processedUrls || uploadProgress.processedUrls,
+                        currentUrl: progressData.currentUrl || uploadProgress.currentUrl
                       }));
                     }
                     
@@ -353,8 +361,7 @@ const URLSubmissionForm: React.FC<URLSubmissionFormProps> = ({ onClose, isModal 
     } catch (error) {
       console.error('❌ Failed to upload jobs:', error);
       
-      setUploadProgress(prev => ({
-        ...prev,
+      dispatch(setURLSubmissionFormUploadProgress({
         progress: 0,
         currentStep: 'Upload failed',
         status: 'error'
@@ -370,19 +377,7 @@ const URLSubmissionForm: React.FC<URLSubmissionFormProps> = ({ onClose, isModal 
 
   // Handle reset
   const handleReset = () => {
-    setUrls('');
-    setParsedUrls([]);
-    setValidUrls([]);
-    setInvalidUrls([]);
-    setUploadProgress({
-      isUploading: false,
-      progress: 0,
-      currentStep: '',
-      totalUrls: 0,
-      processedUrls: 0,
-      currentUrl: '',
-      status: 'idle'
-    });
+    dispatch(resetURLSubmissionForm());
     
     if (isModal && onClose) {
       setTimeout(() => {
@@ -424,7 +419,7 @@ const URLSubmissionForm: React.FC<URLSubmissionFormProps> = ({ onClose, isModal 
         <InputLabel>Category *</InputLabel>
         <Select
           value={category}
-          onChange={(e) => setCategory(e.target.value)}
+          onChange={(e) => dispatch(setURLSubmissionFormCategory(e.target.value))}
           label="Category *"
           sx={{
             borderRadius: 2,
@@ -492,7 +487,7 @@ const URLSubmissionForm: React.FC<URLSubmissionFormProps> = ({ onClose, isModal 
                 Valid URLs ({validUrls.length})
               </Typography>
               <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
-                {validUrls.map((url, index) => (
+                {validUrls.map((url: string, index: number) => (
                   <Chip
                     key={index}
                     label={url}
@@ -515,7 +510,7 @@ const URLSubmissionForm: React.FC<URLSubmissionFormProps> = ({ onClose, isModal 
                 Invalid URLs ({invalidUrls.length})
               </Typography>
               <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
-                {invalidUrls.map((url, index) => (
+                {invalidUrls.map((url: string, index: number) => (
                   <Chip
                     key={index}
                     label={url}

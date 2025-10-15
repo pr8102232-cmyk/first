@@ -1,8 +1,9 @@
 import React from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useDispatch, useSelector } from "react-redux";
-import { updatePremiumSubscription, setUserFromBackend, setUserRole } from "../firstStepStore/firstStepReducer";
-import { fetchSubscriptionData } from "../firstStepStore/firstStepReducer";
+import { AppDispatch } from "../firstStepStore/firstStepStore";
+import { setUserFromBackend, setUserRole } from "../firstStepStore/firstStepReducer";
+import { fetchSubscriptionDataAsync } from "../firstStepStore/firstStepReducer";
 
 // ==================== CONSTANTS ====================
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
@@ -173,7 +174,7 @@ export const RetriveUserInfo = (authUserInformation: any) => {
 
 // Hook to update Redux store with user info and subscription data
 export const useUserInfoWithRedux = (authUserInformation: any) => {
-  const dispatch = useDispatch();
+  const dispatch = useDispatch<AppDispatch>();
   const isLoggingOut = useSelector((state: any) => state.userInformation?.isLoggingOut);
   const query = RetriveUserInfo(authUserInformation);
   
@@ -204,16 +205,8 @@ export const useUserInfoWithRedux = (authUserInformation: any) => {
         isAdmin: userRole === 'Application_Incharge' || userRole === 'Super_Admin'
       });
       
-      // Fetch subscription data
-      fetchSubscriptionData(query.data.id)
-        .then(subscriptionData => {
-          if (subscriptionData) {
-            dispatch(updatePremiumSubscription(subscriptionData));
-          }
-        })
-        .catch(error => {
-          console.error('❌ FirstStepUserInfoService: Error fetching subscription data:', error);
-        });
+      // Fetch subscription data using async thunk
+      dispatch(fetchSubscriptionDataAsync(query.data.id));
     }
   }, [query.data, dispatch, isLoggingOut]);
   
