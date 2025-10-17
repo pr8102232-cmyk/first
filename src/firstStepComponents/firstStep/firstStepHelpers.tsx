@@ -23,6 +23,13 @@ import AppliedJobs from "../firstStepUser/firstStepAppliedJobs/AppliedJobs";
 import AddJobPage from "../firstStepUser/firstStepAddJob/AddJobPage";
 import FirstStepAuthGuard from "../firstStepCommon/firstStepAuthGuard";
 
+// Interview Prep Components
+import InterviewPrepDashboard from "../firstStepUser/firstStepInterviewPrep/InterviewPrepPage";
+import MCQPractice from "../firstStepUser/firstStepInterviewPrep/MCQPractice/MCQPractice";
+import CodingPractice from "../firstStepUser/firstStepInterviewPrep/CodingPractice/CodingPractice";
+import AIVoiceInterview from "../firstStepUser/firstStepInterviewPrep/AIVoiceInterview/AIVoiceInterview";
+import HumanInterview from "../firstStepUser/firstStepInterviewPrep/HumanInterview/HumanInterview";
+
 import SchoolIcon from "@mui/icons-material/School";
 import PersonIcon from "@mui/icons-material/Person";
 import MoreHorizIcon from "@mui/icons-material/MoreHoriz";
@@ -131,7 +138,23 @@ console.log(' AuthGuard:', typeof FirstStepAuthGuard !== 'undefined');
           },
           {
             path: "interview-prep",
-            Component: () => <FirstStepAuthGuard Component={() => <div>Interview Prep Page</div>} />,
+            Component: () => <FirstStepAuthGuard Component={InterviewPrepDashboard} />,
+          },
+          {
+            path: "interview-prep/mcq-practice",
+            Component: () => <FirstStepAuthGuard Component={MCQPractice} />,
+          },
+          {
+            path: "interview-prep/coding-practice",
+            Component: () => <FirstStepAuthGuard Component={CodingPractice} />,
+          },
+          {
+            path: "interview-prep/ai-voice-interview",
+            Component: () => <FirstStepAuthGuard Component={AIVoiceInterview} />,
+          },
+          {
+            path: "interview-prep/human-interview",
+            Component: () => <FirstStepAuthGuard Component={HumanInterview} />,
           },
           {
             path: "learning-center",
