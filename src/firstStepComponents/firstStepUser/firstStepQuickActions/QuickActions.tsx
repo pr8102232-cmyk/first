@@ -31,6 +31,9 @@ const QuickActions: React.FC = (props: any) => {
   // State for upgrade modal
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
   const [lockedFeature, setLockedFeature] = useState('');
+  
+  // State for Zoho form modal
+  const [showZohoForm, setShowZohoForm] = useState(false);
 
   const handleAccessResume = () => {
     navigate('/resume-access');
@@ -41,7 +44,7 @@ const QuickActions: React.FC = (props: any) => {
   };
 
   const handleScheduleAppointment = () => {
-    window.open('https://forms.zohopublic.in/afirststep993firsts1/form/AppointmentBookingForm/formperma/2XyA0ykuOL-N-fCvGTsIV4LXCr3PMMS3pHH-f-ilHtY', '_blank');
+    setShowZohoForm(true);
   };
 
   const handlePremiumFeatureClick = (featureName: string, displayName: string) => {
@@ -64,6 +67,78 @@ const QuickActions: React.FC = (props: any) => {
 
   return (
     <>
+      {/* Zoho Form Modal */}
+      <Dialog
+        open={showZohoForm}
+        onClose={() => setShowZohoForm(false)}
+        maxWidth="lg"
+        fullWidth
+        PaperProps={{
+          sx: {
+            borderRadius: 3,
+            background: '#ffffff',
+            boxShadow: '0 20px 60px rgba(0, 0, 0, 0.3)',
+            height: '90vh',
+            maxHeight: '900px',
+          }
+        }}
+        BackdropProps={{
+          sx: {
+            backdropFilter: 'blur(10px)',
+            backgroundColor: 'rgba(0, 0, 0, 0.5)',
+          }
+        }}
+      >
+        <DialogContent sx={{ p: 0, position: 'relative', height: '100%' }}>
+          {/* Close Button */}
+          <IconButton
+            onClick={() => setShowZohoForm(false)}
+            sx={{
+              position: 'absolute',
+              top: 16,
+              right: 16,
+              zIndex: 1,
+              background: 'rgba(0, 0, 0, 0.7)',
+              color: 'white',
+              '&:hover': { 
+                background: 'rgba(0, 0, 0, 0.9)',
+                transform: 'scale(1.1)',
+              },
+              transition: 'all 0.2s ease-in-out',
+            }}
+          >
+            <X size={24} />
+          </IconButton>
+
+          {/* Iframe */}
+          <Box 
+            sx={{ 
+              width: '100%', 
+              height: '100%',
+              overflow: 'hidden',
+              '& iframe': {
+                overflow: 'hidden',
+              }
+            }}
+          >
+            <iframe
+              src="https://forms.zohopublic.in/afirststep993firsts1/form/AppointmentBookingForm/formperma/2XyA0ykuOL-N-fCvGTsIV4LXCr3PMMS3pHH-f-ilHtY"
+              width="100%"
+              height="100%"
+              scrolling="no"
+              style={{
+                border: 'none',
+                borderRadius: '12px',
+                overflow: 'hidden',
+                msOverflowStyle: 'none',
+                scrollbarWidth: 'none',
+              }}
+              title="Appointment Booking Form"
+            />
+          </Box>
+        </DialogContent>
+      </Dialog>
+
       {/* Upgrade Modal */}
       <Dialog
         open={showUpgradeModal}

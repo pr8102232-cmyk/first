@@ -37,6 +37,7 @@ import {
   AccordionDetails,
   TableSortLabel,
   InputAdornment,
+  CircularProgress,
 } from '@mui/material';
 import { styled } from '@mui/material/styles';
 import { 
@@ -84,6 +85,7 @@ import {
   fetchApplicationInchargeUsers
 } from '../../../firstStepStore/firstStepReducer';
 import FirstStepSubscriptionDetailService from '../../../firstStepServices/firstStepSubscriptionDetailService';
+import { updateUserRole, toDisplayRole } from '../../../firstStepServices/firstStepUserInfoService';
 
 // Styled Card Component for consistent design
 const StyledCard = styled(Card)(({ theme }) => ({
@@ -257,9 +259,10 @@ const SuperAdminDashboard: React.FC = () => {
   useEffect(() => {
     const fetchUsers = async () => {
       try {
-        console.log('🔄 SuperAdminDashboard: Fetching real users from backend...');
+        console.log('🔄 SuperAdminDashboard: Fetching ALL users from backend (no role filter for Super Admin)...');
         // @ts-ignore - TypeScript strict typing for thunk dispatch
-        const result = await dispatch(fetchApplicationInchargeUsers({ limit: 100, skip: 0 }));
+        // Super Admin: No role filter - see ALL users including admins
+        const result = await dispatch(fetchApplicationInchargeUsers({ limit: 100, skip: 0, roleFilter: undefined }));
         
         if (fetchApplicationInchargeUsers.fulfilled.match(result)) {
           const fetchedUsers = result.payload; // This is the array of users directly
@@ -299,35 +302,57 @@ const SuperAdminDashboard: React.FC = () => {
           
           // Transform the fetched users to match the userManagement format
           const transformedUsersPromises = Array.isArray(fetchedUsers) ? fetchedUsers.map(async (user: any) => {
-            // Fetch subscription data for each user
-            let subscriptionType = 'No Subscription';
+            // Get role from multiple sources (MongoDB role field takes priority)
+            const userRole = user.role || // MongoDB role field (from backend)
+                           user.user_metadata?.role || // Auth0 metadata
+                           user.auth0_data?.user_metadata?.role || // Nested Auth0
+                           'user'; // Default
+            
+            // Fetch subscription data only for regular users (not admin roles)
+            let subscriptionType = 'N/A';
             let subscriptionStatus = 'inactive';
             
-            try {
-              const subscriptionResponse = await FirstStepSubscriptionDetailService.getSubscriptionByUserId(user.id);
-              if (subscriptionResponse?.subscription_details) {
-                const sub = subscriptionResponse.subscription_details;
-                subscriptionType = sub.subscription_type || 'Unknown';
-                subscriptionStatus = sub.is_active ? 'active' : 'inactive';
-                
-                console.log(`✅ Fetched subscription for ${user.email}:`, {
-                  type: subscriptionType,
-                  status: subscriptionStatus,
-                  isActive: sub.is_active
-                });
-              } else {
-                console.log(`ℹ️ No subscription found for ${user.email}`);
+            const isRegularUser = userRole.toLowerCase() === 'user';
+            
+            if (isRegularUser) {
+              subscriptionType = 'No Subscription';
+              try {
+                const subscriptionResponse = await FirstStepSubscriptionDetailService.getSubscriptionByUserId(user.id);
+                if (subscriptionResponse?.subscription_details) {
+                  const sub = subscriptionResponse.subscription_details;
+                  subscriptionType = sub.subscription_type || 'Unknown';
+                  subscriptionStatus = sub.is_active ? 'active' : 'inactive';
+                  
+                  console.log(`✅ Fetched subscription for ${user.email}:`, {
+                    type: subscriptionType,
+                    status: subscriptionStatus,
+                    isActive: sub.is_active
+                  });
+                } else {
+                  console.log(`ℹ️ No subscription found for ${user.email}`);
+                }
+              } catch (error) {
+                console.warn(`⚠️ Could not fetch subscription for user ${user.id}:`, error);
               }
-            } catch (error) {
-              console.warn(`⚠️ Could not fetch subscription for user ${user.id}:`, error);
+            } else {
+              console.log(`ℹ️ Skipping subscription fetch for admin role: ${user.email} (${userRole})`);
             }
+            
+            console.log(`👤 User ${user.email} role:`, {
+              fromMongoDBRole: user.role,
+              fromUserMetadata: user.user_metadata?.role,
+              fromAuth0Data: user.auth0_data?.user_metadata?.role,
+              finalRole: userRole,
+              displayRole: toDisplayRole(userRole)
+            });
             
             return {
               id: user.id,
+              user_id: user.user_id || user.id, // Keep Auth0 user_id for role updates
               name: user.name,
               email: user.email,
               avatar: user.avatar,
-              role: user.role || 'User',
+              role: toDisplayRole(userRole), // Convert Auth0 role to display format
               status: user.status || 'active',
               subscription: subscriptionType, // Real subscription from backend
               subscriptionStatus: subscriptionStatus, // Add subscription status
@@ -383,9 +408,8 @@ const SuperAdminDashboard: React.FC = () => {
         user.email.toLowerCase().includes(searchTerm.toLowerCase())
       );
       
-      // Dropdown filters (for role, subscription, status)
+      // Dropdown filters (for subscription, status)
       const filterMatch = (
-        (filters.role === '' || user.role === filters.role) &&
         (filters.subscription === '' || user.subscription === filters.subscription) &&
         (filters.status === '' || user.status === filters.status)
       );
@@ -779,34 +803,100 @@ const SuperAdminDashboard: React.FC = () => {
     clearSelectedUser();
   };
 
-  const handleEditSubmit = () => {
+  const handleEditSubmit = async () => {
     // Validate form before submitting
     if (!validateForm()) {
       return;
     }
 
     if (selectedUser) {
-      const updatedUser = {
-        id: selectedUser.id,
-        name: editForm.name,
-        status: editForm.status,
-        role: editForm.role,
-        subscription: editForm.subscription,
-        applicationRep: editForm.applicationRep,
-        domain: editForm.domain,
-        taskAssignment: editForm.taskAssignment,
-        payments: editForm.payments,
-        attachments: editForm.attachments
-      };
-      
-      dispatch(updateUser(updatedUser));
-      console.log('Updating user:', selectedUser.id, editForm);
-      setEditSuccess(true);
-      
-      // Close modal after a short delay to show success message
-      setTimeout(() => {
-        handleCloseEditModal();
-      }, 2000);
+      try {
+        console.log('🔄 SuperAdmin: Starting user update...', {
+          selectedUser,
+          editForm,
+          hasUserId: !!selectedUser.user_id,
+          hasId: !!selectedUser.id
+        });
+
+        // Get the Auth0 user_id (could be in different fields)
+        const auth0UserId = selectedUser.user_id || selectedUser.id || selectedUser._backendData?.user_id;
+        
+        if (!auth0UserId) {
+          console.error('❌ SuperAdmin: No Auth0 user_id found!', selectedUser);
+          alert('Error: Cannot update - user ID not found. Please refresh the page and try again.');
+          return;
+        }
+
+        // Check if role has changed
+        const roleChanged = selectedUser.role !== editForm.role;
+        
+        if (roleChanged) {
+          console.log('🎭 SuperAdmin: Role changed, updating in Auth0...', {
+            oldRole: selectedUser.role,
+            newRole: editForm.role,
+            user_id: auth0UserId
+          });
+
+          // Update role in Auth0 via backend API
+          await updateUserRole(auth0UserId, editForm.role);
+          
+          console.log('✅ SuperAdmin: Role updated successfully in Auth0');
+        }
+
+        // Check if subscription has changed (only for regular users, not admin roles)
+        const subscriptionChanged = editForm.role === 'User' && selectedUser.subscription !== editForm.subscription;
+        
+        if (subscriptionChanged) {
+          console.log('💳 SuperAdmin: Subscription changed, updating in database...', {
+            oldSubscription: selectedUser.subscription,
+            newSubscription: editForm.subscription,
+            user_id: auth0UserId
+          });
+
+          try {
+            await FirstStepSubscriptionDetailService.updateSubscription(auth0UserId, editForm.subscription);
+            console.log('✅ SuperAdmin: Subscription updated successfully in database');
+          } catch (subscriptionError: any) {
+            console.error('❌ SuperAdmin: Error updating subscription:', subscriptionError);
+            alert(`Warning: Updates were saved but subscription update failed: ${subscriptionError.message}. Please try updating the subscription again.`);
+          }
+        }
+
+        // Update local Redux state
+        const updatedUser = {
+          id: selectedUser.id,
+          name: editForm.name,
+          status: editForm.status,
+          role: editForm.role,
+          subscription: editForm.subscription,
+          applicationRep: editForm.applicationRep,
+          domain: editForm.domain,
+          taskAssignment: editForm.taskAssignment,
+          payments: editForm.payments,
+          attachments: editForm.attachments
+        };
+        
+        dispatch(updateUser(updatedUser));
+        console.log('✅ SuperAdmin: Local state updated:', selectedUser.id, editForm);
+        setEditSuccess(true);
+        
+        // Show success message based on what was updated
+        if (roleChanged && subscriptionChanged) {
+          alert('Success! Role and subscription updated. User must log out and log back in to see changes.');
+        } else if (roleChanged) {
+          alert(`Success! Role updated to "${editForm.role}". User must log out and log back in for changes to take effect.`);
+        } else if (subscriptionChanged) {
+          alert(`Success! Subscription updated to "${editForm.subscription}". User must log out and log back in to see changes.`);
+        }
+        
+        // Close modal after a short delay to show success message
+        setTimeout(() => {
+          handleCloseEditModal();
+        }, 2000);
+      } catch (error: any) {
+        console.error('❌ SuperAdmin: Error updating user:', error);
+        alert(`Error updating user: ${error.message || 'Unknown error'}. Please try again.`);
+      }
     }
   };
 
@@ -821,21 +911,23 @@ const SuperAdminDashboard: React.FC = () => {
   const getRoleIcon = (role: string) => {
     switch (role) {
       case 'Super Admin': return <Crown size={16} />;
-      case 'Premium': return <Star size={16} />;
       case 'Job Collector': return <Briefcase size={16} />;
       case 'Application Incharge': return <UserCheck size={16} />;
+      case 'User': return <Users size={16} />;
       default: return <Users size={16} />;
     }
   };
 
   const getRoleColor = (role: string) => {
     switch (role) {
-      case 'Super_Admin': return '#8b5cf6';
-      case 'Premium': return '#f59e0b';
-      case 'Job Collector': return '#10b981';
-      case 'Application Incharge': return '#3b82f6';
-      case 'Essentials': return '#6b7280';
-      default: return '#6b7280';
+      case 'Super Admin': return '#9333ea'; // Purple - Super Admin
+      case 'Super_Admin': return '#9333ea'; // Purple - Super Admin
+      case 'Application Incharge': return '#0ea5e9'; // Sky Blue - Application Incharge
+      case 'Application_Incharge': return '#0ea5e9'; // Sky Blue - Application Incharge
+      case 'Job Collector': return '#10b981'; // Emerald Green - Job Collector
+      case 'Job_Collector': return '#10b981'; // Emerald Green - Job Collector
+      case 'User': return '#f59e0b'; // Amber - Regular User
+      default: return '#6b7280'; // Gray - Default/Unknown
     }
   };
 
@@ -1081,20 +1173,6 @@ const SuperAdminDashboard: React.FC = () => {
           {/* Filter Dropdowns */}
           <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 2, mb: 2 }}>
             <StyledFormControl fullWidth size="small">
-              <InputLabel>Role</InputLabel>
-              <StyledSelect
-                value={filters.role}
-                label="Role"
-                onChange={(e) => handleFilterChange('role', e.target.value as string)}
-              >
-                <MenuItem value="">All Roles</MenuItem>
-                <MenuItem value="User">User</MenuItem>
-                <MenuItem value="Job Collector">Job Collector</MenuItem>
-                <MenuItem value="Application Incharge">Application Incharge</MenuItem>
-                <MenuItem value="Super Admin">Super Admin</MenuItem>
-              </StyledSelect>
-            </StyledFormControl>
-            <StyledFormControl fullWidth size="small">
               <InputLabel>Subscription</InputLabel>
               <StyledSelect
                 value={filters.subscription}
@@ -1102,9 +1180,11 @@ const SuperAdminDashboard: React.FC = () => {
                 onChange={(e) => handleFilterChange('subscription', e.target.value as string)}
               >
                 <MenuItem value="">All Subscriptions</MenuItem>
+                <MenuItem value="Normal Plan">Normal</MenuItem>
                 <MenuItem value="Essentials">Essentials</MenuItem>
                 <MenuItem value="Li">Li</MenuItem>
-                <MenuItem value="Premium">Premium</MenuItem>
+                <MenuItem value="Premium Plan">Premium</MenuItem>
+                <MenuItem value="No Subscription">No Subscription</MenuItem>
               </StyledSelect>
             </StyledFormControl>
             <StyledFormControl fullWidth size="small">
@@ -1154,26 +1234,32 @@ const SuperAdminDashboard: React.FC = () => {
           )}
         </Box>
 
-        {/* Loading State */}
-        {(usersLoading || isLoadingSubscriptions) && (
-          <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: 400, flexDirection: 'column', gap: 2 }}>
-            <Box sx={{ display: 'flex', gap: 1 }}>
-              <Box sx={{ width: 12, height: 12, borderRadius: '50%', bgcolor: theme.palette.primary.main, animation: 'pulse 1.5s ease-in-out infinite' }} />
-              <Box sx={{ width: 12, height: 12, borderRadius: '50%', bgcolor: theme.palette.primary.main, animation: 'pulse 1.5s ease-in-out 0.2s infinite' }} />
-              <Box sx={{ width: 12, height: 12, borderRadius: '50%', bgcolor: theme.palette.primary.main, animation: 'pulse 1.5s ease-in-out 0.4s infinite' }} />
-            </Box>
-            <Typography variant="body2" color="text.secondary">
-              {usersLoading ? 'Loading users from backend...' : 'Loading subscription data...'}
-            </Typography>
-          </Box>
-        )}
-
         {/* Error State */}
         {!usersLoading && usersError && (
           <Alert severity="error" sx={{ mb: 2 }}>
             <AlertTitle>Error Loading Users</AlertTitle>
             {usersError}
           </Alert>
+        )}
+
+        {/* Loading State */}
+        {(usersLoading || isLoadingSubscriptions) && (
+          <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', py: 8 }}>
+            <CircularProgress 
+              size={60} 
+              thickness={4}
+              sx={{ 
+                color: theme.palette.primary.main,
+                mb: 3
+              }} 
+            />
+            <Typography variant="h6" sx={{ fontWeight: 600, color: theme.palette.text.primary, mb: 1 }}>
+              {usersLoading ? 'Loading users...' : 'Loading subscriptions...'}
+            </Typography>
+            <Typography variant="body2" color="text.secondary">
+              {usersLoading ? 'Fetching user data from the server' : 'Fetching subscription details'}
+            </Typography>
+          </Box>
         )}
 
         {/* Users Table */}
@@ -1259,32 +1345,42 @@ const SuperAdminDashboard: React.FC = () => {
                     />
                   </TableCell>
                   <TableCell>
-                    {user.role === 'User' ? (
-                      <Chip
-                        label={user.subscription}
-                        size="small"
-                        color={
-                          user.subscription === 'Premium' ? 'primary' :
-                          user.subscription === 'Essentials' ? 'success' :
-                          user.subscription === 'Li' ? 'info' :
-                          'default'
-                        }
-                        variant="filled"
-                      />
-                    ) : (
+                    {user.subscription === 'N/A' ? (
                       <Chip
                         label="N/A"
                         size="small"
                         color="default"
                         variant="outlined"
+                        sx={{
+                          fontWeight: 500,
+                          minWidth: '90px'
+                        }}
+                      />
+                    ) : (
+                      <Chip
+                        label={user.subscription || 'No Subscription'}
+                        size="small"
+                        color={
+                          user.subscription === 'Premium Plan'  ? 'primary' :
+                          user.subscription === 'Essentials' ? 'success' :
+                          user.subscription === 'Li' ? 'info' :
+                          user.subscription === 'Normal Plan' ? 'default' :
+                          'error'
+                        }
+                        variant="filled"
+                        sx={{
+                          fontWeight: 500,
+                          minWidth: '90px'
+                        }}
                       />
                     )}
                   </TableCell>
                   <TableCell>
                     <Chip
-                      label={user.status}
+                      label={user.status === 'active' ? 'Active' : 'Inactive'}
                       size="small"
                       color={getStatusColor(user.status)}
+                      sx={{ fontWeight: 500 }}
                     />
                   </TableCell>
                   <TableCell>
@@ -1442,9 +1538,10 @@ const SuperAdminDashboard: React.FC = () => {
                   disabled={editForm.status === 'inactive'}
                   sx={getConditionalDisabledStyles(theme, editForm.status === 'inactive')}
                 >
+                        <MenuItem value="Normal Plan">Normal</MenuItem>
                         <MenuItem value="Essentials">Essentials</MenuItem>
                         <MenuItem value="Li">Li</MenuItem>
-                        <MenuItem value="Premium">Premium</MenuItem>
+                        <MenuItem value="Premium Plan">Premium</MenuItem>
                 </StyledSelect>
                 {validationErrors.subscription && (
                   <Typography variant="caption" color="error" sx={{ mt: 1, ml: 2 }}>
@@ -2347,7 +2444,7 @@ const SuperAdminDashboard: React.FC = () => {
                 }}
               >
                 <MenuItem value="li">Li</MenuItem>
-                <MenuItem value="premium">Premium</MenuItem>
+                <MenuItem value="premium ">Premium</MenuItem>
                 <MenuItem value="downgraded">Downgraded</MenuItem>
               </Select>
             </FormControl>

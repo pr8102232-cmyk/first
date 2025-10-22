@@ -13,6 +13,20 @@ const HEADERS = {
 
 let currentAuthUserInformation: any = {};
 
+// ==================== ROLE MAPPING ====================
+// Map display role names to Auth0 metadata role values
+const ROLE_MAPPING: { [key: string]: string } = {
+  'User': 'user',
+  'Job Collector': 'Job_Collector',
+  'Application Incharge': 'Application_Incharge',
+  'Super Admin': 'Super_Admin',
+  // Reverse mapping for display
+  'user': 'User',
+  'Job_Collector': 'Job Collector',
+  'Application_Incharge': 'Application Incharge',
+  'Super_Admin': 'Super Admin'
+};
+
 // ==================== HELPER FUNCTIONS ====================
 /**
  * Generic fetch wrapper with error handling
@@ -30,6 +44,116 @@ const fetchWithErrorHandling = async (
 
   return await response.json();
 };
+
+// ==================== ROLE MANAGEMENT FUNCTIONS ====================
+/**
+ * Convert display role name to Auth0 metadata role
+ */
+export const toAuth0Role = (displayRole: string): string => {
+  return ROLE_MAPPING[displayRole] || displayRole;
+};
+
+/**
+ * Convert Auth0 metadata role to display role name
+ */
+export const toDisplayRole = (auth0Role: string): string => {
+  return ROLE_MAPPING[auth0Role] || auth0Role;
+};
+
+/**
+ * Update user role in Auth0
+ */
+export const updateUserRole = async (userId: string, displayRole: string): Promise<any> => {
+  try {
+    console.log('🔄 UserInfoService: Updating role for user:', userId, 'to:', displayRole);
+    
+    // Convert display role to Auth0 role format
+    const auth0Role = toAuth0Role(displayRole);
+    console.log('📤 UserInfoService: Converted to Auth0 role:', auth0Role);
+    
+    const response = await fetch(`${API_BASE_URL}/firstStep/user/updateRole`, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        user_id: userId,
+        role: auth0Role
+      }),
+    });
+
+    if (!response.ok) {
+      const errorData = await response.json();
+      throw new Error(errorData.error?.message || 'Failed to update user role');
+    }
+
+    const result = await response.json();
+    console.log('✅ UserInfoService: Role updated successfully:', result);
+    
+    return result;
+  } catch (error: any) {
+    console.error('❌ UserInfoService: Error updating role:', error);
+    throw error;
+  }
+};
+
+/**
+ * Update user details in Auth0 (full update)
+ */
+export const updateUserInAuth0 = async (userId: string, updateData: any): Promise<any> => {
+  try {
+    console.log('🔄 UserInfoService: Updating user in Auth0:', userId);
+    
+    // Convert role to Auth0 format if present
+    const payload: any = { user_id: userId, ...updateData };
+    if (payload.role) {
+      payload.user_metadata = {
+        ...payload.user_metadata,
+        role: toAuth0Role(payload.role)
+      };
+      delete payload.role; // Remove from root as it should be in user_metadata
+    }
+    
+    const response = await fetch(`${API_BASE_URL}/firstStep/user/updateAuth0`, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(payload),
+    });
+
+    if (!response.ok) {
+      const errorData = await response.json();
+      throw new Error(errorData.error?.message || 'Failed to update user');
+    }
+
+    const result = await response.json();
+    console.log('✅ UserInfoService: User updated successfully:', result);
+    
+    return result;
+  } catch (error: any) {
+    console.error('❌ UserInfoService: Error updating user:', error);
+    throw error;
+  }
+};
+
+/**
+ * Validate role value
+ */
+export const isValidRole = (role: string): boolean => {
+  const validRoles = ['User', 'Job Collector', 'Application Incharge', 'Super Admin'];
+  return validRoles.includes(role);
+};
+
+/**
+ * Get all valid roles for dropdown
+ */
+export const getValidRoles = () => [
+  { value: 'User', label: 'User', auth0Value: 'user' },
+  { value: 'Job Collector', label: 'Job Collector', auth0Value: 'Job_Collector' },
+  { value: 'Application Incharge', label: 'Application Incharge', auth0Value: 'Application_Incharge' },
+  { value: 'Super Admin', label: 'Super Admin', auth0Value: 'Super_Admin' }
+];
 
 // ==================== USER API FUNCTIONS ====================
 
@@ -218,13 +342,23 @@ export const useUserInfoWithRedux = (authUserInformation: any) => {
 
 /**
  * Fetch all users from backend for ApplicationIncharge to manage
+ * @param limit - Number of users to fetch
+ * @param skip - Number of users to skip
+ * @param roleFilter - Optional role filter (e.g., 'user' to get only regular users)
  */
-export const getAllUsers = async (limit: number = 50, skip: number = 0) => {
+export const getAllUsers = async (limit: number = 50, skip: number = 0, roleFilter?: string) => {
   try {
-    console.log('🔄 UserInfoService: Fetching all users from backend');
+    console.log('🔄 UserInfoService: Fetching all users from backend', { limit, skip, roleFilter });
+    
+    // Build URL with optional role filter
+    let url = `${API_BASE_URL}/firstStep/users?limit=${limit}&skip=${skip}`;
+    if (roleFilter) {
+      url += `&role=${roleFilter}`;
+      console.log('🔍 UserInfoService: Applying role filter:', roleFilter);
+    }
     
     const data = await fetchWithErrorHandling(
-      `${API_BASE_URL}/firstStep/users?limit=${limit}&skip=${skip}`,
+      url,
       {
         method: 'GET',
         headers: HEADERS,
@@ -302,13 +436,33 @@ export const updateUserProfile = async (userId: string, profileData: any) => {
  * Transform backend user data to match frontend format
  */
 export const transformUserData = (backendUser: any) => {
+  // Get role from multiple possible sources
+  const role = backendUser.role || // MongoDB role field (primary)
+                backendUser.user_metadata?.role || // Auth0 metadata
+                backendUser.auth0_data?.user_metadata?.role || // Nested Auth0 data
+                'user'; // Default
+  
+  // Map Auth0 role to display format
+  const roleMapping: { [key: string]: string } = {
+    'user': 'User',
+    'Application_Incharge': 'Application Incharge',
+    'Job_Collector': 'Job Collector',
+    'Super_Admin': 'Super Admin',
+    // Reverse mapping for safety
+    'User': 'User',
+    'Application Incharge': 'Application Incharge',
+    'Job Collector': 'Job Collector',
+    'Super Admin': 'Super Admin'
+  };
+  
   return {
     id: backendUser.user_id || backendUser._id,
+    user_id: backendUser.user_id, // Keep user_id for role updates
     name: backendUser.name || `${backendUser.given_name || ''} ${backendUser.family_name || ''}`.trim(),
     email: backendUser.email,
     avatar: backendUser.picture,
-    role: backendUser.user_metadata?.role || 'User',
-    status: backendUser.email_verified ? 'Active' : 'Pending',
+    role: roleMapping[role] || 'User', // Convert to display format
+    subscription: 'Loading...', // Will be populated by async fetch
     given_name: backendUser.given_name,
     family_name: backendUser.family_name,
     nickname: backendUser.nickname,
@@ -338,5 +492,12 @@ export default {
   getUserByEmail,
   updateUserProfile,
   transformUserData,
-  transformUsersData
+  transformUsersData,
+  // Role management functions
+  updateUserRole,
+  updateUserInAuth0,
+  toAuth0Role,
+  toDisplayRole,
+  isValidRole,
+  getValidRoles
 };

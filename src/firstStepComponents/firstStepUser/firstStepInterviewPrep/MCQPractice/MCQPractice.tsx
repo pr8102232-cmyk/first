@@ -5,7 +5,6 @@ import {
   Card,
   Button,
   useTheme,
-  Fade,
   FormControl,
   InputLabel,
   Select,
@@ -16,11 +15,8 @@ import {
   Radio,
   RadioGroup,
   FormControlLabel,
-  FormLabel,
   Alert,
-  IconButton,
-  Tooltip,
-  Divider,
+  CircularProgress,
 } from '@mui/material';
 import { styled, keyframes } from '@mui/material/styles';
 import { 
@@ -29,13 +25,11 @@ import {
   CheckCircle,
   XCircle,
   RotateCcw,
-  BookOpen,
-  Target,
-  Brain,
-  Trophy,
   Clock
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { useSelector } from 'react-redux';
+import mcqPracticeService, { MCQQuestion, MCQAnswer } from '../../../../firstStepServices/firsStepMCQPracticeService';
 
 const fadeIn = keyframes`
   from {
@@ -48,7 +42,7 @@ const fadeIn = keyframes`
   }
 `;
 
-const StyledCard = styled(Card)(({ theme }) => ({
+const StyledCard = styled(Card)(() => ({
   borderRadius: 6,
   background: 'linear-gradient(135deg, #ffffff 0%, #f8fafc 100%)',
   border: '1px solid rgba(226, 232, 240, 0.8)',
@@ -56,136 +50,76 @@ const StyledCard = styled(Card)(({ theme }) => ({
   animation: `${fadeIn} 0.6s ease-out`,
 }));
 
-interface Question {
-  id: string;
-  question: string;
-  options: string[];
-  correctAnswer: number;
-  explanation: string;
-  difficulty: number;
-  category: string;
+interface MCQConfig {
+  techStack: string;
+  difficultyLevel: number;
+  questionCount: number;
 }
 
-interface MCQConfig {
-  targetRole: string;
-  techStacks: string[];
-  difficulty: number;
-  questionCount: number;
+interface ExtendedMCQQuestion extends MCQQuestion {
+  startTime?: number;
+}
+
+interface MCQResult {
+  question: MCQQuestion;
+  selectedAnswer: string;
+  correctAnswer: string;
+  isCorrect: boolean;
+  explanation?: string;
 }
 
 const MCQPractice: React.FC = () => {
   const theme = useTheme();
   const navigate = useNavigate();
+  const userId = useSelector((state: any) => state?.userInformation?.user?.user_id);
+  
+  // Debug: Log userId on component mount
+  useEffect(() => {
+    console.log('MCQ Practice - User ID:', userId);
+  }, [userId]);
   
   const [currentStep, setCurrentStep] = useState<'config' | 'quiz' | 'results'>('config');
   const [config, setConfig] = useState<MCQConfig>({
-    targetRole: '',
-    techStacks: [],
-    difficulty: 5,
+    techStack: '',
+    difficultyLevel: 3,
     questionCount: 10
   });
   
-  const [questions, setQuestions] = useState<Question[]>([]);
+  const [questions, setQuestions] = useState<ExtendedMCQQuestion[]>([]);
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
-  const [selectedAnswers, setSelectedAnswers] = useState<{ [key: string]: number }>({});
+  const [selectedAnswers, setSelectedAnswers] = useState<{ [key: string]: string }>({});
   const [quizStarted, setQuizStarted] = useState(false);
   const [timeRemaining, setTimeRemaining] = useState(0);
+  const [questionStartTime, setQuestionStartTime] = useState<number>(Date.now());
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [techStacks, setTechStacks] = useState<string[]>([]);
+  const [sessionId] = useState<string>(`session_${Date.now()}`);
   const [results, setResults] = useState<{
     score: number;
     totalQuestions: number;
     correctAnswers: number;
     timeTaken: number;
-    detailedResults: Array<{
-      question: Question;
-      selectedAnswer: number;
-      isCorrect: boolean;
-    }>;
+    detailedResults: MCQResult[];
   } | null>(null);
 
-  // Mock questions data - In real app, this would come from API
-  const mockQuestions: Question[] = [
-    {
-      id: '1',
-      question: 'What is the time complexity of binary search?',
-      options: ['O(n)', 'O(log n)', 'O(n log n)', 'O(1)'],
-      correctAnswer: 1,
-      explanation: 'Binary search has O(log n) time complexity because it eliminates half of the search space in each iteration.',
-      difficulty: 3,
-      category: 'Algorithms'
-    },
-    {
-      id: '2',
-      question: 'Which React hook is used for side effects?',
-      options: ['useState', 'useEffect', 'useContext', 'useReducer'],
-      correctAnswer: 1,
-      explanation: 'useEffect is used for side effects like data fetching, subscriptions, or manually changing the DOM.',
-      difficulty: 2,
-      category: 'React'
-    },
-    {
-      id: '3',
-      question: 'What does SQL stand for?',
-      options: ['Structured Query Language', 'Simple Query Language', 'Standard Query Language', 'System Query Language'],
-      correctAnswer: 0,
-      explanation: 'SQL stands for Structured Query Language, used for managing and manipulating relational databases.',
-      difficulty: 1,
-      category: 'Database'
-    },
-    {
-      id: '4',
-      question: 'Which design pattern ensures only one instance of a class exists?',
-      options: ['Factory', 'Observer', 'Singleton', 'Strategy'],
-      correctAnswer: 2,
-      explanation: 'The Singleton pattern ensures that a class has only one instance and provides global access to it.',
-      difficulty: 4,
-      category: 'Design Patterns'
-    },
-    {
-      id: '5',
-      question: 'What is the purpose of Docker containers?',
-      options: ['Code compilation', 'Application virtualization', 'Database management', 'Network routing'],
-      correctAnswer: 1,
-      explanation: 'Docker containers provide application virtualization, packaging applications and their dependencies into portable units.',
-      difficulty: 3,
-      category: 'DevOps'
-    }
-  ];
-
-  const targetRoles = [
-    'Software Developer',
-    'Data Engineer',
-    'Frontend Developer',
-    'Backend Developer',
-    'Full Stack Developer',
-    'DevOps Engineer',
-    'Data Scientist',
-    'Product Manager',
-    'QA Engineer',
-    'System Administrator'
-  ];
-
-  const techStacks = [
-    'JavaScript',
-    'Python',
-    'Java',
-    'React',
-    'Node.js',
-    'SQL',
-    'MongoDB',
-    'AWS',
-    'Docker',
-    'Kubernetes',
-    'TypeScript',
-    'Angular',
-    'Vue.js',
-    'Spring Boot',
-    'Django',
-    'Flask',
-    'PostgreSQL',
-    'Redis',
-    'GraphQL',
-    'REST API'
-  ];
+  // Load tech stacks on component mount
+  useEffect(() => {
+    const loadTechStacks = async () => {
+      try {
+        setLoading(true);
+        const stacks = await mcqPracticeService.getTechStacks();
+        setTechStacks(stacks);
+        setLoading(false);
+      } catch (error: any) {
+        console.error('Error loading tech stacks:', error);
+        setError(error.message || 'Failed to load tech stacks');
+        setLoading(false);
+      }
+    };
+    
+    loadTechStacks();
+  }, []);
 
   // Timer effect
   useEffect(() => {
@@ -208,28 +142,47 @@ const MCQPractice: React.FC = () => {
     setConfig(prev => ({ ...prev, [field]: value }));
   };
 
-  const startQuiz = () => {
-    // Filter questions based on config
-    const filteredQuestions = mockQuestions.filter(q => 
-      config.techStacks.some(tech => q.category.toLowerCase().includes(tech.toLowerCase())) ||
-      config.techStacks.length === 0
-    ).slice(0, config.questionCount);
-    
-    setQuestions(filteredQuestions);
-    setCurrentStep('quiz');
-    setQuizStarted(true);
-    setTimeRemaining(config.questionCount * 60); // 1 minute per question
-    setCurrentQuestionIndex(0);
-    setSelectedAnswers({});
+  const startQuiz = async () => {
+    try {
+      setLoading(true);
+      setError(null);
+      
+      const fetchedQuestions = await mcqPracticeService.getQuestions({
+        techStack: config.techStack,
+        difficultyLevel: config.difficultyLevel,
+        count: config.questionCount,
+        userId
+      });
+      
+      if (fetchedQuestions.length === 0) {
+        setError('No questions available for the selected criteria. Please try different options.');
+        setLoading(false);
+        return;
+      }
+      
+      setQuestions(fetchedQuestions);
+      setCurrentStep('quiz');
+      setQuizStarted(true);
+      setTimeRemaining(config.questionCount * 60); // 1 minute per question
+      setCurrentQuestionIndex(0);
+      setSelectedAnswers({});
+      setQuestionStartTime(Date.now());
+      setLoading(false);
+    } catch (error: any) {
+      console.error('Error starting quiz:', error);
+      setError(error.message || 'Failed to load questions');
+      setLoading(false);
+    }
   };
 
-  const handleAnswerSelect = (questionId: string, answerIndex: number) => {
-    setSelectedAnswers(prev => ({ ...prev, [questionId]: answerIndex }));
+  const handleAnswerSelect = (questionId: string, answer: string) => {
+    setSelectedAnswers(prev => ({ ...prev, [questionId]: answer }));
   };
 
   const nextQuestion = () => {
     if (currentQuestionIndex < questions.length - 1) {
       setCurrentQuestionIndex(prev => prev + 1);
+      setQuestionStartTime(Date.now());
     }
   };
 
@@ -239,30 +192,66 @@ const MCQPractice: React.FC = () => {
     }
   };
 
-  const handleSubmitQuiz = () => {
-    const correctAnswers = questions.filter(q => 
-      selectedAnswers[q.id] === q.correctAnswer
-    ).length;
-    
-    const score = (correctAnswers / questions.length) * 100;
-    const timeTaken = (config.questionCount * 60) - timeRemaining;
-    
-    const detailedResults = questions.map(q => ({
-      question: q,
-      selectedAnswer: selectedAnswers[q.id] ?? -1,
-      isCorrect: selectedAnswers[q.id] === q.correctAnswer
-    }));
-
-    setResults({
-      score,
-      totalQuestions: questions.length,
-      correctAnswers,
-      timeTaken,
-      detailedResults
-    });
-    
-    setCurrentStep('results');
-    setQuizStarted(false);
+  const handleSubmitQuiz = async () => {
+    try {
+      setLoading(true);
+      
+      // Validate userId
+      if (!userId) {
+        setError('Please log in to submit your answers');
+        setLoading(false);
+        return;
+      }
+      
+      // Prepare answers with time taken
+      const answers: MCQAnswer[] = questions.map(q => ({
+        questionId: q._id,
+        selectedAnswer: (selectedAnswers[q._id] || 'A') as 'A' | 'B' | 'C' | 'D',
+        timeTaken: Math.floor((Date.now() - questionStartTime) / 1000)
+      }));
+      
+      // Validate answers
+      if (answers.length === 0) {
+        setError('No questions to submit');
+        setLoading(false);
+        return;
+      }
+      
+      // Submit to backend
+      const submitResponse = await mcqPracticeService.submitAnswers({
+        userId,
+        answers,
+        sessionId
+      });
+      
+      // Map results to our component format
+      const detailedResults: MCQResult[] = submitResponse.results.map(result => {
+        const question = questions.find(q => q._id === result.questionId);
+        return {
+          question: question!,
+          selectedAnswer: result.selectedAnswer,
+          correctAnswer: result.correctAnswer,
+          isCorrect: result.isCorrect,
+          explanation: result.explanation
+        };
+      });
+      
+      setResults({
+        score: submitResponse.summary.score,
+        totalQuestions: submitResponse.summary.totalQuestions,
+        correctAnswers: submitResponse.summary.correctAnswers,
+        timeTaken: (config.questionCount * 60) - timeRemaining,
+        detailedResults
+      });
+      
+      setCurrentStep('results');
+      setQuizStarted(false);
+      setLoading(false);
+    } catch (error: any) {
+      console.error('Error submitting quiz:', error);
+      setError(error.message || 'Failed to submit quiz');
+      setLoading(false);
+    }
   };
 
   const resetQuiz = () => {
@@ -273,6 +262,7 @@ const MCQPractice: React.FC = () => {
     setQuizStarted(false);
     setTimeRemaining(0);
     setResults(null);
+    setError(null);
   };
 
   const formatTime = (seconds: number) => {
@@ -282,9 +272,19 @@ const MCQPractice: React.FC = () => {
   };
 
   const getDifficultyColor = (difficulty: number) => {
-    if (difficulty <= 2) return '#10b981';
-    if (difficulty <= 4) return '#f59e0b';
-    return '#ef4444';
+    if (difficulty === 1) return '#10b981'; // Very Easy - Green
+    if (difficulty === 2) return '#22c55e'; // Easy - Light Green
+    if (difficulty === 3) return '#f59e0b'; // Medium - Orange
+    if (difficulty === 4) return '#ef4444'; // Hard - Red
+    return '#dc2626'; // Very Hard - Dark Red
+  };
+  
+  const getDifficultyLabel = (difficulty: number) => {
+    if (difficulty === 1) return 'Very Easy';
+    if (difficulty === 2) return 'Easy';
+    if (difficulty === 3) return 'Medium';
+    if (difficulty === 4) return 'Hard';
+    return 'Very Hard';
   };
 
   const getScoreColor = (score: number) => {
@@ -328,101 +328,93 @@ const MCQPractice: React.FC = () => {
           </Box>
 
           <StyledCard sx={{ p: 4 }}>
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-              
-              {/* Target Role */}
-              <FormControl fullWidth>
-                <InputLabel>Target Role</InputLabel>
-                <Select
-                  value={config.targetRole}
-                  onChange={(e) => handleConfigChange('targetRole', e.target.value)}
-                  label="Target Role"
-                >
-                  {targetRoles.map(role => (
-                    <MenuItem key={role} value={role}>{role}</MenuItem>
-                  ))}
-                </Select>
-              </FormControl>
-
-              {/* Tech Stacks */}
-              <FormControl fullWidth>
-                <InputLabel>Tech Stacks (Optional)</InputLabel>
-                <Select
-                  multiple
-                  value={config.techStacks}
-                  onChange={(e) => handleConfigChange('techStacks', e.target.value)}
-                  label="Tech Stacks (Optional)"
-                  renderValue={(selected) => (
-                    <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
-                      {(selected as string[]).map((value) => (
-                        <Chip key={value} label={value} size="small" />
-                      ))}
-                    </Box>
-                  )}
-                >
-                  {techStacks.map(tech => (
-                    <MenuItem key={tech} value={tech}>{tech}</MenuItem>
-                  ))}
-                </Select>
-              </FormControl>
-
-              {/* Difficulty Level */}
-              <Box>
-                <Typography variant="h6" sx={{ mb: 2, fontWeight: 600 }}>
-                  Difficulty Level: {config.difficulty}/10
-                </Typography>
-                <Slider
-                  value={config.difficulty}
-                  onChange={(_, value) => handleConfigChange('difficulty', value)}
-                  min={1}
-                  max={10}
-                  step={1}
-                  marks={[
-                    { value: 1, label: 'Easy' },
-                    { value: 5, label: 'Medium' },
-                    { value: 10, label: 'Hard' }
-                  ]}
-                  sx={{ color: theme.palette.primary.main }}
-                />
+            {error && (
+              <Alert severity="error" sx={{ mb: 3 }} onClose={() => setError(null)}>
+                {error}
+              </Alert>
+            )}
+            
+            {loading ? (
+              <Box sx={{ display: 'flex', justifyContent: 'center', p: 4 }}>
+                <CircularProgress />
               </Box>
+            ) : (
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                
+                {/* Tech Stack */}
+                <FormControl fullWidth>
+                  <InputLabel>Tech Stack</InputLabel>
+                  <Select
+                    value={config.techStack}
+                    onChange={(e) => handleConfigChange('techStack', e.target.value)}
+                    label="Tech Stack"
+                  >
+                    {techStacks.map(stack => (
+                      <MenuItem key={stack} value={stack}>{stack}</MenuItem>
+                    ))}
+                  </Select>
+                </FormControl>
 
-              {/* Question Count */}
-              <Box>
-                <Typography variant="h6" sx={{ mb: 2, fontWeight: 600 }}>
-                  Number of Questions: {config.questionCount}
-                </Typography>
-                <Slider
-                  value={config.questionCount}
-                  onChange={(_, value) => handleConfigChange('questionCount', value)}
-                  min={5}
-                  max={20}
-                  step={5}
-                  marks={[
-                    { value: 5, label: '5' },
-                    { value: 10, label: '10' },
-                    { value: 15, label: '15' },
-                    { value: 20, label: '20' }
-                  ]}
-                  sx={{ color: theme.palette.secondary.main }}
-                />
+                {/* Difficulty Level */}
+                <Box>
+                  <Typography variant="h6" sx={{ mb: 2, fontWeight: 600 }}>
+                    Difficulty Level: {getDifficultyLabel(config.difficultyLevel)}
+                  </Typography>
+                  <Slider
+                    value={config.difficultyLevel}
+                    onChange={(_, value) => handleConfigChange('difficultyLevel', value)}
+                    min={1}
+                    max={5}
+                    step={1}
+                    marks={[
+                      { value: 1, label: 'Very Easy' },
+                      { value: 2, label: 'Easy' },
+                      { value: 3, label: 'Medium' },
+                      { value: 4, label: 'Hard' },
+                      { value: 5, label: 'Very Hard' }
+                    ]}
+                    sx={{ color: theme.palette.primary.main }}
+                  />
+                </Box>
+
+                {/* Question Count */}
+                <Box>
+                  <Typography variant="h6" sx={{ mb: 2, fontWeight: 600 }}>
+                    Number of Questions: {config.questionCount}
+                  </Typography>
+                  <Slider
+                    value={config.questionCount}
+                    onChange={(_, value) => handleConfigChange('questionCount', value)}
+                    min={5}
+                    max={50}
+                    step={5}
+                    marks={[
+                      { value: 5, label: '5' },
+                      { value: 10, label: '10' },
+                      { value: 20, label: '20' },
+                      { value: 50, label: '50' }
+                    ]}
+                    sx={{ color: theme.palette.secondary.main }}
+                  />
+                </Box>
+
+                {/* Start Button */}
+                <Button
+                  variant="contained"
+                  size="large"
+                  onClick={startQuiz}
+                  disabled={!config.techStack || loading}
+                  sx={{
+                    background: `linear-gradient(135deg, ${theme.palette.primary.main}, ${theme.palette.secondary.main})`,
+                    py: 2,
+                    fontSize: '1.1rem',
+                    fontWeight: 600
+                  }}
+                >
+                  {loading ? 'Loading...' : 'Start MCQ Practice'}
+                </Button>
               </Box>
-
-              {/* Start Button */}
-              <Button
-                variant="contained"
-                size="large"
-                onClick={startQuiz}
-                disabled={!config.targetRole}
-                sx={{
-                  background: `linear-gradient(135deg, ${theme.palette.primary.main}, ${theme.palette.secondary.main})`,
-                  py: 2,
-                  fontSize: '1.1rem',
-                  fontWeight: 600
-                }}
-              >
-                Start MCQ Practice
-              </Button>
-            </Box>
+            )}
           </StyledCard>
         </Box>
       </Box>
@@ -481,15 +473,15 @@ const MCQPractice: React.FC = () => {
             <Box sx={{ mb: 3 }}>
               <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
                 <Chip
-                  label={currentQuestion.category}
+                  label={currentQuestion.techStack}
                   size="small"
                   sx={{ background: theme.palette.secondary.main, color: 'white' }}
                 />
                 <Chip
-                  label={`Difficulty: ${currentQuestion.difficulty}/10`}
+                  label={getDifficultyLabel(currentQuestion.difficultyLevel)}
                   size="small"
                   sx={{ 
-                    background: getDifficultyColor(currentQuestion.difficulty), 
+                    background: getDifficultyColor(currentQuestion.difficultyLevel), 
                     color: 'white' 
                   }}
                 />
@@ -503,17 +495,17 @@ const MCQPractice: React.FC = () => {
             {/* Answer Options */}
             <FormControl component="fieldset" fullWidth>
               <RadioGroup
-                value={selectedAnswers[currentQuestion.id] ?? ''}
-                onChange={(e) => handleAnswerSelect(currentQuestion.id, parseInt(e.target.value))}
+                value={selectedAnswers[currentQuestion._id] ?? ''}
+                onChange={(e) => handleAnswerSelect(currentQuestion._id, e.target.value)}
               >
-                {currentQuestion.options.map((option, index) => (
+                {(['A', 'B', 'C', 'D'] as const).map((optionKey) => (
                   <FormControlLabel
-                    key={index}
-                    value={index}
+                    key={optionKey}
+                    value={optionKey}
                     control={<Radio sx={{ color: theme.palette.primary.main }} />}
                     label={
                       <Typography variant="body1" sx={{ ml: 1, fontSize: '1rem' }}>
-                        {option}
+                        <strong>{optionKey}.</strong> {currentQuestion.options[optionKey]}
                       </Typography>
                     }
                     sx={{
@@ -525,10 +517,10 @@ const MCQPractice: React.FC = () => {
                         background: '#f8fafc',
                         borderColor: theme.palette.primary.light
                       },
-                      '&.Mui-checked': {
+                      ...(selectedAnswers[currentQuestion._id] === optionKey && {
                         background: `${theme.palette.primary.main}10`,
                         borderColor: theme.palette.primary.main
-                      }
+                      })
                     }}
                   />
                 ))}
@@ -662,7 +654,7 @@ const MCQPractice: React.FC = () => {
             
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
               {results.detailedResults.map((result, index) => (
-                <Box key={result.question.id} sx={{
+                <Box key={result.question._id} sx={{
                   p: 3,
                   borderRadius: 2,
                   border: '1px solid #e2e8f0',
@@ -678,7 +670,7 @@ const MCQPractice: React.FC = () => {
                       Question {index + 1}
                     </Typography>
                     <Chip
-                      label={result.question.category}
+                      label={result.question.techStack}
                       size="small"
                       sx={{ background: theme.palette.secondary.main, color: 'white' }}
                     />
@@ -698,10 +690,7 @@ const MCQPractice: React.FC = () => {
                       background: result.isCorrect ? '#dcfce7' : '#fee2e2',
                       color: result.isCorrect ? '#166534' : '#dc2626'
                     }}>
-                      {result.selectedAnswer >= 0 
-                        ? result.question.options[result.selectedAnswer]
-                        : 'No answer selected'
-                      }
+                      <strong>{result.selectedAnswer}.</strong> {result.question.options[result.selectedAnswer as 'A' | 'B' | 'C' | 'D']}
                     </Typography>
                   </Box>
                   
@@ -716,17 +705,21 @@ const MCQPractice: React.FC = () => {
                         background: '#dcfce7',
                         color: '#166534'
                       }}>
-                        {result.question.options[result.question.correctAnswer]}
+                        <strong>{result.correctAnswer}.</strong> {result.question.options[result.correctAnswer as 'A' | 'B' | 'C' | 'D']}
                       </Typography>
                     </Box>
                   )}
                   
-                  <Typography variant="body2" sx={{ fontWeight: 600, mb: 1 }}>
-                    Explanation:
-                  </Typography>
-                  <Typography variant="body2" color="text.secondary">
-                    {result.question.explanation}
-                  </Typography>
+                  {result.explanation && (
+                    <>
+                      <Typography variant="body2" sx={{ fontWeight: 600, mb: 1 }}>
+                        Explanation:
+                      </Typography>
+                      <Typography variant="body2" color="text.secondary">
+                        {result.explanation}
+                      </Typography>
+                    </>
+                  )}
                 </Box>
               ))}
             </Box>

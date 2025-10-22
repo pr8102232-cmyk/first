@@ -24,14 +24,9 @@ import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns';
 import { 
   Upload,
   Plus,
-  Link,
-  ExternalLink,
   CheckCircle,
-  Tag,
-  User,
   AlertCircle,
-  Loader,
-  Calendar
+  Loader
 } from 'lucide-react';
 import { useTheme } from '@mui/material/styles';
 import { useSelector, useDispatch } from 'react-redux';
@@ -71,7 +66,6 @@ const AddJobsPage: React.FC = () => {
   const theme = useTheme();
   const dispatch = useDispatch<AppDispatch>();
   const backendUser = useSelector((state: any) => state.userInformation?.user);
-  const { urlReview } = useSelector((state: any) => state.userInformation);
   const userName = backendUser?.name || backendUser?.given_name || 'Job Collector';
   
   // Helper function to get next available date (skip Sunday)
@@ -129,17 +123,6 @@ const AddJobsPage: React.FC = () => {
     jobDescription: ''
   });
 
-  // URL-to-Job conversion state
-  const [urlToJobForm, setUrlToJobForm] = useState({
-    date: getNextAvailableDate(),
-    category: '',
-    sourceUrls: [] as string[],
-    createdBy: 'application_incharge' as 'user' | 'application_incharge',
-    createdByUserId: '',
-    isFromURL: true
-  });
-  const [selectedUrls, setSelectedUrls] = useState<string[]>([]);
-  const [isUrlConversionModalOpen, setIsUrlConversionModalOpen] = useState(false);
 
   // Debug logging for add jobs page
   console.log('🎯 Add Jobs Page Rendered:', {
@@ -641,110 +624,6 @@ const AddJobsPage: React.FC = () => {
     }
   };
 
-  // URL-to-Job conversion handlers
-  const handleOpenUrlConversionModal = () => {
-    setIsUrlConversionModalOpen(true);
-    setUrlToJobForm({
-      date: getNextAvailableDate(),
-      category: '',
-      sourceUrls: [],
-      createdBy: 'application_incharge',
-      createdByUserId: backendUser?.user_id || '',
-      isFromURL: true
-    });
-    setSelectedUrls([]);
-  };
-
-  const handleCloseUrlConversionModal = () => {
-    setIsUrlConversionModalOpen(false);
-    setUrlToJobForm({
-      date: getNextAvailableDate(),
-      category: '',
-      sourceUrls: [],
-      createdBy: 'application_incharge',
-      createdByUserId: '',
-      isFromURL: true
-    });
-    setSelectedUrls([]);
-  };
-
-  const handleUrlToJobFormChange = (field: string, value: any) => {
-    setUrlToJobForm(prev => ({ ...prev, [field]: value }));
-  };
-
-  const handleSelectUrlForConversion = (urlId: string) => {
-    if (selectedUrls.includes(urlId)) {
-      setSelectedUrls(prev => prev.filter(id => id !== urlId));
-    } else {
-      setSelectedUrls(prev => [...prev, urlId]);
-    }
-  };
-
-  const handleConvertUrlsToJobs = async () => {
-    if (!urlToJobForm.category || selectedUrls.length === 0) {
-      setNotification({
-        open: true,
-        message: 'Please select a category and at least one URL to convert',
-        severity: 'error'
-      });
-      return;
-    }
-
-    try {
-      // Get selected URL data
-      const selectedUrlData = urlReview.pendingUrls.filter((url: any) => 
-        selectedUrls.includes(url.id) && url.isValid
-      );
-
-      if (selectedUrlData.length === 0) {
-        setNotification({
-          open: true,
-          message: 'No valid URLs selected for conversion',
-          severity: 'error'
-        });
-        return;
-      }
-
-      // Create jobs from URLs
-      const newJobs = selectedUrlData.map((urlData: any) => ({
-        id: `JOB-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
-        date: urlToJobForm.date,
-        category: urlToJobForm.category,
-        companyName: urlData.company || 'Unknown Company',
-        jobTitle: urlData.title || 'Job Position',
-        jobUrl: urlData.url,
-        jobDescription: urlData.description || 'Job description not available',
-        sourceUrls: [urlData.url],
-        createdBy: urlToJobForm.createdBy,
-        createdByUserId: urlToJobForm.createdByUserId,
-        isFromURL: true,
-        originalUrlId: urlData.id
-      }));
-
-      // Add jobs to Redux store
-      newJobs.forEach((job: any) => {
-        dispatch(createManualJob(job));
-      });
-
-      setNotification({
-        open: true,
-        message: `Successfully converted ${newJobs.length} URLs to jobs!`,
-        severity: 'success'
-      });
-
-      handleCloseUrlConversionModal();
-    } catch (error) {
-      console.error('Error converting URLs to jobs:', error);
-      setNotification({
-        open: true,
-        message: 'Error converting URLs to jobs. Please try again.',
-        severity: 'error'
-      });
-    }
-  };
-
-  // Get pending URLs for conversion
-  const pendingUrls = urlReview?.pendingUrls?.filter((url: any) => url.isValid) || [];
 
   return (
     <LocalizationProvider dateAdapter={AdapterDateFns}>
@@ -819,108 +698,6 @@ const AddJobsPage: React.FC = () => {
               Upload Jobs
             </Button>
           </Box>
-          </StyledCard>
-
-          {/* URL-to-Job Conversion Subsection */}
-          <StyledCard sx={{ p: 4, mb: 4, background: 'white' }}>
-            <Box sx={{ mb: 6 }}>
-              <Typography
-                variant="h5"
-                sx={{
-                  fontFamily: "Rotunda Regular, sans-serif",
-                  color: theme.palette.primary.main,
-                  fontWeight: 700,
-                  mb: 2
-                }}
-              >
-                Convert URLs to Jobs
-              </Typography>
-
-              <Typography
-                variant="body1"
-                sx={{
-                  color: 'text.secondary',
-                  mb: 3,
-                  fontSize: '1rem'
-                }}
-              >
-                Convert validated URLs from the URL Application Incharge into job postings.
-              </Typography>
-
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 3 }}>
-                <Button
-                  variant="outlined"
-                  size="large"
-                  startIcon={<Link size={20} />}
-                  onClick={handleOpenUrlConversionModal}
-                  disabled={pendingUrls.length === 0}
-                  sx={{
-                    borderColor: theme.palette.primary.main,
-                    color: theme.palette.primary.main,
-                    px: 4,
-                    py: 1.5,
-                    fontSize: '1.1rem',
-                    fontWeight: 600,
-                    '&:hover': {
-                      borderColor: theme.palette.primary.dark,
-                      background: `${theme.palette.primary.main}10`,
-                      transform: 'translateY(-2px)'
-                    },
-                    '&:disabled': {
-                      borderColor: theme.palette.grey[300],
-                      color: theme.palette.grey[500]
-                    }
-                  }}
-                >
-                  Convert URLs to Jobs
-                </Button>
-                <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-                  {pendingUrls.length} valid URLs available for conversion
-                </Typography>
-              </Box>
-
-              {pendingUrls.length > 0 && (
-                <Box sx={{ 
-                  p: 2, 
-                  backgroundColor: theme.palette.grey[50], 
-                  borderRadius: 2,
-                  border: `1px solid ${theme.palette.grey[200]}`
-                }}>
-                  <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 1 }}>
-                    Recent URLs Available:
-                  </Typography>
-                  <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
-                    {pendingUrls.slice(0, 3).map((url: any) => (
-                      <Box
-                        key={url.id}
-                        sx={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: 1,
-                          px: 2,
-                          py: 1,
-                          backgroundColor: 'white',
-                          borderRadius: 1,
-                          border: `1px solid ${theme.palette.grey[200]}`,
-                          fontSize: '0.875rem'
-                        }}
-                      >
-                        <CheckCircle size={14} color={theme.palette.success.main} />
-                        <span>{url.company || url.domain}</span>
-                        <span style={{ color: theme.palette.grey[600] }}>
-                          - {url.title || 'Job Position'}
-                        </span>
-                      </Box>
-                    ))}
-                    {pendingUrls.length > 3 && (
-                      <Typography variant="body2" sx={{ color: 'text.secondary', alignSelf: 'center' }}>
-                        +{pendingUrls.length - 3} more...
-                      </Typography>
-                    )}
-                  </Box>
-                </Box>
-              )}
-            </Box>
           </StyledCard>
 
           {/* Manual Add Jobs Subsection */}
@@ -1368,178 +1145,6 @@ const AddJobsPage: React.FC = () => {
               disabled={uploadProgress.isUploading}
             >
               {uploadProgress.isUploading ? 'Uploading...' : 'Upload Jobs'}
-            </Button>
-          </DialogActions>
-        </Dialog>
-
-        {/* URL-to-Job Conversion Modal */}
-        <Dialog
-          open={isUrlConversionModalOpen}
-          onClose={handleCloseUrlConversionModal}
-          maxWidth="lg"
-          fullWidth
-        >
-          <DialogTitle sx={{
-            background: `linear-gradient(135deg, ${theme.palette.primary.main}, ${theme.palette.primary.dark})`,
-            color: 'white',
-            fontWeight: 700,
-            pb: 2
-          }}>
-            Convert URLs to Jobs
-          </DialogTitle>
-          <DialogContent sx={{ p: 3 }}>
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-              {/* Form Fields */}
-              <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
-                <Box sx={{ minWidth: 200, flex: 1 }}>
-                  <SmartDatePicker
-                    value={urlToJobForm.date}
-                    onChange={(date) => handleUrlToJobFormChange('date', date)}
-                  />
-                </Box>
-
-                <FormControl sx={{ minWidth: 200, flex: 1 }}>
-                  <InputLabel>Category *</InputLabel>
-                  <Select
-                    value={urlToJobForm.category}
-                    onChange={(e) => handleUrlToJobFormChange('category', e.target.value)}
-                    label="Category *"
-                    sx={{
-                      borderRadius: 2,
-                      '&:hover .MuiOutlinedInput-notchedOutline': {
-                        borderColor: theme.palette.primary.main,
-                      },
-                    }}
-                  >
-                    <MenuItem value="Technology">Technology</MenuItem>
-                    <MenuItem value="Finance">Finance</MenuItem>
-                    <MenuItem value="Healthcare">Healthcare</MenuItem>
-                    <MenuItem value="Education">Education</MenuItem>
-                    <MenuItem value="Marketing">Marketing</MenuItem>
-                    <MenuItem value="Sales">Sales</MenuItem>
-                    <MenuItem value="Operations">Operations</MenuItem>
-                    <MenuItem value="Design">Design</MenuItem>
-                    <MenuItem value="Data Analytics">Data Analytics</MenuItem>
-                    <MenuItem value="Engineering">Engineering</MenuItem>
-                    <MenuItem value="data analyst">Data Analytics</MenuItem>
-                    <MenuItem value="data engineer">Data Engineer</MenuItem>
-                    <MenuItem value="ai/ml">AI/ML</MenuItem>
-                    <MenuItem value="full stack">Full Stack</MenuItem>
-                    <MenuItem value="data scientist">Data Scientist</MenuItem>
-                    <MenuItem value="software engineer">Software Engineer</MenuItem>
-                    <MenuItem value="devops">DevOps</MenuItem>
-                    <MenuItem value="cybersecurity">Cybersecurity</MenuItem>
-                  </Select>
-                </FormControl>
-              </Box>
-
-              {/* URL Selection */}
-              <Box>
-                <Typography variant="h6" sx={{ mb: 2, fontWeight: 600 }}>
-                  Select URLs to Convert ({selectedUrls.length} selected)
-                </Typography>
-                <Box sx={{ 
-                  maxHeight: 400, 
-                  overflowY: 'auto', 
-                  border: `1px solid ${theme.palette.grey[300]}`,
-                  borderRadius: 2,
-                  p: 2
-                }}>
-                  {pendingUrls.map((url: any) => (
-                    <Box
-                      key={url.id}
-                      sx={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: 2,
-                        p: 2,
-                        mb: 1,
-                        backgroundColor: selectedUrls.includes(url.id) ? theme.palette.primary.light : 'white',
-                        border: `1px solid ${selectedUrls.includes(url.id) ? theme.palette.primary.main : theme.palette.grey[200]}`,
-                        borderRadius: 1,
-                        cursor: 'pointer',
-                        '&:hover': {
-                          backgroundColor: selectedUrls.includes(url.id) ? theme.palette.primary.main : theme.palette.grey[50]
-                        }
-                      }}
-                      onClick={() => handleSelectUrlForConversion(url.id)}
-                    >
-                      <input
-                        type="checkbox"
-                        checked={selectedUrls.includes(url.id)}
-                        onChange={() => handleSelectUrlForConversion(url.id)}
-                        className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
-                      />
-                      <Box sx={{ flex: 1, minWidth: 0 }}>
-                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
-                          <CheckCircle size={16} color={theme.palette.success.main} />
-                          <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
-                            {url.company || url.domain}
-                          </Typography>
-                          <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-                            - {url.title || 'Job Position'}
-                          </Typography>
-                        </Box>
-                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 1 }}>
-                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                            <Tag size={14} />
-                            <Typography variant="caption">{url.category}</Typography>
-                          </Box>
-                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                            <User size={14} />
-                            <Typography variant="caption">{url.submittedBy}</Typography>
-                          </Box>
-                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                            <Calendar size={14} />
-                            <Typography variant="caption">
-                              {new Date(url.submittedAt).toLocaleDateString()}
-                            </Typography>
-                          </Box>
-                        </Box>
-                        <Typography
-                          variant="body2"
-                          sx={{
-                            color: 'text.secondary',
-                            overflow: 'hidden',
-                            textOverflow: 'ellipsis',
-                            whiteSpace: 'nowrap'
-                          }}
-                        >
-                          {url.url}
-                        </Typography>
-                        {url.description && (
-                          <Typography
-                            variant="body2"
-                            sx={{
-                              color: 'text.secondary',
-                              mt: 1,
-                              overflow: 'hidden',
-                              textOverflow: 'ellipsis',
-                              whiteSpace: 'nowrap'
-                            }}
-                          >
-                            {url.description}
-                          </Typography>
-                        )}
-                      </Box>
-                      <ExternalLink size={16} color={theme.palette.grey[400]} />
-                    </Box>
-                  ))}
-                </Box>
-              </Box>
-            </Box>
-          </DialogContent>
-          <DialogActions sx={{ p: 3 }}>
-            <Button onClick={handleCloseUrlConversionModal} color="inherit">
-              Cancel
-            </Button>
-            <Button
-              onClick={handleConvertUrlsToJobs}
-              variant="contained"
-              startIcon={<Link size={16} />}
-              disabled={selectedUrls.length === 0 || !urlToJobForm.category}
-            >
-              Convert {selectedUrls.length} URLs to Jobs
             </Button>
           </DialogActions>
         </Dialog>

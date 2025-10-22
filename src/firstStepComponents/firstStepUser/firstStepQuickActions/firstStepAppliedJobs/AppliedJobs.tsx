@@ -11,9 +11,9 @@ import isSameOrAfter from 'dayjs/plugin/isSameOrAfter';
 import { Calendar, Crown, Eye, Briefcase, Building, MapPin, Clock } from 'lucide-react';
 import { useSelector, useDispatch } from 'react-redux';
 import { useAuth0 } from '@auth0/auth0-react';
-import Navbar from '../../firstStepCommon/firstStepNavbar';
-import { fetchAppliedJobsWithDetails } from '../../../firstStepStore/firstStepReducer';
-import type { AppDispatch } from '../../../firstStepStore/firstStepStore';
+import Navbar from '../../../firstStepCommon/firstStepNavbar';
+import { fetchAppliedJobsWithDetails } from '../../../../firstStepStore/firstStepReducer';
+import type { AppDispatch } from '../../../../firstStepStore/firstStepStore';
 
 dayjs.extend(isSameOrAfter);
 

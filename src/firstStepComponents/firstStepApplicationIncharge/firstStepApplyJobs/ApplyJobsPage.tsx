@@ -53,7 +53,8 @@ import {
   unsaveJobForUser,
   addToDashboardForUser,
   removeFromDashboardForUser,
-  addJobIdsForUser
+  addJobIdsForUser,
+  fetchProfiles
 } from '../../../firstStepStore/firstStepReducer';
 import type { AppDispatch } from '../../../firstStepStore/firstStepStore';
 
@@ -152,6 +153,11 @@ const ApplyJobsPage: React.FC = () => {
   const [extraKeywords, setExtraKeywords] = useState<string>('');
   const [isCreatingResume, setIsCreatingResume] = useState(false);
   
+  // Profile state from Redux
+  const profiles = useSelector((state: any) => state.userInformation?.applicationIncharge?.profiles || []);
+  const isLoadingProfiles = useSelector((state: any) => state.userInformation?.applicationIncharge?.profilesLoading || false);
+  const [selectedProfileId, setSelectedProfileId] = useState<string>('');
+  
   // Notification state
   const [notification, setNotification] = useState({
     open: false,
@@ -181,10 +187,10 @@ const ApplyJobsPage: React.FC = () => {
     }
   };
   
-  // Fetch candidates from Redux on component mount
+  // Fetch candidates from Redux on component mount (only users with role 'user')
   useEffect(() => {
-    console.log('🔄 ApplyJobsPage: Dispatching fetchApplicationInchargeUsers thunk');
-    dispatch(fetchApplicationInchargeUsers({ limit: 100, skip: 0 }));
+    console.log('🔄 ApplyJobsPage: Dispatching fetchApplicationInchargeUsers thunk (filtering for regular users only)');
+    dispatch(fetchApplicationInchargeUsers({ limit: 100, skip: 0, roleFilter: 'user' }));
     
     // Test API connectivity on mount
     testApiConnectivity();
@@ -678,11 +684,16 @@ const ApplyJobsPage: React.FC = () => {
     // Fetch jobs for the selected candidate (flag and save states are initialized from applied jobs data)
     if (candidateId) {
       fetchJobsForUser(candidateId);
+      // Fetch profiles for the candidate from Redux
+      console.log('🔄 ApplyJobsPage: Fetching profiles for candidate:', candidateId);
+      dispatch(fetchProfiles(candidateId));
+      setSelectedProfileId(''); // Reset selected profile when candidate changes
     } else {
       setJobs([]);
       setJobsError(null);
       setFlaggedJobs(new Set());
       setSavedJobs(new Set());
+      setSelectedProfileId('');
     }
   };
   
@@ -1284,25 +1295,59 @@ const ApplyJobsPage: React.FC = () => {
     setSelectedJobForResume(null);
     setExtraKeywords('');
     setIsCreatingResume(false);
+    setSelectedProfileId(''); // Reset selected profile
   };
 
   const handleCreateResume = async () => {
-    if (!selectedJobForResume || !selectedCandidateId) return;
+    if (!selectedJobForResume || !selectedCandidateId) {
+      setNotification({
+        open: true,
+        message: 'Please select a job and candidate',
+        severity: 'error'
+      });
+      return;
+    }
+    
+    if (!selectedProfileId) {
+      setNotification({
+        open: true,
+        message: 'Please select a profile for resume generation',
+        severity: 'warning'
+      });
+      return;
+    }
     
     setIsCreatingResume(true);
+    
+    // Get the selected profile data
+    const selectedProfile = profiles.find((p: any) => p._id === selectedProfileId);
+    
     console.log('Creating tailored resume with:', {
       job: selectedJobForResume,
       candidateId: selectedCandidateId,
-      profile: null, // TODO: Fetch real profile data from backend
+      profile: selectedProfile,
       extraKeywords
     });
+    
+    // TODO: Call actual LLM API with JD + Profile data (summary, skills, experience)
+    // The LLM will receive:
+    // {
+    //   jobDescription: selectedJobForResume,
+    //   profile: {
+    //     profileType: selectedProfile.profileType,
+    //     summary: selectedProfile.summary,
+    //     skills: selectedProfile.skills,
+    //     experience: selectedProfile.experience
+    //   },
+    //   extraKeywords: extraKeywords
+    // }
     
     // Simulate LLM processing time
     setTimeout(() => {
       setIsCreatingResume(false);
       setNotification({
         open: true,
-        message: 'Resume created successfully! The tailored resume has been generated based on the job requirements and your profile.',
+        message: `ATS-friendly resume created successfully using ${selectedProfile?.profileType} profile! The resume includes summary, skills, and experience tailored to the job requirements.`,
         severity: 'success'
       });
       handleCloseResumeModal();
@@ -1387,7 +1432,11 @@ const ApplyJobsPage: React.FC = () => {
                 {isLoadingCandidates ? (
                   <MenuItem disabled>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, width: '100%' }}>
-                      <CircularProgress size={20} />
+                      <CircularProgress 
+                        size={20} 
+                        thickness={4}
+                        sx={{ color: theme.palette.primary.main }} 
+                      />
                       <Typography variant="body2">Loading candidates...</Typography>
                     </Box>
                   </MenuItem>
@@ -1794,11 +1843,18 @@ const ApplyJobsPage: React.FC = () => {
               <TableBody>
                 {!selectedCandidateId && isLoadingJobsWithApplications ? (
                   <TableRow>
-                    <TableCell colSpan={8} align="center" sx={{ py: 4 }}>
-                      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 2 }}>
-                        <CircularProgress size={24} />
-                        <Typography variant="h6" color="text.secondary">
+                    <TableCell colSpan={8} align="center" sx={{ py: 8 }}>
+                      <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 2 }}>
+                        <CircularProgress 
+                          size={60} 
+                          thickness={4}
+                          sx={{ color: theme.palette.primary.main, mb: 2 }} 
+                        />
+                        <Typography variant="h6" sx={{ fontWeight: 600, color: theme.palette.text.primary }}>
                           Loading all jobs...
+                        </Typography>
+                        <Typography variant="body2" color="text.secondary">
+                          Fetching job applications from the server
                         </Typography>
                       </Box>
                     </TableCell>
@@ -1827,12 +1883,19 @@ const ApplyJobsPage: React.FC = () => {
                   </TableRow>
                 ) : selectedCandidateId && isLoadingJobs ? (
                    <TableRow>
-                     <TableCell colSpan={11} align="center" sx={{ py: 4 }}>
-                      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 2 }}>
-                        <CircularProgress size={24} />
-                        <Typography variant="h6" color="text.secondary">
+                     <TableCell colSpan={11} align="center" sx={{ py: 8 }}>
+                      <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 2 }}>
+                        <CircularProgress 
+                          size={60} 
+                          thickness={4}
+                          sx={{ color: theme.palette.primary.main, mb: 2 }} 
+                        />
+                        <Typography variant="h6" sx={{ fontWeight: 600, color: theme.palette.text.primary }}>
                           Loading jobs for {selectedCandidate?.name}...
                          </Typography>
+                         <Typography variant="body2" color="text.secondary">
+                          Fetching job applications
+                        </Typography>
                       </Box>
                     </TableCell>
                   </TableRow>
@@ -2285,15 +2348,17 @@ const ApplyJobsPage: React.FC = () => {
         <DialogContent sx={{ p: 0 }}>
           {selectedJobForResume && selectedCandidateId && (
             <Box sx={{ display: 'flex', minHeight: '60vh' }}>
-              {/* Left Side - Profile Summary & Experience */}
+              {/* Left Side - Profile Selection & Data */}
               <Box sx={{ 
                 flex: 1, 
                 p: 3, 
                 borderRight: `1px solid ${theme.palette.grey[200]}`,
-                backgroundColor: theme.palette.grey[50]
+                backgroundColor: theme.palette.grey[50],
+                maxHeight: '70vh',
+                overflowY: 'auto'
               }}>
                 <Typography variant="h6" sx={{ fontWeight: 600, mb: 2, color: theme.palette.primary.main }}>
-                  Profile Summary
+                  Select Profile
                 </Typography>
                 <Box sx={{ mb: 3 }}>
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 2 }}>
@@ -2310,51 +2375,100 @@ const ApplyJobsPage: React.FC = () => {
                       </Typography>
                     </Box>
                   </Box>
-                  <Typography variant="body2" sx={{ 
-                    lineHeight: 1.6, 
-                    color: theme.palette.text.primary,
-                    backgroundColor: 'white',
-                    p: 2,
-                    borderRadius: 2,
-                    border: `1px solid ${theme.palette.grey[200]}`
-                  }}>
-                    {selectedCandidate?.name ? `${selectedCandidate.name}'s professional summary will be generated based on their profile data.` : 'Professional summary will be generated based on candidate profile data.'}
-                  </Typography>
+                  
+                  {/* Profile Dropdown */}
+                  <FormControl fullWidth sx={{ mb: 2 }}>
+                    <InputLabel>Choose Profile</InputLabel>
+                    <Select
+                      value={selectedProfileId}
+                      label="Choose Profile"
+                      onChange={(e) => setSelectedProfileId(e.target.value)}
+                      disabled={isLoadingProfiles || profiles.length === 0}
+                      sx={{
+                        backgroundColor: 'white',
+                        '& .MuiOutlinedInput-root': {
+                          borderRadius: 2,
+                        }
+                      }}
+                    >
+                      <MenuItem value="">
+                        <Typography variant="body2" sx={{ fontStyle: 'italic', color: theme.palette.text.secondary }}>
+                          {isLoadingProfiles ? 'Loading profiles...' : profiles.length === 0 ? 'No profiles available' : 'Select a profile...'}
+                        </Typography>
+                      </MenuItem>
+                      {profiles.map((profile: any) => (
+                        <MenuItem key={profile._id} value={profile._id}>
+                          <Box>
+                            <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                              {profile.profileType}
+                            </Typography>
+                            <Typography variant="caption" color="text.secondary">
+                              Updated: {new Date(profile.updatedAt || profile.createdAt || '').toLocaleDateString()}
+                            </Typography>
+                          </Box>
+                        </MenuItem>
+                      ))}
+                    </Select>
+                  </FormControl>
+                  
+                  {profiles.length === 0 && !isLoadingProfiles && (
+                    <Alert severity="warning" sx={{ mb: 2 }}>
+                      No profiles found for this candidate. Please create a profile first.
+                    </Alert>
+                  )}
                 </Box>
 
-                <Typography variant="h6" sx={{ fontWeight: 600, mb: 2, color: theme.palette.primary.main }}>
-                  Professional Experience
-                </Typography>
-                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                  {selectedCandidate?.name ? (
-                    <Typography variant="body2" color="text.secondary" sx={{ fontStyle: 'italic' }}>
-                      Professional experience will be generated based on {selectedCandidate.name}'s profile data.
+                {/* Show selected profile data */}
+                {selectedProfileId && profiles.find((p: any) => p._id === selectedProfileId) && (
+                  <>
+                    <Typography variant="h6" sx={{ fontWeight: 600, mb: 2, color: theme.palette.primary.main }}>
+                      Profile Summary
                     </Typography>
-                  ) : (
-                    <Typography variant="body2" color="text.secondary" sx={{ fontStyle: 'italic' }}>
-                      Professional experience will be generated based on candidate profile data.
-                    </Typography>
-                  )}
-                  {/* TODO: Replace with real experience data from backend */}
-                  {/* {mockProfiles[selectedCandidateId as keyof typeof mockProfiles]?.experience.map((exp, index) => (
-                    <Card key={index} sx={{ 
-                      p: 2, 
+                    <Typography variant="body2" sx={{ 
+                      lineHeight: 1.6, 
+                      color: theme.palette.text.primary,
                       backgroundColor: 'white',
+                      p: 2,
+                      borderRadius: 2,
                       border: `1px solid ${theme.palette.grey[200]}`,
-                      borderRadius: 2
+                      mb: 3,
+                      whiteSpace: 'pre-wrap'
                     }}>
-                      <Typography variant="subtitle1" sx={{ fontWeight: 600, color: theme.palette.primary.main }}>
-                        {exp.title}
-                      </Typography>
-                      <Typography variant="body2" sx={{ fontWeight: 500, color: theme.palette.text.secondary, mb: 0.5 }}>
-                        {exp.company} • {exp.duration}
-                      </Typography>
-                      <Typography variant="body2" sx={{ lineHeight: 1.5, color: theme.palette.text.primary }}>
-                        {exp.description}
-                      </Typography>
-                    </Card>
-                  ))} */}
-                </Box>
+                      {profiles.find((p: any) => p._id === selectedProfileId)?.summary}
+                    </Typography>
+
+                    <Typography variant="h6" sx={{ fontWeight: 600, mb: 2, color: theme.palette.primary.main }}>
+                      Skills
+                    </Typography>
+                    <Typography variant="body2" sx={{ 
+                      lineHeight: 1.6, 
+                      color: theme.palette.text.primary,
+                      backgroundColor: 'white',
+                      p: 2,
+                      borderRadius: 2,
+                      border: `1px solid ${theme.palette.grey[200]}`,
+                      mb: 3,
+                      whiteSpace: 'pre-wrap'
+                    }}>
+                      {profiles.find((p: any) => p._id === selectedProfileId)?.skills}
+                    </Typography>
+
+                    <Typography variant="h6" sx={{ fontWeight: 600, mb: 2, color: theme.palette.primary.main }}>
+                      Professional Experience
+                    </Typography>
+                    <Typography variant="body2" sx={{ 
+                      lineHeight: 1.6, 
+                      color: theme.palette.text.primary,
+                      backgroundColor: 'white',
+                      p: 2,
+                      borderRadius: 2,
+                      border: `1px solid ${theme.palette.grey[200]}`,
+                      whiteSpace: 'pre-wrap'
+                    }}>
+                      {profiles.find((p: any) => p._id === selectedProfileId)?.experience}
+                    </Typography>
+                  </>
+                )}
               </Box>
 
               {/* Right Side - Job Description */}

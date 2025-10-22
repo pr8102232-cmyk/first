@@ -67,6 +67,43 @@ export class FirstJobSubscriptionDetailService {
       throw error;
     }
   }
+
+  // Update subscription for a user (Super Admin function)
+  static async updateSubscription(userId: string, subscriptionType: string) {
+    try {
+      console.log('🔍 FirstJobSubscriptionDetailService: Starting updateSubscription');
+      console.log('📤 Request URL:', `${API_BASE_URL}/firstStep/subscription/update`);
+      console.log('📤 Request Body:', { user_id: userId, subscription_type: subscriptionType });
+      
+      const response = await fetch(`${API_BASE_URL}/firstStep/subscription/update`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          user_id: userId,
+          subscription_type: subscriptionType
+        })
+      });
+      
+      console.log('📥 Response Status:', response.status);
+      console.log('📥 Response OK:', response.ok);
+      
+      if (!response.ok) {
+        const errorData = await response.json();
+        console.error('❌ HTTP Error:', response.status, errorData);
+        throw new Error(errorData.message || `HTTP error! status: ${response.status}`);
+      }
+      
+      const data = await response.json();
+      console.log('✅ Subscription Updated:', data);
+      
+      return data;
+    } catch (error) {
+      console.error('❌ Failed to update subscription:', error);
+      throw error;
+    }
+  }
 }
 
 export default FirstJobSubscriptionDetailService;

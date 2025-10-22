@@ -18,8 +18,8 @@ import SuperAdminDashboard from "../firstStepSuperAdmin/SuperAdminDashboard/Supe
 import UserDashboardAutomations from "../firstStepSuperAdmin/UserDashboardAutomations/UserDashboardAutomations";
 import CommunicationNotifications from "../firstStepSuperAdmin/CommunicationNotifications/CommunicationNotifications";
 import ApplyJobsPage from "../firstStepApplicationIncharge/firstStepApplyJobs/ApplyJobsPage";
-import ResumeAccess from "../firstStepUser/firstStepResumeAccess/ResumeAccess";
-import AppliedJobs from "../firstStepUser/firstStepAppliedJobs/AppliedJobs";
+import ResumeAccess from "../firstStepUser/firstStepQuickActions/firstStepResumeAccess/ResumeAccess";
+import AppliedJobs from "../firstStepUser/firstStepQuickActions/firstStepAppliedJobs/AppliedJobs";
 import AddJobPage from "../firstStepUser/firstStepAddJob/AddJobPage";
 import FirstStepAuthGuard from "../firstStepCommon/firstStepAuthGuard";
 

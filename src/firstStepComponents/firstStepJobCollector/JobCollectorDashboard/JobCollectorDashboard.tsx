@@ -23,6 +23,7 @@ import {
   InputLabel,
   Select,
   MenuItem,
+  CircularProgress,
 } from '@mui/material';
 import { styled } from '@mui/material/styles';
 import { 
@@ -523,26 +524,19 @@ const JobCollectorDashboard: React.FC = () => {
 
           {/* Loading State */}
           {jobsLoading ? (
-            <Box sx={{ textAlign: 'center', py: 4 }}>
-              <Box 
-                sx={{
-                  width: 40,
-                  height: 40,
-                  border: `4px solid ${theme.palette.grey[300]}`,
-                  borderTop: `4px solid ${theme.palette.primary.main}`,
-                  borderRadius: '50%',
-                  animation: 'spin 1s linear infinite',
-                  margin: '0 auto 16px',
-                  '@keyframes spin': {
-                    '0%': { transform: 'rotate(0deg)' },
-                    '100%': { transform: 'rotate(360deg)' }
-                  }
-                }}
+            <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', py: 8 }}>
+              <CircularProgress 
+                size={60} 
+                thickness={4}
+                sx={{ 
+                  color: theme.palette.primary.main,
+                  mb: 3
+                }} 
               />
-              <Typography variant="h6" color="text.secondary" sx={{ mb: 1 }}>
+              <Typography variant="h6" sx={{ fontWeight: 600, color: theme.palette.text.primary, mb: 1 }}>
                 Loading jobs...
               </Typography>
-              <Typography variant="body2" color="text.disabled">
+              <Typography variant="body2" color="text.secondary">
                 Fetching your job data from the server
               </Typography>
             </Box>
@@ -929,19 +923,10 @@ const JobCollectorDashboard: React.FC = () => {
             }}>
               {isLoading ? (
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-                  <Box 
-                    sx={{
-                      width: 20,
-                      height: 20,
-                      border: `2px solid ${theme.palette.grey[300]}`,
-                      borderTop: `2px solid ${theme.palette.primary.main}`,
-                      borderRadius: '50%',
-                      animation: 'spin 1s linear infinite',
-                      '@keyframes spin': {
-                        '0%': { transform: 'rotate(0deg)' },
-                        '100%': { transform: 'rotate(360deg)' }
-                      }
-                    }}
+                  <CircularProgress 
+                    size={20} 
+                    thickness={4}
+                    sx={{ color: theme.palette.primary.main }} 
                   />
                   <Typography variant="body2" color="text.secondary">
                     Loading more jobs...

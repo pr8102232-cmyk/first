@@ -1,6 +1,6 @@
 import React from 'react';
 import { FileText } from 'lucide-react';
-import FirstStepUnifiedLayout from '../../firstStepCommon/firstStepUserDashboardLayout';
+import FirstStepUnifiedLayout from '../../../firstStepCommon/firstStepUserDashboardLayout';
 
 const ResumeAccess: React.FC = () => {
   return (

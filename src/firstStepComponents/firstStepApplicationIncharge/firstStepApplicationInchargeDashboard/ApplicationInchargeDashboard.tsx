@@ -80,6 +80,39 @@ const AdminDashboard: React.FC = () => {
   const backendUser = useSelector((state: any) => state.userInformation?.user);
   const userName = backendUser?.name || backendUser?.given_name || 'Admin User';
   
+  // Helper function to get subscription chip styling
+  const getSubscriptionChipStyle = (subscription: string) => {
+    const lowerSub = (subscription || '').toLowerCase();
+    
+    if (lowerSub.includes('premium')) {
+      return {
+        backgroundColor: '#10b981', // Green
+        color: 'white',
+        fontWeight: 600
+      };
+    } else if (lowerSub.includes('essentials')) {
+      return {
+        backgroundColor: '#3b82f6', // Blue
+        color: 'white',
+        fontWeight: 500
+      };
+    } else if (lowerSub.includes('normal')) {
+      return {
+        backgroundColor: '#f59e0b', // Orange/Amber
+        color: 'white',
+        fontWeight: 500
+      };
+    } else {
+      if (lowerSub.includes('li')) {
+      return {
+        backgroundColor: '#6b7280', // Gray
+          color: 'white',
+          fontWeight: 500
+        };
+      }
+    }
+  };
+  
   // Get users data from Redux store
   const users = useSelector((state: any) => state.userInformation?.applicationIncharge?.users || []);
   const isLoadingUsers = useSelector((state: any) => state.userInformation?.applicationIncharge?.usersLoading || false);
@@ -139,10 +172,10 @@ const AdminDashboard: React.FC = () => {
     severity: 'success' as 'success' | 'error' | 'warning' | 'info'
   });
 
-  // Fetch users from Redux on component mount
+  // Fetch users from Redux on component mount (only users with role 'user')
   useEffect(() => {
-    console.log('🔄 AdminDashboard: Dispatching fetchApplicationInchargeUsers thunk');
-    dispatch(fetchApplicationInchargeUsers({ limit: 100, skip: 0 }));
+    console.log('🔄 AdminDashboard: Dispatching fetchApplicationInchargeUsers thunk (filtering for regular users only)');
+    dispatch(fetchApplicationInchargeUsers({ limit: 100, skip: 0, roleFilter: 'user' }));
   }, [dispatch]);
 
   // Debug logging for admin dashboard
@@ -592,7 +625,7 @@ const AdminDashboard: React.FC = () => {
       
       // Refresh users data to show updated job counts
       console.log('🔄 Refreshing users data after job assignment...');
-      await dispatch(fetchApplicationInchargeUsers({ limit: 100, skip: 0 }));
+      await dispatch(fetchApplicationInchargeUsers({ limit: 100, skip: 0, roleFilter: 'user' }));
       
     } catch (error: any) {
       console.error('❌ Error adding Job IDs:', error);
@@ -711,8 +744,8 @@ const AdminDashboard: React.FC = () => {
           </Box>
         </Box>
       </StyledCard>
-
-      {/* Admin-specific sections showing "Not Applicable" */}
+{/*  
+      Admin-specific sections showing "Not Applicable"
       <StyledCard sx={{ p: 4, mb: 4, background: 'white' }}>
         <Typography
           variant="h4"
@@ -731,7 +764,7 @@ const AdminDashboard: React.FC = () => {
           gridTemplateColumns: { xs: '1fr', md: 'repeat(3, 1fr)' },
           gap: 3
         }}>
-          {/* Subscription Status */}
+         
           <Box sx={{
             p: 3,
             borderRadius: 2,
@@ -750,7 +783,7 @@ const AdminDashboard: React.FC = () => {
             </Typography>
           </Box>
 
-          {/* Payment Status */}
+     
           <Box sx={{
             p: 3,
             borderRadius: 2,
@@ -769,7 +802,7 @@ const AdminDashboard: React.FC = () => {
             </Typography>
           </Box>
 
-          {/* Assigned Tasks */}
+        
           <Box sx={{
             p: 3,
             borderRadius: 2,
@@ -788,7 +821,7 @@ const AdminDashboard: React.FC = () => {
             </Typography>
           </Box>
         </Box>
-      </StyledCard>
+      </StyledCard> */}
 
 
       {/* Candidate Management */}
@@ -807,7 +840,7 @@ const AdminDashboard: React.FC = () => {
           <Button
             variant="outlined"
             startIcon={<RefreshCw size={16} />}
-            onClick={() => dispatch(fetchApplicationInchargeUsers({ limit: 100, skip: 0 }))}
+            onClick={() => dispatch(fetchApplicationInchargeUsers({ limit: 100, skip: 0, roleFilter: 'user' }))}
             disabled={isLoadingUsers}
             sx={{
               borderColor: theme.palette.primary.main,
@@ -831,7 +864,7 @@ const AdminDashboard: React.FC = () => {
               <Button 
                 color="inherit" 
                 size="small" 
-                onClick={() => dispatch(fetchApplicationInchargeUsers({ limit: 100, skip: 0 }))}
+                onClick={() => dispatch(fetchApplicationInchargeUsers({ limit: 100, skip: 0, roleFilter: 'user' }))}
                 disabled={isLoadingUsers}
               >
                 Retry
@@ -898,7 +931,7 @@ const AdminDashboard: React.FC = () => {
                     startIcon={<RefreshCw size={16} />}
                     onClick={(e) => {
                       e.stopPropagation();
-                      dispatch(fetchApplicationInchargeUsers({ limit: 100, skip: 0 }));
+                      dispatch(fetchApplicationInchargeUsers({ limit: 100, skip: 0, roleFilter: 'user' }));
                     }}
                   >
                     Retry
@@ -919,9 +952,9 @@ const AdminDashboard: React.FC = () => {
                       </Typography>
                     </Box>
                     <Chip 
-                      label={candidate.status} 
+                      label={candidate.subscription || 'No Subscription'} 
                       size="small" 
-                      color={candidate.status === 'Active' ? 'success' : 'warning'}
+                      sx={getSubscriptionChipStyle(candidate.subscription)}
                     />
                   </Box>
                 </MenuItem>
@@ -959,7 +992,7 @@ const AdminDashboard: React.FC = () => {
               </Typography>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
                 <Chip 
-                  label={selectedCandidate.role} 
+                  label={selectedCandidate.role || 'User'} 
                   size="small" 
                   sx={{ 
                     background: theme.palette.info.main, 
@@ -968,9 +1001,9 @@ const AdminDashboard: React.FC = () => {
                   }}
                 />
                 <Chip 
-                  label={selectedCandidate.status} 
+                  label={selectedCandidate.subscription || 'No Subscription'} 
                   size="small" 
-                  color={selectedCandidate.status === 'Active' ? 'success' : 'warning'}
+                  sx={getSubscriptionChipStyle(selectedCandidate.subscription)}
                 />
               </Box>
             </Box>

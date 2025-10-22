@@ -2,8 +2,9 @@ import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
 import FirstStepSubscriptionDetailService from "../firstStepServices/firstStepSubscriptionDetailService";
 import UserInfoService from "../firstStepServices/firstStepUserInfoService";
 import FirstStepApplicationInchargeService from "../firstStepServices/firstStepApplicationInchargeService";
-import { firstStepJobService } from "../firstStepServices/firstStepAddedJobsService";
-import FirstStepUserDashboardService from "../firstStepServices/firstStepUserDashboardService";
+import { firstStepJobService } from "../firstStepServices/firstStepJobCollectorService";
+import FirstStepUserDashboardService from "../firstStepServices/firstStepAppliedJobService";
+import * as profileService from "../firstStepServices/firstStepProfileService";
 
 
 // Function to fetch subscription data from backend and map to premiumSubscription format
@@ -65,21 +66,66 @@ export const fetchSubscriptionDataAsync = createAsyncThunk(
 // Async thunks for Application Incharge operations
 export const fetchApplicationInchargeUsers = createAsyncThunk(
     'userInformation/fetchApplicationInchargeUsers',
-    async ({ limit = 100, skip = 0 }: { limit?: number; skip?: number }) => {
+    async ({ limit = 100, skip = 0, roleFilter }: { limit?: number; skip?: number; roleFilter?: string | undefined }) => {
         try {
-            const response = await UserInfoService.getAllUsers(limit, skip);
+            console.log('🔄 Thunk: fetchApplicationInchargeUsers - fetching users with role filter:', roleFilter);
+            
+            // Fetch users with optional role filter from backend
+            const response = await UserInfoService.getAllUsers(limit, skip, roleFilter);
             const allUsers = UserInfoService.transformUsersData(response.users || []);
             
-            // Filter out admin/management roles from candidate list
-            const adminRoles = ['superadmin', 'application_incharge', 'job_collector'];
-            const candidateUsers = allUsers.filter(user => {
-                const userRole = user.role?.toLowerCase() || '';
-                const isAdminRole = adminRoles.includes(userRole);
-                return !isAdminRole;
-            });
+            // Fetch subscription data for each user
+            console.log('🔄 Thunk: Fetching subscription data for all users...');
+            const usersWithSubscriptions = await Promise.all(
+                allUsers.map(async (user) => {
+                    try {
+                        const subData = await fetchSubscriptionData(user.id);
+                        return {
+                            ...user,
+                            subscription: subData?.type || 'Normal Plan'
+                        };
+                    } catch (error) {
+                        console.warn(`⚠️ Failed to fetch subscription for user ${user.email}:`, error);
+                        return {
+                            ...user,
+                            subscription: 'Normal Plan'
+                        };
+                    }
+                })
+            );
             
-            return candidateUsers;
+            // If no roleFilter specified (undefined), return ALL users (for Super Admin)
+            if (roleFilter === undefined) {
+                console.log(`✅ Thunk: No role filter - returning ALL ${usersWithSubscriptions.length} users (Super Admin mode)`);
+                return usersWithSubscriptions;
+            }
+            
+            // If roleFilter is 'user', filter to only regular users
+            if (roleFilter === 'user') {
+                // Additional client-side filtering to ensure only "user" role
+                // This filters out admin roles (Application_Incharge, Job_Collector, Super_Admin)
+                const adminRoles = ['superadmin', 'super_admin', 'super admin', 'application_incharge', 'application incharge', 'job_collector', 'job collector'];
+                const candidateUsers = usersWithSubscriptions.filter(user => {
+                    const userRole = (user.role || '').toLowerCase().trim();
+                    const isAdminRole = adminRoles.includes(userRole);
+                    const isRegularUser = userRole === 'user' || userRole === '';
+                    
+                    if (!isRegularUser && isAdminRole) {
+                        console.log(`🚫 Filtering out admin user: ${user.email} (role: ${user.role})`);
+                    }
+                    
+                    return isRegularUser;
+                });
+                
+                console.log(`✅ Thunk: Returning ${candidateUsers.length} regular users (filtered from ${usersWithSubscriptions.length} total)`);
+                return candidateUsers;
+            }
+            
+            // For any other roleFilter, return all users
+            console.log(`✅ Thunk: Returning ${usersWithSubscriptions.length} users with role filter: ${roleFilter}`);
+            return usersWithSubscriptions;
         } catch (error: any) {
+            console.error('❌ Thunk: Error fetching users:', error);
             throw new Error(error.message || 'Failed to fetch users');
         }
     }
@@ -371,6 +417,55 @@ export const createManualJob = createAsyncThunk(
     }
 );
 
+// Profile Management Async Thunks
+export const fetchProfiles = createAsyncThunk(
+    'userInformation/fetchProfiles',
+    async (userId: string) => {
+        try {
+            const profiles = await profileService.getProfiles(userId);
+            return profiles;
+        } catch (error: any) {
+            throw new Error(error.message || 'Failed to fetch profiles');
+        }
+    }
+);
+
+export const createProfile = createAsyncThunk(
+    'userInformation/createProfile',
+    async (data: { user_id: string; profileType: string; summary: string; skills: string; experience: string }) => {
+        try {
+            const response = await profileService.createProfile(data);
+            return response;
+        } catch (error: any) {
+            throw new Error(error.message || 'Failed to create profile');
+        }
+    }
+);
+
+export const updateProfile = createAsyncThunk(
+    'userInformation/updateProfile',
+    async (data: { user_id: string; profile_id: string; profileType?: string; summary?: string; skills?: string; experience?: string }) => {
+        try {
+            const response = await profileService.updateProfile(data);
+            return response;
+        } catch (error: any) {
+            throw new Error(error.message || 'Failed to update profile');
+        }
+    }
+);
+
+export const deleteProfile = createAsyncThunk(
+    'userInformation/deleteProfile',
+    async (data: { user_id: string; profile_id: string }) => {
+        try {
+            await profileService.deleteProfile(data);
+            return data.profile_id;
+        } catch (error: any) {
+            throw new Error(error.message || 'Failed to delete profile');
+        }
+    }
+);
+
 const applicationState = createSlice({
     name: "applicationState",
     initialState: {
@@ -487,7 +582,12 @@ const userInformation = createSlice({
             appliedJobs: [] as any[],
             jobsByIds: [] as any[],
             jobsByIdsLoading: false,
-            jobsByIdsError: null as string | null
+            jobsByIdsError: null as string | null,
+            // Profile management state
+            profiles: [] as any[],
+            profilesLoading: false,
+            profilesError: null as string | null,
+            selectedProfileId: ''
         },
         // User Dashboard specific state
         userDashboard: {
@@ -835,7 +935,11 @@ const userInformation = createSlice({
                     appliedJobs: [] as any[],
                     jobsByIds: [] as any[],
                     jobsByIdsLoading: false,
-                    jobsByIdsError: null as string | null
+                    jobsByIdsError: null as string | null,
+                    profiles: [] as any[],
+                    profilesLoading: false,
+                    profilesError: null as string | null,
+                    selectedProfileId: ''
                 },
                 userDashboard: {
                     appliedJobs: [] as any[],
@@ -1009,6 +1113,64 @@ const userInformation = createSlice({
             .addCase(fetchAppliedJobsWithDetails.rejected, (state, action) => {
                 state.userDashboard.appliedJobsLoading = false;
                 state.userDashboard.appliedJobsError = action.error.message || 'Failed to fetch applied jobs';
+            })
+            // Handle fetchProfiles
+            .addCase(fetchProfiles.pending, (state) => {
+                state.applicationIncharge.profilesLoading = true;
+                state.applicationIncharge.profilesError = null;
+            })
+            .addCase(fetchProfiles.fulfilled, (state, action) => {
+                state.applicationIncharge.profilesLoading = false;
+                state.applicationIncharge.profiles = action.payload;
+                state.applicationIncharge.profilesError = null;
+            })
+            .addCase(fetchProfiles.rejected, (state, action) => {
+                state.applicationIncharge.profilesLoading = false;
+                state.applicationIncharge.profilesError = action.error.message || 'Failed to fetch profiles';
+            })
+            // Handle createProfile
+            .addCase(createProfile.pending, (state) => {
+                state.applicationIncharge.profilesLoading = true;
+                state.applicationIncharge.profilesError = null;
+            })
+            .addCase(createProfile.fulfilled, (state) => {
+                state.applicationIncharge.profilesLoading = false;
+                state.applicationIncharge.profilesError = null;
+                // Will refetch profiles after create
+            })
+            .addCase(createProfile.rejected, (state, action) => {
+                state.applicationIncharge.profilesLoading = false;
+                state.applicationIncharge.profilesError = action.error.message || 'Failed to create profile';
+            })
+            // Handle updateProfile
+            .addCase(updateProfile.pending, (state) => {
+                state.applicationIncharge.profilesLoading = true;
+                state.applicationIncharge.profilesError = null;
+            })
+            .addCase(updateProfile.fulfilled, (state) => {
+                state.applicationIncharge.profilesLoading = false;
+                state.applicationIncharge.profilesError = null;
+                // Will refetch profiles after update
+            })
+            .addCase(updateProfile.rejected, (state, action) => {
+                state.applicationIncharge.profilesLoading = false;
+                state.applicationIncharge.profilesError = action.error.message || 'Failed to update profile';
+            })
+            // Handle deleteProfile
+            .addCase(deleteProfile.pending, (state) => {
+                state.applicationIncharge.profilesLoading = true;
+                state.applicationIncharge.profilesError = null;
+            })
+            .addCase(deleteProfile.fulfilled, (state, action) => {
+                state.applicationIncharge.profilesLoading = false;
+                state.applicationIncharge.profiles = state.applicationIncharge.profiles.filter(
+                    (profile: any) => profile._id !== action.payload
+                );
+                state.applicationIncharge.profilesError = null;
+            })
+            .addCase(deleteProfile.rejected, (state, action) => {
+                state.applicationIncharge.profilesLoading = false;
+                state.applicationIncharge.profilesError = action.error.message || 'Failed to delete profile';
             });
     }
 })

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   AppBar,
   Box,
@@ -18,6 +18,10 @@ import {
   Badge,
   useTheme,
   Tooltip,
+  Divider,
+  ListItemIcon,
+  Chip,
+  CircularProgress,
 } from '@mui/material';
 import {
   Menu as MenuIcon,
@@ -31,11 +35,19 @@ import {
   User,
   FileText,
   Plus,
-  Link,
 } from 'lucide-react';
 import { useSelector } from 'react-redux';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth0 } from '@auth0/auth0-react';
+import { 
+  useNotificationCount, 
+  useNotifications, 
+  useMarkAllNotificationsAsRead,
+  formatNotificationMessage,
+  getNotificationIcon,
+  formatRelativeTime,
+  Notification
+} from '../../firstStepServices/firstStepNotificationService';
 
 interface NavbarProps {
   windowProp?: () => Window;   
@@ -54,9 +66,10 @@ const navItems = [
 
 // Auth buttons (Login/Signup)
 const AuthButtons: React.FC = () => {
-  const { loginWithRedirect, isAuthenticated } = useAuth0();
+  const { loginWithRedirect, isAuthenticated, isLoading } = useAuth0();
 
-  if (isAuthenticated) return null;
+  // Don't show buttons while loading or if authenticated
+  if (isLoading || isAuthenticated) return null;
 
   const handleSignUp = () => {
     loginWithRedirect({
@@ -124,7 +137,7 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
   const { user: mockUser } = userInformation || {};
   const directPremiumSubscription = useSelector((state: any) => state.userInformation?.premiumSubscription);
 
-  const { logout, isAuthenticated, user: auth0User } = useAuth0();
+  const { logout, isAuthenticated, user: auth0User, isLoading: auth0Loading } = useAuth0();
   
   // Use Auth0 user if authenticated, otherwise mock data
   const user = isAuthenticated && auth0User ? auth0User : mockUser;
@@ -135,8 +148,45 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [notificationAnchor, setNotificationAnchor] = useState<null | HTMLElement>(null);
+  const [hasCompletedInitialAuthCheck, setHasCompletedInitialAuthCheck] = useState(false);
+  const isFirstRender = useRef(true);
   const open = Boolean(anchorEl);
   const notificationOpen = Boolean(notificationAnchor);
+
+  // Get user ID for notifications
+  const userId = user?.sub || user?.user_id || user?.id;
+
+  // Notification hooks
+  const { data: notificationCount, isLoading: countLoading } = useNotificationCount(userId);
+  const { data: notificationsData, isLoading: notificationsLoading } = useNotifications(userId, 10, 0, false);
+  const markAllAsReadMutation = useMarkAllNotificationsAsRead();
+
+  const notifications = notificationsData?.notifications || [];
+  const unreadCount = notificationCount?.count || 0;
+
+  // Track when initial authentication check is complete
+  // This prevents the flash of Sign In/Sign Up buttons on page refresh
+  useEffect(() => {
+    // Mark that we've had at least one render
+    isFirstRender.current = false;
+    
+    // If Auth0 is not loading, check authentication state
+    if (!auth0Loading) {
+      // If authenticated, wait for Redux store to populate user data
+      if (isAuthenticated) {
+        // Wait for user info to be loaded in Redux
+        if (userInformation?.user || userInformation?.userRole !== undefined) {
+          setHasCompletedInitialAuthCheck(true);
+        }
+      } else {
+        // If not authenticated, wait a bit to ensure session restoration had a chance
+        const timer = setTimeout(() => {
+          setHasCompletedInitialAuthCheck(true);
+        }, 1000);
+        return () => clearTimeout(timer);
+      }
+    }
+  }, [auth0Loading, isAuthenticated, userInformation?.user, userInformation?.userRole]);
 
   // Check if user might be admin (Application_Incharge, Job_Collector, or Super_Admin)
   const mightBeAdmin = auth0User?.user_metadata?.role === 'Application_Incharge' || 
@@ -146,6 +196,26 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
                       auth0User?.user_metadata?.role === 'Super_Admin' || 
                       auth0User?.auth0_data?.user_metadata?.role === 'Super_Admin';
   const isDeterminingRole = isAuthenticated && mightBeAdmin && userInformation?.userRole === null;
+  
+  // Comprehensive loading check - check if we're still determining authentication status
+  // Wait for both Auth0 AND Redux user information to be ready
+  const isUserInfoLoading = isAuthenticated && (!userInformation?.user || userInformation?.userRole === undefined);
+  const isLoadingAuth = isFirstRender.current || auth0Loading || isUserInfoLoading || !hasCompletedInitialAuthCheck;
+  
+  // Debug logging
+  console.log('🔍 Navbar Loading State:', {
+    isAuthenticated,
+    userRole: userInformation?.userRole,
+    isAdmin: userInformation?.isAdmin,
+    auth0Loading,
+    isUserInfoLoading,
+    hasCompletedInitialAuthCheck,
+    isFirstRender: isFirstRender.current,
+    hasReduxUser: !!userInformation?.user,
+    isLoadingAuth,
+    willShowButtons: !isLoadingAuth && !isAuthenticated,
+    willShowAuthUI: !isLoadingAuth && isAuthenticated
+  });
   
   // Filter nav items by user role
   console.log(' Navbar Debug:', {
@@ -207,8 +277,18 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
     navigate(path);
   };
 
-  const handleNotificationClick = (event: React.MouseEvent<HTMLElement>) => {
+  const handleNotificationClick = async (event: React.MouseEvent<HTMLElement>) => {
     setNotificationAnchor(event.currentTarget);
+    
+    // Automatically mark all notifications as read when opening the panel
+    if (userId && unreadCount > 0) {
+      try {
+        await markAllAsReadMutation.mutateAsync(userId);
+        console.log('✅ All notifications automatically marked as read on panel open');
+      } catch (error) {
+        console.error('❌ Error auto-marking notifications as read:', error);
+      }
+    }
   };
 
   const handleNotificationClose = () => {
@@ -267,7 +347,14 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
         </Typography>
       </Box>
 
-      {isAuthenticated ? (
+      {isLoadingAuth ? (
+        <Box sx={{ p: 4, textAlign: 'center' }}>
+          <CircularProgress size={40} sx={{ color: theme.palette.primary.main }} />
+          <Typography variant="body2" color="text.secondary" sx={{ mt: 2 }}>
+            Loading...
+          </Typography>
+        </Box>
+      ) : isAuthenticated ? (
         <List sx={{ px: 2, py: 2 }}>
           {isDeterminingRole ? (
             <ListItem sx={{ justifyContent: 'center', py: 2 }}>
@@ -342,8 +429,8 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
         }}
       >
         <Toolbar sx={{ minHeight: '70px !important', px: { xs: 2, md: 4 } }}>
-          {/* Mobile Menu Button - Only show when authenticated */}
-          {isAuthenticated && (
+          {/* Mobile Menu Button - Only show when authenticated and loaded */}
+          {!isLoadingAuth && isAuthenticated && (
             <Tooltip title="Menu">
               <IconButton
                 color="inherit"
@@ -376,8 +463,8 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
             FirstStep
           </Typography>
 
-          {/* Desktop Navigation - Only show when authenticated */}
-          {isAuthenticated && (
+          {/* Desktop Navigation - Only show when authenticated and loaded */}
+          {!isLoadingAuth && isAuthenticated && (
             <Box sx={{
               display: { xs: 'none', md: 'flex' },
               gap: 1,
@@ -428,7 +515,30 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
 
           {/* Right Side Actions */}
           <Box sx={{ display: "flex", gap: 2, alignItems: "center", ml: "auto" }}>
-            {isAuthenticated ? (
+            {(() => {
+              if (isLoadingAuth) {
+                console.log('🔄 SHOWING LOADER - still loading authentication state');
+                return (
+                  /* Show skeleton/placeholder while loading authentication */
+                  <Box sx={{ display: 'flex', gap: 2, alignItems: 'center' }}>
+                    <Box 
+                      sx={{ 
+                        width: 40, 
+                        height: 40, 
+                        borderRadius: '50%',
+                        backgroundColor: 'rgba(0, 0, 0, 0.08)',
+                        animation: 'pulse 1.5s ease-in-out infinite',
+                        '@keyframes pulse': {
+                          '0%, 100%': { opacity: 0.6 },
+                          '50%': { opacity: 0.3 }
+                        }
+                      }} 
+                    />
+                  </Box>
+                );
+              } else if (isAuthenticated) {
+                console.log('✅ SHOWING AUTH UI - user is authenticated and loaded');
+                return (
               <>
                 {/* Search Button - Only show when authenticated */}
                 <Tooltip title="Search">
@@ -457,7 +567,11 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
                       }
                     }}
                   >
-                    <Badge badgeContent={3} color="secondary">
+                    <Badge 
+                      badgeContent={countLoading ? '...' : unreadCount} 
+                      color="error"
+                      max={99}
+                    >
                       <Bell size={20} />
                     </Badge>
                   </IconButton>
@@ -483,10 +597,25 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
                   />
                 </Tooltip>
               </>
-            ) : (
-              /* Auth Buttons - Only show when not authenticated */
-              <AuthButtons />
-            )}
+                );
+              } else {
+                console.log('🔓 NOT showing loader - rendering layout:', {
+                  isAuthenticated,
+                  userRole: userInformation?.userRole,
+                  isAdmin: userInformation?.isAdmin,
+                  auth0Loading,
+                  isUserInfoLoading,
+                  hasCompletedInitialAuthCheck,
+                  isFirstRender: isFirstRender.current,
+                  hasReduxUser: !!userInformation?.user,
+                  isLoadingAuth
+                });
+                return (
+                  /* Auth Buttons - Only show when not authenticated and not loading */
+                  <AuthButtons />
+                );
+              }
+            })()}
 
             {/* User Menu */}
             <Menu
@@ -553,9 +682,9 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
                 elevation: 8,
                 sx: {
                   borderRadius: 3,
-                  minWidth: 320,
+                  minWidth: 380,
                   mt: 1,
-                  maxHeight: 400,
+                  maxHeight: 500,
                   border: '1px solid #e2e8f0'
                 },
               }}
@@ -566,38 +695,94 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
                 </Typography>
               </Box>
 
-              <MenuItem sx={{ px: 3, py: 2, alignItems: 'flex-start' }}>
-                <Box>
-                  <Typography variant="body2" sx={{ fontWeight: 600, mb: 0.5 }}>
-                    New job matches found
-                  </Typography>
-                  <Typography variant="caption" color="text.secondary">
-                    5 new positions match your criteria
-                  </Typography>
-                </Box>
-              </MenuItem>
+              <Box sx={{ maxHeight: 350, overflow: 'auto' }}>
+                {notificationsLoading ? (
+                  <Box sx={{ px: 3, py: 4, textAlign: 'center' }}>
+                    <Typography variant="body2" color="text.secondary">
+                      Loading notifications...
+                    </Typography>
+                  </Box>
+                ) : notifications.length === 0 ? (
+                  <Box sx={{ px: 3, py: 4, textAlign: 'center' }}>
+                    <Typography variant="body2" color="text.secondary">
+                      No notifications yet
+                    </Typography>
+                  </Box>
+                ) : (
+                  notifications.map((notification: Notification) => (
+                    <MenuItem 
+                      key={notification._id}
+                      sx={{ 
+                        px: 3, 
+                        py: 2, 
+                        alignItems: 'flex-start',
+                        '&:hover': {
+                          backgroundColor: 'rgba(0, 0, 0, 0.04)',
+                        }
+                      }}
+                    >
+                      <ListItemIcon sx={{ minWidth: 40, mt: 0.5 }}>
+                        <Typography variant="h6">
+                          {getNotificationIcon(notification.actionType)}
+                        </Typography>
+                      </ListItemIcon>
+                      <Box sx={{ flexGrow: 1 }}>
+                        <Typography 
+                          variant="body2" 
+                          sx={{ 
+                            fontWeight: 500, 
+                            mb: 0.5,
+                            color: 'text.primary'
+                          }}
+                        >
+                          {formatNotificationMessage(notification)}
+                        </Typography>
+                        <Typography variant="caption" color="text.secondary" sx={{ mb: 1, display: 'block' }}>
+                          {formatRelativeTime(notification.createdAt)}
+                        </Typography>
+                        {notification.metadata && (
+                          <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
+                            {notification.metadata.jobTitle && (
+                              <Chip 
+                                label={notification.metadata.jobTitle} 
+                                size="small" 
+                                variant="outlined"
+                                sx={{ fontSize: '0.65rem', height: 20 }}
+                              />
+                            )}
+                            {notification.metadata.companyName && (
+                              <Chip 
+                                label={notification.metadata.companyName} 
+                                size="small" 
+                                variant="outlined"
+                                sx={{ fontSize: '0.65rem', height: 20 }}
+                              />
+                            )}
+                          </Box>
+                        )}
+                      </Box>
+                    </MenuItem>
+                  ))
+                )}
+              </Box>
 
-              <MenuItem sx={{ px: 3, py: 2, alignItems: 'flex-start' }}>
-                <Box>
-                  <Typography variant="body2" sx={{ fontWeight: 600, mb: 0.5 }}>
-                    Interview scheduled
-                  </Typography>
-                  <Typography variant="caption" color="text.secondary">
-                    Tech Corp - Tomorrow at 2:00 PM
-                  </Typography>
-                </Box>
-              </MenuItem>
-
-              <MenuItem sx={{ px: 3, py: 2, alignItems: 'flex-start' }}>
-                <Box>
-                  <Typography variant="body2" sx={{ fontWeight: 600, mb: 0.5 }}>
-                    Application update
-                  </Typography>
-                  <Typography variant="caption" color="text.secondary">
-                    Your resume was viewed by StartupXYZ
-                  </Typography>
-                </Box>
-              </MenuItem>
+              {notifications.length > 0 && (
+                <>
+                  <Divider />
+                  <Box sx={{ px: 3, py: 2, textAlign: 'center' }}>
+                    <Button
+                      size="small"
+                      sx={{ 
+                        textTransform: 'none',
+                        color: theme.palette.primary.main,
+                        fontSize: '0.8rem'
+                      }}
+                    >
+                      View all notifications
+                    </Button>
+                  </Box>
+                </>
+              )}
             </Menu>
           </Box>
         </Toolbar>

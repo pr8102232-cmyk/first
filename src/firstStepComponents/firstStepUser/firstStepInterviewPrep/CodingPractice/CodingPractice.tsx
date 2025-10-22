@@ -22,6 +22,7 @@ import {
   DialogTitle,
   DialogContent,
   DialogActions,
+  CircularProgress,
 } from '@mui/material';
 import { styled, keyframes } from '@mui/material/styles';
 import { 
@@ -40,6 +41,8 @@ import {
   EyeOff
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { useSelector } from 'react-redux';
+import firstStepCodingPracticeService from '../../../../firstStepServices/firstStepCodingPracticeService';
 
 const fadeIn = keyframes`
   from {
@@ -104,17 +107,25 @@ const CodingPractice: React.FC = () => {
   const theme = useTheme();
   const navigate = useNavigate();
   
+  // Get user from Redux store
+  const user = useSelector((state: any) => state.firstStepReducer?.user);
+  const userId = user?.id || user?.user_id || user?._id || user?.userId || 'guest';
+  
   const [currentStep, setCurrentStep] = useState<'config' | 'coding' | 'results'>('config');
   const [config, setConfig] = useState<CodingConfig>({
     targetRole: '',
     language: 'javascript',
-    difficulty: 5,
+    difficulty: 3,
     problemCount: 1
   });
   
+  const [problemSet, setProblemSet] = useState<CodingProblem[]>([]);
+  const [currentProblemIndex, setCurrentProblemIndex] = useState(0);
   const [currentProblem, setCurrentProblem] = useState<CodingProblem | null>(null);
   const [userCode, setUserCode] = useState('');
   const [isRunning, setIsRunning] = useState(false);
+  const [isGenerating, setIsGenerating] = useState(false);
+  const [generationProgress, setGenerationProgress] = useState({ current: 0, total: 0 });
   const [testResults, setTestResults] = useState<Array<{
     testCase: any;
     passed: boolean;
@@ -124,161 +135,7 @@ const CodingPractice: React.FC = () => {
   const [showHints, setShowHints] = useState(false);
   const [timeRemaining, setTimeRemaining] = useState(0);
   const [showSolution, setShowSolution] = useState(false);
-
-  // Mock coding problems
-  const mockProblems: CodingProblem[] = [
-    {
-      id: '1',
-      title: 'Two Sum',
-      description: `Given an array of integers nums and an integer target, return indices of the two numbers such that they add up to target.
-
-You may assume that each input would have exactly one solution, and you may not use the same element twice.
-
-You can return the answer in any order.
-
-Example 1:
-Input: nums = [2,7,11,15], target = 9
-Output: [0,1]
-Explanation: Because nums[0] + nums[1] == 9, we return [0, 1].
-
-Example 2:
-Input: nums = [3,2,4], target = 6
-Output: [1,2]
-
-Example 3:
-Input: nums = [3,3], target = 6
-Output: [0,1]`,
-      difficulty: 2,
-      category: 'Arrays',
-      language: 'javascript',
-      starterCode: `function twoSum(nums, target) {
-    // Your code here
-    return [];
-}`,
-      testCases: [
-        {
-          input: '[2,7,11,15], 9',
-          expectedOutput: '[0,1]',
-          description: 'Basic two sum case'
-        },
-        {
-          input: '[3,2,4], 6',
-          expectedOutput: '[1,2]',
-          description: 'Different indices'
-        },
-        {
-          input: '[3,3], 6',
-          expectedOutput: '[0,1]',
-          description: 'Same numbers'
-        }
-      ],
-      hints: [
-        'Use a hash map to store numbers and their indices',
-        'For each number, check if target - number exists in the map',
-        'Return the indices when you find a match'
-      ],
-      timeLimit: 30
-    },
-    {
-      id: '2',
-      title: 'Valid Parentheses',
-      description: `Given a string s containing just the characters '(', ')', '{', '}', '[' and ']', determine if the input string is valid.
-
-An input string is valid if:
-1. Open brackets must be closed by the same type of brackets.
-2. Open brackets must be closed in the correct order.
-3. Every close bracket has a corresponding open bracket of the same type.
-
-Example 1:
-Input: s = "()"
-Output: true
-
-Example 2:
-Input: s = "()[]{}"
-Output: true
-
-Example 3:
-Input: s = "(]"
-Output: false`,
-      difficulty: 3,
-      category: 'Stack',
-      language: 'javascript',
-      starterCode: `function isValid(s) {
-    // Your code here
-    return false;
-}`,
-      testCases: [
-        {
-          input: '"()"',
-          expectedOutput: 'true',
-          description: 'Simple parentheses'
-        },
-        {
-          input: '"()[]{}"',
-          expectedOutput: 'true',
-          description: 'Multiple bracket types'
-        },
-        {
-          input: '"(]"',
-          expectedOutput: 'false',
-          description: 'Invalid combination'
-        }
-      ],
-      hints: [
-        'Use a stack to keep track of opening brackets',
-        'When you encounter a closing bracket, check if it matches the top of the stack',
-        'The string is valid if the stack is empty at the end'
-      ],
-      timeLimit: 25
-    },
-    {
-      id: '3',
-      title: 'Binary Tree Inorder Traversal',
-      description: `Given the root of a binary tree, return the inorder traversal of its nodes' values.
-
-Example 1:
-Input: root = [1,null,2,3]
-Output: [1,3,2]
-
-Example 2:
-Input: root = []
-Output: []
-
-Example 3:
-Input: root = [1]
-Output: [1]`,
-      difficulty: 4,
-      category: 'Tree',
-      language: 'javascript',
-      starterCode: `function inorderTraversal(root) {
-    // Your code here
-    return [];
-}`,
-      testCases: [
-        {
-          input: '[1,null,2,3]',
-          expectedOutput: '[1,3,2]',
-          description: 'Basic tree traversal'
-        },
-        {
-          input: '[]',
-          expectedOutput: '[]',
-          description: 'Empty tree'
-        },
-        {
-          input: '[1]',
-          expectedOutput: '[1]',
-          description: 'Single node'
-        }
-      ],
-      hints: [
-        'Inorder traversal: left -> root -> right',
-        'Use recursion or a stack for iterative approach',
-        'Handle null nodes properly'
-      ],
-      timeLimit: 35
-    }
-  ];
+  const [errorMessage, setErrorMessage] = useState<string>('');
 
   const targetRoles = [
     'Software Developer',
@@ -318,53 +175,153 @@ Output: [1]`,
     return () => clearInterval(interval);
   }, [currentStep, timeRemaining]);
 
+  // Sync code when problem changes
+  useEffect(() => {
+    if (currentProblem && currentStep === 'coding') {
+      console.log('🔄 Problem changed, updating code to:', currentProblem.title);
+      setUserCode(currentProblem.starterCode);
+    }
+  }, [currentProblemIndex, currentProblem?.id]);
+
   const handleConfigChange = (field: keyof CodingConfig, value: any) => {
     setConfig(prev => ({ ...prev, [field]: value }));
   };
 
-  const startCoding = () => {
-    // Filter problems based on config
-    const filteredProblems = mockProblems.filter(p => 
-      p.language === config.language &&
-      Math.abs(p.difficulty - config.difficulty) <= 2
-    );
-    
-    if (filteredProblems.length === 0) {
-      alert('No problems found for the selected criteria. Please adjust your settings.');
-      return;
+  const startCoding = async () => {
+    try {
+      setIsGenerating(true);
+      setErrorMessage('');
+      setGenerationProgress({ current: 0, total: config.problemCount });
+      
+      console.log('Generating problems with config:', config);
+      console.log(`Difficulty: ${config.difficulty}, Problem Count: ${config.problemCount}`);
+      
+      const problems: CodingProblem[] = [];
+      
+      // Generate multiple problems based on problemCount
+      for (let i = 0; i < config.problemCount; i++) {
+        try {
+          setGenerationProgress({ current: i + 1, total: config.problemCount });
+          console.log(`Generating problem ${i + 1}/${config.problemCount}...`);
+          
+          const problem = await firstStepCodingPracticeService.generateProblem({
+            language: config.language,
+            difficulty: config.difficulty,
+            targetRole: config.targetRole,
+            userId
+          });
+          
+          problems.push(problem);
+          console.log(`Problem ${i + 1} generated:`, problem.title);
+        } catch (error) {
+          console.error(`Failed to generate problem ${i + 1}:`, error);
+          // Continue generating other problems even if one fails
+        }
+      }
+      
+      if (problems.length === 0) {
+        throw new Error('Failed to generate any problems. Please try again.');
+      }
+      
+      console.log(`Successfully generated ${problems.length} problems`);
+      
+      // Set up the problem set
+      setProblemSet(problems);
+      setCurrentProblemIndex(0);
+      setCurrentProblem(problems[0]);
+      setUserCode(problems[0].starterCode);
+      setCurrentStep('coding');
+      setTimeRemaining(problems[0].timeLimit * 60);
+      setTestResults(null);
+      setShowHints(false);
+      setShowSolution(false);
+      
+    } catch (error: any) {
+      console.error('Error generating problems:', error);
+      setErrorMessage(error.message || 'Failed to generate problems. Please try again.');
+    } finally {
+      setIsGenerating(false);
     }
+  };
+  
+  const goToNextProblem = () => {
+    console.log('🔄 Going to next problem...');
+    console.log('Current index:', currentProblemIndex);
+    console.log('Problem set length:', problemSet.length);
     
-    const problem = filteredProblems[0]; // For now, just take the first one
-    setCurrentProblem(problem);
-    setUserCode(problem.starterCode);
-    setCurrentStep('coding');
-    setTimeRemaining(problem.timeLimit * 60);
-    setTestResults(null);
-    setShowHints(false);
-    setShowSolution(false);
+    if (currentProblemIndex < problemSet.length - 1) {
+      const nextIndex = currentProblemIndex + 1;
+      const nextProblem = problemSet[nextIndex];
+      
+      console.log('✅ Moving to index:', nextIndex);
+      console.log('Next problem:', nextProblem.title);
+      
+      setCurrentProblemIndex(nextIndex);
+      setCurrentProblem(nextProblem);
+      setUserCode(nextProblem.starterCode);
+      setTimeRemaining(nextProblem.timeLimit * 60);
+      setTestResults(null);
+      setShowHints(false);
+      setShowSolution(false);
+    } else {
+      console.log('⚠️ Already at last problem');
+    }
+  };
+  
+  const goToPreviousProblem = () => {
+    console.log('🔄 Going to previous problem...');
+    console.log('Current index:', currentProblemIndex);
+    
+    if (currentProblemIndex > 0) {
+      const prevIndex = currentProblemIndex - 1;
+      const prevProblem = problemSet[prevIndex];
+      
+      console.log('✅ Moving to index:', prevIndex);
+      console.log('Previous problem:', prevProblem.title);
+      
+      setCurrentProblemIndex(prevIndex);
+      setCurrentProblem(prevProblem);
+      setUserCode(prevProblem.starterCode);
+      setTimeRemaining(prevProblem.timeLimit * 60);
+      setTestResults(null);
+      setShowHints(false);
+      setShowSolution(false);
+    } else {
+      console.log('⚠️ Already at first problem');
+    }
   };
 
   const runCode = async () => {
     if (!currentProblem) return;
     
-    setIsRunning(true);
-    
-    // Simulate code execution
-    setTimeout(() => {
-      const results = currentProblem.testCases.map(testCase => {
-        // This is a mock implementation - in real app, you'd send code to backend
-        const mockPassed = Math.random() > 0.3; // 70% chance of passing for demo
-        return {
-          testCase,
-          passed: mockPassed,
-          actualOutput: mockPassed ? testCase.expectedOutput : 'Error: Wrong output',
-          error: mockPassed ? undefined : 'Test case failed'
-        };
+    try {
+      setIsRunning(true);
+      setErrorMessage('');
+      
+      console.log('Executing code...');
+      
+      // Call API to execute code
+      const results = await firstStepCodingPracticeService.executeCode({
+        code: userCode,
+        language: config.language,
+        testCases: currentProblem.testCases
       });
       
+      console.log('Execution results:', results);
+      
       setTestResults(results);
+      
+    } catch (error: any) {
+      console.error('Error executing code:', error);
+      setErrorMessage(error.message || 'Failed to execute code. Please try again.');
+      setTestResults([{
+        testCase: currentProblem.testCases[0],
+        passed: false,
+        error: error.message || 'Execution failed'
+      }]);
+    } finally {
       setIsRunning(false);
-    }, 2000);
+    }
   };
 
   const handleSubmitCode = () => {
@@ -388,9 +345,9 @@ Output: [1]`,
   };
 
   const getDifficultyColor = (difficulty: number) => {
-    if (difficulty <= 2) return '#10b981';
-    if (difficulty <= 4) return '#f59e0b';
-    return '#ef4444';
+    if (difficulty <= 2) return '#10b981'; // Easy (1-2) - Green
+    if (difficulty <= 3) return '#f59e0b'; // Medium (3) - Orange
+    return '#ef4444'; // Hard (4-5) - Red
   };
 
   const copyCode = () => {
@@ -465,18 +422,18 @@ Output: [1]`,
               {/* Difficulty Level */}
               <Box>
                 <Typography variant="h6" sx={{ mb: 2, fontWeight: 600 }}>
-                  Difficulty Level: {config.difficulty}/10
+                  Difficulty Level: {config.difficulty}/5
                 </Typography>
                 <Slider
                   value={config.difficulty}
                   onChange={(_, value) => handleConfigChange('difficulty', value)}
                   min={1}
-                  max={10}
+                  max={5}
                   step={1}
                   marks={[
                     { value: 1, label: 'Easy' },
-                    { value: 5, label: 'Medium' },
-                    { value: 10, label: 'Hard' }
+                    { value: 3, label: 'Medium' },
+                    { value: 5, label: 'Hard' }
                   ]}
                   sx={{ color: theme.palette.primary.main }}
                 />
@@ -502,12 +459,19 @@ Output: [1]`,
                 />
               </Box>
 
+              {/* Error Message */}
+              {errorMessage && (
+                <Alert severity="error" onClose={() => setErrorMessage('')}>
+                  {errorMessage}
+                </Alert>
+              )}
+
               {/* Start Button */}
               <Button
                 variant="contained"
                 size="large"
                 onClick={startCoding}
-                disabled={!config.targetRole}
+                disabled={!config.targetRole || isGenerating}
                 sx={{
                   background: `linear-gradient(135deg, ${theme.palette.primary.main}, ${theme.palette.secondary.main})`,
                   py: 2,
@@ -515,7 +479,16 @@ Output: [1]`,
                   fontWeight: 600
                 }}
               >
-                Start Coding Challenge
+                {isGenerating ? (
+                  <>
+                    <CircularProgress size={20} sx={{ color: 'white', mr: 1 }} />
+                    {config.problemCount > 1 
+                      ? `Generating Problems... (${generationProgress.current}/${generationProgress.total})`
+                      : 'Generating Problem...'}
+                  </>
+                ) : (
+                  'Start Coding Challenge'
+                )}
               </Button>
             </Box>
           </StyledCard>
@@ -538,16 +511,45 @@ Output: [1]`,
           {/* Header */}
           <Box sx={{ mb: 3 }}>
             <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
-              <Typography variant="h4" sx={{ fontWeight: 700, color: theme.palette.primary.main }}>
-                {currentProblem.title}
-              </Typography>
+              <Box sx={{ flex: 1 }}>
+                <Typography variant="h4" sx={{ fontWeight: 700, color: theme.palette.primary.main }}>
+                  {currentProblem.title}
+                </Typography>
+                {problemSet.length > 1 && (
+                  <Typography variant="body2" sx={{ color: 'text.secondary', mt: 0.5 }}>
+                    Problem {currentProblemIndex + 1} of {problemSet.length}
+                  </Typography>
+                )}
+              </Box>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+                {problemSet.length > 1 && (
+                  <>
+                    <Button
+                      variant="outlined"
+                      size="small"
+                      onClick={goToPreviousProblem}
+                      disabled={currentProblemIndex === 0}
+                      sx={{ minWidth: '100px' }}
+                    >
+                      ← Previous
+                    </Button>
+                    <Button
+                      variant="outlined"
+                      size="small"
+                      onClick={goToNextProblem}
+                      disabled={currentProblemIndex === problemSet.length - 1}
+                      sx={{ minWidth: '100px' }}
+                    >
+                      Next →
+                    </Button>
+                  </>
+                )}
                 <Chip
                   label={currentProblem.category}
                   sx={{ background: theme.palette.secondary.main, color: 'white' }}
                 />
                 <Chip
-                  label={`Difficulty: ${currentProblem.difficulty}/10`}
+                  label={`Difficulty: ${currentProblem.difficulty}/5`}
                   sx={{ 
                     background: getDifficultyColor(currentProblem.difficulty), 
                     color: 'white' 
@@ -581,7 +583,7 @@ Output: [1]`,
           <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', lg: '1fr 1fr' }, gap: 3 }}>
             
             {/* Problem Description */}
-            <StyledCard sx={{ p: 3 }}>
+            <StyledCard key={`problem-desc-${currentProblem?.id || currentProblemIndex}`} sx={{ p: 3 }}>
               <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
                 <Typography variant="h5" sx={{ fontWeight: 600 }}>
                   Problem Description
@@ -634,7 +636,7 @@ Output: [1]`,
             </StyledCard>
 
             {/* Code Editor */}
-            <StyledCard sx={{ p: 3 }}>
+            <StyledCard key={`code-section-${currentProblem?.id || currentProblemIndex}`} sx={{ p: 3 }}>
               <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
                 <Typography variant="h5" sx={{ fontWeight: 600 }}>
                   Code Editor
@@ -655,6 +657,7 @@ Output: [1]`,
               
               <CodeEditor sx={{ p: 0 }}>
                 <textarea
+                  key={`code-editor-${currentProblem?.id || currentProblemIndex}`}
                   value={userCode}
                   onChange={(e) => setUserCode(e.target.value)}
                   placeholder="Write your code here..."
@@ -674,11 +677,18 @@ Output: [1]`,
                 />
               </CodeEditor>
 
+              {/* Error Message */}
+              {errorMessage && (
+                <Alert severity="error" onClose={() => setErrorMessage('')} sx={{ mt: 2 }}>
+                  {errorMessage}
+                </Alert>
+              )}
+
               {/* Action Buttons */}
               <Box sx={{ display: 'flex', gap: 2, mt: 3 }}>
                 <Button
                   variant="contained"
-                  startIcon={<Play size={20} />}
+                  startIcon={isRunning ? <CircularProgress size={16} sx={{ color: 'white' }} /> : <Play size={20} />}
                   onClick={runCode}
                   disabled={isRunning}
                   sx={{
