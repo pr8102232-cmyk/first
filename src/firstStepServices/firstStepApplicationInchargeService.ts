@@ -225,9 +225,9 @@ export class FirstStepApplicationInchargeService {
   /**
    * Flag a job for a user
    */
-  static async flagJobForUser(userId: string, jobId: string, appliedAt?: string) {
+  static async flagJobForUser(userId: string, jobId: string, appliedAt?: string, reason?: string) {
     try {
-      console.log('🚩 FirstStepApplicationInchargeService: Flagging job for user:', { userId, jobId, appliedAt });
+      console.log('🚩 FirstStepApplicationInchargeService: Flagging job for user:', { userId, jobId, appliedAt, reason });
       
       const response = await fetch(`${this.API_BASE_URL}/firstStep/user/flagJob`, {
         method: 'POST',
@@ -237,7 +237,8 @@ export class FirstStepApplicationInchargeService {
         body: JSON.stringify({
           userId,
           jobId,
-          appliedAt
+          appliedAt,
+          reason
         }),
       });
 

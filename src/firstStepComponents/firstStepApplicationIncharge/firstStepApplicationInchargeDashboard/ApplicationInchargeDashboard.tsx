@@ -173,10 +173,16 @@ const AdminDashboard: React.FC = () => {
   });
 
   // Fetch users from Redux on component mount (only users with role 'user')
+  // Wait for backendUser to be loaded so we can get the Application Incharge user ID
   useEffect(() => {
-    console.log('🔄 AdminDashboard: Dispatching fetchApplicationInchargeUsers thunk (filtering for regular users only)');
-    dispatch(fetchApplicationInchargeUsers({ limit: 100, skip: 0, roleFilter: 'user' }));
-  }, [dispatch]);
+    if (backendUser?.id || backendUser?.user_id) {
+      console.log('🔄 AdminDashboard: Dispatching fetchApplicationInchargeUsers thunk (filtering for regular users only)');
+      console.log('🔄 AdminDashboard: Current user ID:', backendUser?.user_id || backendUser?.id);
+      dispatch(fetchApplicationInchargeUsers({ limit: 100, skip: 0, roleFilter: 'user' }));
+    } else {
+      console.log('⏳ AdminDashboard: Waiting for user to load before fetching candidates...');
+    }
+  }, [dispatch, backendUser?.id, backendUser?.user_id]);
 
   // Debug logging for admin dashboard
   console.log('🎯 Admin Dashboard Rendered:', {

@@ -66,6 +66,7 @@ const ApplicationInchargeProfile: React.FC = () => {
   const preSelectedCandidateId = searchParams.get('candidateId');
   
   // Get data from Redux store
+  const backendUser = useSelector((state: any) => state.userInformation?.user);
   const users = useSelector((state: any) => state.userInformation?.applicationIncharge?.users || []);
   const isLoadingUsers = useSelector((state: any) => state.userInformation?.applicationIncharge?.usersLoading || false);
   const usersError = useSelector((state: any) => state.userInformation?.applicationIncharge?.usersError || null);
@@ -136,9 +137,16 @@ const ApplicationInchargeProfile: React.FC = () => {
   };
 
   // Fetch users from Redux on component mount
+  // Wait for backendUser to be loaded so we can get the Application Incharge user ID
   useEffect(() => {
-    handleFetchUsers();
-  }, [dispatch]);
+    if (backendUser?.id || backendUser?.user_id) {
+      console.log('🔄 ApplicationInchargeProfile: User loaded, fetching candidates');
+      console.log('🔄 ApplicationInchargeProfile: Current user ID:', backendUser?.user_id || backendUser?.id);
+      handleFetchUsers();
+    } else {
+      console.log('⏳ ApplicationInchargeProfile: Waiting for user to load before fetching candidates...');
+    }
+  }, [dispatch, backendUser?.id, backendUser?.user_id]);
 
   // Set pre-selected candidate
   useEffect(() => {

@@ -360,3 +360,90 @@ export const getResumeStats = async (userId?: string, createdBy?: string): Promi
     };
   }
 };
+
+/**
+ * Generate a tailored resume using LLM based on job description and candidate profile
+ */
+export interface GenerateResumeRequest {
+  jobDescription: string;
+  candidateExperience: string;
+  existingResume?: string;
+  atsFeedback?: string;
+  customUserPrompts?: string;
+  improvementType?: 'initial' | 'ats_improvement' | 'custom_improvement' | 'full_regeneration';
+}
+
+export interface GeneratedResumeResponse {
+  model: string;
+  output: {
+    summary?: string;
+    skills?: string[];
+    experience?: any[];
+    education?: any[];
+    format?: string;
+    text?: string;
+  };
+  improvementType?: string;
+  generationContext?: {
+    hasExistingResume: boolean;
+    hasAtsFeedback: boolean;
+    hasCustomPrompts: boolean;
+  };
+}
+
+export const generateTailoredResume = async (
+  request: GenerateResumeRequest
+): Promise<{ success: boolean; resume?: GeneratedResumeResponse; error?: string }> => {
+  try {
+    console.log('🔵 Calling resume generation API:', `${API_BASE_URL}/firstStep/resumeBuilder/generate-resume`);
+    console.log('🔵 Request payload:', request);
+    
+    const response = await fetch(`${API_BASE_URL}/firstStep/resumeBuilder/generate-resume`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(request)
+    });
+
+    console.log('🔵 Response status:', response.status, response.statusText);
+    console.log('🔵 Response headers:', Object.fromEntries(response.headers.entries()));
+
+    if (!response.ok) {
+      // Try to get error message - could be JSON or text/HTML
+      let errorMessage = `HTTP ${response.status}: ${response.statusText}`;
+      const contentType = response.headers.get('content-type');
+      
+      try {
+        if (contentType && contentType.includes('application/json')) {
+          const errorData = await response.json();
+          errorMessage = errorData.message || errorMessage;
+        } else {
+          const errorText = await response.text();
+          console.error('❌ Server returned non-JSON error:', errorText.substring(0, 500));
+          errorMessage = `Server error: ${response.status} ${response.statusText}`;
+        }
+      } catch (parseError) {
+        console.error('❌ Could not parse error response:', parseError);
+      }
+      
+      return {
+        success: false,
+        error: errorMessage
+      };
+    }
+
+    const result = await response.json();
+    console.log('✅ Resume generation successful:', result);
+    return {
+      success: true,
+      resume: result
+    };
+  } catch (error) {
+    console.error('❌ Error generating resume:', error);
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : 'Unknown error occurred'
+    };
+  }
+};

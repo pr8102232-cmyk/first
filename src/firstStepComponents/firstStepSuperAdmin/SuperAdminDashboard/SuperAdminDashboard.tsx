@@ -85,7 +85,7 @@ import {
   fetchApplicationInchargeUsers
 } from '../../../firstStepStore/firstStepReducer';
 import FirstStepSubscriptionDetailService from '../../../firstStepServices/firstStepSubscriptionDetailService';
-import { updateUserRole, toDisplayRole } from '../../../firstStepServices/firstStepUserInfoService';
+import { updateUserRole, toDisplayRole, assignApplicationRepresentative } from '../../../firstStepServices/firstStepUserInfoService';
 
 // Styled Card Component for consistent design
 const StyledCard = styled(Card)(({ theme }) => ({
@@ -255,6 +255,10 @@ const SuperAdminDashboard: React.FC = () => {
   const [validationErrors, setValidationErrors] = useState<{[key: string]: string}>({});
   const [editSuccess, setEditSuccess] = useState(false);
   
+  // State for application incharge users dropdown
+  const [applicationInchargeUsers, setApplicationInchargeUsers] = useState<any[]>([]);
+  const [isLoadingApplicationIncharge, setIsLoadingApplicationIncharge] = useState(false);
+  
   // Fetch real users from backend on component mount
   useEffect(() => {
     const fetchUsers = async () => {
@@ -398,6 +402,40 @@ const SuperAdminDashboard: React.FC = () => {
     
     fetchUsers();
   }, [dispatch]);
+  
+  // Fetch application incharge users when edit modal is opened and role is "User"
+  useEffect(() => {
+    const fetchApplicationInchargeUsersForDropdown = async () => {
+      if (isEditModalOpen && editForm.role === 'User') {
+        try {
+          setIsLoadingApplicationIncharge(true);
+          console.log('🔄 Fetching Application Incharge users for dropdown...');
+          
+          // Fetch all users and filter for Application Incharge role
+          // @ts-ignore
+          const result = await dispatch(fetchApplicationInchargeUsers({ limit: 100, skip: 0, roleFilter: undefined }));
+          
+          if (fetchApplicationInchargeUsers.fulfilled.match(result)) {
+            const fetchedUsers = result.payload;
+            // Filter for Application Incharge role
+            const appInchargeUsers = fetchedUsers.filter((user: any) => {
+              const userRole = (user.role || '').trim();
+              return userRole === 'Application Incharge' || userRole === 'Application_Incharge';
+            });
+            
+            console.log(`✅ Found ${appInchargeUsers.length} Application Incharge users`, appInchargeUsers);
+            setApplicationInchargeUsers(appInchargeUsers);
+          }
+        } catch (error) {
+          console.error('❌ Error fetching Application Incharge users:', error);
+        } finally {
+          setIsLoadingApplicationIncharge(false);
+        }
+      }
+    };
+    
+    fetchApplicationInchargeUsersForDropdown();
+  }, [isEditModalOpen, editForm.role, dispatch]);
   
   // Filtered and sorted users
   const filteredAndSortedUsers = useMemo(() => {
@@ -728,10 +766,9 @@ const SuperAdminDashboard: React.FC = () => {
         errors.subscription = 'Subscription is required';
       }
       
-      if (!editForm.applicationRep.trim()) {
+      // applicationRep now stores representative Auth0 user_id; just ensure it's selected
+      if (!editForm.applicationRep) {
         errors.applicationRep = 'Application Representative is required';
-      } else if (editForm.applicationRep.trim().length < 2) {
-        errors.applicationRep = 'Application Representative name must be at least 2 characters';
       }
       
       if (!editForm.domain.trim()) {
@@ -862,6 +899,17 @@ const SuperAdminDashboard: React.FC = () => {
           }
         }
 
+        // Assign Application Representative when role is User
+        if (editForm.role === 'User' && editForm.applicationRep) {
+          try {
+            await assignApplicationRepresentative(auth0UserId, editForm.applicationRep);
+            console.log('✅ SuperAdmin: Application Representative assigned');
+          } catch (repError: any) {
+            console.error('❌ SuperAdmin: Error assigning Application Representative:', repError);
+            alert(`Warning: Updates were saved but assigning Application Representative failed: ${repError.message}.`);
+          }
+        }
+
         // Update local Redux state
         const updatedUser = {
           id: selectedUser.id,
@@ -869,7 +917,15 @@ const SuperAdminDashboard: React.FC = () => {
           status: editForm.status,
           role: editForm.role,
           subscription: editForm.subscription,
-          applicationRep: editForm.applicationRep,
+          // Store representative name for display if available
+          applicationRep: (() => {
+            try {
+              const rep = applicationInchargeUsers.find((u: any) => (u.user_id || u.id) === editForm.applicationRep);
+              return rep?.name || editForm.applicationRep;
+            } catch {
+              return editForm.applicationRep;
+            }
+          })(),
           domain: editForm.domain,
           taskAssignment: editForm.taskAssignment,
           payments: editForm.payments,
@@ -1559,18 +1615,42 @@ const SuperAdminDashboard: React.FC = () => {
               />
             )}
                   {editForm.role === 'User' ? (
-                    <StyledTextField
+                    <StyledFormControl
                       fullWidth
-                      label="Application Representative"
-                      value={editForm.applicationRep}
-                      onChange={createFormFieldUpdater('applicationRep', setEditForm)}
                       disabled={editForm.status === 'inactive'}
-                      sx={getConditionalDisabledStyles(theme, editForm.status === 'inactive')}
-                      placeholder="Enter application representative name"
                       error={!!validationErrors.applicationRep}
-                      helperText={validationErrors.applicationRep}
                       required
-                    />
+                    >
+                      <InputLabel>Application Representative</InputLabel>
+                      <StyledSelect
+                        value={editForm.applicationRep}
+                        onChange={createSelectFieldUpdater('applicationRep', setEditForm)}
+                        label="Application Representative"
+                        sx={getConditionalDisabledStyles(theme, editForm.status === 'inactive')}
+                      >
+                        {isLoadingApplicationIncharge ? (
+                          <MenuItem disabled>
+                            <CircularProgress size={20} sx={{ mr: 1 }} />
+                            Loading users...
+                          </MenuItem>
+                        ) : applicationInchargeUsers.length > 0 ? (
+                          applicationInchargeUsers.map((user) => (
+                            <MenuItem key={user.id || user.user_id} value={user.user_id || user.id}>
+                              {user.name} ({user.email})
+                            </MenuItem>
+                          ))
+                        ) : (
+                          <MenuItem disabled>
+                            No Application Incharge users found
+                          </MenuItem>
+                        )}
+                      </StyledSelect>
+                      {validationErrors.applicationRep && (
+                        <Typography variant="caption" color="error" sx={{ mt: 1, ml: 2 }}>
+                          {validationErrors.applicationRep}
+                        </Typography>
+                      )}
+                    </StyledFormControl>
                   ) : (
                     <StyledTextField
                       fullWidth

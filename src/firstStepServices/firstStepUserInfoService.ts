@@ -345,16 +345,29 @@ export const useUserInfoWithRedux = (authUserInformation: any) => {
  * @param limit - Number of users to fetch
  * @param skip - Number of users to skip
  * @param roleFilter - Optional role filter (e.g., 'user' to get only regular users)
+ * @param applicationRepresentativeUserId - Optional Application Incharge user ID to filter candidates assigned to them
  */
-export const getAllUsers = async (limit: number = 50, skip: number = 0, roleFilter?: string) => {
+export const getAllUsers = async (
+  limit: number = 50, 
+  skip: number = 0, 
+  roleFilter?: string,
+  applicationRepresentativeUserId?: string
+) => {
   try {
-    console.log('🔄 UserInfoService: Fetching all users from backend', { limit, skip, roleFilter });
+    console.log('🔄 UserInfoService: Fetching all users from backend', { limit, skip, roleFilter, applicationRepresentativeUserId });
     
-    // Build URL with optional role filter
+    // Build URL with optional filters
     let url = `${API_BASE_URL}/firstStep/users?limit=${limit}&skip=${skip}`;
     if (roleFilter) {
       url += `&role=${roleFilter}`;
       console.log('🔍 UserInfoService: Applying role filter:', roleFilter);
+    }
+    if (applicationRepresentativeUserId) {
+      url += `&applicationRepresentativeUserId=${encodeURIComponent(applicationRepresentativeUserId)}`;
+      console.log('🔍 UserInfoService: Applying applicationRepresentativeUserId filter:', applicationRepresentativeUserId);
+      console.log('🔍 UserInfoService: Full URL:', url);
+    } else {
+      console.log('ℹ️ UserInfoService: No applicationRepresentativeUserId provided, fetching all users with role filter');
     }
     
     const data = await fetchWithErrorHandling(
@@ -433,6 +446,35 @@ export const updateUserProfile = async (userId: string, profileData: any) => {
 };
 
 /**
+ * Assign Application Representative to a user
+ */
+export const assignApplicationRepresentative = async (
+  targetUserId: string,
+  representativeUserId: string
+) => {
+  try {
+    console.log('🔄 UserInfoService: Assigning Application Representative', { targetUserId, representativeUserId });
+    const data = await fetchWithErrorHandling(
+      `${API_BASE_URL}/firstStep/user/assignApplicationRepresentative`,
+      {
+        method: 'POST',
+        headers: HEADERS,
+        body: JSON.stringify({
+          target_user_id: targetUserId,
+          representative_user_id: representativeUserId
+        })
+      },
+      'Failed to assign Application Representative'
+    );
+    console.log('✅ UserInfoService: Application Representative assigned successfully');
+    return data;
+  } catch (error) {
+    console.error('❌ UserInfoService: Error assigning Application Representative:', error);
+    throw error;
+  }
+};
+
+/**
  * Transform backend user data to match frontend format
  */
 export const transformUserData = (backendUser: any) => {
@@ -491,6 +533,7 @@ export default {
   getUserById,
   getUserByEmail,
   updateUserProfile,
+  assignApplicationRepresentative,
   transformUserData,
   transformUsersData,
   // Role management functions

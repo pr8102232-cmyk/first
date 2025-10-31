@@ -32,6 +32,11 @@ import { styled } from '@mui/material/styles';
 import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
 import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns';
+import ReactQuill from 'react-quill';
+import 'react-quill/dist/quill.snow.css';
+
+const QuillEditor = ReactQuill as any;
+
 import { 
   User,
   ExternalLink,
@@ -40,6 +45,9 @@ import {
   Plus,
   Search,
   RefreshCw,
+  AlertTriangle,
+  Book,
+  Save,
 } from 'lucide-react';
 import { useTheme } from '@mui/material/styles';
 import { useSearchParams } from 'react-router-dom';
@@ -57,6 +65,9 @@ import {
   fetchProfiles
 } from '../../../firstStepStore/firstStepReducer';
 import type { AppDispatch } from '../../../firstStepStore/firstStepStore';
+import { generateTailoredResume } from '../../../firstStepServices/firstStepResumeService';
+import jsPDF from 'jspdf';
+import html2canvas from 'html2canvas';
 
 const StyledCard = styled(Card)(({ theme }) => ({
   borderRadius: 6,
@@ -87,11 +98,7 @@ const StyledCard = styled(Card)(({ theme }) => ({
 }));
 
 const ApplyJobsPage: React.FC = () => {
-  // Component for managing job applications
-  
-  // Utility function to format dates in local timezone (avoids timezone conversion issues)
   const formatDateForAPI = (date: Date | any) => {
-    // Handle both Date objects and Dayjs objects
     const year = date.getFullYear ? date.getFullYear() : date.year();
     const month = date.getMonth ? String(date.getMonth() + 1).padStart(2, '0') : String(date.month() + 1).padStart(2, '0');
     const day = date.getDate ? String(date.getDate()).padStart(2, '0') : String(date.date()).padStart(2, '0');
@@ -102,32 +109,23 @@ const ApplyJobsPage: React.FC = () => {
   const dispatch = useDispatch<AppDispatch>();
   const [searchParams] = useSearchParams();
   const backendUser = useSelector((state: any) => state.userInformation?.user);
-  
-  // Get pre-selected candidate from URL params
   const preSelectedCandidateId = searchParams.get('userId');
   
-  // Date range for last 7 days
   const today = new Date();
   const sevenDaysAgo = new Date(today);
-  sevenDaysAgo.setDate(today.getDate() - 6); // Last 7 days including today
+  sevenDaysAgo.setDate(today.getDate() - 6);
   
-  // Get candidates from Redux store
   const candidates = useSelector((state: any) => state.userInformation?.applicationIncharge?.users || []);
   const isLoadingCandidates = useSelector((state: any) => state.userInformation?.applicationIncharge?.usersLoading || false);
   const candidatesError = useSelector((state: any) => state.userInformation?.applicationIncharge?.usersError || null);
   
-  // Jobs data state (keep local for now as we need complex filtering)
   const [jobs, setJobs] = useState<any[]>([]);
   const [isLoadingJobs, setIsLoadingJobs] = useState(false);
   const [jobsError, setJobsError] = useState<string | null>(null);
-  
-  // Jobs with applications (when no candidate is selected)
   const [jobsWithApplications, setJobsWithApplications] = useState<any[]>([]);
   const [isLoadingJobsWithApplications, setIsLoadingJobsWithApplications] = useState(false);
-  
-  // State management
   const [selectedCandidateId, setSelectedCandidateId] = useState<string | ''>('');
-  const [selectedDate, setSelectedDate] = useState<Date | null>(null); // Default to show all dates
+  const [selectedDate, setSelectedDate] = useState<Date | null>(null);
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [savedJobs, setSavedJobs] = useState<Set<string>>(new Set());
   const [flaggedJobs, setFlaggedJobs] = useState<Set<string>>(new Set());
@@ -146,65 +144,73 @@ const ApplyJobsPage: React.FC = () => {
     status: 'idle' as 'idle' | 'processing' | 'completed' | 'error'
   });
   const [searchQuery, setSearchQuery] = useState<string>('');
-  const [savedFilter, setSavedFilter] = useState<string>('all'); // 'all', 'saved', 'unsaved'
-  const [createdByFilter, setCreatedByFilter] = useState<string>('all'); // 'all', 'job_collector', 'user'
+  const [savedFilter, setSavedFilter] = useState<string>('all');
+  const [createdByFilter, setCreatedByFilter] = useState<string>('all');
   const [isResumeModalOpen, setIsResumeModalOpen] = useState(false);
   const [selectedJobForResume, setSelectedJobForResume] = useState<any>(null);
   const [extraKeywords, setExtraKeywords] = useState<string>('');
   const [isCreatingResume, setIsCreatingResume] = useState(false);
-  
-  // Profile state from Redux
+  const [generatedResume, setGeneratedResume] = useState<any>(null);
+  const [isEditorOpen, setIsEditorOpen] = useState(false);
+  const [editorContent, setEditorContent] = useState<string>('');
   const profiles = useSelector((state: any) => state.userInformation?.applicationIncharge?.profiles || []);
   const isLoadingProfiles = useSelector((state: any) => state.userInformation?.applicationIncharge?.profilesLoading || false);
   const [selectedProfileId, setSelectedProfileId] = useState<string>('');
-  
-  // Notification state
   const [notification, setNotification] = useState({
     open: false,
     message: '',
     severity: 'success' as 'success' | 'error' | 'warning' | 'info'
   });
+  const [flagDialog, setFlagDialog] = useState({
+    open: false,
+    jobId: '',
+    jobTitle: '',
+    appliedAt: '',
+    reason: ''
+  });
+  const [viewFlagDialog, setViewFlagDialog] = useState({
+    open: false,
+    jobId: '',
+    jobTitle: '',
+    appliedAt: '',
+    reason: ''
+  });
   
-  // Test API connectivity
-  const testApiConnectivity = async () => {
-    try {
-      const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
-      console.log('🧪 Testing API connectivity to:', API_BASE_URL);
-      
-      const response = await fetch(`${API_BASE_URL}/firstStep`, {
-        method: 'GET',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        signal: AbortSignal.timeout(5000) // 5 second timeout
-      });
-      
-      console.log('✅ API connectivity test successful:', response.status);
-      return true;
-    } catch (error) {
-      console.error('❌ API connectivity test failed:', error);
-      return false;
-    }
-  };
-  
-  // Fetch candidates from Redux on component mount (only users with role 'user')
+  // Fetch candidates on component mount
+  // Wait for backendUser to be loaded so we can get the Application Incharge user ID
   useEffect(() => {
-    console.log('🔄 ApplyJobsPage: Dispatching fetchApplicationInchargeUsers thunk (filtering for regular users only)');
-    dispatch(fetchApplicationInchargeUsers({ limit: 100, skip: 0, roleFilter: 'user' }));
-    
-    // Test API connectivity on mount
-    testApiConnectivity();
-  }, [dispatch]);
+    if (backendUser?.id || backendUser?.user_id) {
+      console.log('🔄 ApplyJobsPage: User loaded, fetching candidates');
+      console.log('🔄 ApplyJobsPage: Current user ID:', backendUser?.user_id || backendUser?.id);
+      dispatch(fetchApplicationInchargeUsers({ limit: 100, skip: 0, roleFilter: 'user' }));
+    } else {
+      console.log('⏳ ApplyJobsPage: Waiting for user to load before fetching candidates...');
+    }
+  }, [dispatch, backendUser?.id, backendUser?.user_id]);
 
-  // Fetch all jobs when no candidate is selected
+  // Suppress react-quill's findDOMNode deprecation warning
+  useEffect(() => {
+    const originalError = console.error;
+    console.error = (...args: any[]) => {
+      if (
+        typeof args[0] === 'string' &&
+        args[0].includes('findDOMNode is deprecated')
+      ) {
+        return; // Suppress findDOMNode warnings from react-quill
+      }
+      originalError.apply(console, args);
+    };
+
+    return () => {
+      console.error = originalError;
+    };
+  }, []);
+
   const fetchAllJobs = async () => {
     setIsLoadingJobsWithApplications(true);
     setJobsError(null);
     try {
-      console.log('🔄 ApplyJobsPage: Fetching all jobs from backend');
-      
       const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
-      console.log('🌐 API_BASE_URL:', API_BASE_URL);
       
       if (!API_BASE_URL) {
         throw new Error('API_BASE_URL is not defined. Please check your environment variables.');
@@ -212,34 +218,22 @@ const ApplyJobsPage: React.FC = () => {
       
       const categoryParam = selectedCategory !== 'all' ? `&category=${selectedCategory}` : '';
       const dateParam = selectedDate ? `&date=${formatDateForAPI(selectedDate)}` : '';
-      
       const fullUrl = `${API_BASE_URL}/api/jobs?limit=100&skip=0${categoryParam}${dateParam}`;
-      console.log('🔗 Full API URL:', fullUrl);
-      console.log('📅 Date filter applied:', selectedDate ? formatDateForAPI(selectedDate) : 'No date filter');
       
       const response = await fetch(fullUrl, {
         method: 'GET',
         headers: {
           'Content-Type': 'application/json',
         },
-        // Add timeout to prevent hanging requests
-        signal: AbortSignal.timeout(10000) // 10 second timeout
+        signal: AbortSignal.timeout(10000)
       });
       
-      console.log('📡 Response status:', response.status, response.statusText);
-      
       if (!response.ok) {
-        const errorText = await response.text();
-        console.error('❌ API Error Response:', errorText);
         throw new Error(`HTTP error! status: ${response.status} - ${response.statusText}`);
       }
       
       const result = await response.json();
-      console.log('📦 API Response:', result);
-      
       if (result.success && result.data?.jobs) {
-        console.log('✅ ApplyJobsPage: Fetched all jobs:', result.data.jobs.length, 'out of', result.data.pagination?.total || 'unknown', 'total');
-        // Transform jobs to match expected format - only include required fields
         const transformedJobs = result.data.jobs.map((job: any) => ({
           id: job.jobId,
           title: job.jobTitle,
@@ -247,19 +241,15 @@ const ApplyJobsPage: React.FC = () => {
           url: job.jobUrl,
           category: job.jobCategory,
           job_creation_type: job.job_creation_type,
-          applicationCount: job.appliedJobs?.length || 0, // Calculate from appliedJobs array
+          applicationCount: job.appliedJobs?.length || 0,
           date: job.date,
           createdAt: job.createdAt
         }));
         setJobsWithApplications(transformedJobs);
       } else {
-        console.warn('⚠️ ApplyJobsPage: No jobs data received from API. Response:', result);
         setJobsWithApplications([]);
       }
     } catch (error: any) {
-      console.error('❌ ApplyJobsPage: Error loading all jobs:', error);
-      
-      // Provide more specific error messages
       let errorMessage = 'Failed to load jobs';
       if (error.name === 'AbortError') {
         errorMessage = 'Request timed out. Please check your internet connection and try again.';
@@ -278,7 +268,6 @@ const ApplyJobsPage: React.FC = () => {
     }
   };
 
-  // Fetch all jobs when no candidate is selected
   useEffect(() => {
     if (!selectedCandidateId) {
       fetchAllJobs();
@@ -289,28 +278,21 @@ const ApplyJobsPage: React.FC = () => {
     setIsLoadingJobs(true);
     setJobsError(null);
     try {
-      console.log('🔄 ApplyJobsPage: Fetching all jobs for candidate filtering:', userId);
-      
-      // Fetch all jobs from backend (same as fetchAllJobs but for candidate context)
       const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
       if (!API_BASE_URL) {
         throw new Error('API_BASE_URL is not defined. Please check your environment variables.');
       }
       
       const categoryParam = selectedCategory !== 'all' ? `&category=${selectedCategory}` : '';
-      // Don't apply date filter on backend when candidate is selected - we'll filter on frontend using appliedAt dates
-      const dateParam = ''; // Always empty for candidate context
-      
+      const dateParam = '';
       const fullUrl = `${API_BASE_URL}/api/jobs?limit=100&skip=0${categoryParam}${dateParam}`;
-      console.log('🔗 Full API URL for candidate:', fullUrl);
-      console.log('📅 Date filter will be applied on frontend using appliedAt dates');
       
       const response = await fetch(fullUrl, {
         method: 'GET',
         headers: {
           'Content-Type': 'application/json',
         },
-        signal: AbortSignal.timeout(10000), // 10 second timeout
+        signal: AbortSignal.timeout(10000),
       });
       
       if (!response.ok) {
@@ -318,66 +300,15 @@ const ApplyJobsPage: React.FC = () => {
       }
       
       const result = await response.json();
-      console.log('📦 API Response for candidate:', result);
-      
       if (!result.success || !result.data) {
-        console.error('❌ Invalid API response:', result);
         throw new Error(`Invalid response format: ${JSON.stringify(result)}`);
       }
       
-      // Handle both old format (result.data is array) and new format (result.data.jobs is array)
       let allJobs = Array.isArray(result.data) ? result.data : (result.data.jobs || []);
-      console.log('🔍 Response data structure:', {
-        isDataArray: Array.isArray(result.data),
-        hasJobsProperty: result.data && 'jobs' in result.data,
-        jobsCount: allJobs.length,
-        dataKeys: result.data ? Object.keys(result.data) : 'no data',
-        resultSuccess: result.success,
-        resultData: result.data
-      });
-      
-      if (allJobs.length === 0) {
-        console.warn('⚠️ No jobs returned from API. This might be due to backend filtering or no jobs in database.');
-        console.log('🔍 Full API response:', result);
-      }
-      
-      // Debug: Check first job structure
-      if (allJobs.length > 0) {
-        console.log('🔍 First job structure:', {
-          jobId: allJobs[0].jobId,
-          id: allJobs[0].id,
-          jobTitle: allJobs[0].jobTitle,
-          title: allJobs[0].title,
-          allKeys: Object.keys(allJobs[0])
-        });
-      }
-      
-      // Debug: Check job types in the fetched data
-      const jobTypes = allJobs.reduce((acc: any, job: any) => {
-        const type = job.job_creation_type || 'unknown';
-        acc[type] = (acc[type] || 0) + 1;
-        return acc;
-      }, {});
-      console.log('📊 Job types in fetched data:', jobTypes);
-      
-      // Debug: Show user jobs specifically
-      const userJobs = allJobs.filter((job: any) => job.job_creation_type === 'user');
-      console.log('👤 User jobs found:', userJobs.map((job: any) => ({
-        jobId: job.jobId,
-        jobTitle: job.jobTitle,
-        created_by: job.created_by
-      })));
-      
-      console.log('✅ ApplyJobsPage: Fetched all jobs for candidate filtering:', allJobs.length);
-      
-      // Get applied jobs data for this user to initialize flag/save/dashboard states
       const userJobIdsResponse = await dispatch(fetchJobIdsForUser(userId)).unwrap();
       const appliedJobs = userJobIdsResponse.appliedJobs || [];
       
-      // If no jobs returned from API but we have applied jobs, create job objects from applied jobs
-      // This handles the case where jobs were added through job management but the main jobs API doesn't return them
       if (allJobs.length === 0 && appliedJobs.length > 0) {
-        console.log('🔄 No jobs from API, but we have applied jobs. Creating job objects from applied jobs data...');
         allJobs = appliedJobs.map((appliedJob: any) => ({
           jobId: appliedJob.jobId,
           jobTitle: appliedJob.jobTitle,
@@ -385,8 +316,8 @@ const ApplyJobsPage: React.FC = () => {
           jobUrl: appliedJob.jobUrl,
           jobCategory: appliedJob.jobCategory,
           jobDescription: appliedJob.jobDescription || '',
-          date: appliedJob.appliedAt || new Date().toISOString().split('T')[0], // Use appliedAt as date if no creation date
-          job_creation_type: 'user', // Assume user-created since it's from applied jobs
+          date: appliedJob.appliedAt || new Date().toISOString().split('T')[0],
+          job_creation_type: 'user',
           createdBy: userId,
           status: 'active',
           appliedJobs: [{
@@ -402,16 +333,8 @@ const ApplyJobsPage: React.FC = () => {
           createdAt: appliedJob.appliedAt || new Date().toISOString(),
           updatedAt: appliedJob.appliedAt || new Date().toISOString()
         }));
-        console.log('✅ Created job objects from applied jobs:', allJobs.length);
       }
       
-      console.log('🔍 Applied jobs from fetchJobIdsForUser:', appliedJobs);
-      console.log('🔍 All jobs from API:', allJobs.map((job: any) => ({
-        jobId: job.jobId,
-        appliedJobs: job.appliedJobs?.map((app: any) => ({ user_Id: app.user_Id, appliedAt: app.appliedAt })) || []
-      })));
-      
-      // Initialize flag, save, and dashboard states from applied jobs data
       const flaggedJobKeys = appliedJobs.filter((job: any) => job.isFlagged).map((job: any) => `${job.jobId}_${job.appliedAt}`);
       const savedJobKeys = appliedJobs.filter((job: any) => job.isSaved).map((job: any) => `${job.jobId}_${job.appliedAt}`);
       const dashboardJobKeys = appliedJobs.filter((job: any) => job.isDashboard).map((job: any) => `${job.jobId}_${job.appliedAt}`);
@@ -420,9 +343,7 @@ const ApplyJobsPage: React.FC = () => {
       setSavedJobs(new Set(savedJobKeys));
       setDashboardJobs(new Set(dashboardJobKeys));
       
-      // Transform jobs to match expected format and add application data
       const jobsWithApplicationData = allJobs.map((job: any) => {
-        // Transform job data to match expected format (same as fetchAllJobs)
         const transformedJob = {
           id: job.jobId,
           title: job.jobTitle,
@@ -441,51 +362,28 @@ const ApplyJobsPage: React.FC = () => {
           _id: job._id
         };
         
-        // Check if this user has applied to this job (from appliedJobs array in job data)
         const userApplication = job.appliedJobs?.find((app: any) => app.user_Id === userId);
-        
-        // Also check the appliedJobs from fetchJobIdsForUser for additional data
         const appliedJob = appliedJobs.find((applied: any) => applied.jobId === job.jobId);
         
-        // Debug logging for job transformation
         if (userApplication || appliedJob) {
-          console.log(`🔍 Job ${job.jobId} has application data:`, {
-            userApplication: userApplication,
-            appliedJob: appliedJob,
-            userId: userId
-          });
-        }
-        
-        if (userApplication || appliedJob) {
-          // Use data from userApplication (from job.appliedJobs) as primary source
-          // Fall back to appliedJob data if userApplication doesn't have all fields
           const primaryData = userApplication || appliedJob;
           const fallbackData = appliedJob || userApplication;
           
-          const result = {
+          return {
             ...transformedJob,
-            appliedAt: primaryData.appliedAt || fallbackData.appliedAt, // This is the assignment date
+            appliedAt: primaryData.appliedAt || fallbackData.appliedAt,
             isFlagged: primaryData.isFlagged || fallbackData.isFlagged || false,
             isSaved: primaryData.isSaved || fallbackData.isSaved || false,
             isDashboard: primaryData.isDashboard || fallbackData.isDashboard || false,
+            flagReason: primaryData.flagReason || fallbackData.flagReason || '',
             flaggedAt: primaryData.flaggedAt || fallbackData.flaggedAt,
             savedAt: primaryData.savedAt || fallbackData.savedAt,
             dashboardAt: primaryData.dashboardAt || fallbackData.dashboardAt
           };
-          
-          console.log(`✅ Job ${job.jobId} transformed with application data:`, {
-            appliedAt: result.appliedAt,
-            isFlagged: result.isFlagged,
-            isSaved: result.isSaved,
-            isDashboard: result.isDashboard
-          });
-          
-          return result;
         } else {
-          // Job not applied to by this candidate, but still include it for filtering
           return {
             ...transformedJob,
-            appliedAt: null, // No application data
+            appliedAt: null,
             isFlagged: false,
             isSaved: false,
             isDashboard: false,
@@ -496,18 +394,8 @@ const ApplyJobsPage: React.FC = () => {
         }
       });
       
-      console.log('🔍 Final jobs with application data:', jobsWithApplicationData.filter((job: any) => job.appliedAt).map((job: any) => ({
-        jobId: job.id,
-        appliedAt: job.appliedAt,
-        isFlagged: job.isFlagged,
-        isSaved: job.isSaved,
-        isDashboard: job.isDashboard
-      })));
-      
       setJobs(jobsWithApplicationData);
-      
     } catch (error: any) {
-      console.error('❌ ApplyJobsPage: Error loading jobs for candidate:', error);
       setJobsError(error.message || 'Failed to load jobs for candidate');
       setJobs([]);
     } finally {
@@ -515,179 +403,56 @@ const ApplyJobsPage: React.FC = () => {
     }
   };
 
-  
-  // Set pre-selected candidate
   useEffect(() => {
     if (preSelectedCandidateId && candidates.length > 0) {
       setSelectedCandidateId(preSelectedCandidateId);
-      console.log('🎯 ApplyJobs: Pre-selected candidate from admin dashboard:', preSelectedCandidateId);
     }
   }, [preSelectedCandidateId, candidates]);
   
-  // Get selected candidate
   const selectedCandidate = candidates.find((candidate: any) => candidate.id === selectedCandidateId);
-
-  // Determine which jobs to display and filter them
   const displayJobs = selectedCandidateId ? jobs : jobsWithApplications;
   
+  const matchesJobDates = (job1Date: string | null, job2Date: string | null): boolean => {
+    if (!job1Date || !job2Date) return false;
+    return new Date(job1Date).toISOString() === new Date(job2Date).toISOString();
+  };
+  
   const filteredJobs = displayJobs.filter(job => {
-    // Category filter
     const categoryMatch = selectedCategory === 'all' || job.category === selectedCategory;
-    
-    // Search filter - search by job ID, title, or company name
     const searchMatch = !searchQuery || 
       job.id.toLowerCase().includes(searchQuery.toLowerCase()) ||
       job.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
       job.company.toLowerCase().includes(searchQuery.toLowerCase());
+    const createdByMatch = createdByFilter === 'all' || job.job_creation_type === createdByFilter;
     
-    // Created By filter - filter by job_creation_type
-    const createdByMatch = createdByFilter === 'all' || 
-      job.job_creation_type === createdByFilter;
+    const dateMatch = !selectedDate || !selectedCandidateId || 
+      formatDateForAPI(new Date(job.appliedAt || job.date)) === formatDateForAPI(selectedDate);
     
-    // Date filter - applies to both candidate selected and not selected states
-    let dateMatch = true; // Default to show all dates
-    if (selectedDate) {
-      if (selectedCandidateId) {
-        // When candidate is selected, filter by appliedAt date if available, otherwise use job creation date
-        const dateToFilter = job.appliedAt ? job.appliedAt : job.date;
-        dateMatch = dateToFilter && 
-          formatDateForAPI(new Date(dateToFilter)) === formatDateForAPI(selectedDate);
-      } else {
-        // When no candidate is selected, date filtering is done on backend, so always match
-        // The backend already filtered by date, so we don't need to filter again on frontend
-        dateMatch = true;
-      }
+    if (!selectedCandidateId) {
+      return categoryMatch && searchMatch && createdByMatch && dateMatch;
     }
     
-    // Debug logging for date filtering
-    if (selectedCandidateId && job.id && (job.id.includes('EN') || job.id.includes('TE') || job.id.includes('ED'))) {
-      const dateToFilter = job.appliedAt ? job.appliedAt : job.date;
-      console.log(`📅 Date filtering for job ${job.id}:`, {
-        selectedDate: selectedDate,
-        jobDate: job.date,
-        appliedAt: job.appliedAt,
-        dateToFilter: dateToFilter,
-        formattedDateToFilter: dateToFilter ? formatDateForAPI(new Date(dateToFilter)) : 'no date',
-        formattedSelectedDate: selectedDate ? formatDateForAPI(selectedDate) : 'no selected date',
-        dateMatch: dateMatch,
-        usingAppliedAt: !!job.appliedAt
-      });
-    }
+    const hasAppliedToJob = job.appliedJobs?.some((app: any) => app.user_Id === selectedCandidateId);
+    const candidateMatch = hasAppliedToJob || 
+      job.job_creation_type === 'job_collector' || 
+      (job.job_creation_type === 'user' && job.createdBy === selectedCandidateId);
     
-    // When a candidate is selected, apply additional filters
-    if (selectedCandidateId) {
-      // Candidate-specific filtering logic:
-      // 1. Job Collector jobs: Show all job_collector jobs for the selected date
-      // 2. User jobs: Only show if created_by matches the candidate ID for the selected date
-      // 3. Applied jobs: Show jobs that have been applied to by this candidate (regardless of creation type)
-      let candidateMatch = true;
-      
-      // Check if this job has been applied to by the selected candidate
-      const hasAppliedToJob = job.appliedJobs && job.appliedJobs.some((app: any) => app.user_Id === selectedCandidateId);
-      
-      if (hasAppliedToJob) {
-        // If candidate has applied to this job, always show it
-        candidateMatch = true;
-      } else if (job.job_creation_type === 'job_collector') {
-        // Show all job_collector jobs (no additional filtering needed)
-        candidateMatch = true;
-      } else if (job.job_creation_type === 'user') {
-        // Only show user jobs where created_by matches the selected candidate ID
-        candidateMatch = job.createdBy === selectedCandidateId;
-      }
-      
-      // Debug logging for candidate filtering
-      if (job.id && (job.id.includes('EN') || job.id.includes('TE') || job.id.includes('ED'))) {
-        console.log(`🔍 Candidate filtering for job ${job.id}:`, {
-          job_creation_type: job.job_creation_type,
-          created_by: job.created_by,
-          selectedCandidateId: selectedCandidateId,
-          hasAppliedToJob: hasAppliedToJob,
-          candidateMatch: candidateMatch,
-          dateMatch: dateMatch,
-          categoryMatch: categoryMatch,
-          searchMatch: searchMatch,
-          createdByMatch: createdByMatch,
-          isUserJob: job.job_creation_type === 'user',
-          isJobCollectorJob: job.job_creation_type === 'job_collector',
-          createdByMatches: job.created_by === selectedCandidateId,
-          appliedJobs: job.appliedJobs?.map((app: any) => ({ user_Id: app.user_Id, appliedAt: app.appliedAt })) || []
-        });
-      }
-      
-      // Special debug logging for user jobs
-      if (job.job_creation_type === 'user') {
-        console.log(`👤 USER JOB ${job.id}:`, {
-          jobId: job.id,
-          jobTitle: job.title,
-          created_by: job.created_by,
-          selectedCandidateId: selectedCandidateId,
-          matches: job.created_by === selectedCandidateId,
-          willShow: candidateMatch
-        });
-      }
-      
-      // Special debug logging for applied jobs
-      if (hasAppliedToJob) {
-        console.log(`✅ APPLIED JOB ${job.id}:`, {
-          jobId: job.id,
-          jobTitle: job.title,
-          job_creation_type: job.job_creation_type,
-          selectedCandidateId: selectedCandidateId,
-          hasApplied: hasAppliedToJob,
-          willShow: candidateMatch,
-          appliedJobs: job.appliedJobs?.filter((app: any) => app.user_Id === selectedCandidateId) || []
-        });
-      }
-      
-      // Saved jobs filter - use job ID + applied date as key
-      const jobKey = `${job.id}_${job.appliedAt}`;
-      const savedMatch = savedFilter === 'all' || 
-        (savedFilter === 'saved' && savedJobs.has(jobKey)) ||
-        (savedFilter === 'unsaved' && !savedJobs.has(jobKey));
-      
-      const finalMatch = categoryMatch && searchMatch && createdByMatch && savedMatch && dateMatch && candidateMatch;
-      
-      // Debug logging for final match
-      if (job.id && (job.id.includes('EN') || job.id.includes('TE') || job.id.includes('ED'))) {
-        console.log(`✅ Final match for job ${job.id}:`, finalMatch);
-      }
-      
-      return finalMatch;
-    }
+    const jobKey = `${job.id}_${job.appliedAt}`;
+    const savedMatch = savedFilter === 'all' || 
+      (savedFilter === 'saved' && savedJobs.has(jobKey)) ||
+      (savedFilter === 'unsaved' && !savedJobs.has(jobKey));
     
-    // When no candidate is selected, apply category, search, createdBy, and date filters
-    return categoryMatch && searchMatch && createdByMatch && dateMatch;
+    return categoryMatch && searchMatch && createdByMatch && savedMatch && dateMatch && candidateMatch;
   });
   
-  // All filtered jobs (no pagination)
   const paginatedJobs = filteredJobs;
-  
-  // Debug logging for filtering results
-  if (selectedCandidateId) {
-    console.log('🔍 Filtering results for candidate:', {
-      selectedCandidateId: selectedCandidateId,
-      totalJobs: displayJobs.length,
-      filteredJobs: filteredJobs.length,
-      selectedDate: selectedDate,
-      selectedCategory: selectedCategory,
-      createdByFilter: createdByFilter,
-      searchQuery: searchQuery,
-      savedFilter: savedFilter
-    });
-  }
   
   const handleCandidateChange = (candidateId: string | '') => {
     setSelectedCandidateId(candidateId);
-    console.log('Candidate selected:', candidateId);
-    
-    // Fetch jobs for the selected candidate (flag and save states are initialized from applied jobs data)
     if (candidateId) {
       fetchJobsForUser(candidateId);
-      // Fetch profiles for the candidate from Redux
-      console.log('🔄 ApplyJobsPage: Fetching profiles for candidate:', candidateId);
       dispatch(fetchProfiles(candidateId));
-      setSelectedProfileId(''); // Reset selected profile when candidate changes
+      setSelectedProfileId('');
     } else {
       setJobs([]);
       setJobsError(null);
@@ -699,87 +464,136 @@ const ApplyJobsPage: React.FC = () => {
   
   const handleDateChange = (newDate: any) => {
     setSelectedDate(newDate);
-    console.log('Date selected:', newDate);
   };
   
   const handleCategoryChange = (category: string) => {
     setSelectedCategory(category);
-    console.log('Category selected:', category);
   };
   
   const handleSearchChange = (query: string) => {
     setSearchQuery(query);
-    console.log('Search query:', query);
   };
   
   const handleSavedFilterChange = (filter: string) => {
     setSavedFilter(filter);
-    console.log('Saved filter selected:', filter);
   };
   
   const handleCreatedByFilterChange = (filter: string) => {
     setCreatedByFilter(filter);
-    console.log('Created By filter selected:', filter);
   };
   
-  
+  const updateJobState = (jobId: string, appliedAt: string, updates: any) => {
+    setJobs(prev => prev.map(j => 
+      j.id === jobId && matchesJobDates(j.appliedAt, appliedAt) ? { ...j, ...updates } : j
+    ));
+  };
+
+  const showNotification = (message: string, severity: 'success' | 'error' | 'warning' | 'info' = 'success') => {
+    setNotification({ open: true, message, severity });
+  };
+
   const handleApplyJob = (job: any) => {
     setSelectedJobForResume(job);
     setExtraKeywords('');
     setIsResumeModalOpen(true);
-    console.log('Opening resume creation modal for job:', job.id);
   };
 
   const handleToggleSave = async (job: any) => {
-    if (!selectedCandidateId) {
-      console.error('No candidate selected for saving job');
-      return;
-    }
-
+    if (!selectedCandidateId) return;
+    
     try {
       const jobKey = `${job.id}_${job.appliedAt}`;
       const isCurrentlySaved = savedJobs.has(jobKey);
       
       if (isCurrentlySaved) {
-        // Unsave the job via Redux
         await dispatch(unsaveJobForUser({ userId: selectedCandidateId, jobId: job.id, appliedAt: job.appliedAt })).unwrap();
         setSavedJobs(prev => {
-          const newSavedJobs = new Set(prev);
-          newSavedJobs.delete(jobKey);
-          return newSavedJobs;
+          const updated = new Set(prev);
+          updated.delete(jobKey);
+          return updated;
         });
-        // Update the job object in the jobs array
-        setJobs(prev => prev.map(j => {
-          const jDateStr = j.appliedAt ? new Date(j.appliedAt).toISOString() : null;
-          const jobDateStr = job.appliedAt ? new Date(job.appliedAt).toISOString() : null;
-          const matches = j.id === job.id && jDateStr === jobDateStr;
-          return matches ? { ...j, isSaved: false, savedAt: null } : j;
-        }));
+        updateJobState(job.id, job.appliedAt, { isSaved: false, savedAt: null });
       } else {
-        // Save the job via Redux
         await dispatch(saveJobForUser({ userId: selectedCandidateId, jobId: job.id, appliedAt: job.appliedAt })).unwrap();
-        setSavedJobs(prev => {
-          const newSavedJobs = new Set(prev);
-          newSavedJobs.add(jobKey);
-          return newSavedJobs;
-        });
-        // Update the job object in the jobs array
-        setJobs(prev => prev.map(j => {
-          const jDateStr = j.appliedAt ? new Date(j.appliedAt).toISOString() : null;
-          const jobDateStr = job.appliedAt ? new Date(job.appliedAt).toISOString() : null;
-          const matches = j.id === job.id && jDateStr === jobDateStr;
-          return matches ? { ...j, isSaved: true, savedAt: new Date().toISOString() } : j;
-        }));
+        setSavedJobs(prev => new Set(prev).add(jobKey));
+        updateJobState(job.id, job.appliedAt, { isSaved: true, savedAt: new Date().toISOString() });
       }
     } catch (error) {
-      console.error('Error toggling save:', error);
-      // You could add a toast notification here to show the error to the user
+    }
+  };
+
+  const handleOpenFlagDialog = (job: any) => {
+    setFlagDialog({ open: true, jobId: job.id, jobTitle: job.title, appliedAt: job.appliedAt, reason: '' });
+  };
+
+  const handleCloseFlagDialog = () => {
+    setFlagDialog({ open: false, jobId: '', jobTitle: '', appliedAt: '', reason: '' });
+  };
+
+  const handleFlagJob = async () => {
+    if (!selectedCandidateId || !flagDialog.reason.trim()) return;
+    
+    try {
+      await dispatch(flagJobForUser({ 
+        userId: selectedCandidateId, 
+        jobId: flagDialog.jobId, 
+        appliedAt: flagDialog.appliedAt,
+        reason: flagDialog.reason 
+      })).unwrap();
+      
+      setFlaggedJobs(prev => new Set(prev).add(`${flagDialog.jobId}_${flagDialog.appliedAt}`));
+      updateJobState(flagDialog.jobId, flagDialog.appliedAt, { 
+        isFlagged: true, 
+        flagReason: flagDialog.reason, 
+        flaggedAt: new Date().toISOString() 
+      });
+      handleCloseFlagDialog();
+    } catch (error) {
+    }
+  };
+
+  const handleOpenViewFlagDialog = (job: any) => {
+    setViewFlagDialog({ 
+      open: true, 
+      jobId: job.id, 
+      jobTitle: job.title, 
+      appliedAt: job.appliedAt, 
+      reason: job.flagReason || 'No reason provided' 
+    });
+  };
+
+  const handleCloseViewFlagDialog = () => {
+    setViewFlagDialog({ open: false, jobId: '', jobTitle: '', appliedAt: '', reason: '' });
+  };
+
+  const handleUnflagFromDialog = async () => {
+    if (!selectedCandidateId) return;
+
+    try {
+      await dispatch(unflagJobForUser({ 
+        userId: selectedCandidateId, 
+        jobId: viewFlagDialog.jobId, 
+        appliedAt: viewFlagDialog.appliedAt 
+      })).unwrap();
+      
+      const jobKey = `${viewFlagDialog.jobId}_${viewFlagDialog.appliedAt}`;
+      setFlaggedJobs(prev => {
+        const updated = new Set(prev);
+        updated.delete(jobKey);
+        return updated;
+      });
+      updateJobState(viewFlagDialog.jobId, viewFlagDialog.appliedAt, { 
+        isFlagged: false, 
+        flagReason: '', 
+        flaggedAt: null 
+      });
+      handleCloseViewFlagDialog();
+    } catch (error) {
     }
   };
 
   const handleToggleFlag = async (job: any) => {
     if (!selectedCandidateId) {
-      console.error('No candidate selected for flagging job');
       return;
     }
 
@@ -788,55 +602,23 @@ const ApplyJobsPage: React.FC = () => {
       const isCurrentlyFlagged = flaggedJobs.has(jobKey);
       
       if (isCurrentlyFlagged) {
-        // Unflag the job via Redux
-        await dispatch(unflagJobForUser({ userId: selectedCandidateId, jobId: job.id, appliedAt: job.appliedAt })).unwrap();
-        setFlaggedJobs(prev => {
-          const newFlaggedJobs = new Set(prev);
-          newFlaggedJobs.delete(jobKey);
-          return newFlaggedJobs;
-        });
-        // Update the job object in the jobs array
-        setJobs(prev => prev.map(j => {
-          const jDateStr = j.appliedAt ? new Date(j.appliedAt).toISOString() : null;
-          const jobDateStr = job.appliedAt ? new Date(job.appliedAt).toISOString() : null;
-          const matches = j.id === job.id && jDateStr === jobDateStr;
-          return matches ? { ...j, isFlagged: false, flaggedAt: null } : j;
-        }));
+        handleOpenViewFlagDialog(job);
       } else {
-        // Flag the job via Redux
-        await dispatch(flagJobForUser({ userId: selectedCandidateId, jobId: job.id, appliedAt: job.appliedAt })).unwrap();
-        setFlaggedJobs(prev => {
-          const newFlaggedJobs = new Set(prev);
-          newFlaggedJobs.add(jobKey);
-          return newFlaggedJobs;
-        });
-        // Update the job object in the jobs array
-        setJobs(prev => prev.map(j => {
-          const jDateStr = j.appliedAt ? new Date(j.appliedAt).toISOString() : null;
-          const jobDateStr = job.appliedAt ? new Date(job.appliedAt).toISOString() : null;
-          const matches = j.id === job.id && jDateStr === jobDateStr;
-          return matches ? { ...j, isFlagged: true, flaggedAt: new Date().toISOString() } : j;
-        }));
+        handleOpenFlagDialog(job);
       }
     } catch (error) {
-      console.error('Error toggling flag:', error);
-      // You could add a toast notification here to show the error to the user
     }
   };
 
   const handleToggleDashboard = async (job: any) => {
     if (!selectedCandidateId) {
-      console.error('No candidate selected for dashboard toggle');
       return;
     }
 
     try {
-      // Check if job is already applied to by this candidate
       const hasApplied = job.appliedAt !== null;
       
       if (!hasApplied) {
-        // Step 1: First apply the job to the candidate
-        console.log('🔄 Step 1: Applying job to candidate first...');
         const today = new Date();
         const appliedDate = formatDateForAPI(today);
         
@@ -846,36 +628,15 @@ const ApplyJobsPage: React.FC = () => {
             jobIds: [job.id],
             date: appliedDate
           })).unwrap();
-          
-          console.log('✅ Step 1: Job applied to candidate successfully');
-          
-          // Refresh jobs to get updated application status from server
-          console.log('🔄 Refreshing jobs to show updated application status...');
-          await fetchJobsForUser(selectedCandidateId);
         } catch (error: any) {
-          console.error('❌ Error applying job to candidate:', error);
-          
-          // Check if it's a duplicate assignment error
-          if (error.message && error.message.includes('already assigned to this user')) {
-            setNotification({
-              open: true,
-              message: `This job has already been assigned to the user on ${appliedDate}. Please select a different job or date.`,
-              severity: 'warning'
-            });
-            return; // Exit early, don't proceed to dashboard step
+          if (error.message?.includes('already assigned to this user')) {
+            showNotification(`This job has already been assigned to the user on ${appliedDate}. Please select a different job or date.`, 'warning');
           } else {
-            // Generic error handling
-            setNotification({
-              open: true,
-              message: `Failed to apply job: ${error.message || 'Unknown error'}`,
-              severity: 'error'
-            });
-            return; // Exit early
+            showNotification(`Failed to apply job: ${error.message || 'Unknown error'}`, 'error');
           }
+          return;
         }
         
-        // Step 2: Now add to dashboard
-        console.log('🔄 Step 2: Adding job to dashboard...');
         const newAppliedAt = today.toISOString();
         const newJobKey = `${job.id}_${newAppliedAt}`;
         await dispatch(addToDashboardForUser({ 
@@ -884,87 +645,41 @@ const ApplyJobsPage: React.FC = () => {
           appliedAt: newAppliedAt 
         })).unwrap();
         
-        setDashboardJobs(prev => {
-          const newDashboardJobs = new Set(prev);
-          newDashboardJobs.add(newJobKey);
-          return newDashboardJobs;
-        });
-        
-        // Update the job object in the jobs array
-        setJobs(prev => prev.map(j => {
-          if (j.id === job.id) {
-            return { ...j, isDashboard: true, dashboardAt: new Date().toISOString() };
-          }
-          return j;
-        }));
-        
-        console.log('✅ Step 2: Job added to dashboard successfully');
-        
-        // Refresh jobs to show updated dashboard status
-        console.log('🔄 Refreshing jobs to show updated dashboard status...');
+        setDashboardJobs(prev => new Set(prev).add(newJobKey));
+        updateJobState(job.id, newAppliedAt, { isDashboard: true, dashboardAt: new Date().toISOString() });
         await fetchJobsForUser(selectedCandidateId);
-        
       } else {
-        // Job is already applied, just toggle dashboard status
         const jobKey = `${job.id}_${job.appliedAt}`;
         const isCurrentlyInDashboard = dashboardJobs.has(jobKey);
         
         if (isCurrentlyInDashboard) {
-          // Remove from dashboard via Redux
           await dispatch(removeFromDashboardForUser({ userId: selectedCandidateId, jobId: job.id, appliedAt: job.appliedAt })).unwrap();
           setDashboardJobs(prev => {
-            const newDashboardJobs = new Set(prev);
-            newDashboardJobs.delete(jobKey);
-            return newDashboardJobs;
+            const updated = new Set(prev);
+            updated.delete(jobKey);
+            return updated;
           });
-          // Update the job object in the jobs array
-          setJobs(prev => prev.map(j => {
-            const jDateStr = j.appliedAt ? new Date(j.appliedAt).toISOString() : null;
-            const jobDateStr = job.appliedAt ? new Date(job.appliedAt).toISOString() : null;
-            const matches = j.id === job.id && jDateStr === jobDateStr;
-            return matches ? { ...j, isDashboard: false, dashboardAt: null } : j;
-          }));
-          
-          // Refresh jobs to show updated dashboard status
-          console.log('🔄 Refreshing jobs after removing from dashboard...');
+          updateJobState(job.id, job.appliedAt, { isDashboard: false, dashboardAt: null });
           await fetchJobsForUser(selectedCandidateId);
         } else {
-          // Add to dashboard via Redux
           await dispatch(addToDashboardForUser({ userId: selectedCandidateId, jobId: job.id, appliedAt: job.appliedAt })).unwrap();
-          setDashboardJobs(prev => {
-            const newDashboardJobs = new Set(prev);
-            newDashboardJobs.add(jobKey);
-            return newDashboardJobs;
-          });
-          // Update the job object in the jobs array
-          setJobs(prev => prev.map(j => {
-            const jDateStr = j.appliedAt ? new Date(j.appliedAt).toISOString() : null;
-            const jobDateStr = job.appliedAt ? new Date(job.appliedAt).toISOString() : null;
-            const matches = j.id === job.id && jDateStr === jobDateStr;
-            return matches ? { ...j, isDashboard: true, dashboardAt: new Date().toISOString() } : j;
-          }));
-          
-          // Refresh jobs to show updated dashboard status
-          console.log('🔄 Refreshing jobs after adding to dashboard...');
+          setDashboardJobs(prev => new Set(prev).add(jobKey));
+          updateJobState(job.id, job.appliedAt, { isDashboard: true, dashboardAt: new Date().toISOString() });
           await fetchJobsForUser(selectedCandidateId);
         }
       }
     } catch (error) {
-      console.error('Error toggling dashboard:', error);
-      // You could add a toast notification here to show the error to the user
     }
   };
 
   const handleOpenAddJobModal = () => {
-    // Only open modal if a candidate is selected
     if (!selectedCandidateId) {
       return;
     }
     
     setIsAddJobModalOpen(true);
-    // Reset form
     setNewJob({
-      date: formatDateForAPI(today), // Today's date in YYYY-MM-DD format
+      date: formatDateForAPI(today),
       url: '',
       category: ''
     });
@@ -979,40 +694,25 @@ const ApplyJobsPage: React.FC = () => {
     });
   };
 
-  // Notification handlers
   const handleCloseNotification = () => {
     setNotification({ ...notification, open: false });
   };
 
   const handleAddJobSubmit = async () => {
-    // Validate form
     if (!newJob.date || !newJob.url || !newJob.category) {
-      setNotification({
-        open: true,
-        message: 'Please fill in all fields',
-        severity: 'error'
-      });
+      showNotification('Please fill in all fields', 'error');
       return;
     }
 
     if (!selectedCandidateId) {
-      setNotification({
-        open: true,
-        message: 'Please select a candidate first',
-        severity: 'error'
-      });
+      showNotification('Please select a candidate first', 'error');
       return;
     }
 
-    // Validate URL format
     try {
       new URL(newJob.url.trim());
     } catch {
-      setNotification({
-        open: true,
-        message: 'Please enter a valid URL',
-        severity: 'error'
-      });
+      showNotification('Please enter a valid URL', 'error');
       return;
     }
 
@@ -1025,9 +725,6 @@ const ApplyJobsPage: React.FC = () => {
     });
 
     try {
-      console.log('🔄 Creating job from URL:', newJob.url);
-
-      // Step 1: Create job from URL using job collection API
       setJobCreationProgress(prev => ({
         ...prev,
         progress: 20,
@@ -1038,10 +735,9 @@ const ApplyJobsPage: React.FC = () => {
         date: newJob.date,
         category: newJob.category,
         jobUrls: [newJob.url.trim()],
-        createdBy: backendUser?.user_id || backendUser?.sub || 'application_incharge' // Use current user (ApplicationIncharge) as creator
+        createdBy: backendUser?.user_id || backendUser?.sub || 'application_incharge'
       };
 
-      // Call the job collection API
       const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
       const response = await fetch(`${API_BASE_URL}/api/jobs`, {
         method: 'POST',
@@ -1062,15 +758,11 @@ const ApplyJobsPage: React.FC = () => {
       }));
 
       const result = await response.json();
-      console.log('✅ Job creation result:', result);
 
       if (result.success) {
-        // Check if new jobs were created
         if (result.data.insertedJobs && result.data.insertedJobs.length > 0) {
-          // New job was created
           const createdJob = result.data.insertedJobs[0];
           
-          // Step 2: Add the job ID to the selected user's assigned jobs via Redux
           setJobCreationProgress(prev => ({
             ...prev,
             progress: 80,
@@ -1091,25 +783,8 @@ const ApplyJobsPage: React.FC = () => {
               status: 'completed'
             }));
 
-            console.log('✅ Job successfully created and assigned to user:', {
-              jobId: createdJob.jobId,
-              userId: selectedCandidateId,
-              jobTitle: createdJob.jobTitle,
-              companyName: createdJob.companyName
-            });
-
-            // Refresh jobs to show the newly created and assigned job
-            console.log('🔄 Refreshing jobs to show newly created job...');
-            await fetchJobsForUser(selectedCandidateId);
-
-            // Show notification that new job was created and assigned
-            setNotification({
-              open: true,
-              message: `New job "${createdJob.jobTitle}" at ${createdJob.companyName} has been created and assigned to the user.`,
-              severity: 'success'
-            });
+            showNotification(`New job "${createdJob.jobTitle}" at ${createdJob.companyName} has been created and assigned to the user.`);
           } catch (error: any) {
-            console.error('❌ Error assigning created job to user:', error);
             
             setJobCreationProgress(prev => ({
               ...prev,
@@ -1118,24 +793,14 @@ const ApplyJobsPage: React.FC = () => {
               status: 'error'
             }));
 
-            // Check if it's a duplicate assignment error
             if (error.message && error.message.includes('already assigned to this user')) {
-              setNotification({
-                open: true,
-                message: `Job "${createdJob.jobTitle}" was created but is already assigned to the user on ${newJob.date}.`,
-                severity: 'warning'
-              });
+              showNotification(`Job "${createdJob.jobTitle}" was created but is already assigned to the user on ${newJob.date}.`, 'warning');
             } else {
-              setNotification({
-                open: true,
-                message: `Job "${createdJob.jobTitle}" was created but failed to assign to user: ${error.message || 'Unknown error'}`,
-                severity: 'error'
-              });
+              showNotification(`Job "${createdJob.jobTitle}" was created but failed to assign to user: ${error.message || 'Unknown error'}`, 'error');
             }
           }
 
         } else if (result.data.existingJobs && result.data.existingJobs.length > 0) {
-          // Job already exists (URL duplicate), just assign it to the user
           const existingJob = result.data.existingJobs[0];
           
           setJobCreationProgress(prev => ({
@@ -1158,25 +823,8 @@ const ApplyJobsPage: React.FC = () => {
               status: 'completed'
             }));
 
-            console.log('✅ Existing job successfully assigned to user:', {
-              jobId: existingJob.jobId,
-              userId: selectedCandidateId,
-              jobTitle: existingJob.jobTitle,
-              companyName: existingJob.companyName
-            });
-
-            // Refresh jobs to show the assigned existing job
-            console.log('🔄 Refreshing jobs to show assigned existing job...');
-            await fetchJobsForUser(selectedCandidateId);
-
-            // Show notification that existing job was assigned
-            setNotification({
-              open: true,
-              message: `Existing job "${existingJob.jobTitle}" at ${existingJob.companyName} has been assigned to the user.`,
-              severity: 'info'
-            });
+            showNotification(`Existing job "${existingJob.jobTitle}" at ${existingJob.companyName} has been assigned to the user.`, 'info');
           } catch (error: any) {
-            console.error('❌ Error assigning existing job to user:', error);
             
             setJobCreationProgress(prev => ({
               ...prev,
@@ -1185,24 +833,14 @@ const ApplyJobsPage: React.FC = () => {
               status: 'error'
             }));
 
-            // Check if it's a duplicate assignment error
             if (error.message && error.message.includes('already assigned to this user')) {
-              setNotification({
-                open: true,
-                message: `Job "${existingJob.jobTitle}" is already assigned to the user on ${newJob.date}.`,
-                severity: 'warning'
-              });
+              showNotification(`Job "${existingJob.jobTitle}" is already assigned to the user on ${newJob.date}.`, 'warning');
             } else {
-              setNotification({
-                open: true,
-                message: `Failed to assign existing job "${existingJob.jobTitle}": ${error.message || 'Unknown error'}`,
-                severity: 'error'
-              });
+              showNotification(`Failed to assign existing job "${existingJob.jobTitle}": ${error.message || 'Unknown error'}`, 'error');
             }
           }
 
         } else if (result.data.contentDuplicateDetails && result.data.contentDuplicateDetails.length > 0) {
-          // Job is a content duplicate, assign the existing similar job
           const contentDuplicate = result.data.contentDuplicateDetails[0];
           const existingJob = contentDuplicate.existingJob;
           
@@ -1225,27 +863,12 @@ const ApplyJobsPage: React.FC = () => {
             status: 'completed'
           }));
 
-          console.log('✅ Similar job successfully assigned to user:', {
-            jobId: existingJob.jobId,
-            userId: selectedCandidateId,
-            jobTitle: existingJob.jobTitle,
-            companyName: existingJob.companyName,
-            reason: contentDuplicate.reason
-          });
-
-          // Show notification that similar job was assigned
-          setNotification({
-            open: true,
-            message: `Similar job "${existingJob.jobTitle}" at ${existingJob.companyName} has been assigned to the user. (${contentDuplicate.reason})`,
-            severity: 'info'
-          });
+          showNotification(`Similar job "${existingJob.jobTitle}" at ${existingJob.companyName} has been assigned to the user. (${contentDuplicate.reason})`, 'info');
 
         } else {
-          // No jobs were created, existing, or found as duplicates
           throw new Error(`No jobs found in response. Response data: ${JSON.stringify(result.data)}`);
         }
 
-        // Step 3: Refresh the jobs list for the user
         setTimeout(async () => {
           await fetchJobsForUser(selectedCandidateId);
           handleCloseAddJobModal();
@@ -1263,7 +886,6 @@ const ApplyJobsPage: React.FC = () => {
       }
 
     } catch (error: any) {
-      console.error('❌ Error creating job:', error);
       setJobCreationProgress(prev => ({
         ...prev,
         progress: 0,
@@ -1296,62 +918,513 @@ const ApplyJobsPage: React.FC = () => {
     setExtraKeywords('');
     setIsCreatingResume(false);
     setSelectedProfileId(''); // Reset selected profile
+    setGeneratedResume(null);
   };
 
+  const downloadHTMLAsPDF = async (htmlContent: string) => {
+    try {
+      const tempContainer = document.createElement('div');
+      tempContainer.style.position = 'absolute';
+      tempContainer.style.left = '-9999px';
+      tempContainer.style.top = '0';
+      tempContainer.style.width = '210mm';
+      tempContainer.style.padding = '20mm';
+      tempContainer.style.backgroundColor = '#ffffff';
+      tempContainer.style.fontFamily = 'Inter, Arial, sans-serif';
+      tempContainer.innerHTML = htmlContent;
+      document.body.appendChild(tempContainer);
+
+      const canvas = await html2canvas(tempContainer, {
+        scale: 2,
+        useCORS: true,
+        logging: false,
+        backgroundColor: '#ffffff'
+      });
+
+      document.body.removeChild(tempContainer);
+
+      const imgData = canvas.toDataURL('image/png');
+      const pdf = new jsPDF({
+        orientation: 'portrait',
+        unit: 'mm',
+        format: 'a4'
+      });
+
+      const pdfWidth = pdf.internal.pageSize.getWidth();
+      const pdfHeight = pdf.internal.pageSize.getHeight();
+      const imgWidth = pdfWidth;
+      const imgHeight = (canvas.height * pdfWidth) / canvas.width;
+
+      let heightLeft = imgHeight;
+      let position = 0;
+
+      pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
+      heightLeft -= pdfHeight;
+
+      while (heightLeft > 0) {
+        position = heightLeft - imgHeight;
+        pdf.addPage();
+        pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
+        heightLeft -= pdfHeight;
+      }
+
+      const fileName = `resume_${selectedJobForResume?.title?.replace(/[^a-z0-9]/gi, '_') || 'custom'}_${new Date().getTime()}.pdf`;
+      pdf.save(fileName);
+
+      showNotification('Resume downloaded as PDF successfully!');
+    } catch (error) {
+      showNotification('Failed to download resume as PDF. Please try again.', 'error');
+    }
+  };
+
+  const handleDownloadResume = async () => {
+    if (!generatedResume) return;
+    
+    try {
+      if (generatedResume.output.htmlContent) {
+        await downloadHTMLAsPDF(generatedResume.output.htmlContent);
+        return;
+      }
+      
+      const doc = new jsPDF({
+        orientation: 'portrait',
+        unit: 'mm',
+        format: 'a4'
+      });
+      
+      const pageWidth = doc.internal.pageSize.getWidth();
+      const pageHeight = doc.internal.pageSize.getHeight();
+      const margin = 20;
+      const contentWidth = pageWidth - (2 * margin);
+      let yPosition = margin;
+      
+      const primaryColor = { r: 30, g: 74, b: 95 };
+      const textPrimary = { r: 30, g: 41, b: 59 };
+      const textSecondary = { r: 100, g: 116, b: 139 };
+      
+      const addSectionHeading = (title: string) => {
+        if (yPosition > pageHeight - 30) {
+          doc.addPage();
+          yPosition = margin;
+        }
+        doc.setFontSize(14);
+        doc.setFont('helvetica', 'bold');
+        doc.setTextColor(primaryColor.r, primaryColor.g, primaryColor.b);
+        doc.text(title, margin, yPosition);
+        yPosition += 8;
+        
+        doc.setDrawColor(primaryColor.r, primaryColor.g, primaryColor.b);
+        doc.setLineWidth(0.5);
+        doc.line(margin, yPosition, margin + 60, yPosition);
+        yPosition += 8;
+      };
+      
+      const addText = (text: string, fontSize: number = 10, isBold: boolean = false) => {
+        doc.setFontSize(fontSize);
+        doc.setFont('helvetica', isBold ? 'bold' : 'normal');
+        doc.setTextColor(textPrimary.r, textPrimary.g, textPrimary.b);
+        
+        const lines = doc.splitTextToSize(text, contentWidth);
+        lines.forEach((line: string) => {
+          if (yPosition > pageHeight - 20) {
+            doc.addPage();
+            yPosition = margin;
+          }
+          doc.text(line, margin, yPosition);
+          yPosition += fontSize * 0.5;
+        });
+      };
+      
+      if (generatedResume.output.summary) {
+        addSectionHeading('PROFESSIONAL SUMMARY');
+        addText(generatedResume.output.summary, 10);
+        yPosition += 8;
+      }
+      
+      if (generatedResume.output.skills) {
+        addSectionHeading('SKILLS');
+        const skillsText = Array.isArray(generatedResume.output.skills) 
+          ? generatedResume.output.skills.join(' â€¢ ') 
+          : generatedResume.output.skills;
+        addText(skillsText, 10);
+        yPosition += 8;
+      }
+      
+      if (generatedResume.output.experience) {
+        addSectionHeading('PROFESSIONAL EXPERIENCE');
+        
+        if (Array.isArray(generatedResume.output.experience)) {
+          generatedResume.output.experience.forEach((exp: any, index: number) => {
+            if (index > 0) yPosition += 5;
+            
+            doc.setFontSize(11);
+            doc.setFont('helvetica', 'bold');
+            doc.setTextColor(primaryColor.r, primaryColor.g, primaryColor.b);
+            doc.text(exp.title || exp.position || 'Position', margin, yPosition);
+            yPosition += 6;
+            
+            const companyInfo = `${exp.company || exp.organization || 'Company'} â€¢ ${exp.duration || exp.period || 'Duration'}`;
+            doc.setFontSize(9);
+            doc.setFont('helvetica', 'normal');
+            doc.setTextColor(textSecondary.r, textSecondary.g, textSecondary.b);
+            doc.text(companyInfo, margin, yPosition);
+            yPosition += 6;
+            
+            if (exp.achievements && Array.isArray(exp.achievements)) {
+              exp.achievements.forEach((achievement: string) => {
+                doc.setFontSize(9);
+                doc.setFont('helvetica', 'normal');
+                doc.setTextColor(textPrimary.r, textPrimary.g, textPrimary.b);
+                
+                doc.text('â€¢', margin + 2, yPosition);
+                
+                const achievementLines = doc.splitTextToSize(achievement, contentWidth - 8);
+                achievementLines.forEach((line: string, lineIndex: number) => {
+                  if (yPosition > pageHeight - 20) {
+                    doc.addPage();
+                    yPosition = margin;
+                  }
+                  doc.text(line, margin + 6, yPosition);
+                  if (lineIndex < achievementLines.length - 1) {
+                    yPosition += 4.5;
+                  }
+                });
+                yPosition += 5;
+              });
+            } else if (exp.description) {
+              doc.setFontSize(9);
+              doc.setFont('helvetica', 'normal');
+              doc.setTextColor(textPrimary.r, textPrimary.g, textPrimary.b);
+              const descLines = doc.splitTextToSize(exp.description, contentWidth);
+              descLines.forEach((line: string) => {
+                if (yPosition > pageHeight - 20) {
+                  doc.addPage();
+                  yPosition = margin;
+                }
+                doc.text(line, margin, yPosition);
+                yPosition += 4.5;
+              });
+            }
+            
+            yPosition += 3;
+          });
+        } else if (typeof generatedResume.output.experience === 'string') {
+          addText(generatedResume.output.experience, 10);
+        }
+        
+        yPosition += 5;
+      }
+      
+      if (generatedResume.output.education) {
+        addSectionHeading('EDUCATION');
+        
+        if (Array.isArray(generatedResume.output.education)) {
+          generatedResume.output.education.forEach((edu: any, index: number) => {
+            if (index > 0) yPosition += 4;
+            
+            doc.setFontSize(10);
+            doc.setFont('helvetica', 'bold');
+            doc.setTextColor(primaryColor.r, primaryColor.g, primaryColor.b);
+            doc.text(edu.degree || edu.qualification || 'Degree', margin, yPosition);
+            yPosition += 5;
+            
+            const eduInfo = `${edu.institution || edu.school || 'Institution'} â€¢ ${edu.year || edu.graduation || 'Year'}`;
+            doc.setFontSize(9);
+            doc.setFont('helvetica', 'normal');
+            doc.setTextColor(textSecondary.r, textSecondary.g, textSecondary.b);
+            doc.text(eduInfo, margin, yPosition);
+            yPosition += 6;
+          });
+        } else if (typeof generatedResume.output.education === 'string') {
+          addText(generatedResume.output.education, 10);
+        }
+      }
+      
+      const fileName = `resume_${selectedJobForResume?.title?.replace(/[^a-z0-9]/gi, '_') || 'generated'}_${new Date().getTime()}.pdf`;
+      doc.save(fileName);
+    
+    showNotification('Resume downloaded as PDF successfully!');
+    } catch (error) {
+      showNotification('Failed to download resume as PDF. Please try again.', 'error');
+    }
+  };
+
+  const handleEditResume = () => {
+    if (generatedResume && generatedResume.output) {
+      if (generatedResume.output.htmlContent) {
+        setEditorContent(generatedResume.output.htmlContent);
+      }
+      else if (generatedResume.output.text) {
+        setEditorContent(generatedResume.output.text);
+      } 
+      else {
+        const resumeHTML = `
+          <h2>Professional Summary</h2>
+          <p>${generatedResume.output.summary || ''}</p>
+          
+          <h2>Skills</h2>
+          <p>${Array.isArray(generatedResume.output.skills) 
+            ? generatedResume.output.skills.join(', ') 
+            : generatedResume.output.skills || ''}</p>
+          
+          <h2>Professional Experience</h2>
+          <div>${formatExperienceToHTML(generatedResume.output.experience)}</div>
+          
+          ${generatedResume.output.education ? `
+            <h2>Education</h2>
+            ${formatEducationToHTML(generatedResume.output.education)}
+          ` : ''}
+        `;
+        setEditorContent(resumeHTML);
+      }
+    }
+    setIsEditorOpen(true);
+  };
+
+  const generateHTMLFromStructured = (output: any): string => {
+    let html = '';
+    
+    if (output.summary) {
+      html += '<h2>Professional Summary</h2>';
+      html += `<p>${output.summary}</p>`;
+      html += '<p><br></p>';
+    }
+    
+    if (output.skills && output.skills.length > 0) {
+      html += '<h2>Skills</h2>';
+      if (Array.isArray(output.skills)) {
+        html += `<p>${output.skills.join(', ')}</p>`;
+      } else {
+        html += `<p>${output.skills}</p>`;
+      }
+      html += '<p><br></p>';
+    }
+    
+    if (output.experience) {
+      html += '<h2>Professional Experience</h2>';
+      if (Array.isArray(output.experience)) {
+        output.experience.forEach((exp: any) => {
+          html += `<h3>${exp.title || exp.position || 'Position'}</h3>`;
+          html += `<p><strong>${exp.company || exp.organization || 'Company'}</strong> â€¢ ${exp.duration || exp.period || 'Duration'}</p>`;
+        if (exp.achievements && Array.isArray(exp.achievements)) {
+            html += '<ul>';
+          exp.achievements.forEach((achievement: string) => {
+              html += `<li>${achievement}</li>`;
+          });
+            html += '</ul>';
+        } else if (exp.description) {
+            html += `<p>${exp.description}</p>`;
+          }
+          html += '<p><br></p>';
+        });
+      } else {
+        html += `<p>${output.experience}</p>`;
+        html += '<p><br></p>';
+      }
+    }
+    
+    if (output.education) {
+      html += '<h2>Education</h2>';
+      if (Array.isArray(output.education)) {
+        output.education.forEach((edu: any) => {
+          html += `<p><strong>${edu.degree || edu.qualification || 'Degree'}</strong></p>`;
+          html += `<p>${edu.institution || edu.school || 'Institution'} â€¢ ${edu.year || edu.graduation || 'Year'}</p>`;
+          html += '<p><br></p>';
+        });
+      } else {
+        html += `<p>${output.education}</p>`;
+        html += '<p><br></p>';
+      }
+    }
+    
+    return html;
+  };
+
+  const formatEducationToHTML = (education: any): string => {
+    if (typeof education === 'string') {
+      return `<p>${education}</p>`;
+    }
+    
+    if (Array.isArray(education)) {
+      return education.map((edu) => {
+        let html = '<div style="margin-bottom: 15px;">';
+        html += `<p><strong>${edu.degree || edu.qualification || 'Degree'}</strong></p>`;
+        html += `<p>${edu.institution || edu.school || 'Institution'} â€¢ ${edu.year || edu.graduation || 'Year'}</p>`;
+        html += '</div>';
+        return html;
+      }).join('');
+    }
+    
+    return '<p></p>';
+  };
+
+  const formatExperienceToHTML = (experience: any): string => {
+    if (typeof experience === 'string') {
+      return experience.replace(/\n/g, '<br/>');
+    }
+    
+    if (Array.isArray(experience)) {
+      return experience.map((exp) => {
+        let html = '<div style="margin-bottom: 20px;">';
+        html += `<h3>${exp.title || exp.position || 'Position'}</h3>`;
+        html += `<p><strong>${exp.company || exp.organization || 'Company'}</strong> â€¢ ${exp.duration || exp.period || 'Duration'}</p>`;
+        
+        if (exp.achievements && Array.isArray(exp.achievements)) {
+          html += '<ul>';
+          exp.achievements.forEach((achievement: string) => {
+            html += `<li>${achievement}</li>`;
+          });
+          html += '</ul>';
+        } else if (exp.description) {
+          html += `<p>${exp.description}</p>`;
+        }
+        
+        html += '</div>';
+        return html;
+      }).join('');
+    }
+    
+    return '';
+  };
   const handleCreateResume = async () => {
     if (!selectedJobForResume || !selectedCandidateId) {
-      setNotification({
-        open: true,
-        message: 'Please select a job and candidate',
-        severity: 'error'
-      });
+      showNotification('Please select a job and candidate', 'error');
       return;
     }
     
     if (!selectedProfileId) {
-      setNotification({
-        open: true,
-        message: 'Please select a profile for resume generation',
-        severity: 'warning'
-      });
+      showNotification('Please select a profile for resume generation', 'warning');
       return;
     }
     
     setIsCreatingResume(true);
     
-    // Get the selected profile data
     const selectedProfile = profiles.find((p: any) => p._id === selectedProfileId);
     
-    console.log('Creating tailored resume with:', {
-      job: selectedJobForResume,
-      candidateId: selectedCandidateId,
-      profile: selectedProfile,
-      extraKeywords
-    });
-    
-    // TODO: Call actual LLM API with JD + Profile data (summary, skills, experience)
-    // The LLM will receive:
-    // {
-    //   jobDescription: selectedJobForResume,
-    //   profile: {
-    //     profileType: selectedProfile.profileType,
-    //     summary: selectedProfile.summary,
-    //     skills: selectedProfile.skills,
-    //     experience: selectedProfile.experience
-    //   },
-    //   extraKeywords: extraKeywords
-    // }
-    
-    // Simulate LLM processing time
-    setTimeout(() => {
-      setIsCreatingResume(false);
-      setNotification({
-        open: true,
-        message: `ATS-friendly resume created successfully using ${selectedProfile?.profileType} profile! The resume includes summary, skills, and experience tailored to the job requirements.`,
-        severity: 'success'
+    try {
+      const jobDescription = `
+Job Title: ${selectedJobForResume.title || 'N/A'}
+Company: ${selectedJobForResume.company || 'N/A'}
+Category: ${selectedJobForResume.category || 'N/A'}
+Description: ${selectedJobForResume.description || 'Please apply for this position'}
+      `.trim();
+      
+      const candidateExperience = `
+Profile Type: ${selectedProfile.profileType}
+
+Summary:
+${selectedProfile.summary || 'Experienced professional'}
+
+Skills:
+${Array.isArray(selectedProfile.skills) ? selectedProfile.skills.join(', ') : selectedProfile.skills || 'Various technical skills'}
+
+Experience:
+${selectedProfile.experience || 'Multiple years of relevant experience'}
+      `.trim();
+      
+      const result = await generateTailoredResume({
+        jobDescription,
+        candidateExperience,
+        customUserPrompts: extraKeywords || undefined,
+        improvementType: 'initial'
       });
-      handleCloseResumeModal();
-    }, 3000);
+      
+      if (result.success && result.resume) {
+        const htmlContent = generateHTMLFromStructured(result.resume.output);
+        
+        setGeneratedResume({
+          ...result.resume,
+          candidateId: selectedCandidateId,
+          jobId: selectedJobForResume.id,
+          profileType: selectedProfile.profileType,
+          output: {
+            ...result.resume.output,
+            htmlContent,
+            isCustom: false
+          }
+        });
+        
+        setIsCreatingResume(false);
+        showNotification(`ATS-friendly resume created successfully using ${selectedProfile?.profileType} profile!`);
+      } else {
+        throw new Error(result.error || 'Failed to generate resume');
+      }
+    } catch (error: any) {
+      setIsCreatingResume(false);
+      showNotification(error.message || 'Failed to generate resume. Please try again.', 'error');
+    }
+  };
+
+  const handleRegenerateResume = async () => {
+    if (!selectedJobForResume || !selectedCandidateId || !generatedResume) {
+      showNotification('Missing required data for regeneration', 'error');
+      return;
+    }
+    
+    if (!selectedProfileId) {
+      showNotification('Please select a profile for resume regeneration', 'warning');
+      return;
+    }
+    
+    setIsCreatingResume(true);
+    
+    const selectedProfile = profiles.find((p: any) => p._id === selectedProfileId);
+    
+    try {
+      const jobDescription = `
+Job Title: ${selectedJobForResume.title || 'N/A'}
+Company: ${selectedJobForResume.company || 'N/A'}
+Category: ${selectedJobForResume.category || 'N/A'}
+Description: ${selectedJobForResume.description || 'Please apply for this position'}
+      `.trim();
+      
+      const candidateExperience = `
+Profile Type: ${selectedProfile.profileType}
+
+Summary:
+${selectedProfile.summary || 'Experienced professional'}
+
+Skills:
+${Array.isArray(selectedProfile.skills) ? selectedProfile.skills.join(', ') : selectedProfile.skills || 'Various technical skills'}
+
+Experience:
+${selectedProfile.experience || 'Multiple years of relevant experience'}
+      `.trim();
+      
+      const existingResumeText = JSON.stringify(generatedResume.output, null, 2);
+      
+      const result = await generateTailoredResume({
+        jobDescription,
+        candidateExperience,
+        existingResume: existingResumeText,
+        improvementType: 'full_regeneration',
+        customUserPrompts: extraKeywords || undefined
+      });
+      
+      if (result.success && result.resume) {
+        const htmlContent = generateHTMLFromStructured(result.resume.output);
+        
+        setGeneratedResume({
+          ...result.resume,
+          candidateId: selectedCandidateId,
+          jobId: selectedJobForResume.id,
+          profileType: selectedProfile.profileType,
+          output: {
+            ...result.resume.output,
+            htmlContent,
+            isCustom: false
+          }
+        });
+        
+        setIsCreatingResume(false);
+        showNotification(`Resume regenerated successfully using ${selectedProfile?.profileType} profile!`);
+      } else {
+        throw new Error(result.error || 'Failed to regenerate resume');
+      }
+    } catch (error: any) {
+      setIsCreatingResume(false);
+      showNotification(error.message || 'Failed to regenerate resume. Please try again.', 'error');
+    }
   };
   
 
@@ -1924,10 +1997,6 @@ const ApplyJobsPage: React.FC = () => {
                 ) : (
                   paginatedJobs.map((job, index) => {
                     const rowKey = selectedCandidateId ? `${job.id}_${job.appliedAt || 'not_applied'}_${index}` : job.id;
-                    // Debug logging for key generation
-                    if (index < 3) { // Only log first 3 for debugging
-                      console.log(`🔑 Row key for job ${job.id}:`, rowKey, 'appliedAt:', job.appliedAt);
-                    }
                     return (
                     <TableRow key={rowKey} hover sx={{ '&:hover': { backgroundColor: theme.palette.grey[50] } }}>
                       <TableCell sx={{ py: 2 }}>
@@ -2348,7 +2417,7 @@ const ApplyJobsPage: React.FC = () => {
         <DialogContent sx={{ p: 0 }}>
           {selectedJobForResume && selectedCandidateId && (
             <Box sx={{ display: 'flex', minHeight: '60vh' }}>
-              {/* Left Side - Profile Selection & Data */}
+              {/* Left Side - All Inputs */}
               <Box sx={{ 
                 flex: 1, 
                 p: 3, 
@@ -2357,66 +2426,68 @@ const ApplyJobsPage: React.FC = () => {
                 maxHeight: '70vh',
                 overflowY: 'auto'
               }}>
+                {/* Candidate Info */}
+                <Typography variant="h6" sx={{ fontWeight: 600, mb: 2, color: theme.palette.primary.main }}>
+                  Candidate
+                </Typography>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 3 }}>
+                  <Avatar 
+                    src={selectedCandidate?.avatar} 
+                    sx={{ width: 50, height: 50 }}
+                  />
+                  <Box>
+                    <Typography variant="h6" sx={{ fontWeight: 600 }}>
+                      {selectedCandidate?.name}
+                    </Typography>
+                    <Typography variant="body2" color="text.secondary">
+                      {selectedCandidate?.email}
+                    </Typography>
+                  </Box>
+                </Box>
+
+                {/* Profile Selection */}
                 <Typography variant="h6" sx={{ fontWeight: 600, mb: 2, color: theme.palette.primary.main }}>
                   Select Profile
                 </Typography>
-                <Box sx={{ mb: 3 }}>
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 2 }}>
-                    <Avatar 
-                      src={selectedCandidate?.avatar} 
-                      sx={{ width: 50, height: 50 }}
-                    />
-                    <Box>
-                      <Typography variant="h6" sx={{ fontWeight: 600 }}>
-                        {selectedCandidate?.name}
+                <FormControl fullWidth sx={{ mb: 3 }}>
+                  <InputLabel>Choose Profile</InputLabel>
+                  <Select
+                    value={selectedProfileId}
+                    label="Choose Profile"
+                    onChange={(e) => setSelectedProfileId(e.target.value)}
+                    disabled={isLoadingProfiles || profiles.length === 0}
+                    sx={{
+                      backgroundColor: 'white',
+                      '& .MuiOutlinedInput-root': {
+                        borderRadius: 2,
+                      }
+                    }}
+                  >
+                    <MenuItem value="">
+                      <Typography variant="body2" sx={{ fontStyle: 'italic', color: theme.palette.text.secondary }}>
+                        {isLoadingProfiles ? 'Loading profiles...' : profiles.length === 0 ? 'No profiles available' : 'Select a profile...'}
                       </Typography>
-                      <Typography variant="body2" color="text.secondary">
-                        {selectedCandidate?.email}
-                      </Typography>
-                    </Box>
-                  </Box>
-                  
-                  {/* Profile Dropdown */}
-                  <FormControl fullWidth sx={{ mb: 2 }}>
-                    <InputLabel>Choose Profile</InputLabel>
-                    <Select
-                      value={selectedProfileId}
-                      label="Choose Profile"
-                      onChange={(e) => setSelectedProfileId(e.target.value)}
-                      disabled={isLoadingProfiles || profiles.length === 0}
-                      sx={{
-                        backgroundColor: 'white',
-                        '& .MuiOutlinedInput-root': {
-                          borderRadius: 2,
-                        }
-                      }}
-                    >
-                      <MenuItem value="">
-                        <Typography variant="body2" sx={{ fontStyle: 'italic', color: theme.palette.text.secondary }}>
-                          {isLoadingProfiles ? 'Loading profiles...' : profiles.length === 0 ? 'No profiles available' : 'Select a profile...'}
-                        </Typography>
+                    </MenuItem>
+                    {profiles.map((profile: any) => (
+                      <MenuItem key={profile._id} value={profile._id}>
+                        <Box>
+                          <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                            {profile.profileType}
+                          </Typography>
+                          <Typography variant="caption" color="text.secondary">
+                            Updated: {new Date(profile.updatedAt || profile.createdAt || '').toLocaleDateString()}
+                          </Typography>
+                        </Box>
                       </MenuItem>
-                      {profiles.map((profile: any) => (
-                        <MenuItem key={profile._id} value={profile._id}>
-                          <Box>
-                            <Typography variant="body2" sx={{ fontWeight: 600 }}>
-                              {profile.profileType}
-                            </Typography>
-                            <Typography variant="caption" color="text.secondary">
-                              Updated: {new Date(profile.updatedAt || profile.createdAt || '').toLocaleDateString()}
-                            </Typography>
-                          </Box>
-                        </MenuItem>
-                      ))}
-                    </Select>
-                  </FormControl>
-                  
-                  {profiles.length === 0 && !isLoadingProfiles && (
-                    <Alert severity="warning" sx={{ mb: 2 }}>
-                      No profiles found for this candidate. Please create a profile first.
-                    </Alert>
-                  )}
-                </Box>
+                    ))}
+                  </Select>
+                </FormControl>
+                
+                {profiles.length === 0 && !isLoadingProfiles && (
+                  <Alert severity="warning" sx={{ mb: 3 }}>
+                    No profiles found for this candidate. Please create a profile first.
+                  </Alert>
+                )}
 
                 {/* Show selected profile data */}
                 {selectedProfileId && profiles.find((p: any) => p._id === selectedProfileId) && (
@@ -2432,7 +2503,9 @@ const ApplyJobsPage: React.FC = () => {
                       borderRadius: 2,
                       border: `1px solid ${theme.palette.grey[200]}`,
                       mb: 3,
-                      whiteSpace: 'pre-wrap'
+                      whiteSpace: 'pre-wrap',
+                      maxHeight: '100px',
+                      overflowY: 'auto'
                     }}>
                       {profiles.find((p: any) => p._id === selectedProfileId)?.summary}
                     </Typography>
@@ -2448,7 +2521,9 @@ const ApplyJobsPage: React.FC = () => {
                       borderRadius: 2,
                       border: `1px solid ${theme.palette.grey[200]}`,
                       mb: 3,
-                      whiteSpace: 'pre-wrap'
+                      whiteSpace: 'pre-wrap',
+                      maxHeight: '80px',
+                      overflowY: 'auto'
                     }}>
                       {profiles.find((p: any) => p._id === selectedProfileId)?.skills}
                     </Typography>
@@ -2463,60 +2538,61 @@ const ApplyJobsPage: React.FC = () => {
                       p: 2,
                       borderRadius: 2,
                       border: `1px solid ${theme.palette.grey[200]}`,
-                      whiteSpace: 'pre-wrap'
+                      mb: 3,
+                      whiteSpace: 'pre-wrap',
+                      maxHeight: '120px',
+                      overflowY: 'auto'
                     }}>
                       {profiles.find((p: any) => p._id === selectedProfileId)?.experience}
                     </Typography>
                   </>
                 )}
-              </Box>
 
-              {/* Right Side - Job Description */}
-              <Box sx={{ flex: 1, p: 3 }}>
+                {/* Job Description - Shown after generation in left panel */}
+                {generatedResume && (
+                  <>
                 <Typography variant="h6" sx={{ fontWeight: 600, mb: 2, color: theme.palette.primary.main }}>
                   Job Description
                 </Typography>
                 <Card sx={{ 
-                  p: 3, 
+                  p: 2, 
                   backgroundColor: 'white',
                   border: `1px solid ${theme.palette.grey[200]}`,
                   borderRadius: 2,
-                  mb: 3
+                      mb: 3
                 }}>
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 2 }}>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
                     <Box sx={{ 
-                      width: 12, 
-                      height: 12, 
+                      width: 8, 
+                      height: 8, 
                       borderRadius: '50%', 
                       backgroundColor: theme.palette.primary.main 
                     }} />
-                    <Typography variant="h6" sx={{ fontWeight: 600 }}>
+                    <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
                       {selectedJobForResume.title}
                     </Typography>
                   </Box>
-                  <Typography variant="body1" sx={{ fontWeight: 500, color: theme.palette.text.secondary, mb: 2 }}>
+                  <Typography variant="caption" sx={{ color: theme.palette.text.secondary, mb: 1, display: 'block' }}>
                     {selectedJobForResume.company}
                   </Typography>
-                  <Typography variant="body2" sx={{ lineHeight: 1.6, color: theme.palette.text.primary }}>
+                  <Typography variant="body2" sx={{ fontSize: '0.85rem', lineHeight: 1.4, color: theme.palette.text.primary }}>
                     We are looking for a {selectedJobForResume.title.toLowerCase()} to join our team. 
-                    The ideal candidate will have experience in {selectedJobForResume.category} 
-                    and be passionate about delivering high-quality solutions. You will work with cross-functional teams 
-                    to develop innovative solutions and drive business growth.
+                    The ideal candidate will have experience in {selectedJobForResume.category}.
                   </Typography>
-                  <Box sx={{ mt: 2, display: 'flex', gap: 1, flexWrap: 'wrap' }}>
-                    <Chip label={selectedJobForResume.category} size="small" color="primary" variant="outlined" />
-                    <Chip label={selectedJobForResume.id} size="small" variant="outlined" />
+                  <Box sx={{ mt: 1, display: 'flex', gap: 0.5, flexWrap: 'wrap' }}>
+                    <Chip label={selectedJobForResume.category} size="small" color="primary" variant="outlined" sx={{ fontSize: '0.7rem', height: 20 }} />
+                    <Chip label={selectedJobForResume.id} size="small" variant="outlined" sx={{ fontSize: '0.7rem', height: 20 }} />
                   </Box>
                 </Card>
 
-                {/* Extra Keywords Field */}
+                    {/* Additional Keywords & Notes - Shown after generation in left panel */}
                 <Typography variant="h6" sx={{ fontWeight: 600, mb: 2, color: theme.palette.primary.main }}>
                   Additional Keywords & Notes
                 </Typography>
                 <TextField
                   fullWidth
                   multiline
-                  rows={4}
+                  rows={3}
                   placeholder="Add any specific keywords, skills, or notes you'd like to emphasize in your resume..."
                   value={extraKeywords}
                   onChange={(e) => setExtraKeywords(e.target.value)}
@@ -2533,7 +2609,7 @@ const ApplyJobsPage: React.FC = () => {
                       },
                     },
                     '& .MuiInputBase-input': {
-                      fontSize: '0.95rem',
+                      fontSize: '0.9rem',
                       '&::placeholder': {
                         color: theme.palette.text.secondary,
                         opacity: 0.8,
@@ -2541,11 +2617,150 @@ const ApplyJobsPage: React.FC = () => {
                     },
                   }}
                 />
+                  </>
+                )}
+              </Box>
+
+              {/* Right Side - Job Description (before) or Generated Resume (after) */}
+              <Box sx={{ flex: 1, p: 3, maxHeight: '70vh', overflowY: 'auto' }}>
+                {!generatedResume ? (
+                  <>
+                    <Typography variant="h6" sx={{ fontWeight: 600, mb: 2, color: theme.palette.primary.main }}>
+                      Job Description
+                    </Typography>
+                    <Card sx={{ 
+                      p: 3, 
+                      backgroundColor: 'white',
+                      border: `1px solid ${theme.palette.grey[200]}`,
+                      borderRadius: 2,
+                      mb: 3
+                    }}>
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 2 }}>
+                        <Box sx={{ 
+                          width: 12, 
+                          height: 12, 
+                          borderRadius: '50%', 
+                          backgroundColor: theme.palette.primary.main 
+                        }} />
+                        <Typography variant="h6" sx={{ fontWeight: 600 }}>
+                          {selectedJobForResume.title}
+                        </Typography>
+                      </Box>
+                      <Typography variant="body1" sx={{ fontWeight: 500, color: theme.palette.text.secondary, mb: 2 }}>
+                        {selectedJobForResume.company}
+                      </Typography>
+                      <Typography variant="body2" sx={{ lineHeight: 1.6, color: theme.palette.text.primary }}>
+                        We are looking for a {selectedJobForResume.title.toLowerCase()} to join our team. 
+                        The ideal candidate will have experience in {selectedJobForResume.category} 
+                        and be passionate about delivering high-quality solutions. You will work with cross-functional teams 
+                        to develop innovative solutions and drive business growth.
+                      </Typography>
+                      <Box sx={{ mt: 2, display: 'flex', gap: 1, flexWrap: 'wrap' }}>
+                        <Chip label={selectedJobForResume.category} size="small" color="primary" variant="outlined" />
+                        <Chip label={selectedJobForResume.id} size="small" variant="outlined" />
+                      </Box>
+                    </Card>
+
+                    {/* Extra Keywords Field */}
+                    <Typography variant="h6" sx={{ fontWeight: 600, mb: 2, color: theme.palette.primary.main }}>
+                      Additional Keywords & Notes
+                    </Typography>
+                    <TextField
+                      fullWidth
+                      multiline
+                      rows={4}
+                      placeholder="Add any specific keywords, skills, or notes you'd like to emphasize in your resume..."
+                      value={extraKeywords}
+                      onChange={(e) => setExtraKeywords(e.target.value)}
+                      sx={{
+                        '& .MuiOutlinedInput-root': {
+                          borderRadius: 2,
+                          backgroundColor: 'white',
+                          '&:hover': {
+                            backgroundColor: theme.palette.grey[50],
+                          },
+                          '&.Mui-focused': {
+                            backgroundColor: 'white',
+                            boxShadow: `0 0 0 2px ${theme.palette.primary.main}20`,
+                          },
+                        },
+                        '& .MuiInputBase-input': {
+                          fontSize: '0.95rem',
+                          '&::placeholder': {
+                            color: theme.palette.text.secondary,
+                            opacity: 0.8,
+                          },
+                        },
+                      }}
+                    />
+                  </>
+                ) : (
+                  generatedResume && (
+                  <>
+                    <Box sx={{ 
+                      backgroundColor: 'white',
+                      border: `1px solid ${theme.palette.grey[300]}`,
+                      borderRadius: 2,
+                      p: 3,
+                      mb: 3
+                    }}>
+                {/* UNIVERSAL: Always show HTML content */}
+                {generatedResume.output.htmlContent ? (
+                  <Box 
+                    className="resume-content"
+                                  sx={{ 
+                      '& h1, & h2, & h3, & h4, & h5, & h6': {
+                                    color: theme.palette.primary.main,
+                        fontWeight: 700,
+                        marginTop: 2,
+                        marginBottom: 1
+                      },
+                      '& h1': { fontSize: '1.5rem' },
+                      '& h2': { fontSize: '1.3rem' },
+                      '& h3': { fontSize: '1.1rem' },
+                      '& h4, & h5, & h6': { fontSize: '1rem' },
+                      '& p': {
+                        lineHeight: 1.8,
+                        marginBottom: 1,
+                        color: theme.palette.text.primary
+                      },
+                      '& ul, & ol': {
+                        paddingLeft: 3,
+                        marginBottom: 2
+                      },
+                      '& li': {
+                        lineHeight: 1.6,
+                        marginBottom: 0.5,
+                        color: theme.palette.text.primary
+                      },
+                      '& strong, & b': {
+                        fontWeight: 600,
+                        color: theme.palette.primary.main
+                      },
+                      '& em, & i': {
+                        fontStyle: 'italic'
+                      },
+                      '& a': {
+                        color: theme.palette.primary.main,
+                        textDecoration: 'underline'
+                      }
+                    }}
+                    dangerouslySetInnerHTML={{ __html: generatedResume.output.htmlContent }}
+                  />
+                ) : (
+                  <Typography variant="body1" color="text.secondary">
+                    No resume content available. Please regenerate the resume.
+                            </Typography>
+                      )}
+                    </Box>
+                  </>
+            )
+                )}
               </Box>
             </Box>
           )}
         </DialogContent>
-        <DialogActions sx={{ p: 3, pt: 2, borderTop: `1px solid ${theme.palette.grey[200]}` }}>
+        <DialogActions sx={{ p: 3, pt: 2, borderTop: `1px solid ${theme.palette.grey[200]}`, display: 'flex', justifyContent: 'space-between' }}>
           <Button 
             onClick={handleCloseResumeModal}
             sx={{ 
@@ -2556,35 +2771,624 @@ const ApplyJobsPage: React.FC = () => {
           >
             Cancel
           </Button>
+          
+          <Box sx={{ display: 'flex', gap: 2 }}>
+            {!generatedResume ? (
+              <Button 
+                onClick={handleCreateResume}
+                variant="contained"
+                disabled={isCreatingResume || !selectedProfileId}
+                startIcon={isCreatingResume ? <CircularProgress size={20} color="inherit" /> : null}
+                sx={{
+                  background: theme.palette.primary.main,
+                  '&:hover': { 
+                    background: theme.palette.primary.dark,
+                    transform: 'translateY(-1px)',
+                    boxShadow: '0 4px 12px rgba(0, 0, 0, 0.15)'
+                  },
+                  '&:disabled': {
+                    background: theme.palette.grey[400],
+                    color: theme.palette.grey[600]
+                  },
+                  px: 3,
+                  py: 1,
+                  fontWeight: 600,
+                  borderRadius: 2,
+                  transition: 'all 0.2s ease-in-out'
+                }}
+              >
+                {isCreatingResume ? 'Creating Resume...' : 'Create Resume'}
+              </Button>
+            ) : (
+              <>
+                <Button 
+                  onClick={() => {
+                    showNotification('ATS Check feature coming soon!', 'info');
+                  }}
+                  variant="outlined"
+                  sx={{ 
+                    borderColor: theme.palette.info.main,
+                    color: theme.palette.info.main,
+                    fontWeight: 600,
+                    borderRadius: 2,
+                    '&:hover': {
+                      borderColor: theme.palette.info.dark,
+                      backgroundColor: theme.palette.info.main + '10'
+                    }
+                  }}
+                >
+                  Run ATS Check
+                </Button>
+                <Button 
+                  onClick={handleRegenerateResume}
+                  variant="outlined"
+                  disabled={isCreatingResume}
+                  startIcon={isCreatingResume ? <CircularProgress size={20} color="inherit" /> : <RefreshCw size={16} />}
+                  sx={{ 
+                    borderColor: theme.palette.secondary.main,
+                    color: theme.palette.secondary.main,
+                    fontWeight: 600,
+                    borderRadius: 2,
+                    '&:hover': {
+                      borderColor: theme.palette.secondary.dark,
+                      backgroundColor: theme.palette.secondary.main + '10'
+                    },
+                    '&:disabled': {
+                      borderColor: theme.palette.grey[300],
+                      color: theme.palette.grey[500]
+                    }
+                  }}
+                >
+                  {isCreatingResume ? 'Regenerating...' : 'Regenerate Resume'}
+                </Button>
+                <Button 
+                  onClick={handleDownloadResume}
+                  variant="outlined"
+                  sx={{ 
+                    borderColor: theme.palette.success.main,
+                    color: theme.palette.success.main,
+                    fontWeight: 600,
+                    borderRadius: 2,
+                    '&:hover': {
+                      borderColor: theme.palette.success.dark,
+                      backgroundColor: theme.palette.success.main + '10'
+                    }
+                  }}
+                >
+                  Download Resume
+                </Button>
+                <Button 
+                  onClick={handleEditResume}
+                  variant="contained"
+                  sx={{ 
+                    background: theme.palette.primary.main,
+                    fontWeight: 600,
+                    borderRadius: 2,
+                    '&:hover': {
+                      background: theme.palette.primary.dark,
+                      transform: 'translateY(-1px)',
+                      boxShadow: '0 4px 12px rgba(0, 0, 0, 0.15)'
+                    }
+                  }}
+                >
+                  Edit Resume
+                </Button>
+              </>
+            )}
+          </Box>
+        </DialogActions>
+      </Dialog>
+
+      {/* Resume Editor Modal - React Quill Rich Text Editor */}
+      <Dialog
+        open={isEditorOpen}
+        onClose={() => setIsEditorOpen(false)}
+        maxWidth="xl"
+        fullWidth
+        PaperProps={{
+          sx: {
+            borderRadius: 3,
+            boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)',
+            height: '90vh'
+          }
+        }}
+      >
+        <DialogTitle sx={{ 
+          fontFamily: "Rotunda Regular, sans-serif",
+          fontWeight: 700,
+          color: theme.palette.primary.main,
+          pb: 2,
+          borderBottom: `1px solid ${theme.palette.grey[200]}`,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between'
+        }}>
+            <Box>
+            <Typography variant="h5" sx={{ fontWeight: 700, mb: 0.5 }}>
+              Professional Resume Editor <Book size={20} />
+                </Typography>
+            <Typography variant="body2" sx={{ color: theme.palette.text.secondary, fontWeight: 400 }}>
+              Full-featured rich text editor with formatting capabilities
+                </Typography>
+              </Box>
+        </DialogTitle>
+        <DialogContent sx={{ p: 0, height: 'calc(90vh - 180px)', overflow: 'hidden' }}>
+          <Box sx={{ 
+            height: '100%',
+            '& .ql-container': {
+              height: 'calc(100% - 42px)',
+              fontSize: '15px',
+              fontFamily: '"Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif'
+            },
+            '& .ql-editor': {
+              padding: '30px 40px',
+              lineHeight: 1.7,
+              minHeight: '100%',
+              '& h1, & h2, & h3': {
+                fontWeight: 700,
+                marginTop: '20px',
+                marginBottom: '10px',
+                color: theme.palette.primary.main
+              },
+              '& h1': { fontSize: '28px' },
+              '& h2': { fontSize: '22px' },
+              '& h3': { fontSize: '18px' },
+              '& p': {
+                marginBottom: '12px'
+              },
+              '& ul, & ol': {
+                paddingLeft: '20px',
+                marginBottom: '12px'
+              },
+              '& li': {
+                marginBottom: '6px'
+              },
+              '& strong': {
+                fontWeight: 700
+              }
+            },
+            '& .ql-toolbar': {
+              borderTop: 'none',
+              borderLeft: 'none',
+              borderRight: 'none',
+              borderBottom: `1px solid ${theme.palette.grey[300]}`,
+              backgroundColor: theme.palette.grey[50],
+              padding: '12px 20px',
+              '& .ql-stroke': {
+                stroke: theme.palette.text.primary
+              },
+              '& .ql-fill': {
+                fill: theme.palette.text.primary
+              },
+              '& .ql-picker-label': {
+                color: theme.palette.text.primary
+              },
+              '& button:hover, & button:focus': {
+                color: theme.palette.primary.main,
+                '& .ql-stroke': {
+                  stroke: theme.palette.primary.main
+                },
+                '& .ql-fill': {
+                  fill: theme.palette.primary.main
+                }
+              },
+              '& .ql-active': {
+                color: theme.palette.primary.main,
+                '& .ql-stroke': {
+                  stroke: theme.palette.primary.main
+                },
+                '& .ql-fill': {
+                  fill: theme.palette.primary.main
+                }
+              }
+            }
+          }}>
+            <QuillEditor
+              theme="snow"
+              value={editorContent}
+              onChange={setEditorContent}
+              modules={{
+                toolbar: [
+                  [{ 'header': [1, 2, 3, false] }],
+                  ['bold', 'italic', 'underline', 'strike'],
+                  [{ 'list': 'ordered'}, { 'list': 'bullet' }],
+                  [{ 'indent': '-1'}, { 'indent': '+1' }],
+                  [{ 'color': [] }, { 'background': [] }],
+                  [{ 'align': [] }],
+                  ['link'],
+                  ['clean']
+                ]
+              }}
+              formats={[
+                'header',
+                'bold', 'italic', 'underline', 'strike',
+                'list', 'bullet', 'indent',
+                'color', 'background',
+                'align',
+                'link'
+              ]}
+              style={{ height: '100%', border: 'none' }}
+                  />
+                </Box>
+        </DialogContent>
+        <DialogActions sx={{ p: 3, pt: 2, borderTop: `1px solid ${theme.palette.grey[200]}`, gap: 2 }}>
           <Button 
-            onClick={handleCreateResume}
-            variant="contained"
-            disabled={isCreatingResume}
-            startIcon={isCreatingResume ? <CircularProgress size={20} color="inherit" /> : null}
-            sx={{
-              background: theme.palette.primary.main,
-              '&:hover': { 
-                background: theme.palette.primary.dark,
-                transform: 'translateY(-1px)',
-                boxShadow: '0 4px 12px rgba(0, 0, 0, 0.15)'
-              },
-              '&:disabled': {
-                background: theme.palette.grey[400],
-                color: theme.palette.grey[600]
-              },
-              px: 3,
-              py: 1,
+            onClick={() => setIsEditorOpen(false)}
+            sx={{ 
+              color: theme.palette.text.secondary,
               fontWeight: 600,
               borderRadius: 2,
-              transition: 'all 0.2s ease-in-out'
+              px: 3
             }}
           >
-            {isCreatingResume ? 'Creating Resume...' : 'Create Resume'}
+            Cancel
+          </Button>
+          
+          <Button 
+            variant="contained"
+            onClick={() => {
+              if (generatedResume && editorContent) {
+                try {
+                  const updatedResume = {
+                    model: generatedResume.model,
+                    improvementType: generatedResume.improvementType,
+                    candidateId: generatedResume.candidateId,
+                    jobId: generatedResume.jobId,
+                    profileType: generatedResume.profileType,
+                    generationContext: generatedResume.generationContext,
+                    output: {
+                      summary: '',
+                      skills: [],
+                      experience: [],
+                      education: [],
+                      htmlContent: editorContent,
+                      isCustom: true,
+                      text: editorContent
+                    }
+                  };
+                  
+                  setGeneratedResume(updatedResume);
+                  
+              showNotification('Resume changes saved successfully!');
+              setIsEditorOpen(false);
+                } catch (error) {
+                  showNotification('Error saving changes. Please try again.', 'error');
+                }
+              } else {
+                showNotification('No changes to save.', 'warning');
+              }
+            }}
+            sx={{
+              background: theme.palette.success.main,
+              color: 'white',
+              fontWeight: 600,
+              borderRadius: 2,
+              px: 3,
+              '&:hover': {
+                background: theme.palette.success.dark,
+                transform: 'translateY(-1px)',
+                boxShadow: '0 4px 12px rgba(0, 0, 0, 0.15)'
+              }
+            }}
+          >
+            Save Changes <Save size={20} />
           </Button>
         </DialogActions>
       </Dialog>
 
       {/* Notification Snackbar */}
+      {/* View Flag Reason Dialog */}
+      <Dialog
+        open={viewFlagDialog.open}
+        onClose={handleCloseViewFlagDialog}
+        maxWidth="sm"
+        fullWidth
+        PaperProps={{
+          sx: {
+            borderRadius: 3,
+            boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)',
+            border: '1px solid rgba(226, 232, 240, 0.8)',
+          }
+        }}
+      >
+        <DialogTitle sx={{
+          background: `linear-gradient(135deg, ${theme.palette.error.main}, ${theme.palette.error.dark})`,
+          color: 'white',
+          fontWeight: 700,
+          pb: 3,
+          pt: 3,
+          px: 3,
+          fontFamily: "Rotunda Regular, sans-serif",
+          fontSize: '1.25rem'
+        }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+            <Flag size={20} />
+            Flagged Job Details
+          </Box>
+        </DialogTitle>
+        <DialogContent sx={{ pt: 5, pb: 3, px: 3 }}>
+          <Typography 
+            variant="h6" 
+            sx={{ 
+              mb: 2, 
+              mt: 3,
+              fontWeight: 600,
+              color: theme.palette.text.primary,
+              fontFamily: "Rotunda Regular, sans-serif"
+            }}
+          >
+            Job: <strong style={{ color: theme.palette.primary.main }}>{viewFlagDialog.jobTitle}</strong>
+          </Typography>
+          <Typography 
+            variant="body1" 
+            color="text.secondary" 
+            sx={{ 
+              mb: 3,
+              fontSize: '0.95rem',
+              lineHeight: 1.6
+            }}
+          >
+            This job has been flagged by the application incharge.
+          </Typography>
+          
+          <Box sx={{
+            p: 3,
+            borderRadius: 2,
+            backgroundColor: theme.palette.error.light + '15',
+            border: `2px solid ${theme.palette.error.light}`,
+            mb: 3
+          }}>
+            <Typography 
+              variant="subtitle2" 
+              sx={{ 
+                mb: 1.5,
+                fontWeight: 700,
+                color: theme.palette.error.dark,
+                fontSize: '0.95rem',
+                textTransform: 'uppercase',
+                letterSpacing: 0.5
+              }}
+            >
+              Flag Reason:
+            </Typography>
+            <Typography 
+              variant="body1" 
+              sx={{ 
+                color: theme.palette.text.primary,
+                fontSize: '1rem',
+                fontWeight: 500,
+                lineHeight: 1.6
+              }}
+            >
+              {viewFlagDialog.reason}
+            </Typography>
+          </Box>
+
+          <Typography 
+            variant="body2" 
+            color="text.secondary" 
+            sx={{ 
+              fontSize: '0.875rem',
+              fontStyle: 'italic'
+            }}
+          >
+            You can unflag this job if the issue has been resolved or if it was flagged by mistake.
+          </Typography>
+        </DialogContent>
+        <DialogActions sx={{ p: 3, pt: 1, gap: 2 }}>
+          <Button 
+            onClick={handleCloseViewFlagDialog} 
+            variant="outlined"
+            sx={{
+              borderColor: theme.palette.grey[400],
+              color: theme.palette.text.secondary,
+              px: 3,
+              py: 1,
+              fontSize: '1rem',
+              fontWeight: 600,
+              borderRadius: 2,
+              textTransform: 'none',
+              '&:hover': {
+                borderColor: theme.palette.grey[600],
+                backgroundColor: theme.palette.grey[50]
+              }
+            }}
+          >
+            Close
+          </Button>
+          <Button
+            onClick={handleUnflagFromDialog}
+            variant="contained"
+            sx={{
+              background: `linear-gradient(135deg, ${theme.palette.success.main}, ${theme.palette.success.dark})`,
+              px: 3,
+              py: 1,
+              fontSize: '1rem',
+              fontWeight: 600,
+              borderRadius: 2,
+              textTransform: 'none',
+              '&:hover': {
+                background: `linear-gradient(135deg, ${theme.palette.success.dark}, ${theme.palette.success.main})`,
+                transform: 'translateY(-1px)',
+                boxShadow: '0 8px 25px rgba(0, 0, 0, 0.15)'
+              }
+            }}
+          >
+            Unflag Job
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      {/* Flag Job Dialog */}
+      <Dialog
+        open={flagDialog.open}
+        onClose={handleCloseFlagDialog}
+        maxWidth="sm"
+        fullWidth
+        PaperProps={{
+          sx: {
+            borderRadius: 3,
+            boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)',
+            border: '1px solid rgba(226, 232, 240, 0.8)',
+          }
+        }}
+      >
+        <DialogTitle sx={{
+          background: `linear-gradient(135deg, ${theme.palette.primary.main}, ${theme.palette.primary.dark})`,
+          color: 'white',
+          fontWeight: 700,
+          pb: 3,
+          pt: 3,
+          px: 3,
+          fontFamily: "Rotunda Regular, sans-serif",
+          fontSize: '1.25rem'
+        }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+            <AlertTriangle size={20} />
+            Flag Job
+          </Box>
+        </DialogTitle>
+        <DialogContent sx={{ pt: 5, pb: 3, px: 3 }}>
+          <Typography 
+            variant="h6" 
+            sx={{ 
+              mb: 3, 
+              mt: 3,
+              fontWeight: 600,
+              color: theme.palette.text.primary,
+              fontFamily: "Rotunda Regular, sans-serif"
+            }}
+          >
+            Flagging job: <strong style={{ color: theme.palette.primary.main }}>{flagDialog.jobTitle}</strong>
+          </Typography>
+          <Typography 
+            variant="body1" 
+            color="text.secondary" 
+            sx={{ 
+              mb: 4,
+              fontSize: '1rem',
+              lineHeight: 1.6
+            }}
+          >
+            Please provide a reason for flagging this job. This will help identify issues with the job posting.
+          </Typography>
+          
+          <FormControl fullWidth sx={{ mb: 3 }}>
+            <InputLabel sx={{ 
+              fontSize: '1rem',
+              fontWeight: 600,
+              '&.Mui-focused': {
+                color: theme.palette.primary.main
+              }
+            }}>
+              Reason for Flagging
+            </InputLabel>
+            <Select
+              value={flagDialog.reason}
+              onChange={(e) => setFlagDialog(prev => ({ ...prev, reason: e.target.value }))}
+              label="Reason for Flagging"
+              sx={{
+                borderRadius: 2,
+                fontSize: '1rem',
+                '&:hover .MuiOutlinedInput-notchedOutline': {
+                  borderColor: theme.palette.primary.main,
+                },
+                '&.Mui-focused .MuiOutlinedInput-notchedOutline': {
+                  borderColor: theme.palette.primary.main,
+                  borderWidth: 2
+                }
+              }}
+            >
+              <MenuItem value="Broken URL" sx={{ fontSize: '1rem' }}>Broken URL</MenuItem>
+              <MenuItem value="Expired Job" sx={{ fontSize: '1rem' }}>Expired Job</MenuItem>
+              <MenuItem value="Incorrect Information" sx={{ fontSize: '1rem' }}>Incorrect Information</MenuItem>
+              <MenuItem value="Duplicate Posting" sx={{ fontSize: '1rem' }}>Duplicate Posting</MenuItem>
+              <MenuItem value="Spam/Fake Job" sx={{ fontSize: '1rem' }}>Spam/Fake Job</MenuItem>
+              <MenuItem value="Other" sx={{ fontSize: '1rem' }}>Other</MenuItem>
+            </Select>
+          </FormControl>
+
+          {flagDialog.reason === 'Other' && (
+            <TextField
+              label="Custom Reason"
+              multiline
+              rows={3}
+              fullWidth
+              placeholder="Please specify the reason for flagging this job..."
+              sx={{
+                '& .MuiOutlinedInput-root': {
+                  borderRadius: 2,
+                  fontSize: '1rem',
+                  '&:hover .MuiOutlinedInput-notchedOutline': {
+                    borderColor: theme.palette.primary.main,
+                  },
+                  '&.Mui-focused .MuiOutlinedInput-notchedOutline': {
+                    borderColor: theme.palette.primary.main,
+                    borderWidth: 2
+                  }
+                },
+                '& .MuiInputLabel-root': {
+                  fontSize: '1rem',
+                  fontWeight: 600,
+                  '&.Mui-focused': {
+                    color: theme.palette.primary.main
+                  }
+                }
+              }}
+              onChange={(e) => setFlagDialog(prev => ({ ...prev, reason: e.target.value }))}
+            />
+          )}
+        </DialogContent>
+        <DialogActions sx={{ p: 3, pt: 1, gap: 2 }}>
+          <Button 
+            onClick={handleCloseFlagDialog} 
+            variant="outlined"
+            sx={{
+              borderColor: theme.palette.grey[400],
+              color: theme.palette.text.secondary,
+              px: 3,
+              py: 1,
+              fontSize: '1rem',
+              fontWeight: 600,
+              borderRadius: 2,
+              textTransform: 'none',
+              '&:hover': {
+                borderColor: theme.palette.grey[600],
+                backgroundColor: theme.palette.grey[50]
+              }
+            }}
+          >
+            Cancel
+          </Button>
+          <Button
+            onClick={handleFlagJob}
+            variant="contained"
+            disabled={!flagDialog.reason.trim()}
+            startIcon={<Flag size={20} />}
+            sx={{
+              background: `linear-gradient(135deg, ${theme.palette.primary.main}, ${theme.palette.primary.dark})`,
+              px: 3,
+              py: 1,
+              fontSize: '1rem',
+              fontWeight: 600,
+              borderRadius: 2,
+              textTransform: 'none',
+              '&:hover': {
+                background: `linear-gradient(135deg, ${theme.palette.primary.dark}, ${theme.palette.primary.main})`,
+                transform: 'translateY(-1px)',
+                boxShadow: '0 8px 25px rgba(0, 0, 0, 0.15)'
+              },
+              '&:disabled': {
+                background: theme.palette.grey[300],
+                color: theme.palette.grey[500]
+              }
+            }}
+          >
+            Flag Job
+          </Button>
+        </DialogActions>
+      </Dialog>
+
       <Snackbar
         open={notification.open}
         autoHideDuration={6000}

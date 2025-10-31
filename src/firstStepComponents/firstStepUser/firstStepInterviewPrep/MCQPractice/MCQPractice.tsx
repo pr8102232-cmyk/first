@@ -17,6 +17,7 @@ import {
   FormControlLabel,
   Alert,
   CircularProgress,
+  Collapse,
 } from '@mui/material';
 import { styled, keyframes } from '@mui/material/styles';
 import { 
@@ -25,7 +26,10 @@ import {
   CheckCircle,
   XCircle,
   RotateCcw,
-  Clock
+  Clock,
+  BookOpen,
+  ChevronDown,
+  ChevronUp
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useSelector } from 'react-redux';
@@ -51,7 +55,8 @@ const StyledCard = styled(Card)(() => ({
 }));
 
 interface MCQConfig {
-  techStack: string;
+  techStacks: string[]; // Changed to support multiple tech stacks
+  targetRoles: string[]; // Target roles for filtering
   difficultyLevel: number;
   questionCount: number;
 }
@@ -80,7 +85,8 @@ const MCQPractice: React.FC = () => {
   
   const [currentStep, setCurrentStep] = useState<'config' | 'quiz' | 'results'>('config');
   const [config, setConfig] = useState<MCQConfig>({
-    techStack: '',
+    techStacks: [], // Initialize as empty array for multiple selections
+    targetRoles: [], // Initialize as empty array for target roles
     difficultyLevel: 3,
     questionCount: 10
   });
@@ -94,6 +100,7 @@ const MCQPractice: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [techStacks, setTechStacks] = useState<string[]>([]);
+  const [targetRoles, setTargetRoles] = useState<string[]>([]);
   const [sessionId] = useState<string>(`session_${Date.now()}`);
   const [results, setResults] = useState<{
     score: number;
@@ -102,23 +109,31 @@ const MCQPractice: React.FC = () => {
     timeTaken: number;
     detailedResults: MCQResult[];
   } | null>(null);
+  const [expandedQuestions, setExpandedQuestions] = useState<Set<string>>(new Set());
+  const [learningExplanations, setLearningExplanations] = useState<{ [key: string]: string }>({});
+  const [loadingExplanations, setLoadingExplanations] = useState<Set<string>>(new Set());
+  const [seenQuestionTexts, setSeenQuestionTexts] = useState<Set<string>>(new Set()); // Track seen questions to prevent duplicates
 
-  // Load tech stacks on component mount
+  // Load tech stacks and target roles on component mount
   useEffect(() => {
-    const loadTechStacks = async () => {
+    const loadData = async () => {
       try {
         setLoading(true);
-        const stacks = await mcqPracticeService.getTechStacks();
+        const [stacks, roles] = await Promise.all([
+          mcqPracticeService.getTechStacks(),
+          mcqPracticeService.getTargetRoles()
+        ]);
         setTechStacks(stacks);
+        setTargetRoles(roles);
         setLoading(false);
       } catch (error: any) {
-        console.error('Error loading tech stacks:', error);
-        setError(error.message || 'Failed to load tech stacks');
+        console.error('Error loading data:', error);
+        setError(error.message || 'Failed to load tech stacks and target roles');
         setLoading(false);
       }
     };
     
-    loadTechStacks();
+    loadData();
   }, []);
 
   // Timer effect
@@ -138,8 +153,26 @@ const MCQPractice: React.FC = () => {
     return () => clearInterval(interval);
   }, [quizStarted, timeRemaining]);
 
+  // Normalize question text to detect duplicates with different example numbers
+  const normalizeQuestionText = (text: string): string => {
+    return text
+      .toLowerCase()
+      .trim()
+      .replace(/example\s*\d+/gi, 'example')
+      .replace(/scenario\s*\d+/gi, 'scenario')
+      .replace(/case\s*\d+/gi, 'case')
+      .replace(/:\s*/g, '')
+      .replace(/\s+/g, ' '); // Normalize whitespace
+  };
+
   const handleConfigChange = (field: keyof MCQConfig, value: any) => {
-    setConfig(prev => ({ ...prev, [field]: value }));
+    // Ensure numeric fields are actually numbers
+    const processedValue = (field === 'questionCount' || field === 'difficultyLevel') 
+      ? (typeof value === 'number' ? value : parseInt(value) || 10)
+      : value;
+    
+    console.log('⚙️ Config change:', { field, value, processedValue, type: typeof processedValue });
+    setConfig(prev => ({ ...prev, [field]: processedValue }));
   };
 
   const startQuiz = async () => {
@@ -147,11 +180,27 @@ const MCQPractice: React.FC = () => {
       setLoading(true);
       setError(null);
       
+      console.log('🎯 Starting quiz with config:', {
+        techStacks: config.techStacks,
+        targetRoles: config.targetRoles,
+        difficultyLevel: config.difficultyLevel,
+        questionCount: config.questionCount,
+        questionCountType: typeof config.questionCount
+      });
+      
       const fetchedQuestions = await mcqPracticeService.getQuestions({
-        techStack: config.techStack,
+        techStacks: config.techStacks, // Pass multiple tech stacks
+        targetRoles: config.targetRoles, // Pass multiple target roles
         difficultyLevel: config.difficultyLevel,
         count: config.questionCount,
-        userId
+        userId,
+        excludeAnswered: true // Exclude questions the user has already answered
+      });
+      
+      console.log('📦 Received questions:', {
+        requested: config.questionCount,
+        received: fetchedQuestions.length,
+        questions: fetchedQuestions
       });
       
       if (fetchedQuestions.length === 0) {
@@ -160,10 +209,40 @@ const MCQPractice: React.FC = () => {
         return;
       }
       
-      setQuestions(fetchedQuestions);
+      // Filter out duplicate questions based on normalized text
+      const uniqueQuestions: ExtendedMCQQuestion[] = [];
+      const currentSessionSeenTexts = new Set<string>(seenQuestionTexts);
+      
+      for (const question of fetchedQuestions) {
+        const normalizedText = normalizeQuestionText(question.question);
+        
+        if (!currentSessionSeenTexts.has(normalizedText)) {
+          uniqueQuestions.push(question);
+          currentSessionSeenTexts.add(normalizedText);
+        } else {
+          console.log('⚠️ Filtered duplicate question:', question.question.substring(0, 50));
+        }
+      }
+      
+      console.log('✅ Unique questions after filtering:', {
+        original: fetchedQuestions.length,
+        filtered: uniqueQuestions.length,
+        duplicatesRemoved: fetchedQuestions.length - uniqueQuestions.length
+      });
+      
+      if (uniqueQuestions.length === 0) {
+        setError('All fetched questions were duplicates. Please try again or select different options.');
+        setLoading(false);
+        return;
+      }
+      
+      // Update seen questions for the session
+      setSeenQuestionTexts(currentSessionSeenTexts);
+      
+      setQuestions(uniqueQuestions);
       setCurrentStep('quiz');
       setQuizStarted(true);
-      setTimeRemaining(config.questionCount * 60); // 1 minute per question
+      setTimeRemaining(uniqueQuestions.length * 60); // 1 minute per question
       setCurrentQuestionIndex(0);
       setSelectedAnswers({});
       setQuestionStartTime(Date.now());
@@ -204,42 +283,69 @@ const MCQPractice: React.FC = () => {
       }
       
       // Prepare answers with time taken
-      const answers: MCQAnswer[] = questions.map(q => ({
-        questionId: q._id,
-        selectedAnswer: (selectedAnswers[q._id] || 'A') as 'A' | 'B' | 'C' | 'D',
-        timeTaken: Math.floor((Date.now() - questionStartTime) / 1000)
-      }));
+      // Only include questions that have been answered
+      const answers: MCQAnswer[] = questions
+        .filter(q => selectedAnswers[q._id]) // Only include answered questions
+        .map(q => ({
+          questionId: q._id,
+          selectedAnswer: selectedAnswers[q._id] as 'A' | 'B' | 'C' | 'D',
+          timeTaken: Math.floor((Date.now() - questionStartTime) / 1000)
+        }));
       
-      // Validate answers
+      // Validate answers - allow submission even if no questions answered
       if (answers.length === 0) {
-        setError('No questions to submit');
-        setLoading(false);
-        return;
+        // If no answers provided, create a warning but still show results
+        console.warn('No questions answered, showing all as not attempted');
       }
       
-      // Submit to backend
-      const submitResponse = await mcqPracticeService.submitAnswers({
-        userId,
-        answers,
-        sessionId
+      // Submit to backend only for answered questions
+      let detailedResults: MCQResult[] = [];
+      
+      if (answers.length > 0) {
+        const submitResponse = await mcqPracticeService.submitAnswers({
+          userId,
+          answers,
+          sessionId
+        });
+        
+        // Map results from backend
+        detailedResults = submitResponse.results.map(result => {
+          const question = questions.find(q => q._id === result.questionId);
+          return {
+            question: question!,
+            selectedAnswer: result.selectedAnswer,
+            correctAnswer: result.correctAnswer,
+            isCorrect: result.isCorrect,
+            explanation: result.explanation
+          };
+        });
+      }
+      
+      // Add not attempted questions
+      const answeredQuestionIds = new Set(answers.map(a => a.questionId));
+      const notAttemptedQuestions = questions.filter(q => !answeredQuestionIds.has(q._id));
+      
+      // We need to fetch correct answers for not attempted questions
+      // For now, mark them as not attempted without revealing the answer
+      notAttemptedQuestions.forEach(question => {
+        detailedResults.push({
+          question: question,
+          selectedAnswer: '', // Empty means not attempted
+          correctAnswer: '', // Will be hidden in UI for not attempted
+          isCorrect: false,
+          explanation: 'Question not attempted'
+        });
       });
       
-      // Map results to our component format
-      const detailedResults: MCQResult[] = submitResponse.results.map(result => {
-        const question = questions.find(q => q._id === result.questionId);
-        return {
-          question: question!,
-          selectedAnswer: result.selectedAnswer,
-          correctAnswer: result.correctAnswer,
-          isCorrect: result.isCorrect,
-          explanation: result.explanation
-        };
-      });
+      // Calculate results summary
+      const correctCount = detailedResults.filter(r => r.isCorrect).length;
+      const totalCount = questions.length;
+      const scorePercentage = totalCount > 0 ? Math.round((correctCount / totalCount) * 100) : 0;
       
       setResults({
-        score: submitResponse.summary.score,
-        totalQuestions: submitResponse.summary.totalQuestions,
-        correctAnswers: submitResponse.summary.correctAnswers,
+        score: scorePercentage,
+        totalQuestions: totalCount,
+        correctAnswers: correctCount,
         timeTaken: (config.questionCount * 60) - timeRemaining,
         detailedResults
       });
@@ -263,6 +369,75 @@ const MCQPractice: React.FC = () => {
     setTimeRemaining(0);
     setResults(null);
     setError(null);
+    setExpandedQuestions(new Set());
+    setLearningExplanations({});
+    setLoadingExplanations(new Set());
+    setSeenQuestionTexts(new Set()); // Clear seen questions for fresh start
+  };
+
+  const handleLearnConcept = async (result: MCQResult) => {
+    const questionId = result.question._id;
+    
+    // If already loaded, just toggle expansion
+    if (learningExplanations[questionId]) {
+      toggleQuestionExpansion(questionId);
+      return;
+    }
+
+    try {
+      // Mark as loading
+      setLoadingExplanations(prev => new Set(prev).add(questionId));
+      
+      // Get the user's selected role (use first role if multiple)
+      const userRole = config.targetRoles.length > 0 ? config.targetRoles[0] : undefined;
+      
+      // Call the API
+      const response = await mcqPracticeService.learnConcept({
+        question: result.question.question,
+        options: result.question.options,
+        techStack: result.question.techStack,
+        role: userRole,
+        correctAnswer: result.correctAnswer,
+        userSelectedAnswer: result.selectedAnswer
+      });
+      
+      // Store the explanation
+      setLearningExplanations(prev => ({
+        ...prev,
+        [questionId]: response.explanation
+      }));
+      
+      // Expand the question
+      setExpandedQuestions(prev => new Set(prev).add(questionId));
+      
+      // Log token usage if available
+      if (response.tokenUsage) {
+        console.log('Token usage:', response.tokenUsage);
+      }
+      
+    } catch (error: any) {
+      console.error('Error learning concept:', error);
+      setError(error.message || 'Failed to load concept explanation');
+    } finally {
+      // Remove from loading
+      setLoadingExplanations(prev => {
+        const next = new Set(prev);
+        next.delete(questionId);
+        return next;
+      });
+    }
+  };
+
+  const toggleQuestionExpansion = (questionId: string) => {
+    setExpandedQuestions(prev => {
+      const next = new Set(prev);
+      if (next.has(questionId)) {
+        next.delete(questionId);
+      } else {
+        next.add(questionId);
+      }
+      return next;
+    });
   };
 
   const formatTime = (seconds: number) => {
@@ -300,7 +475,7 @@ const MCQPractice: React.FC = () => {
         background: '#ffffff',
         p: { xs: 3, md: 6 }
       }}>
-        <Box sx={{ maxWidth: '800px', mx: 'auto' }}>
+        <Box sx={{ maxWidth: '1200px', mx: 'auto' }}>
           {/* Header */}
           <Box sx={{ mb: 4, textAlign: 'center' }}>
             <Button
@@ -323,11 +498,11 @@ const MCQPractice: React.FC = () => {
               MCQ Practice Setup
             </Typography>
             <Typography variant="h6" color="text.secondary">
-              Configure your practice session to match your target role and skill level
+              Select target role and tech stacks to practice relevant questions
             </Typography>
           </Box>
 
-          <StyledCard sx={{ p: 4 }}>
+          <StyledCard sx={{ p: 10 }}>
             {error && (
               <Alert severity="error" sx={{ mb: 3 }} onClose={() => setError(null)}>
                 {error}
@@ -341,18 +516,91 @@ const MCQPractice: React.FC = () => {
             ) : (
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                 
-                {/* Tech Stack */}
+                {/* Target Role - Multiple Selection */}
                 <FormControl fullWidth>
-                  <InputLabel>Tech Stack</InputLabel>
+                  <InputLabel>Target Roles (Optional - Select one or more)</InputLabel>
                   <Select
-                    value={config.techStack}
-                    onChange={(e) => handleConfigChange('techStack', e.target.value)}
-                    label="Tech Stack"
+                    multiple
+                    value={config.targetRoles}
+                    onChange={(e) => handleConfigChange('targetRoles', e.target.value)}
+                    label="Target Roles (Optional - Select one or more)"
+                    renderValue={(selected) => (
+                      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
+                        {(selected as string[]).map((value) => (
+                          <Chip 
+                            key={value} 
+                            label={value} 
+                            size="small"
+                            sx={{ 
+                              background: theme.palette.secondary.main, 
+                              color: 'white'
+                            }}
+                          />
+                        ))}
+                      </Box>
+                    )}
                   >
-                    {techStacks.map(stack => (
-                      <MenuItem key={stack} value={stack}>{stack}</MenuItem>
+                    {targetRoles.map(role => (
+                      <MenuItem key={role} value={role}>
+                        {role}
+                      </MenuItem>
                     ))}
                   </Select>
+                  {config.targetRoles.length > 0 && (
+                    <Typography variant="caption" color="text.secondary" sx={{ mt: 1 }}>
+                      ✅ Selected {config.targetRoles.length} target role{config.targetRoles.length > 1 ? 's' : ''}.
+                      Questions will be filtered for these roles.
+                    </Typography>
+                  )}
+                </FormControl>
+
+                {/* Tech Stack - Multiple Selection */}
+                <FormControl fullWidth>
+                  <InputLabel>Tech Stacks (Select one or more)</InputLabel>
+                  <Select
+                    multiple
+                    value={config.techStacks}
+                    onChange={(e) => handleConfigChange('techStacks', e.target.value)}
+                    label="Tech Stacks (Select one or more)"
+                    renderValue={(selected) => (
+                      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
+                        {(selected as string[]).map((value) => (
+                          <Chip 
+                            key={value} 
+                            label={value} 
+                            size="small"
+                            sx={{ 
+                              background: theme.palette.primary.main, 
+                              color: 'white',
+                              maxWidth: '200px',
+                              '& .MuiChip-label': {
+                                overflow: 'hidden',
+                                textOverflow: 'ellipsis',
+                                whiteSpace: 'nowrap'
+                              }
+                            }}
+                          />
+                        ))}
+                      </Box>
+                    )}
+                  >
+                    {techStacks.map(stack => (
+                      <MenuItem key={stack} value={stack}>
+                        {stack}
+                      </MenuItem>
+                    ))}
+                  </Select>
+                  {config.techStacks.length > 0 && (
+                    <Typography variant="caption" color="text.secondary" sx={{ mt: 1 }}>
+                      ✅ Selected {config.techStacks.length} tech stack{config.techStacks.length > 1 ? 's' : ''}.
+                      Questions will be fetched from all selected stacks without duplicates.
+                    </Typography>
+                  )}
+                  {config.techStacks.length === 0 && config.targetRoles.length === 0 && (
+                    <Typography variant="caption" color="error" sx={{ mt: 1 }}>
+                      ⚠️ Please select at least one target role or tech stack
+                    </Typography>
+                  )}
                 </FormControl>
 
                 {/* Difficulty Level */}
@@ -367,11 +615,11 @@ const MCQPractice: React.FC = () => {
                     max={5}
                     step={1}
                     marks={[
-                      { value: 1, label: 'Very Easy' },
-                      { value: 2, label: 'Easy' },
-                      { value: 3, label: 'Medium' },
-                      { value: 4, label: 'Hard' },
-                      { value: 5, label: 'Very Hard' }
+                      { value: 1, label: '1' },
+                      { value: 2, label: '2' },
+                      { value: 3, label: '3' },
+                      { value: 4, label: '4' },
+                      { value: 5, label: '5' }
                     ]}
                     sx={{ color: theme.palette.primary.main }}
                   />
@@ -403,7 +651,7 @@ const MCQPractice: React.FC = () => {
                   variant="contained"
                   size="large"
                   onClick={startQuiz}
-                  disabled={!config.techStack || loading}
+                  disabled={(config.techStacks.length === 0 && config.targetRoles.length === 0) || loading}
                   sx={{
                     background: `linear-gradient(135deg, ${theme.palette.primary.main}, ${theme.palette.secondary.main})`,
                     py: 2,
@@ -413,6 +661,15 @@ const MCQPractice: React.FC = () => {
                 >
                   {loading ? 'Loading...' : 'Start MCQ Practice'}
                 </Button>
+                {(config.targetRoles.length > 0 || config.techStacks.length > 0) && (
+                  <Box sx={{ textAlign: 'center' }}>
+                    <Typography variant="body2" color="text.secondary">
+                      {config.targetRoles.length > 0 && `🎯 ${config.targetRoles.length} Role${config.targetRoles.length > 1 ? 's' : ''}`}
+                      {config.targetRoles.length > 0 && config.techStacks.length > 0 && ' • '}
+                      {config.techStacks.length > 0 && `💻 ${config.techStacks.length} Stack${config.techStacks.length > 1 ? 's' : ''}`}
+                    </Typography>
+                  </Box>
+                )}
               </Box>
             )}
           </StyledCard>
@@ -617,9 +874,17 @@ const MCQPractice: React.FC = () => {
               {results.correctAnswers} out of {results.totalQuestions} correct
             </Typography>
             
-            <Typography variant="body1" color="text.secondary" sx={{ mb: 3 }}>
-              Time taken: {formatTime(results.timeTaken)}
-            </Typography>
+            <Box sx={{ display: 'flex', justifyContent: 'center', gap: 3, mb: 3 }}>
+              <Typography variant="body1" color="text.secondary">
+                Time taken: {formatTime(results.timeTaken)}
+              </Typography>
+              <Typography variant="body1" color="text.secondary">
+                •
+              </Typography>
+              <Typography variant="body1" sx={{ color: '#f59e0b', fontWeight: 600 }}>
+                {results.detailedResults.filter(r => !r.selectedAnswer).length} Not Attempted
+              </Typography>
+            </Box>
 
             <Box sx={{ display: 'flex', justifyContent: 'center', gap: 2 }}>
               <Button
@@ -653,75 +918,172 @@ const MCQPractice: React.FC = () => {
             </Typography>
             
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-              {results.detailedResults.map((result, index) => (
-                <Box key={result.question._id} sx={{
-                  p: 3,
-                  borderRadius: 2,
-                  border: '1px solid #e2e8f0',
-                  background: result.isCorrect ? '#f0fdf4' : '#fef2f2'
-                }}>
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 2 }}>
-                    {result.isCorrect ? (
-                      <CheckCircle size={24} color="#10b981" />
-                    ) : (
-                      <XCircle size={24} color="#ef4444" />
-                    )}
-                    <Typography variant="h6" sx={{ fontWeight: 600 }}>
-                      Question {index + 1}
+              {results.detailedResults.map((result, index) => {
+                const questionId = result.question._id;
+                const isExpanded = expandedQuestions.has(questionId);
+                const isLoadingExplanation = loadingExplanations.has(questionId);
+                const hasExplanation = !!learningExplanations[questionId];
+                const isNotAttempted = !result.selectedAnswer;
+
+                return (
+                  <Box key={result.question._id} sx={{
+                    p: 3,
+                    borderRadius: 2,
+                    border: '1px solid #e2e8f0',
+                    background: isNotAttempted ? '#fffbeb' : (result.isCorrect ? '#f0fdf4' : '#fef2f2')
+                  }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 2 }}>
+                      {isNotAttempted ? (
+                        <XCircle size={24} color="#f59e0b" />
+                      ) : result.isCorrect ? (
+                        <CheckCircle size={24} color="#10b981" />
+                      ) : (
+                        <XCircle size={24} color="#ef4444" />
+                      )}
+                      <Typography variant="h6" sx={{ fontWeight: 600 }}>
+                        Question {index + 1}
+                      </Typography>
+                      <Chip
+                        label={result.question.techStack}
+                        size="small"
+                        sx={{ background: theme.palette.secondary.main, color: 'white' }}
+                      />
+                      {isNotAttempted && (
+                        <Chip
+                          label="Not Attempted"
+                          size="small"
+                          sx={{ background: '#f59e0b', color: 'white' }}
+                        />
+                      )}
+                    </Box>
+                    
+                    <Typography variant="body1" sx={{ mb: 2, fontWeight: 500 }}>
+                      {result.question.question}
                     </Typography>
-                    <Chip
-                      label={result.question.techStack}
-                      size="small"
-                      sx={{ background: theme.palette.secondary.main, color: 'white' }}
-                    />
-                  </Box>
-                  
-                  <Typography variant="body1" sx={{ mb: 2, fontWeight: 500 }}>
-                    {result.question.question}
-                  </Typography>
-                  
-                  <Box sx={{ mb: 2 }}>
-                    <Typography variant="body2" sx={{ fontWeight: 600, mb: 1 }}>
-                      Your Answer:
-                    </Typography>
-                    <Typography variant="body2" sx={{
-                      p: 1,
-                      borderRadius: 1,
-                      background: result.isCorrect ? '#dcfce7' : '#fee2e2',
-                      color: result.isCorrect ? '#166534' : '#dc2626'
-                    }}>
-                      <strong>{result.selectedAnswer}.</strong> {result.question.options[result.selectedAnswer as 'A' | 'B' | 'C' | 'D']}
-                    </Typography>
-                  </Box>
-                  
-                  {!result.isCorrect && (
+                    
                     <Box sx={{ mb: 2 }}>
                       <Typography variant="body2" sx={{ fontWeight: 600, mb: 1 }}>
-                        Correct Answer:
+                        Your Answer:
                       </Typography>
-                      <Typography variant="body2" sx={{
-                        p: 1,
-                        borderRadius: 1,
-                        background: '#dcfce7',
-                        color: '#166534'
-                      }}>
-                        <strong>{result.correctAnswer}.</strong> {result.question.options[result.correctAnswer as 'A' | 'B' | 'C' | 'D']}
-                      </Typography>
+                      {isNotAttempted ? (
+                        <Typography variant="body2" sx={{
+                          p: 1,
+                          borderRadius: 1,
+                          background: '#fef3c7',
+                          color: '#92400e'
+                        }}>
+                          <strong>Not Attempted</strong>
+                        </Typography>
+                      ) : (
+                        <Typography variant="body2" sx={{
+                          p: 1,
+                          borderRadius: 1,
+                          background: result.isCorrect ? '#dcfce7' : '#fee2e2',
+                          color: result.isCorrect ? '#166534' : '#dc2626'
+                        }}>
+                          <strong>{result.selectedAnswer}.</strong> {result.question.options[result.selectedAnswer as 'A' | 'B' | 'C' | 'D']}
+                        </Typography>
+                      )}
                     </Box>
-                  )}
-                  
-                  {result.explanation && (
-                    <>
-                      <Typography variant="body2" sx={{ fontWeight: 600, mb: 1 }}>
-                        Explanation:
-                      </Typography>
-                      <Typography variant="body2" color="text.secondary">
-                        {result.explanation}
-                      </Typography>
-                    </>
-                  )}
-                </Box>
-              ))}
+                    
+                    {!result.isCorrect && !isNotAttempted && (
+                      <Box sx={{ mb: 2 }}>
+                        <Typography variant="body2" sx={{ fontWeight: 600, mb: 1 }}>
+                          Correct Answer:
+                        </Typography>
+                        <Typography variant="body2" sx={{
+                          p: 1,
+                          borderRadius: 1,
+                          background: '#dcfce7',
+                          color: '#166534'
+                        }}>
+                          <strong>{result.correctAnswer}.</strong> {result.question.options[result.correctAnswer as 'A' | 'B' | 'C' | 'D']}
+                        </Typography>
+                      </Box>
+                    )}
+                    
+                    {result.explanation && (
+                      <Box sx={{ mb: 2 }}>
+                        <Typography variant="body2" sx={{ fontWeight: 600, mb: 1 }}>
+                          Explanation:
+                        </Typography>
+                        <Typography variant="body2" color="text.secondary">
+                          {result.explanation}
+                        </Typography>
+                      </Box>
+                    )}
+
+                    {/* Learn Concept Button */}
+                    <Box sx={{ mt: 2, display: 'flex', gap: 2, alignItems: 'center' }}>
+                      <Button
+                        variant="outlined"
+                        size="small"
+                        startIcon={isLoadingExplanation ? <CircularProgress size={16} /> : <BookOpen size={16} />}
+                        endIcon={hasExplanation && (isExpanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />)}
+                        onClick={() => handleLearnConcept(result)}
+                        disabled={isLoadingExplanation}
+                        sx={{
+                          borderColor: theme.palette.primary.main,
+                          color: theme.palette.primary.main,
+                          '&:hover': {
+                            borderColor: theme.palette.primary.dark,
+                            background: `${theme.palette.primary.main}10`
+                          }
+                        }}
+                      >
+                        {isLoadingExplanation ? 'Loading...' : hasExplanation ? (isExpanded ? 'Hide Concept' : 'Show Concept') : 'Learn Concept'}
+                      </Button>
+                    </Box>
+
+                    {/* Expandable Explanation Section */}
+                    <Collapse in={isExpanded && hasExplanation}>
+                      <Box sx={{
+                        mt: 2,
+                        p: 2,
+                        borderRadius: 2,
+                        background: '#ffffff',
+                        border: '1px solid #e2e8f0',
+                        '& h2': {
+                          fontSize: '1.25rem',
+                          fontWeight: 600,
+                          color: theme.palette.primary.main,
+                          mt: 0,
+                          mb: 2
+                        },
+                        '& h3': {
+                          fontSize: '1rem',
+                          fontWeight: 600,
+                          color: theme.palette.text.primary,
+                          mt: 2,
+                          mb: 1
+                        },
+                        '& p': {
+                          fontSize: '0.875rem',
+                          lineHeight: 1.6,
+                          color: theme.palette.text.secondary,
+                          mb: 1
+                        },
+                        '& ul': {
+                          pl: 3,
+                          mb: 2
+                        },
+                        '& li': {
+                          fontSize: '0.875rem',
+                          lineHeight: 1.6,
+                          color: theme.palette.text.secondary,
+                          mb: 0.5
+                        },
+                        '& strong': {
+                          fontWeight: 600,
+                          color: theme.palette.text.primary
+                        }
+                      }}>
+                        <div dangerouslySetInnerHTML={{ __html: learningExplanations[questionId] || '' }} />
+                      </Box>
+                    </Collapse>
+                  </Box>
+                );
+              })}
             </Box>
           </StyledCard>
         </Box>

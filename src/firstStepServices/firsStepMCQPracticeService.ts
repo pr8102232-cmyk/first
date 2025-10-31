@@ -103,17 +103,48 @@ class MCQPracticeService {
   }
 
   /**
+   * Get list of available target roles
+   */
+  async getTargetRoles(): Promise<string[]> {
+    try {
+      const response = await axios.get(`${API_BASE_URL}/api/mcq-practice/target-roles`);
+      return response.data.targetRoles || [];
+    } catch (error: any) {
+      console.error('Error fetching target roles:', error);
+      throw new Error(error.response?.data?.message || 'Failed to fetch target roles');
+    }
+  }
+
+  /**
    * Get MCQ questions based on filters
+   * Supports both single tech stack and multiple tech stacks
+   * Supports filtering by target roles
    */
   async getQuestions(params: {
-    techStack: string;
+    techStack?: string; // Single tech stack (deprecated, use techStacks)
+    techStacks?: string[]; // Multiple tech stacks (recommended)
+    targetRole?: string; // Single target role
+    targetRoles?: string[]; // Multiple target roles
     difficultyLevel?: number;
     count?: number;
     userId?: string;
     excludeAnswered?: boolean; // Set to true to exclude previously answered questions
   }): Promise<MCQQuestion[]> {
     try {
+      console.log('📡 Service sending request:', {
+        url: `${API_BASE_URL}/api/mcq-practice/questions`,
+        params,
+        count: params.count,
+        countType: typeof params.count
+      });
+      
       const response = await axios.post(`${API_BASE_URL}/api/mcq-practice/questions`, params);
+      
+      console.log('📡 Service received response:', {
+        questionCount: response.data.questions?.length,
+        fullResponse: response.data
+      });
+      
       return response.data.questions || [];
     } catch (error: any) {
       console.error('Error fetching questions:', error);
@@ -181,6 +212,34 @@ class MCQPracticeService {
     } catch (error: any) {
       console.error('Error fetching question counts:', error);
       throw new Error(error.response?.data?.message || 'Failed to fetch question counts');
+    }
+  }
+
+  /**
+   * Get concept explanation for an MCQ question
+   */
+  async learnConcept(params: {
+    question: string;
+    options: {
+      A: string;
+      B: string;
+      C: string;
+      D: string;
+    };
+    techStack: string;
+    role?: string;
+    correctAnswer?: string;
+    userSelectedAnswer?: string;
+  }): Promise<{ explanation: string; tokenUsage?: { promptTokens: number; completionTokens: number; totalTokens: number } }> {
+    try {
+      const response = await axios.post(`${API_BASE_URL}/api/mcq-practice/learn-concept`, params);
+      return {
+        explanation: response.data.explanation,
+        tokenUsage: response.data.tokenUsage
+      };
+    } catch (error: any) {
+      console.error('Error fetching concept explanation:', error);
+      throw new Error(error.response?.data?.message || 'Failed to fetch concept explanation');
     }
   }
 }

@@ -132,6 +132,14 @@ const JobCollectorDashboard: React.FC = () => {
     jobTitle: '',
     reason: ''
   });
+
+  // View flag dialog state (for viewing existing flag reason)
+  const [viewFlagDialog, setViewFlagDialog] = useState({
+    open: false,
+    jobId: '',
+    jobTitle: '',
+    reason: ''
+  });
   
 
   // Fetch jobs from backend when component mounts
@@ -204,10 +212,29 @@ const JobCollectorDashboard: React.FC = () => {
     }
   };
 
-  const handleUnflagJob = async (jobId: string) => {
+  const handleOpenViewFlagDialog = (job: Job) => {
+    setViewFlagDialog({
+      open: true,
+      jobId: job.id,
+      jobTitle: job.jobTitle,
+      reason: job.flagReason || 'No reason provided'
+    });
+  };
+
+  const handleCloseViewFlagDialog = () => {
+    setViewFlagDialog({
+      open: false,
+      jobId: '',
+      jobTitle: '',
+      reason: ''
+    });
+  };
+
+  const handleUnflagFromDialog = async () => {
     try {
-      console.log('🚩 Unflagging job:', jobId);
-      await dispatch(unflagJobCollectorJob(jobId)).unwrap();
+      console.log('🚩 Unflagging job:', viewFlagDialog.jobId);
+      await dispatch(unflagJobCollectorJob(viewFlagDialog.jobId)).unwrap();
+      handleCloseViewFlagDialog();
       console.log('✅ Job unflagged successfully');
     } catch (error) {
       console.error('❌ Error unflagging job:', error);
@@ -827,7 +854,7 @@ const JobCollectorDashboard: React.FC = () => {
                           <Box sx={{ display: 'flex', gap: 1, justifyContent: 'center' }}>
                             {job.isFlagged ? (
                               <IconButton
-                                onClick={() => handleUnflagJob(job.id)}
+                                onClick={() => handleOpenViewFlagDialog(job)}
                                 size="small"
                                 sx={{
                                   color: theme.palette.success.main,
@@ -835,7 +862,7 @@ const JobCollectorDashboard: React.FC = () => {
                                     backgroundColor: theme.palette.success.main + '10'
                                   }
                                 }}
-                                title="Unflag Job"
+                                title="View Flag Reason"
                               >
                                 <Flag size={20} />
                               </IconButton>
@@ -1004,6 +1031,148 @@ const JobCollectorDashboard: React.FC = () => {
             </Box>
           )}
         </StyledCard>
+
+        {/* View Flag Reason Dialog */}
+        <Dialog
+          open={viewFlagDialog.open}
+          onClose={handleCloseViewFlagDialog}
+          maxWidth="sm"
+          fullWidth
+          PaperProps={{
+            sx: {
+              borderRadius: 3,
+              boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)',
+              border: '1px solid rgba(226, 232, 240, 0.8)',
+            }
+          }}
+        >
+          <DialogTitle sx={{
+            background: `linear-gradient(135deg, ${theme.palette.error.main}, ${theme.palette.error.dark})`,
+            color: 'white',
+            fontWeight: 700,
+            pb: 3,
+            pt: 3,
+            px: 3,
+            fontFamily: "Rotunda Regular, sans-serif",
+            fontSize: '1.25rem'
+          }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+              <Flag size={20} />
+              Flagged Job Details
+            </Box>
+          </DialogTitle>
+          <DialogContent sx={{ pt: 5, pb: 3, px: 3 }}>
+            <Typography 
+              variant="h6" 
+              sx={{ 
+                mb: 2, 
+                mt: 3,
+                fontWeight: 600,
+                color: theme.palette.text.primary,
+                fontFamily: "Rotunda Regular, sans-serif"
+              }}
+            >
+              Job: <strong style={{ color: theme.palette.primary.main }}>{viewFlagDialog.jobTitle}</strong>
+            </Typography>
+            <Typography 
+              variant="body1" 
+              color="text.secondary" 
+              sx={{ 
+                mb: 3,
+                fontSize: '0.95rem',
+                lineHeight: 1.6
+              }}
+            >
+              This job has been flagged by a job collector.
+            </Typography>
+            
+            <Box sx={{
+              p: 3,
+              borderRadius: 2,
+              backgroundColor: theme.palette.error.light + '15',
+              border: `2px solid ${theme.palette.error.light}`,
+              mb: 3
+            }}>
+              <Typography 
+                variant="subtitle2" 
+                sx={{ 
+                  mb: 1.5,
+                  fontWeight: 700,
+                  color: theme.palette.error.dark,
+                  fontSize: '0.95rem',
+                  textTransform: 'uppercase',
+                  letterSpacing: 0.5
+                }}
+              >
+                Flag Reason:
+              </Typography>
+              <Typography 
+                variant="body1" 
+                sx={{ 
+                  color: theme.palette.text.primary,
+                  fontSize: '1rem',
+                  fontWeight: 500,
+                  lineHeight: 1.6
+                }}
+              >
+                {viewFlagDialog.reason}
+              </Typography>
+            </Box>
+
+            <Typography 
+              variant="body2" 
+              color="text.secondary" 
+              sx={{ 
+                fontSize: '0.875rem',
+                fontStyle: 'italic'
+              }}
+            >
+              You can unflag this job if the issue has been resolved or if it was flagged by mistake.
+            </Typography>
+          </DialogContent>
+          <DialogActions sx={{ p: 3, pt: 1, gap: 2 }}>
+            <Button 
+              onClick={handleCloseViewFlagDialog} 
+              variant="outlined"
+              sx={{
+                borderColor: theme.palette.grey[400],
+                color: theme.palette.text.secondary,
+                px: 3,
+                py: 1,
+                fontSize: '1rem',
+                fontWeight: 600,
+                borderRadius: 2,
+                textTransform: 'none',
+                '&:hover': {
+                  borderColor: theme.palette.grey[600],
+                  backgroundColor: theme.palette.grey[50]
+                }
+              }}
+            >
+              Close
+            </Button>
+            <Button
+              onClick={handleUnflagFromDialog}
+              variant="contained"
+              sx={{
+                background: `linear-gradient(135deg, ${theme.palette.success.main}, ${theme.palette.success.dark})`,
+                px: 3,
+                py: 1,
+                fontSize: '1rem',
+                fontWeight: 600,
+                borderRadius: 2,
+                textTransform: 'none',
+                '&:hover': {
+                  background: `linear-gradient(135deg, ${theme.palette.success.dark}, ${theme.palette.success.main})`,
+                  transform: 'translateY(-1px)',
+                  boxShadow: '0 8px 25px rgba(0, 0, 0, 0.15)'
+                }
+              }}
+            >
+              Unflag Job
+            </Button>
+          </DialogActions>
+        </Dialog>
 
         {/* Flag Job Dialog */}
         <Dialog

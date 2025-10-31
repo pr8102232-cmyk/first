@@ -66,12 +66,80 @@ export const fetchSubscriptionDataAsync = createAsyncThunk(
 // Async thunks for Application Incharge operations
 export const fetchApplicationInchargeUsers = createAsyncThunk(
     'userInformation/fetchApplicationInchargeUsers',
-    async ({ limit = 100, skip = 0, roleFilter }: { limit?: number; skip?: number; roleFilter?: string | undefined }) => {
+    async (
+        { 
+            limit = 100, 
+            skip = 0, 
+            roleFilter, 
+            applicationRepresentativeUserId 
+        }: { 
+            limit?: number; 
+            skip?: number; 
+            roleFilter?: string | undefined;
+            applicationRepresentativeUserId?: string | undefined;
+        },
+        { getState }
+    ) => {
         try {
-            console.log('🔄 Thunk: fetchApplicationInchargeUsers - fetching users with role filter:', roleFilter);
+            // Get current user from state if applicationRepresentativeUserId not provided and roleFilter is 'user'
+            let currentUserId = applicationRepresentativeUserId;
             
-            // Fetch users with optional role filter from backend
-            const response = await UserInfoService.getAllUsers(limit, skip, roleFilter);
+            // ALWAYS get user ID when filtering for 'user' role (Application Incharge mode)
+            // This ensures we only show candidates assigned to the current Application Incharge
+            if (roleFilter === 'user') {
+                // If not explicitly provided, get from Redux state
+                if (!currentUserId) {
+                    const state: any = getState();
+                    const currentUser = state?.userInformation?.user;
+                    
+                    // Try multiple possible locations for the user ID
+                    // Check in priority order: user_id (primary), id, sub (Auth0), nested structures
+                    // Must check for non-empty strings (not just truthy) since empty strings might be set
+                    const tryGetId = (value: any): string | undefined => {
+                        if (value && typeof value === 'string' && value.trim()) {
+                            return value.trim();
+                        }
+                        return undefined;
+                    };
+                    
+                    currentUserId = 
+                        tryGetId(currentUser?.user_id) ||
+                        tryGetId(currentUser?.id) ||
+                        tryGetId(currentUser?.sub) ||
+                        tryGetId(currentUser?.auth0_data?.user_id) ||
+                        tryGetId(currentUser?.auth0_data?.sub) ||
+                        tryGetId(currentUser?.db_user?.user_id);
+                    
+                    if (currentUserId) {
+                        console.log('🔄 Thunk: Found Application Incharge user ID:', currentUserId);
+                        console.log('🔄 Thunk: User object fields:', {
+                            user_id: currentUser?.user_id,
+                            id: currentUser?.id,
+                            sub: currentUser?.sub,
+                            auth0_data: currentUser?.auth0_data ? { user_id: currentUser.auth0_data.user_id, sub: currentUser.auth0_data.sub } : undefined
+                        });
+                    }
+                }
+                
+                if (currentUserId) {
+                    console.log('🔄 Thunk: Using Application Incharge user ID for filtering:', currentUserId);
+                    console.log('🔄 Thunk: Will filter candidates where application_representative_user_id ===', currentUserId);
+                } else {
+                    // If user ID still not found, log warning but still proceed
+                    // The backend will return all users with role 'user' (no assignment filter)
+                    console.warn('⚠️ Thunk: No Application Incharge user ID found! This should not happen.');
+                    const state: any = getState();
+                    const currentUser = state?.userInformation?.user;
+                    console.warn('⚠️ Thunk: Current user object:', currentUser);
+                    console.warn('⚠️ Thunk: Searched fields: user_id, id, sub, auth0_data.user_id, auth0_data.sub');
+                    console.warn('⚠️ Thunk: Will fetch all users with role "user" (not filtered by assignment)');
+                }
+            }
+            
+            console.log('🔄 Thunk: fetchApplicationInchargeUsers - fetching users with role filter:', roleFilter, 'and applicationRepresentativeUserId:', currentUserId || 'NONE');
+            
+            // Fetch users with optional role filter and applicationRepresentativeUserId from backend
+            const response = await UserInfoService.getAllUsers(limit, skip, roleFilter, currentUserId);
             const allUsers = UserInfoService.transformUsersData(response.users || []);
             
             // Fetch subscription data for each user
@@ -173,10 +241,10 @@ export const fetchJobsByIds = createAsyncThunk(
 // Flag job for user
 export const flagJobForUser = createAsyncThunk(
     'userInformation/flagJobForUser',
-    async ({ userId, jobId, appliedAt }: { userId: string; jobId: string; appliedAt: string }) => {
+    async ({ userId, jobId, appliedAt, reason }: { userId: string; jobId: string; appliedAt: string; reason: string }) => {
         try {
-            const response = await FirstStepApplicationInchargeService.flagJobForUser(userId, jobId, appliedAt);
-            return { userId, jobId, appliedAt, response };
+            const response = await FirstStepApplicationInchargeService.flagJobForUser(userId, jobId, appliedAt, reason);
+            return { userId, jobId, appliedAt, reason, response };
         } catch (error: any) {
             throw new Error(error.message || 'Failed to flag job');
         }
