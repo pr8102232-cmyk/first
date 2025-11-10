@@ -30,6 +30,9 @@ import CodingPractice from "../firstStepUser/firstStepInterviewPrep/CodingPracti
 import AIVoiceInterview from "../firstStepUser/firstStepInterviewPrep/AIVoiceInterview/AIVoiceInterview";
 import HumanInterview from "../firstStepUser/firstStepInterviewPrep/HumanInterview/HumanInterview";
 
+// Learning Center Component
+import LearningCenter from "../firstStepUser/firstStepLearningCenter/LearningCenter";
+
 import SchoolIcon from "@mui/icons-material/School";
 import PersonIcon from "@mui/icons-material/Person";
 import MoreHorizIcon from "@mui/icons-material/MoreHoriz";
@@ -158,7 +161,7 @@ console.log(' AuthGuard:', typeof FirstStepAuthGuard !== 'undefined');
           },
           {
             path: "learning-center",
-            Component: () => <FirstStepAuthGuard Component={() => <div>Learning Center Page</div>} />,
+            Component: () => <FirstStepAuthGuard Component={LearningCenter} />,
           },
           {
             path: "profile",

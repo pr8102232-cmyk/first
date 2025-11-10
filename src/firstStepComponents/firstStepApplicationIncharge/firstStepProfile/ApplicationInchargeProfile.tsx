@@ -389,6 +389,11 @@ const ApplicationInchargeProfile: React.FC = () => {
             value={selectedCandidateId}
             label="Choose Candidate"
             onChange={(e) => handleCandidateChange(e.target.value as string)}
+            onOpen={() => {
+              // Auto-refresh users when dropdown opens
+              console.log('🔄 Dropdown opened - refreshing users...');
+              handleFetchUsers();
+            }}
             disabled={isLoadingUsers}
             sx={{
               '& .MuiOutlinedInput-root': {

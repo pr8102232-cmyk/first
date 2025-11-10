@@ -129,8 +129,9 @@ class FirstStepCodingPracticeService {
    */
   async getHistory(userId: string, limit: number = 50): Promise<any[]> {
     try {
-      const response = await axios.get(`${API_BASE_URL}/api/code-practice/history/${userId}`, {
-        params: { limit }
+      const response = await axios.post(`${API_BASE_URL}/api/code-practice/history`, {
+        userId,
+        limit
       });
       
       if (response.data.success) {
@@ -150,7 +151,9 @@ class FirstStepCodingPracticeService {
    */
   async getStatistics(userId: string): Promise<any> {
     try {
-      const response = await axios.get(`${API_BASE_URL}/api/code-practice/stats/${userId}`);
+      const response = await axios.post(`${API_BASE_URL}/api/code-practice/stats`, {
+        userId
+      });
       
       if (response.data.success) {
         return response.data.stats;
@@ -169,7 +172,9 @@ class FirstStepCodingPracticeService {
    */
   async getProblemById(problemId: string): Promise<CodingProblem> {
     try {
-      const response = await axios.get(`${API_BASE_URL}/api/code-practice/problem/${problemId}`);
+      const response = await axios.post(`${API_BASE_URL}/api/code-practice/problem`, {
+        problemId
+      });
       
       if (response.data.success) {
         return response.data.problem;

@@ -103,15 +103,16 @@ class FirstStepJobService {
    */
   async getJobById(jobId: string): Promise<JobResponse> {
     try {
-      const url = `${this.baseUrl}/${jobId}`;
+      const url = `${this.baseUrl}/getById`;
       
       console.log('🔍 Fetching job by ID:', jobId);
       
       const response = await fetch(url, {
-        method: 'GET',
+        method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
+        body: JSON.stringify({ jobId }),
       });
 
       if (!response.ok) {
@@ -164,7 +165,7 @@ class FirstStepJobService {
    */
   async deleteJob(jobId: string): Promise<{ success: boolean; message: string; data?: any }> {
     try {
-      const url = `${this.baseUrl}/${jobId}`;
+      const url = `${this.baseUrl}/delete`;
       
       console.log('🗑️ Deleting job with ID:', jobId);
       
@@ -173,6 +174,7 @@ class FirstStepJobService {
         headers: {
           'Content-Type': 'application/json',
         },
+        body: JSON.stringify({ jobId }),
       });
 
       if (!response.ok) {
@@ -195,12 +197,12 @@ class FirstStepJobService {
     try {
       console.log(`🚩 Flagging job: ${jobId} with reason: ${reason}`);
 
-      const response = await fetch(`${API_BASE_URL}/api/jobs/${jobId}/flag`, {
+      const response = await fetch(`${API_BASE_URL}/api/jobs/flag`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ reason }),
+        body: JSON.stringify({ jobId, reason }),
       });
 
       if (!response.ok) {
@@ -224,11 +226,12 @@ class FirstStepJobService {
     try {
       console.log(`🚩 Unflagging job: ${jobId}`);
 
-      const response = await fetch(`${API_BASE_URL}/api/jobs/${jobId}/unflag`, {
+      const response = await fetch(`${API_BASE_URL}/api/jobs/unflag`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
         },
+        body: JSON.stringify({ jobId }),
       });
 
       if (!response.ok) {
@@ -252,12 +255,12 @@ class FirstStepJobService {
     try {
       console.log(`🔄 Updating job status: ${jobId} to ${status}`);
 
-      const response = await fetch(`${API_BASE_URL}/api/jobs/${jobId}/status`, {
+      const response = await fetch(`${API_BASE_URL}/api/jobs/updateStatus`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ status }),
+        body: JSON.stringify({ jobId, status }),
       });
 
       if (!response.ok) {

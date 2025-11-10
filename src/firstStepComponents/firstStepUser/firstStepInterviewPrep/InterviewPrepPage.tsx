@@ -114,7 +114,7 @@ const InterviewPrepTile: React.FC<InterviewPrepTileProps> = ({
   delay = 0
 }) => {
   const theme = useTheme();
-  const isPremiumUser = useSelector((state: any) => state.userInformation?.premiumSubscription?.type === 'Premium Plan');
+  const isPremiumUser = useSelector((state: any) => ['Premium Plan', 'Elite', 'Essentials', 'Premium'].includes(state.userInformation?.premiumSubscription?.type));
 
   const PremiumLock = ({ children }: { children: React.ReactNode }) => {
     if (isPremiumUser || !isPremium) {
@@ -294,7 +294,7 @@ const InterviewPrepTile: React.FC<InterviewPrepTileProps> = ({
 const InterviewPrepDashboard: React.FC = () => {
   const theme = useTheme();
   const navigate = useNavigate();
-  const isPremiumUser = useSelector((state: any) => state.userInformation?.premiumSubscription?.type === 'Premium Plan');
+  const isPremiumUser = useSelector((state: any) =>  ['Premium Plan', 'Elite', 'Essentials', 'Premium'].includes(state.userInformation?.premiumSubscription?.type));
 
   const handleTileClick = (route: string) => {
     navigate(`/interview-prep/${route}`);

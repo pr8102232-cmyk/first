@@ -127,7 +127,7 @@ interface InterviewState {
 const AIVoiceInterview: React.FC = () => {
   const theme = useTheme();
   const navigate = useNavigate();
-  const isPremiumUser = useSelector((state: any) => state.userInformation?.premiumSubscription?.type === 'Premium Plan');
+  const isPremiumUser = useSelector((state: any) => ['Premium Plan', 'Elite', 'Essentials', 'Premium'].includes(state.userInformation?.premiumSubscription?.type));
   
   const [currentStep, setCurrentStep] = useState<'config' | 'interview' | 'complete'>('config');
   const [config, setConfig] = useState<VoiceInterviewConfig>({
@@ -243,6 +243,11 @@ const AIVoiceInterview: React.FC = () => {
         jobDescription: config.jobDescription,
         resumeText: config.resumeText,
       });
+
+      // Log token usage if available
+      if (response.tokenUsage) {
+        console.log('Token usage:', response.tokenUsage);
+      }
 
       const newInterview: InterviewState = {
         currentQuestion: response.question,
@@ -371,6 +376,11 @@ const AIVoiceInterview: React.FC = () => {
         lastQuestion: interview.currentQuestion,
         answer: fullAnswer,
       });
+
+      // Log token usage if available
+      if (response.tokenUsage) {
+        console.log('Token usage:', response.tokenUsage);
+      }
 
       setInterview(prev => prev ? {
         ...prev,

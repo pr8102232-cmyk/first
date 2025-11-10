@@ -38,8 +38,10 @@ import {
   TableSortLabel,
   InputAdornment,
   CircularProgress,
+  Modal,
+  Backdrop,
 } from '@mui/material';
-import { styled } from '@mui/material/styles';
+import { styled, keyframes } from '@mui/material/styles';
 import { 
   Activity,
   Award,
@@ -60,6 +62,7 @@ import {
   Play,
   Upload,
   Shield,
+  X,
 } from 'lucide-react';
 import { useTheme } from '@mui/material/styles';
 import { useSelector, useDispatch } from 'react-redux';
@@ -85,7 +88,19 @@ import {
   fetchApplicationInchargeUsers
 } from '../../../firstStepStore/firstStepReducer';
 import FirstStepSubscriptionDetailService from '../../../firstStepServices/firstStepSubscriptionDetailService';
-import { updateUserRole, toDisplayRole, assignApplicationRepresentative } from '../../../firstStepServices/firstStepUserInfoService';
+import { updateUserRole, toDisplayRole, assignApplicationRepresentative, getUserById } from '../../../firstStepServices/firstStepUserInfoService';
+import { FirstStepBannerService, Banner } from '../../../firstStepServices/firstStepBannerService';
+
+const fadeIn = keyframes`
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+`;
 
 // Styled Card Component for consistent design
 const StyledCard = styled(Card)(({ theme }) => ({
@@ -133,6 +148,7 @@ const StyledSelect = styled(Select)(() => ({
   '& .MuiOutlinedInput-root': {
     borderRadius: 2,
   },
+  borderRadius: 2,
 }));
 
 // Utility function for disabled field styling
@@ -210,6 +226,8 @@ const SuperAdminDashboard: React.FC = () => {
     status: 'active',
     role: '',
     subscription: '',
+    subscriptionStartDate: '',
+    subscriptionEndDate: '',
     applicationRep: '',
     domain: '',
     payments: [] as any[],
@@ -258,6 +276,11 @@ const SuperAdminDashboard: React.FC = () => {
   // State for application incharge users dropdown
   const [applicationInchargeUsers, setApplicationInchargeUsers] = useState<any[]>([]);
   const [isLoadingApplicationIncharge, setIsLoadingApplicationIncharge] = useState(false);
+
+  // Banner state
+  const [userBanners, setUserBanners] = useState<Banner[]>([]);
+  const [bannersLoading, setBannersLoading] = useState(false);
+  const [dismissedBanners, setDismissedBanners] = useState<Set<string>>(new Set());
   
   // Fetch real users from backend on component mount
   useEffect(() => {
@@ -325,12 +348,14 @@ const SuperAdminDashboard: React.FC = () => {
                 if (subscriptionResponse?.subscription_details) {
                   const sub = subscriptionResponse.subscription_details;
                   subscriptionType = sub.subscription_type || 'Unknown';
-                  subscriptionStatus = sub.is_active ? 'active' : 'inactive';
+                  // Use subscription_status from backend, fallback to is_active
+                  subscriptionStatus = sub.subscription_status || (sub.is_active ? 'active' : 'inactive') || 'inactive';
                   
                   console.log(`✅ Fetched subscription for ${user.email}:`, {
                     type: subscriptionType,
                     status: subscriptionStatus,
-                    isActive: sub.is_active
+                    isActive: sub.is_active,
+                    subscription_status: sub.subscription_status
                   });
                 } else {
                   console.log(`ℹ️ No subscription found for ${user.email}`);
@@ -357,7 +382,8 @@ const SuperAdminDashboard: React.FC = () => {
               email: user.email,
               avatar: user.avatar,
               role: toDisplayRole(userRole), // Convert Auth0 role to display format
-              status: user.status || 'active',
+              // For regular users, use subscription_status; for admin roles, use user.status
+              status: isRegularUser ? subscriptionStatus : (user.status || 'active'),
               subscription: subscriptionType, // Real subscription from backend
               subscriptionStatus: subscriptionStatus, // Add subscription status
               joinDate: safeFormatDate(user.created_at),
@@ -403,6 +429,47 @@ const SuperAdminDashboard: React.FC = () => {
     fetchUsers();
   }, [dispatch]);
   
+  // Fetch user banners
+  useEffect(() => {
+    const fetchBanners = async () => {
+      const userId = backendUser?.user_id || 
+                     backendUser?.id || 
+                     backendUser?.sub;
+      
+      if (userId) {
+        try {
+          console.log('🔍 SuperAdminDashboard: Fetching banners for user ID:', userId);
+          setBannersLoading(true);
+          const banners = await FirstStepBannerService.getUserBanners(userId);
+          console.log('✅ SuperAdminDashboard: Banners fetched:', banners);
+          setUserBanners(banners || []);
+        } catch (error) {
+          console.error('❌ SuperAdminDashboard: Error fetching user banners:', error);
+        } finally {
+          setBannersLoading(false);
+        }
+      } else {
+        console.log('⚠️ SuperAdminDashboard: Cannot fetch banners - missing user ID');
+      }
+    };
+    
+    fetchBanners();
+  }, [backendUser?.user_id, backendUser?.id, backendUser?.sub]);
+
+  // Block body scroll when banners are visible
+  useEffect(() => {
+    const visibleBanners = userBanners.filter(banner => !dismissedBanners.has(banner._id));
+    if (visibleBanners.length > 0 && !bannersLoading) {
+      document.body.style.overflow = 'hidden';
+    } else {
+      document.body.style.overflow = '';
+    }
+    
+    return () => {
+      document.body.style.overflow = '';
+    };
+  }, [userBanners, dismissedBanners, bannersLoading]);
+
   // Fetch application incharge users when edit modal is opened and role is "User"
   useEffect(() => {
     const fetchApplicationInchargeUsersForDropdown = async () => {
@@ -507,34 +574,133 @@ const SuperAdminDashboard: React.FC = () => {
   });
 
   // Handler functions for user management
-  const handleEditUser = (user: any) => {
+  const handleEditUser = async (user: any) => {
     dispatch(setSelectedUser(user));
-    setEditForm({
-      name: user.name,
-      email: user.email,
-      signupDate: user.joinDate,
-      lastLoginDate: user.lastLogin,
-      status: user.status,
-      role: user.role,
-      subscription: user.subscription,
-      applicationRep: user.applicationRep || '',
-      domain: user.domain || '',
-      payments: user.payments || [],
-      taskAssignment: user.taskAssignment || {
-        intakeFormEnabled: false,
-        startDate: '',
-        endDate: '',
-        addDays: 0,
-        isPaused: false,
-        pausedDays: 0,
-        pauseReason: ''
-      },
-      attachments: user.attachments || {
-        defaultAttachments: [],
-        additionalDocuments: []
+    
+    const userId = user.id || user.user_id || user.userId;
+    if (!userId) {
+      console.error('❌ No user ID found for user:', user);
+      alert('Error: Could not find user ID. Please refresh and try again.');
+      return;
+    }
+
+    try {
+      // Fetch complete user details from backend
+      console.log('🔄 Fetching complete user details from backend for user:', userId);
+      const backendUserData = await getUserById(userId);
+      console.log('✅ Backend user data fetched:', backendUserData);
+
+      // Initialize form with user data
+      let subscriptionStartDate = '';
+      let subscriptionEndDate = '';
+      let subscriptionType = backendUserData?.subscription_type || user.subscription || 'Normal Plan';
+      
+      // Get role from backend (prioritize backend data)
+      const userRole = backendUserData?.role || user.role || 'User';
+      // Convert backend role format to display format
+      const displayRole = toDisplayRole(userRole);
+      
+      // Get application representative from backend
+      const applicationRepUserId = backendUserData?.application_representative_user_id || user.applicationRep || '';
+      
+      // Get domain from backend
+      const userDomain = backendUserData?.domain || user.domain || '';
+      
+      // Fetch subscription details from subscription service
+      let subscriptionStatus = 'active';
+      try {
+        const subscriptionResponse = await FirstStepSubscriptionDetailService.getSubscriptionByUserId(userId);
+        if (subscriptionResponse?.subscription_details) {
+          const sub = subscriptionResponse.subscription_details;
+          subscriptionType = sub.subscription_type || subscriptionType;
+          subscriptionStatus = sub.subscription_status || (sub.is_active ? 'active' : 'inactive') || 'active';
+          
+          if (sub.start_date) {
+            subscriptionStartDate = typeof sub.start_date === 'string' 
+              ? sub.start_date.split('T')[0] 
+              : new Date(sub.start_date).toISOString().split('T')[0];
+          }
+          if (sub.end_date) {
+            subscriptionEndDate = typeof sub.end_date === 'string' 
+              ? sub.end_date.split('T')[0] 
+              : new Date(sub.end_date).toISOString().split('T')[0];
+          }
+        }
+      } catch (subscriptionError) {
+        console.warn(`⚠️ Could not fetch subscription details for user ${userId}:`, subscriptionError);
       }
-    });
-    dispatch(setIsEditModalOpen(true));
+      
+      // Populate form with fetched data
+      setEditForm({
+        name: backendUserData?.name || user.name || '',
+        email: backendUserData?.email || user.email || '',
+        signupDate: backendUserData?.created_at ? new Date(backendUserData.created_at).toLocaleDateString() : (user.joinDate || ''),
+        lastLoginDate: backendUserData?.last_login ? new Date(backendUserData.last_login).toLocaleDateString() : (user.lastLogin || ''),
+        status: subscriptionStatus, // Use subscription_status from backend
+        role: displayRole, // Use display role format
+        subscription: subscriptionType,
+        subscriptionStartDate: subscriptionStartDate,
+        subscriptionEndDate: subscriptionEndDate,
+        applicationRep: applicationRepUserId, // Store the user_id of application representative
+        domain: userDomain,
+        payments: backendUserData?.payments || user.payments || [],
+        taskAssignment: backendUserData?.task_assignment || user.taskAssignment || {
+          intakeFormEnabled: false,
+          startDate: '',
+          endDate: '',
+          addDays: 0,
+          isPaused: false,
+          pausedDays: 0,
+          pauseReason: ''
+        },
+        attachments: backendUserData?.attachments || user.attachments || {
+          defaultAttachments: [],
+          additionalDocuments: []
+        }
+      });
+      
+      console.log('✅ Edit form populated with backend data:', {
+        role: displayRole,
+        subscription: subscriptionType,
+        applicationRep: applicationRepUserId,
+        domain: userDomain,
+        subscriptionDates: { startDate: subscriptionStartDate, endDate: subscriptionEndDate }
+      });
+      
+      dispatch(setIsEditModalOpen(true));
+    } catch (error: any) {
+      console.error('❌ Error fetching user details from backend:', error);
+      // Fallback to using user data if backend fetch fails
+      setEditForm({
+        name: user.name,
+        email: user.email,
+        signupDate: user.joinDate,
+        lastLoginDate: user.lastLogin,
+        status: user.status,
+        role: user.role,
+        subscription: user.subscription,
+        subscriptionStartDate: '',
+        subscriptionEndDate: '',
+        applicationRep: user.applicationRep || '',
+        domain: user.domain || '',
+        payments: user.payments || [],
+        taskAssignment: user.taskAssignment || {
+          intakeFormEnabled: false,
+          startDate: '',
+          endDate: '',
+          addDays: 0,
+          isPaused: false,
+          pausedDays: 0,
+          pauseReason: ''
+        },
+        attachments: user.attachments || {
+          defaultAttachments: [],
+          additionalDocuments: []
+        }
+      });
+      dispatch(setIsEditModalOpen(true));
+      alert(`Warning: Could not fetch all user details from backend. Showing limited information. Error: ${error.message || 'Unknown error'}`);
+    }
   };
 
   // Utility function to create click handlers for edit user
@@ -610,6 +776,13 @@ const SuperAdminDashboard: React.FC = () => {
     if (!startDate) return '';
     const date = new Date(startDate);
     date.setDate(date.getDate() + 100 + addDays + pausedDays);
+    return date.toISOString().split('T')[0];
+  };
+
+  const calculateSubscriptionEndDate = (startDate: string) => {
+    if (!startDate) return '';
+    const date = new Date(startDate);
+    date.setDate(date.getDate() + 100); // 100 days validity
     return date.toISOString().split('T')[0];
   };
 
@@ -771,10 +944,13 @@ const SuperAdminDashboard: React.FC = () => {
         errors.applicationRep = 'Application Representative is required';
       }
       
-      if (!editForm.domain.trim()) {
-        errors.domain = 'Domain is required';
-      } else if (editForm.domain.trim().length < 2) {
-        errors.domain = 'Domain must be at least 2 characters';
+      // Only require domain when Account Active is ON (status is 'active')
+      if (editForm.status === 'active') {
+        if (!editForm.domain.trim()) {
+          errors.domain = 'Domain is required*';
+        } else if (editForm.domain.trim().length < 2) {
+          errors.domain = 'Domain must be at least 2 characters';
+        }
       }
     }
     
@@ -820,6 +996,29 @@ const SuperAdminDashboard: React.FC = () => {
       ...prev,
       [fieldName]: value
     }));
+  };
+
+  const handleSubscriptionChange = (e: any) => {
+    const value = e.target.value;
+    setEditForm((prev: any) => {
+      const updatedForm = {
+        ...prev,
+        subscription: value
+      };
+      
+      // If changing to Normal Plan, clear subscription dates
+      if (value === 'Normal Plan') {
+        updatedForm.subscriptionStartDate = '';
+        updatedForm.subscriptionEndDate = '';
+      } else if (value !== 'Normal Plan' && !prev.subscriptionStartDate) {
+        // If changing from Normal Plan to another plan and no start date set, set default to today
+        const today = new Date().toISOString().split('T')[0];
+        updatedForm.subscriptionStartDate = today;
+        updatedForm.subscriptionEndDate = calculateSubscriptionEndDate(today);
+      }
+      
+      return updatedForm;
+    });
   };
 
   // Utility function to clear selected user
@@ -880,23 +1079,79 @@ const SuperAdminDashboard: React.FC = () => {
           console.log('✅ SuperAdmin: Role updated successfully in Auth0');
         }
 
-        // Check if subscription has changed (only for regular users, not admin roles)
+        // Check subscription changes (for User role)
         const subscriptionChanged = editForm.role === 'User' && selectedUser.subscription !== editForm.subscription;
+        const statusChanged = editForm.role === 'User' && selectedUser.status !== editForm.status;
         
-        if (subscriptionChanged) {
-          console.log('💳 SuperAdmin: Subscription changed, updating in database...', {
-            oldSubscription: selectedUser.subscription,
-            newSubscription: editForm.subscription,
-            user_id: auth0UserId
-          });
-
+        // Check if subscription dates have changed (get current dates from backend)
+        let datesChanged = false;
+        let currentStartDate = '';
+        let currentEndDate = '';
+        
+        if (editForm.role === 'User' && editForm.subscription !== 'Normal Plan') {
           try {
-            await FirstStepSubscriptionDetailService.updateSubscription(auth0UserId, editForm.subscription);
-            console.log('✅ SuperAdmin: Subscription updated successfully in database');
-          } catch (subscriptionError: any) {
-            console.error('❌ SuperAdmin: Error updating subscription:', subscriptionError);
-            alert(`Warning: Updates were saved but subscription update failed: ${subscriptionError.message}. Please try updating the subscription again.`);
+            const currentSubResponse = await FirstStepSubscriptionDetailService.getSubscriptionByUserId(auth0UserId);
+            if (currentSubResponse?.subscription_details) {
+              const sub = currentSubResponse.subscription_details;
+              if (sub.start_date) {
+                currentStartDate = typeof sub.start_date === 'string' 
+                  ? sub.start_date.split('T')[0] 
+                  : new Date(sub.start_date).toISOString().split('T')[0];
+              }
+              if (sub.end_date) {
+                currentEndDate = typeof sub.end_date === 'string' 
+                  ? sub.end_date.split('T')[0] 
+                  : new Date(sub.end_date).toISOString().split('T')[0];
+              }
+              
+              datesChanged = editForm.subscriptionStartDate !== currentStartDate || 
+                            editForm.subscriptionEndDate !== currentEndDate;
+            }
+          } catch (error) {
+            console.warn('⚠️ Could not fetch current subscription dates:', error);
           }
+        }
+        
+        // Update subscription (only for regular users, not admin roles)
+        // Update if: subscription changed, status changed, OR dates changed
+        if (editForm.role === 'User' && (subscriptionChanged || statusChanged || datesChanged)) {
+            console.log('💳 SuperAdmin: Subscription updated, syncing with database...', {
+              oldSubscription: selectedUser.subscription,
+              newSubscription: editForm.subscription,
+              oldStatus: selectedUser.status,
+              newStatus: editForm.status,
+              oldStartDate: currentStartDate,
+              newStartDate: editForm.subscriptionStartDate,
+              oldEndDate: currentEndDate,
+              newEndDate: editForm.subscriptionEndDate,
+              subscriptionChanged,
+              statusChanged,
+              datesChanged,
+              user_id: auth0UserId
+            });
+
+            try {
+              // If subscription is not Normal Plan and dates are provided, send them
+              const startDate = editForm.subscription !== 'Normal Plan' && editForm.subscriptionStartDate 
+                ? editForm.subscriptionStartDate 
+                : undefined;
+              const endDate = editForm.subscription !== 'Normal Plan' && editForm.subscriptionEndDate 
+                ? editForm.subscriptionEndDate 
+                : undefined;
+              
+              // Send subscription_status from editForm.status (Account Active toggle)
+              await FirstStepSubscriptionDetailService.updateSubscription(
+                auth0UserId, 
+                editForm.subscription,
+                startDate,
+                endDate,
+                editForm.status // Send subscription_status from Account Active toggle
+              );
+              console.log('✅ SuperAdmin: Subscription updated successfully in database');
+            } catch (subscriptionError: any) {
+              console.error('❌ SuperAdmin: Error updating subscription:', subscriptionError);
+              alert(`Warning: Updates were saved but subscription update failed: ${subscriptionError.message}. Please try updating the subscription again.`);
+            }
         }
 
         // Assign Application Representative when role is User
@@ -914,9 +1169,10 @@ const SuperAdminDashboard: React.FC = () => {
         const updatedUser = {
           id: selectedUser.id,
           name: editForm.name,
-          status: editForm.status,
+          status: editForm.status, // This comes from subscription_status from backend
           role: editForm.role,
           subscription: editForm.subscription,
+          subscriptionStatus: editForm.status, // Keep subscriptionStatus in sync with status
           // Store representative name for display if available
           applicationRep: (() => {
             try {
@@ -936,14 +1192,24 @@ const SuperAdminDashboard: React.FC = () => {
         console.log('✅ SuperAdmin: Local state updated:', selectedUser.id, editForm);
         setEditSuccess(true);
         
-        // Show success message based on what was updated
-        if (roleChanged && subscriptionChanged) {
-          alert('Success! Role and subscription updated. User must log out and log back in to see changes.');
-        } else if (roleChanged) {
-          alert(`Success! Role updated to "${editForm.role}". User must log out and log back in for changes to take effect.`);
-        } else if (subscriptionChanged) {
-          alert(`Success! Subscription updated to "${editForm.subscription}". User must log out and log back in to see changes.`);
-        }
+          // Show success message based on what was updated
+          if (roleChanged && (subscriptionChanged || statusChanged || datesChanged)) {
+            const changes = [];
+            if (subscriptionChanged) changes.push('subscription');
+            if (statusChanged) changes.push('status');
+            if (datesChanged) changes.push('dates');
+            alert(`Success! Role and subscription ${changes.join(', ')} updated. User must log out and log back in to see changes.`);
+          } else if (roleChanged) {
+            alert(`Success! Role updated to "${editForm.role}". User must log out and log back in for changes to take effect.`);
+          } else if (subscriptionChanged || statusChanged || datesChanged) {
+            const changes = [];
+            if (subscriptionChanged) changes.push('subscription');
+            if (statusChanged) changes.push('status');
+            if (datesChanged) changes.push('dates');
+            const statusMsg = statusChanged ? ` Account status set to "${editForm.status}".` : '';
+            const datesMsg = datesChanged ? ` Subscription dates updated.` : '';
+            alert(`Success! Subscription ${changes.join(', ')} updated.${statusMsg}${datesMsg} User must log out and log back in to see changes.`);
+          }
         
         // Close modal after a short delay to show success message
         setTimeout(() => {
@@ -1000,8 +1266,272 @@ const SuperAdminDashboard: React.FC = () => {
     }
   };
 
+  // Get visible banners (not dismissed)
+  const visibleBanners = userBanners.filter(banner => !dismissedBanners.has(banner._id));
+
+  const handleDismissBanner = async (bannerId: string) => {
+    try {
+      const userId = backendUser?.user_id || 
+                   backendUser?.id || 
+                   backendUser?.sub;
+      if (userId) {
+        await FirstStepBannerService.dismissBanner(bannerId, userId);
+        setDismissedBanners(prev => new Set([...prev, bannerId]));
+        // Refresh banners
+        const banners = await FirstStepBannerService.getUserBanners(userId);
+        setUserBanners(banners || []);
+      }
+    } catch (error) {
+      console.error('Error dismissing banner:', error);
+    }
+  };
+
+  const getBannerStyles = (bannerType: string) => {
+    switch (bannerType) {
+      case 'info':
+        return {
+          topBorderColor: '#2196f3',
+          borderColor: 'rgba(33, 150, 243, 0.2)',
+          textColor: '#1565c0',
+          iconColor: '#2196f3',
+          iconBg: 'rgba(33, 150, 243, 0.1)'
+        };
+      case 'warning':
+        return {
+          topBorderColor: '#ff9800',
+          borderColor: 'rgba(255, 152, 0, 0.2)',
+          textColor: '#e65100',
+          iconColor: '#ff9800',
+          iconBg: 'rgba(255, 152, 0, 0.1)'
+        };
+      case 'danger':
+        return {
+          topBorderColor: '#f44336',
+          borderColor: 'rgba(244, 67, 54, 0.2)',
+          textColor: '#c62828',
+          iconColor: '#f44336',
+          iconBg: 'rgba(244, 67, 54, 0.1)'
+        };
+      case 'success':
+        return {
+          topBorderColor: '#4caf50',
+          borderColor: 'rgba(76, 175, 80, 0.2)',
+          textColor: '#2e7d32',
+          iconColor: '#4caf50',
+          iconBg: 'rgba(76, 175, 80, 0.1)'
+        };
+      default:
+        return {
+          topBorderColor: '#2196f3',
+          borderColor: 'rgba(33, 150, 243, 0.2)',
+          textColor: '#1565c0',
+          iconColor: '#2196f3',
+          iconBg: 'rgba(33, 150, 243, 0.1)'
+        };
+    }
+  };
+
   return (
     <Box sx={{ p: 3, background: '#f8fafc', minHeight: 'calc(100vh - 80px)' }}>
+      {/* Banner Overlay Modal - Blocks interaction with dashboard */}
+      {!bannersLoading && visibleBanners.length > 0 && (
+        <Modal
+          open={true}
+          onClose={() => {}} // Prevent closing by clicking backdrop unless banner is dismissible
+          closeAfterTransition
+          slots={{ backdrop: Backdrop }}
+          slotProps={{
+            backdrop: {
+              timeout: 500,
+              sx: {
+                backgroundColor: 'rgba(0, 0, 0, 0.5)',
+                backdropFilter: 'blur(8px)',
+                WebkitBackdropFilter: 'blur(8px)',
+              }
+            }
+          }}
+          sx={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 9999,
+          }}
+        >
+          <Box
+            onClick={(e) => e.stopPropagation()} // Prevent closing when clicking inside banner
+            sx={{
+              position: 'relative',
+              width: { xs: '90%', sm: '80%', md: '70%' },
+              maxWidth: '900px',
+              height: '65vh',
+              minHeight: '400px',
+              maxHeight: '600px',
+              outline: 'none',
+              display: 'flex',
+              flexDirection: 'column',
+            }}
+          >
+            <Box
+              sx={{
+                width: '100%',
+                height: '100%',
+                minHeight: 0,
+                borderRadius: 4,
+                background: 'linear-gradient(135deg, #ffffff 0%, #f8fafc 100%)',
+                position: 'relative',
+                overflow: 'hidden',
+                boxShadow: '0 20px 60px rgba(0, 0, 0, 0.3)',
+                animation: `${fadeIn} 0.6s ease-out`,
+                display: 'flex',
+                flexDirection: 'column',
+              }}
+            >
+              <Box sx={{
+                width: '100%',
+                flex: 1,
+                minHeight: 0,
+                p: { xs: 2, md: 2.5 },
+                display: 'flex',
+                flexDirection: 'column',
+                overflowY: 'auto',
+                overflowX: 'hidden',
+                gap: 2,
+                boxSizing: 'border-box',
+                '&::-webkit-scrollbar': {
+                  display: 'none',
+                  width: 0,
+                },
+                scrollbarWidth: 'none',
+                msOverflowStyle: 'none',
+              }}>
+                {visibleBanners.map((banner) => {
+                  const styles = getBannerStyles(banner.banner_template_type);
+                  
+                  return (
+                    <Box
+                      key={banner._id}
+                      sx={{
+                        width: '100%',
+                        flexShrink: 0,
+                        border: `1px solid ${styles.borderColor}`,
+                        borderRadius: 3,
+                        background: 'linear-gradient(135deg, #ffffff 0%, #f8fafc 100%)',
+                        position: 'relative',
+                        overflow: 'hidden',
+                        boxShadow: '0 4px 12px rgba(0, 0, 0, 0.1)',
+                        animation: `${fadeIn} 0.6s ease-out`,
+                        '&::before': {
+                          content: '""',
+                          position: 'absolute',
+                          top: 0,
+                          left: 0,
+                          right: 0,
+                          height: '4px',
+                          background: `linear-gradient(90deg, ${styles.topBorderColor}, ${styles.iconColor})`,
+                          borderRadius: '3px 3px 0 0',
+                        },
+                      }}
+                    >
+                      <Box sx={{
+                        width: '100%',
+                        p: { xs: 2, md: 2.5 },
+                        display: 'flex',
+                        flexDirection: 'column',
+                      }}>
+                        <Box sx={{
+                          display: 'flex',
+                          alignItems: 'flex-start',
+                          gap: 2,
+                          width: '100%',
+                          position: 'relative',
+                        }}>
+                          {/* Icon Circle */}
+                          <Box sx={{
+                            minWidth: 48,
+                            height: 48,
+                            borderRadius: '50%',
+                            bgcolor: styles.iconBg,
+                            border: `2px solid ${styles.iconColor}`,
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            flexShrink: 0,
+                          }}>
+                            {banner.banner_template_type === 'danger' ? (
+                              <AlertTriangle size={20} color={styles.iconColor} />
+                            ) : banner.banner_template_type === 'warning' ? (
+                              <AlertTriangle size={20} color={styles.iconColor} />
+                            ) : banner.banner_template_type === 'success' ? (
+                              <CheckCircle size={20} color={styles.iconColor} />
+                            ) : (
+                              <Activity size={20} color={styles.iconColor} />
+                            )}
+                          </Box>
+                          
+                          {/* Content */}
+                          <Box sx={{ flexGrow: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
+                            <Typography
+                              variant="h5"
+                              sx={{
+                                fontFamily: "Rotunda Regular, sans-serif",
+                                fontWeight: 700,
+                                color: styles.textColor,
+                                mb: 1,
+                                fontSize: { xs: '1.125rem', md: '1.375rem' },
+                                lineHeight: 1.2
+                              }}
+                            >
+                              {banner.banner_title}
+                            </Typography>
+                            <Typography
+                              variant="body2"
+                              sx={{
+                                color: styles.textColor,
+                                opacity: 0.85,
+                                fontSize: { xs: '0.875rem', md: '0.9375rem' },
+                                lineHeight: 1.5,
+                                fontWeight: 400,
+                              }}
+                            >
+                              {banner.banner_text}
+                            </Typography>
+                          </Box>
+                          
+                          {/* Close Button */}
+                          {banner.is_clearable && (
+                            <IconButton
+                              aria-label="close"
+                              size="small"
+                              onClick={() => handleDismissBanner(banner._id)}
+                              sx={{
+                                color: styles.textColor,
+                                opacity: 0.7,
+                                '&:hover': {
+                                  opacity: 1,
+                                  bgcolor: styles.iconBg,
+                                },
+                                flexShrink: 0,
+                                transition: 'all 0.2s ease',
+                                position: 'absolute',
+                                top: 4,
+                                right: 4,
+                              }}
+                            >
+                              <X size={18} />
+                            </IconButton>
+                          )}
+                        </Box>
+                      </Box>
+                    </Box>
+                  );
+                })}
+              </Box>
+            </Box>
+          </Box>
+        </Modal>
+      )}
+
+
       {/* Header */}
       <Box sx={{ mb: 4 }}>
         <Typography variant="h4" sx={{ fontWeight: 700, color: theme.palette.text.primary, mb: 1 }}>
@@ -1061,30 +1591,6 @@ const SuperAdminDashboard: React.FC = () => {
                   fontSize: '0.9rem'
                 }}
               />
-              <Button 
-                variant="contained" 
-                startIcon={<Activity size={16} />}
-                sx={{
-                  background: theme.palette.primary.main,
-                  '&:hover': { background: theme.palette.primary.dark }
-                }}
-              >
-                Update Profile
-              </Button>
-              <Button 
-                variant="outlined" 
-                startIcon={<Award size={16} />}
-                sx={{
-                  borderColor: theme.palette.primary.main,
-                  color: theme.palette.primary.main,
-                  '&:hover': { 
-                    borderColor: theme.palette.primary.dark,
-                    background: `${theme.palette.primary.main}10`
-                  }
-                }}
-              >
-                View Achievements
-              </Button>
             </Box>
           </Box>
         </Box>
@@ -1114,7 +1620,7 @@ const SuperAdminDashboard: React.FC = () => {
             <Star size={24} color="#f59e0b" />
           </Box>
           <Typography variant="h4" sx={{ fontWeight: 700, color: '#f59e0b', mb: 1 }}>
-            {filteredAndSortedUsers.filter((u: any) => u.subscription === 'Premium').length}
+            {filteredAndSortedUsers.filter((u: any) => u.subscription === 'Premium Plan').length}
           </Typography>
           <Typography variant="body2" color="text.secondary">
             Premium Users
@@ -1138,10 +1644,10 @@ const SuperAdminDashboard: React.FC = () => {
             <Crown size={24} color="#0077b5" />
           </Box>
           <Typography variant="h4" sx={{ fontWeight: 700, color: '#0077b5', mb: 1 }}>
-            {filteredAndSortedUsers.filter((u: any) => u.subscription === 'Li').length}
+            {filteredAndSortedUsers.filter((u: any) => u.subscription === 'Elite').length}
           </Typography>
           <Typography variant="body2" color="text.secondary">
-            Li Users
+            Elite Users
           </Typography>
         </StyledCard>
 
@@ -1238,9 +1744,9 @@ const SuperAdminDashboard: React.FC = () => {
                 <MenuItem value="">All Subscriptions</MenuItem>
                 <MenuItem value="Normal Plan">Normal</MenuItem>
                 <MenuItem value="Essentials">Essentials</MenuItem>
-                <MenuItem value="Li">Li</MenuItem>
+                <MenuItem value="Elite">Elite</MenuItem>
                 <MenuItem value="Premium Plan">Premium</MenuItem>
-                <MenuItem value="No Subscription">No Subscription</MenuItem>
+                <MenuItem value="N/A">FirstStep-Internal</MenuItem>
               </StyledSelect>
             </StyledFormControl>
             <StyledFormControl fullWidth size="small">
@@ -1419,7 +1925,7 @@ const SuperAdminDashboard: React.FC = () => {
                         color={
                           user.subscription === 'Premium Plan'  ? 'primary' :
                           user.subscription === 'Essentials' ? 'success' :
-                          user.subscription === 'Li' ? 'info' :
+                          user.subscription === 'Elite' ? 'info' :
                           user.subscription === 'Normal Plan' ? 'default' :
                           'error'
                         }
@@ -1585,26 +2091,104 @@ const SuperAdminDashboard: React.FC = () => {
               )}
             </StyledFormControl>
             {editForm.role === 'User' ? (
-              <StyledFormControl fullWidth error={!!validationErrors.subscription}>
-                <InputLabel>Subscription *</InputLabel>
-                <StyledSelect
-                  value={editForm.subscription}
-                  label="Subscription *"
-                  onChange={createSelectFieldUpdater('subscription', setEditForm)}
-                  disabled={editForm.status === 'inactive'}
-                  sx={getConditionalDisabledStyles(theme, editForm.status === 'inactive')}
-                >
-                        <MenuItem value="Normal Plan">Normal</MenuItem>
-                        <MenuItem value="Essentials">Essentials</MenuItem>
-                        <MenuItem value="Li">Li</MenuItem>
-                        <MenuItem value="Premium Plan">Premium</MenuItem>
-                </StyledSelect>
-                {validationErrors.subscription && (
-                  <Typography variant="caption" color="error" sx={{ mt: 1, ml: 2 }}>
-                    {validationErrors.subscription}
-                  </Typography>
+              <>
+                <StyledFormControl fullWidth error={!!validationErrors.subscription}>
+                  <InputLabel>Subscription *</InputLabel>
+                  <StyledSelect
+                    value={editForm.subscription}
+                    label="Subscription *"
+                    onChange={handleSubscriptionChange}
+                    disabled={editForm.status === 'inactive'}
+                    sx={getConditionalDisabledStyles(theme, editForm.status === 'inactive')}
+                  >
+                          <MenuItem value="Normal Plan">Normal</MenuItem>
+                          <MenuItem value="Essentials">Essentials</MenuItem>
+                          <MenuItem value="Elite">Elite</MenuItem>
+                          <MenuItem value="Premium Plan">Premium</MenuItem>
+                  </StyledSelect>
+                  {validationErrors.subscription && (
+                    <Typography variant="caption" color="error" sx={{ mt: 1, ml: 2 }}>
+                      {validationErrors.subscription}
+                    </Typography>
+                  )}
+                </StyledFormControl>
+                {/* Show subscription dates only when changing from Normal Plan to other plans */}
+                {editForm.role === 'User' && editForm.subscription && editForm.subscription !== 'Normal Plan' && (
+                  <>
+                    <LocalizationProvider dateAdapter={AdapterDateFns}>
+                      <DatePicker
+                        label="Subscription Start Date *"
+                        value={editForm.subscriptionStartDate ? new Date(editForm.subscriptionStartDate) : null}
+                        onChange={(date) => {
+                          if (date) {
+                            const startDate = date instanceof Date ? date.toISOString().split('T')[0] : '';
+                            if (startDate) {
+                              const endDate = calculateSubscriptionEndDate(startDate);
+                              setEditForm((prev: any) => ({
+                                ...prev,
+                                subscriptionStartDate: startDate,
+                                subscriptionEndDate: endDate
+                              }));
+                            }
+                          } else {
+                            setEditForm((prev: any) => ({
+                              ...prev,
+                              subscriptionStartDate: '',
+                              subscriptionEndDate: ''
+                            }));
+                          }
+                        }}
+                        disabled={editForm.status === 'inactive'}
+                        slotProps={{
+                          textField: {
+                            fullWidth: true,
+                            error: !!validationErrors.subscriptionStartDate,
+                            helperText: validationErrors.subscriptionStartDate,
+                            sx: {
+                              ...getDatePickerStyles,
+                              ...(editForm.status === 'inactive' ? getConditionalDisabledStyles(theme, true) : {})
+                            }
+                          }
+                        }}
+                      />
+                    </LocalizationProvider>
+                    <LocalizationProvider dateAdapter={AdapterDateFns}>
+                      <DatePicker
+                        label="Subscription End Date *"
+                        value={editForm.subscriptionEndDate ? new Date(editForm.subscriptionEndDate) : null}
+                        onChange={(date) => {
+                          if (date) {
+                            const endDate = date instanceof Date ? date.toISOString().split('T')[0] : '';
+                            setEditForm((prev: any) => ({
+                              ...prev,
+                              subscriptionEndDate: endDate
+                            }));
+                          } else {
+                            setEditForm((prev: any) => ({
+                              ...prev,
+                              subscriptionEndDate: ''
+                            }));
+                          }
+                        }}
+                        disabled={editForm.status === 'inactive'}
+                        slotProps={{
+                          textField: {
+                            fullWidth: true,
+                            required: true,
+                            error: !!validationErrors.subscriptionEndDate,
+                            helperText: validationErrors.subscriptionEndDate,
+                            sx: {
+                              ...getDatePickerStyles,
+                              ...(editForm.status === 'inactive' ? getConditionalDisabledStyles(theme, true) : {})
+                            }
+                          }
+                        }}
+                      />
+                      
+                    </LocalizationProvider>
+                  </>
                 )}
-              </StyledFormControl>
+              </>
             ) : (
               <StyledTextField
                 fullWidth
@@ -1691,6 +2275,7 @@ const SuperAdminDashboard: React.FC = () => {
                     ...prev, 
                     status: e.target.checked ? 'active' : 'inactive' 
                   }))}
+                  disabled={editForm.role !== 'User'}
                 />
               }
               label="Account Active"
@@ -1823,125 +2408,6 @@ const SuperAdminDashboard: React.FC = () => {
                   </Box>
                 </AccordionDetails>
               </Accordion>
-            )}
-
-            {/* Assign Task Section - Only show for User role */}
-            {editForm.role === 'User' && (
-            <Accordion>
-              <AccordionSummary expandIcon={<ChevronDown />}>
-                <Typography variant="h6" sx={{ fontWeight: 600 }}>
-                  Assign Task
-                </Typography>
-              </AccordionSummary>
-              <AccordionDetails>
-                <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 3 }}>
-                  <Box sx={{ gridColumn: '1 / -1' }}>
-                    <FormControlLabel
-                      control={
-                        <Switch
-                          checked={editForm.taskAssignment.intakeFormEnabled}
-                          onChange={(e) => handleTaskAssignmentChange('intakeFormEnabled', e.target.checked)}
-                        />
-                      }
-                      label="Intake Form"
-                    />
-                  </Box>
-                  <LocalizationProvider dateAdapter={AdapterDateFns}>
-                    <DatePicker
-                      label="Start Date"
-                      value={editForm.taskAssignment.startDate ? new Date(editForm.taskAssignment.startDate) : null}
-                      onChange={(date) => handleTaskAssignmentChange('startDate', 
-                        date ? date.toISOString().split('T')[0] : ''
-                      )}
-                      slotProps={{
-                        textField: {
-                          fullWidth: true,
-                          required: true,
-                          error: !!validationErrors.startDate,
-                          helperText: validationErrors.startDate,
-                          sx: { '& .MuiOutlinedInput-root': { borderRadius: 2 } }
-                        }
-                      }}
-                    />
-                  </LocalizationProvider>
-                  <LocalizationProvider dateAdapter={AdapterDateFns}>
-                    <DatePicker
-                      label="End Date (Auto-calculated)"
-                      value={calculateEndDate(
-                        editForm.taskAssignment.startDate,
-                        editForm.taskAssignment.addDays,
-                        editForm.taskAssignment.pausedDays
-                      ) ? new Date(calculateEndDate(
-                        editForm.taskAssignment.startDate,
-                        editForm.taskAssignment.addDays,
-                        editForm.taskAssignment.pausedDays
-                      )) : null}
-                      disabled
-                      slotProps={{
-                        textField: {
-                          fullWidth: true,
-                          sx: { 
-                  '& .MuiOutlinedInput-root': {
-                    borderRadius: 2,
-                              backgroundColor: theme.palette.grey[100],
-                              '& .MuiOutlinedInput-notchedOutline': {
-                                borderColor: theme.palette.grey[300]
-                              }
-                            },
-                            '& .MuiInputLabel-root': {
-                              color: theme.palette.text.disabled
-                            }
-                          }
-                        }
-                      }}
-                    />
-                  </LocalizationProvider>
-                  <TextField
-                    fullWidth
-                    type="number"
-                    label="Add Days"
-                    value={editForm.taskAssignment.addDays}
-                    onChange={(e) => handleTaskAssignmentChange('addDays', parseInt(e.target.value) || 0)}
-                    sx={{ '& .MuiOutlinedInput-root': { borderRadius: 2 } }}
-                  />
-                  <Box sx={{ display: 'flex', gap: 2, alignItems: 'center' }}>
-                    {editForm.taskAssignment.isPaused ? (
-                      <Button
-                        variant="contained"
-                        startIcon={<Play size={16} />}
-                        onClick={handleResumeProcess}
-                        sx={{ borderRadius: 2 }}
-                      >
-                        Resume Process
-                      </Button>
-                    ) : (
-                      <Button
-                        variant="outlined"
-                        startIcon={<Pause size={16} />}
-                        onClick={handlePauseProcess}
-                        sx={{ borderRadius: 2 }}
-                      >
-                        Pause Process
-                      </Button>
-                    )}
-                  </Box>
-                  {editForm.taskAssignment.isPaused && (
-                    <Box sx={{ gridColumn: '1 / -1' }}>
-                      <Alert severity="warning" sx={{ borderRadius: 2 }}>
-                        <Typography variant="body2" sx={{ fontWeight: 600, mb: 1 }}>
-                          Your application process is paused. Contact Sales/Operations.
-                        </Typography>
-                        {editForm.taskAssignment.pauseReason && (
-                          <Typography variant="body2" sx={{ fontStyle: 'italic' }}>
-                            <strong>Reason:</strong> {editForm.taskAssignment.pauseReason}
-                          </Typography>
-                        )}
-                      </Alert>
-                    </Box>
-                  )}
-                </Box>
-              </AccordionDetails>
-            </Accordion>
             )}
 
             {/* Attachments Section - Only show for User role */}
@@ -2523,7 +2989,7 @@ const SuperAdminDashboard: React.FC = () => {
                   }
                 }}
               >
-                <MenuItem value="li">Li</MenuItem>
+                <MenuItem value="Elite">Elite</MenuItem>
                 <MenuItem value="premium ">Premium</MenuItem>
                 <MenuItem value="downgraded">Downgraded</MenuItem>
               </Select>

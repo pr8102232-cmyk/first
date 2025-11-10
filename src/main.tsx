@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { RouterProvider } from 'react-router-dom';
 import { Auth0Provider } from '@auth0/auth0-react';
 import { FIRSTSTEP_ROUTER } from './firstStepComponents/firstStep/firstStepHelpers';
+import './index.css';
 
 // App initialization
 console.log('Starting app...');

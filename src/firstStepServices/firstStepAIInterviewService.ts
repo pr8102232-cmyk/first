@@ -31,6 +31,11 @@ export interface FollowUpRequest {
 export interface InterviewResponse {
   question: string;
   conversationHistory: string;
+  tokenUsage?: {
+    promptTokens: number;
+    completionTokens: number;
+    totalTokens: number;
+  };
 }
 
 /**
@@ -47,7 +52,11 @@ export const getInitialQuestion = async (
       conversationHistory: '' // Empty for initial question
     });
 
-    return response.data;
+    return {
+      question: response.data.question,
+      conversationHistory: response.data.conversationHistory,
+      tokenUsage: response.data.tokenUsage
+    };
   } catch (error) {
     console.error('Error getting initial question:', error);
     throw new Error('Failed to get initial interview question. Please try again.');
@@ -68,7 +77,11 @@ export const getFollowUpQuestion = async (
       answer: data.answer
     });
 
-    return response.data;
+    return {
+      question: response.data.question,
+      conversationHistory: response.data.conversationHistory,
+      tokenUsage: response.data.tokenUsage
+    };
   } catch (error) {
     console.error('Error getting follow-up question:', error);
     throw new Error('Failed to get follow-up question. Please try again.');

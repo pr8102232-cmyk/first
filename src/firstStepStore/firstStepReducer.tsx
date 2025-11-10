@@ -30,7 +30,7 @@ const fetchSubscriptionData = async (userId: string) => {
                     ['Resume Access', 'Priority Support', 'Advanced Analytics', 'Mock Interviews'] : 
                     ['Basic Access'],
                 // Additional backend data
-                auth_user_id: subscription.auth_user_id,
+                user_id: subscription.user_id,
                 user_email: subscription.user_email,
                 user_role: subscription.user_role,
                 subscription_status: subscription.subscription_status
@@ -612,11 +612,7 @@ const userInformation = createSlice({
             { id: 7, label: 'Contact Support', icon: 'MessageCircle', color: 'primary' },
             { id: 8, label: 'Upgrade Plan', icon: 'Star', color: 'secondary' }
         ],
-        applicationManager: {
-            name: 'Sarah Johnson',
-            email: 'sarah.johnson@firststep.com',
-            avatar: 'https://images.pexels.com/photos/762020/pexels-photo-762020.jpeg?auto=compress&cs=tinysrgb&w=400'
-        },
+        applicationManager: null as { name: string; email: string; avatar: string; } | null,
         jobs: [] as any[], // Will be populated from backend
         jobsLoading: false,
         jobsError: null as string | null,
@@ -736,7 +732,12 @@ const userInformation = createSlice({
                     email_verified: action.payload.email_verified || false,
                     last_login: action.payload.last_login || null,
                     created_at: action.payload.created_at || null,
-                    updated_at: action.payload.updated_at || null
+                    updated_at: action.payload.updated_at || null,
+                    // Preserve application_representative_user_id from backend
+                    application_representative_user_id: action.payload.application_representative_user_id || 
+                                                       action.payload.db_user?.application_representative_user_id ||
+                                                       state.user?.application_representative_user_id || 
+                                                       undefined
                 };
             }
         },

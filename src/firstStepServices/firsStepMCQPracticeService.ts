@@ -174,13 +174,13 @@ class MCQPracticeService {
    */
   async getUserHistory(userId: string, techStack?: string, limit?: number): Promise<MCQHistory[]> {
     try {
-      const params: any = {};
-      if (techStack) params.techStack = techStack;
-      if (limit) params.limit = limit;
+      const body: any = { userId };
+      if (techStack) body.techStack = techStack;
+      if (limit) body.limit = limit;
       
-      const response = await axios.get(
-        `${API_BASE_URL}/api/mcq-practice/history/${userId}`,
-        { params }
+      const response = await axios.post(
+        `${API_BASE_URL}/api/mcq-practice/history`,
+        body
       );
       return response.data.history || [];
     } catch (error: any) {
@@ -194,7 +194,9 @@ class MCQPracticeService {
    */
   async getUserStats(userId: string): Promise<MCQStats> {
     try {
-      const response = await axios.get(`${API_BASE_URL}/api/mcq-practice/stats/${userId}`);
+      const response = await axios.post(`${API_BASE_URL}/api/mcq-practice/stats`, {
+        userId
+      });
       return response.data;
     } catch (error: any) {
       console.error('Error fetching stats:', error);

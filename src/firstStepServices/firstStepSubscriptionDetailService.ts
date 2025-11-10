@@ -69,21 +69,25 @@ export class FirstJobSubscriptionDetailService {
   }
 
   // Update subscription for a user (Super Admin function)
-  static async updateSubscription(userId: string, subscriptionType: string) {
+  static async updateSubscription(userId: string, subscriptionType: string, startDate?: string, endDate?: string, subscriptionStatus?: string) {
     try {
       console.log('🔍 FirstJobSubscriptionDetailService: Starting updateSubscription');
       console.log('📤 Request URL:', `${API_BASE_URL}/firstStep/subscription/update`);
-      console.log('📤 Request Body:', { user_id: userId, subscription_type: subscriptionType });
+      const requestBody: any = {
+        user_id: userId,
+        subscription_type: subscriptionType
+      };
+      if (startDate) requestBody.start_date = startDate;
+      if (endDate) requestBody.end_date = endDate;
+      if (subscriptionStatus !== undefined) requestBody.subscription_status = subscriptionStatus;
+      console.log('📤 Request Body:', requestBody);
       
       const response = await fetch(`${API_BASE_URL}/firstStep/subscription/update`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({
-          user_id: userId,
-          subscription_type: subscriptionType
-        })
+        body: JSON.stringify(requestBody)
       });
       
       console.log('📥 Response Status:', response.status);

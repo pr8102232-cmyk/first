@@ -107,7 +107,7 @@ interface BookingForm {
 const HumanInterview: React.FC = () => {
   const theme = useTheme();
   const navigate = useNavigate();
-  const isPremiumUser = useSelector((state: any) => state.userInformation?.premiumSubscription?.type === 'Premium Plan');
+  const isPremiumUser = useSelector((state: any) => ['Premium Plan', 'Elite', 'Essentials', 'Premium'].includes(state.userInformation?.premiumSubscription?.type));
   
   const [currentStep, setCurrentStep] = useState<'browse' | 'book' | 'confirmation'>('browse');
   const [selectedInterviewer, setSelectedInterviewer] = useState<Interviewer | null>(null);

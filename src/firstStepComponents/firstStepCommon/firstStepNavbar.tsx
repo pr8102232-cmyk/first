@@ -248,9 +248,7 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
       ? [
           { label: 'Dashboard', icon: Home, path: '/super-admin/dashboard', segment: 'dashboard' },
           { label: 'Automations', icon: FileText, path: '/super-admin/automations', segment: 'automations' },
-          { label: 'Communications', icon: MessageSquare, path: '/super-admin/communications', segment: 'communications' },
-          { label: 'Profile', icon: User, path: '/profile', segment: 'profile' },
-          { label: 'More', icon: MoreHorizontal, path: '/more', segment: 'more' }
+          { label: 'Communications', icon: MessageSquare, path: '/super-admin/communications', segment: 'communications' }
         ]
       : navItems
     : isPremiumUser

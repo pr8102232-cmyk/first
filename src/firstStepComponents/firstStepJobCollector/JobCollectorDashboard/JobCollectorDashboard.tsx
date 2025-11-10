@@ -24,8 +24,10 @@ import {
   Select,
   MenuItem,
   CircularProgress,
+  Modal,
+  Backdrop,
 } from '@mui/material';
-import { styled } from '@mui/material/styles';
+import { styled, keyframes } from '@mui/material/styles';
 import { 
   Activity,
   Award,
@@ -38,7 +40,9 @@ import {
   User,
   Power,
   PowerOff,
-  RefreshCw
+  RefreshCw,
+  X,
+  CheckCircle
 } from 'lucide-react';
 import { useTheme } from '@mui/material/styles';
 import { connect } from 'react-redux';
@@ -52,6 +56,19 @@ import {
   updateJobCollectorJobStatus 
 } from '../../../firstStepStore/firstStepReducer';
 import { useEffect } from 'react';
+import { FirstStepBannerService, Banner as UserBanner } from '../../../firstStepServices/firstStepBannerService';
+import BannerComponent from '../../firstStepCommon/Banner';
+
+const fadeIn = keyframes`
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+`;
 
 // Job type definition
 interface Job {
@@ -140,6 +157,11 @@ const JobCollectorDashboard: React.FC = () => {
     jobTitle: '',
     reason: ''
   });
+
+  // Banner state
+  const [userBanners, setUserBanners] = useState<UserBanner[]>([]);
+  const [bannersLoading, setBannersLoading] = useState(false);
+  const [dismissedBanners, setDismissedBanners] = useState<Set<string>>(new Set());
   
 
   // Fetch jobs from backend when component mounts
@@ -155,6 +177,47 @@ const JobCollectorDashboard: React.FC = () => {
       options: { limit: 100, skip: 0 }
     }));
   }, [backendUser?.user_id, backendUser?.sub, dispatch]);
+
+  // Fetch user banners
+  useEffect(() => {
+    const fetchBanners = async () => {
+      const userId = backendUser?.user_id || 
+                     backendUser?.id || 
+                     backendUser?.sub;
+      
+      if (userId) {
+        try {
+          console.log('🔍 JobCollectorDashboard: Fetching banners for user ID:', userId);
+          setBannersLoading(true);
+          const banners = await FirstStepBannerService.getUserBanners(userId);
+          console.log('✅ JobCollectorDashboard: Banners fetched:', banners);
+          setUserBanners(banners || []);
+        } catch (error) {
+          console.error('❌ JobCollectorDashboard: Error fetching user banners:', error);
+        } finally {
+          setBannersLoading(false);
+        }
+      } else {
+        console.log('⚠️ JobCollectorDashboard: Cannot fetch banners - missing user ID');
+      }
+    };
+    
+    fetchBanners();
+  }, [backendUser?.user_id, backendUser?.id, backendUser?.sub]);
+
+  // Block body scroll when banners are visible
+  useEffect(() => {
+    const visibleBanners = userBanners.filter(banner => !dismissedBanners.has(banner._id));
+    if (visibleBanners.length > 0 && !bannersLoading) {
+      document.body.style.overflow = 'hidden';
+    } else {
+      document.body.style.overflow = '';
+    }
+    
+    return () => {
+      document.body.style.overflow = '';
+    };
+  }, [userBanners, dismissedBanners, bannersLoading]);
 
   // Debug logging for job collector dashboard
   console.log('🎯 Job Collector Dashboard Rendered:', {
@@ -286,8 +349,124 @@ const JobCollectorDashboard: React.FC = () => {
   };
 
 
+  // Get visible banners (not dismissed)
+  const visibleBanners = userBanners.filter(banner => !dismissedBanners.has(banner._id));
+
+  const handleDismissBanner = async (bannerId: string) => {
+    try {
+      const userId = backendUser?.user_id || 
+                   backendUser?.id || 
+                   backendUser?.sub;
+      if (userId) {
+        await FirstStepBannerService.dismissBanner(bannerId, userId);
+        setDismissedBanners(prev => new Set([...prev, bannerId]));
+        // Refresh banners
+        const banners = await FirstStepBannerService.getUserBanners(userId);
+        setUserBanners(banners || []);
+      }
+    } catch (error) {
+      console.error('Error dismissing banner:', error);
+    }
+  };
+
+
   return (
     <Box sx={{ p: 3 }}>
+      {/* Banner Overlay Modal - Blocks interaction with dashboard */}
+      {!bannersLoading && visibleBanners.length > 0 && (
+        <Modal
+          open={true}
+          onClose={() => {}} // Prevent closing by clicking backdrop unless banner is dismissible
+          closeAfterTransition
+          slots={{ backdrop: Backdrop }}
+          slotProps={{
+            backdrop: {
+              timeout: 500,
+              sx: {
+                backgroundColor: 'rgba(0, 0, 0, 0.5)',
+                backdropFilter: 'blur(8px)',
+                WebkitBackdropFilter: 'blur(8px)',
+              }
+            }
+          }}
+          sx={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 9999,
+          }}
+        >
+          <Box
+            onClick={(e) => e.stopPropagation()} // Prevent closing when clicking inside banner
+            sx={{
+              position: 'relative',
+              width: { xs: '90%', sm: '80%', md: '70%' },
+              maxWidth: '900px',
+              height: '65vh',
+              minHeight: '400px',
+              maxHeight: '600px',
+              outline: 'none',
+              display: 'flex',
+              flexDirection: 'column',
+            }}
+          >
+            <Box
+              sx={{
+                width: '100%',
+                height: '100%',
+                minHeight: 0,
+                borderRadius: 4,
+                background: 'linear-gradient(135deg, #ffffff 0%, #f8fafc 100%)',
+                position: 'relative',
+                overflow: 'hidden',
+                boxShadow: '0 20px 60px rgba(0, 0, 0, 0.3)',
+                animation: `${fadeIn} 0.6s ease-out`,
+                display: 'flex',
+                flexDirection: 'column',
+              }}
+            >
+              <Box sx={{
+                width: '100%',
+                flex: 1,
+                minHeight: 0,
+                p: { xs: 2, md: 2.5 },
+                display: 'flex',
+                flexDirection: 'column',
+                overflowY: 'auto',
+                overflowX: 'hidden',
+                gap: 2,
+                boxSizing: 'border-box',
+                '&::-webkit-scrollbar': {
+                  display: 'none',
+                  width: 0,
+                },
+                scrollbarWidth: 'none',
+                msOverflowStyle: 'none',
+              }}>
+                {visibleBanners.map((banner) => (
+                  <Box
+                    key={banner._id}
+                    sx={{
+                      width: '100%',
+                      flexShrink: 0,
+                    }}
+                  >
+                    <BannerComponent
+                      type={banner.banner_template_type as 'info' | 'warning' | 'danger' | 'success'}
+                      title={banner.banner_title}
+                      message={banner.banner_text}
+                      isDismissible={banner.is_clearable}
+                      onClose={() => handleDismissBanner(banner._id)}
+                    />
+                  </Box>
+                ))}
+              </Box>
+            </Box>
+          </Box>
+        </Modal>
+      )}
+
+
         {/* Header */}
         <Box sx={{ mb: 4 }}>
           <Typography variant="h4" sx={{ 

@@ -17,11 +17,12 @@ export class FirstStepUserHistoryService {
     try {
       console.log('🔄 FirstStepUserHistoryService: Fetching history for user:', userId);
       
-      const response = await fetch(`${this.API_BASE_URL}/api/user/history/${userId}`, {
-        method: 'GET',
+      const response = await fetch(`${this.API_BASE_URL}/api/user/history`, {
+        method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
+        body: JSON.stringify({ userId }),
       });
 
       if (!response.ok) {
@@ -50,11 +51,12 @@ export class FirstStepUserHistoryService {
     try {
       console.log('🔄 FirstStepUserHistoryService: Fetching history dates for user:', userId);
       
-      const response = await fetch(`${this.API_BASE_URL}/api/user/history/${userId}/dates`, {
-        method: 'GET',
+      const response = await fetch(`${this.API_BASE_URL}/api/user/history/dates`, {
+        method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
+        body: JSON.stringify({ userId }),
       });
 
       if (!response.ok) {

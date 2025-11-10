@@ -11,11 +11,12 @@ export class FirstStepApplicationInchargeService {
     try {
       console.log('🔄 FirstStepApplicationInchargeService: Fetching job by ID:', jobId);
       
-      const response = await fetch(`${this.API_BASE_URL}/api/jobs/${jobId}`, {
-        method: 'GET',
+      const response = await fetch(`${this.API_BASE_URL}/api/jobs/getById`, {
+        method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
+        body: JSON.stringify({ jobId })
       });
 
       if (!response.ok) {

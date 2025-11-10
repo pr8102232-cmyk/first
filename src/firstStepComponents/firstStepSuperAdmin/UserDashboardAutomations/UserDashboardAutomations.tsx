@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Box,
   Typography,
@@ -27,6 +27,11 @@ import {
   Switch,
   FormControlLabel,
   Checkbox,
+  OutlinedInput,
+  ListItemText,
+  CircularProgress,
+  Snackbar,
+  Alert,
 } from '@mui/material';
 import { styled } from '@mui/material/styles';
 import { 
@@ -39,6 +44,7 @@ import {
 } from 'lucide-react';
 import { useTheme } from '@mui/material/styles';
 import { useSelector } from 'react-redux';
+import { getAllUsers, transformUsersData } from '../../../firstStepServices/firstStepUserInfoService';
 
 // Styled Card Component for consistent design
 const StyledCard = styled(Card)(({ theme }) => ({
@@ -69,54 +75,16 @@ const StyledCard = styled(Card)(({ theme }) => ({
   },
 }));
 
-// Mock data for user documents and tasks
-const mockUsers = [
-  {
-    id: 1,
-    name: 'John Doe',
-    email: 'john.doe@example.com',
-    avatar: 'https://images.pexels.com/photos/220453/pexels-photo-220453.jpeg?auto=compress&cs=tinysrgb&w=400',
-    subscription: 'premium',
-    documents: [
-      { id: 1, name: 'Initial Resume.pdf', type: 'resume', uploadedDate: '2024-01-15', status: 'uploaded' },
-      { id: 2, name: 'Invoice_001.pdf', type: 'invoice', uploadedDate: '2024-01-16', status: 'uploaded' },
-      { id: 3, name: 'Payment_Receipt.pdf', type: 'receipt', uploadedDate: '2024-01-16', status: 'uploaded' },
-      { id: 4, name: 'Terms_Conditions.pdf', type: 'terms', uploadedDate: '2024-01-10', status: 'uploaded' },
-      { id: 5, name: 'Welcome_Letter.pdf', type: 'welcome', uploadedDate: '2024-01-15', status: 'uploaded' }
-    ],
-    tasks: [
-      { id: 1, name: 'Intake Form', type: 'form', status: 'completed', dueDate: '2024-01-20' },
-      { id: 2, name: 'Bi-weekly Survey 1', type: 'survey', status: 'pending', dueDate: '2024-01-29' },
-      { id: 3, name: 'Bi-weekly Survey 2', type: 'survey', status: 'pending', dueDate: '2024-02-12' }
-    ]
-  },
-  {
-    id: 2,
-    name: 'Jane Smith',
-    email: 'jane.smith@example.com',
-    avatar: 'https://images.pexels.com/photos/774909/pexels-photo-774909.jpeg?auto=compress&cs=tinysrgb&w=400',
-    subscription: 'premium',
-    documents: [
-      { id: 1, name: 'Initial Resume.pdf', type: 'resume', uploadedDate: '2024-01-10', status: 'uploaded' },
-      { id: 2, name: 'Invoice_002.pdf', type: 'invoice', uploadedDate: '2024-01-11', status: 'uploaded' },
-      { id: 3, name: 'Payment_Receipt.pdf', type: 'receipt', uploadedDate: '2024-01-11', status: 'uploaded' },
-      { id: 4, name: 'Terms_Conditions.pdf', type: 'terms', uploadedDate: '2024-01-10', status: 'uploaded' },
-      { id: 5, name: 'Welcome_Letter.pdf', type: 'welcome', uploadedDate: '2024-01-10', status: 'uploaded' }
-    ],
-    tasks: [
-      { id: 1, name: 'Intake Form', type: 'form', status: 'completed', dueDate: '2024-01-15' },
-      { id: 2, name: 'Bi-weekly Survey 1', type: 'survey', status: 'completed', dueDate: '2024-01-24' },
-      { id: 3, name: 'Bi-weekly Survey 2', type: 'survey', status: 'pending', dueDate: '2024-02-07' }
-    ]
-  }
-];
-
 const UserDashboardAutomations: React.FC = () => {
   const theme = useTheme();
   const backendUser = useSelector((state: any) => state.userInformation?.user);
   const userName = backendUser?.name || backendUser?.given_name || 'Super Admin User';
   
+  // Get users from Redux (same as SuperAdminDashboard)
+  const { users: reduxUsers } = useSelector((state: any) => state.userManagement || { users: [] });
+  
   // State management
+  const [users, setUsers] = useState<any[]>(reduxUsers || []);
   const [selectedUsers, setSelectedUsers] = useState<any[]>([]);
   const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
   const [isTaskModalOpen, setIsTaskModalOpen] = useState(false);
@@ -132,16 +100,175 @@ const UserDashboardAutomations: React.FC = () => {
     dueDate: '',
     description: ''
   });
+  const [selectedUsersForTask, setSelectedUsersForTask] = useState<string[]>([]);
+  const [selectedUsersForUpload, setSelectedUsersForUpload] = useState<string[]>([]);
+  const [selectedUsersForCustomDoc, setSelectedUsersForCustomDoc] = useState<string[]>([]);
+  const [availableUsers, setAvailableUsers] = useState<any[]>([]);
+  const [loadingUsers, setLoadingUsers] = useState(false);
+  const [loadingUsersForUpload, setLoadingUsersForUpload] = useState(false);
+  const [loadingUsersForCustomDoc, setLoadingUsersForCustomDoc] = useState(false);
+  const [taskLoading, setTaskLoading] = useState(false);
   const [customDocumentForm, setCustomDocumentForm] = useState({
     documentName: '',
     file: null as File | null,
     description: ''
   });
+  
+  // Snackbar state for messages
+  const [snackbar, setSnackbar] = useState({
+    open: false,
+    message: '',
+    severity: 'success' as 'success' | 'error' | 'warning' | 'info'
+  });
+
+  // Tasks state for metrics
+  const [allTasks, setAllTasks] = useState<any[]>([]);
+  const [tasksLoading, setTasksLoading] = useState(false);
+
+  // Sync users from Redux when they change
+  useEffect(() => {
+    if (reduxUsers && reduxUsers.length > 0) {
+      setUsers(reduxUsers);
+    }
+  }, [reduxUsers]);
+
+  // Fetch users when task modal opens (same as banner)
+  useEffect(() => {
+    const fetchUsers = async () => {
+      if (isTaskModalOpen) {
+        try {
+          setLoadingUsers(true);
+          console.log('🔄 UserDashboardAutomations: Fetching all users for task dropdown...');
+          
+          // Fetch all users directly without role filter for Super Admin
+          const response = await getAllUsers(1000, 0); // Fetch up to 1000 users, no role filter
+          const transformedUsers = transformUsersData(response.users || []);
+          
+          // Filter out admin roles
+          const adminRoles = ['superadmin', 'super_admin', 'super admin', 'application_incharge', 'application incharge', 'job_collector', 'job collector', 'Super Admin', 'Application Incharge', 'Job Collector'];
+          const regularUsers = transformedUsers.filter((user: any) => {
+            const userRole = (user.role || '').toLowerCase().trim();
+            return !adminRoles.includes(userRole) && !adminRoles.includes(user.role);
+          });
+          
+          console.log('✅ UserDashboardAutomations: Fetched users for task dropdown:', regularUsers.length, '(filtered from', transformedUsers.length, 'total)');
+          setAvailableUsers(regularUsers);
+        } catch (error) {
+          console.error('❌ UserDashboardAutomations: Error fetching users:', error);
+        } finally {
+          setLoadingUsers(false);
+        }
+      }
+    };
+    
+    fetchUsers();
+  }, [isTaskModalOpen]);
+
+  // Fetch users when upload document modal opens
+  useEffect(() => {
+    const fetchUsers = async () => {
+      if (isUploadModalOpen) {
+        try {
+          setLoadingUsersForUpload(true);
+          console.log('🔄 UserDashboardAutomations: Fetching all users for upload dropdown...');
+          
+          const response = await getAllUsers(1000, 0);
+          const transformedUsers = transformUsersData(response.users || []);
+          
+          // Filter out admin roles
+          const adminRoles = ['superadmin', 'super_admin', 'super admin', 'application_incharge', 'application incharge', 'job_collector', 'job collector', 'Super Admin', 'Application Incharge', 'Job Collector'];
+          const regularUsers = transformedUsers.filter((user: any) => {
+            const userRole = (user.role || '').toLowerCase().trim();
+            return !adminRoles.includes(userRole) && !adminRoles.includes(user.role);
+          });
+          
+          console.log('✅ UserDashboardAutomations: Fetched users for upload dropdown:', regularUsers.length, '(filtered from', transformedUsers.length, 'total)');
+          setAvailableUsers(regularUsers);
+        } catch (error) {
+          console.error('❌ UserDashboardAutomations: Error fetching users:', error);
+        } finally {
+          setLoadingUsersForUpload(false);
+        }
+      }
+    };
+    
+    fetchUsers();
+  }, [isUploadModalOpen]);
+
+  // Fetch users when custom document modal opens
+  useEffect(() => {
+    const fetchUsers = async () => {
+      if (isCustomDocumentModalOpen) {
+        try {
+          setLoadingUsersForCustomDoc(true);
+          console.log('🔄 UserDashboardAutomations: Fetching all users for custom document dropdown...');
+          
+          const response = await getAllUsers(1000, 0);
+          const transformedUsers = transformUsersData(response.users || []);
+          
+          // Filter out admin roles
+          const adminRoles = ['superadmin', 'super_admin', 'super admin', 'application_incharge', 'application incharge', 'job_collector', 'job collector', 'Super Admin', 'Application Incharge', 'Job Collector'];
+          const regularUsers = transformedUsers.filter((user: any) => {
+            const userRole = (user.role || '').toLowerCase().trim();
+            return !adminRoles.includes(userRole) && !adminRoles.includes(user.role);
+          });
+          
+          console.log('✅ UserDashboardAutomations: Fetched users for custom document dropdown:', regularUsers.length, '(filtered from', transformedUsers.length, 'total)');
+          setAvailableUsers(regularUsers);
+        } catch (error) {
+          console.error('❌ UserDashboardAutomations: Error fetching users:', error);
+        } finally {
+          setLoadingUsersForCustomDoc(false);
+        }
+      }
+    };
+    
+    fetchUsers();
+  }, [isCustomDocumentModalOpen]);
+
+  // Fetch all tasks for metrics
+  useEffect(() => {
+    const fetchAllTasks = async () => {
+      try {
+        setTasksLoading(true);
+        const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
+        const response = await fetch(`${API_BASE_URL}/firstStep/tasks?limit=10000&skip=0`, {
+          method: 'GET',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+        });
+
+        if (!response.ok) {
+          const errorData = await response.json();
+          throw new Error(errorData.error || `HTTP error! status: ${response.status}`);
+        }
+
+        const result = await response.json();
+        console.log('✅ UserDashboardAutomations: Tasks fetched:', result);
+        
+        if (result.success && result.data) {
+          setAllTasks(result.data || []);
+        } else {
+          setAllTasks([]);
+        }
+      } catch (error: any) {
+        console.error('❌ UserDashboardAutomations: Error fetching tasks:', error);
+        setAllTasks([]);
+      } finally {
+        setTasksLoading(false);
+      }
+    };
+    
+    fetchAllTasks();
+  }, []);
 
   // Debug logging
   console.log('🎯 User Dashboard Automations Rendered:', {
     userName,
     selectedUsers,
+    users: users.length,
+    reduxUsers: reduxUsers?.length,
     timestamp: new Date().toISOString()
   });
 
@@ -154,50 +281,41 @@ const UserDashboardAutomations: React.FC = () => {
   };
 
   const handleSelectAllUsers = () => {
-    if (selectedUsers.length === mockUsers.length) {
+    if (selectedUsers.length === users.length) {
       setSelectedUsers([]);
     } else {
-      setSelectedUsers([...mockUsers]);
+      setSelectedUsers([...users]);
     }
   };
 
   const handleUploadDocument = () => {
-    if (selectedUsers.length === 0) {
-      alert('Please select at least one user');
-      return;
-    }
     setUploadForm({
       documentType: '',
       file: null,
       description: ''
     });
+    setSelectedUsersForUpload([]);
     setIsUploadModalOpen(true);
   };
 
   const handleCreateTask = () => {
-    if (selectedUsers.length === 0) {
-      alert('Please select at least one user');
-      return;
-    }
     setTaskForm({
       taskName: '',
       taskType: '',
       dueDate: '',
       description: ''
     });
+    setSelectedUsersForTask([]);
     setIsTaskModalOpen(true);
   };
 
   const handleCreateCustomDocument = () => {
-    if (selectedUsers.length === 0) {
-      alert('Please select at least one user');
-      return;
-    }
     setCustomDocumentForm({
       documentName: '',
       file: null,
       description: ''
     });
+    setSelectedUsersForCustomDoc([]);
     setIsCustomDocumentModalOpen(true);
   };
 
@@ -214,23 +332,125 @@ const UserDashboardAutomations: React.FC = () => {
   };
 
   const handleUploadSubmit = () => {
-    console.log('Uploading document for users:', selectedUsers.map(u => u.id), uploadForm);
+    if (selectedUsersForUpload.length === 0) {
+      alert('Please select at least one user');
+      return;
+    }
+    console.log('Uploading document for users:', selectedUsersForUpload, uploadForm);
     // Here you would typically send the data to your backend
-    alert(`Document uploaded for ${selectedUsers.length} user(s)!`);
+    alert(`Document uploaded for ${selectedUsersForUpload.length} user(s)!`);
     handleCloseUploadModal();
   };
 
-  const handleTaskSubmit = () => {
-    console.log('Creating task for users:', selectedUsers.map(u => u.id), taskForm);
-    // Here you would typically send the data to your backend
-    alert(`Task created for ${selectedUsers.length} user(s)!`);
-    handleCloseTaskModal();
+  const handleTaskSubmit = async () => {
+    // Validation
+    if (selectedUsersForTask.length === 0) {
+      setSnackbar({
+        open: true,
+        message: 'Please select at least one user',
+        severity: 'warning'
+      });
+      return;
+    }
+
+    if (!taskForm.taskName || taskForm.taskName.trim() === '') {
+      setSnackbar({
+        open: true,
+        message: 'Please enter a task name',
+        severity: 'warning'
+      });
+      return;
+    }
+
+    if (!taskForm.taskType || taskForm.taskType.trim() === '') {
+      setSnackbar({
+        open: true,
+        message: 'Please select a task type',
+        severity: 'warning'
+      });
+      return;
+    }
+
+    // Get Super Admin user ID
+    const createdBy = backendUser?.user_id || backendUser?.sub || '';
+    if (!createdBy) {
+      setSnackbar({
+        open: true,
+        message: 'Super Admin user ID not found. Please refresh and try again.',
+        severity: 'error'
+      });
+      return;
+    }
+
+    try {
+      setTaskLoading(true);
+      console.log('Creating task for users:', selectedUsersForTask, taskForm);
+
+      const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
+      const taskData = {
+        user_ids: selectedUsersForTask,
+        task_title: taskForm.taskName.trim(),
+        task_type: taskForm.taskType.trim(),
+        task_duedate: taskForm.dueDate ? taskForm.dueDate.trim() : undefined,
+        task_description: taskForm.description ? taskForm.description.trim() : undefined,
+        created_by: createdBy
+      };
+
+      const response = await fetch(`${API_BASE_URL}/firstStep/task/create`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(taskData),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || `HTTP error! status: ${response.status}`);
+      }
+
+      const result = await response.json();
+      console.log('✅ Task created successfully:', result);
+
+      setSnackbar({
+        open: true,
+        message: 'Task created',
+        severity: 'success'
+      });
+      
+      // Reset form and close modal
+      setTaskForm({
+        taskName: '',
+        taskType: '',
+        dueDate: '',
+        description: ''
+      });
+      setSelectedUsersForTask([]);
+      handleCloseTaskModal();
+    } catch (error: any) {
+      console.error('❌ Failed to create task:', error);
+      setSnackbar({
+        open: true,
+        message: error.message || 'Failed to create task. Please try again.',
+        severity: 'error'
+      });
+    } finally {
+      setTaskLoading(false);
+    }
+  };
+  
+  const handleCloseSnackbar = () => {
+    setSnackbar({ ...snackbar, open: false });
   };
 
   const handleCustomDocumentSubmit = () => {
-    console.log('Creating custom document for users:', selectedUsers.map(u => u.id), customDocumentForm);
+    if (selectedUsersForCustomDoc.length === 0) {
+      alert('Please select at least one user');
+      return;
+    }
+    console.log('Creating custom document for users:', selectedUsersForCustomDoc, customDocumentForm);
     // Here you would typically send the data to your backend
-    alert(`Custom document created for ${selectedUsers.length} user(s)!`);
+    alert(`Custom document created for ${selectedUsersForCustomDoc.length} user(s)!`);
     handleCloseCustomDocumentModal();
   };
 
@@ -259,7 +479,7 @@ const UserDashboardAutomations: React.FC = () => {
             <FileText size={24} color={theme.palette.primary.main} />
           </Box>
           <Typography variant="h4" sx={{ fontWeight: 700, color: theme.palette.primary.main, mb: 1 }}>
-            {mockUsers.reduce((total, user) => total + user.documents.length, 0)}
+            {users.reduce((total, user) => total + (user.documents?.length || 0), 0)}
           </Typography>
           <Typography variant="body2" color="text.secondary">
             Total Documents
@@ -271,7 +491,11 @@ const UserDashboardAutomations: React.FC = () => {
             <CheckCircle size={24} color="#10b981" />
           </Box>
           <Typography variant="h4" sx={{ fontWeight: 700, color: '#10b981', mb: 1 }}>
-            {mockUsers.reduce((total, user) => total + user.tasks.filter(t => t.status === 'completed').length, 0)}
+            {tasksLoading ? (
+              <CircularProgress size={24} sx={{ color: '#10b981' }} />
+            ) : (
+              allTasks.filter((task: any) => task.task_status === 'COMPLETED').length
+            )}
           </Typography>
           <Typography variant="body2" color="text.secondary">
             Completed Tasks
@@ -283,7 +507,11 @@ const UserDashboardAutomations: React.FC = () => {
             <Clock size={24} color="#f59e0b" />
           </Box>
           <Typography variant="h4" sx={{ fontWeight: 700, color: '#f59e0b', mb: 1 }}>
-            {mockUsers.reduce((total, user) => total + user.tasks.filter(t => t.status === 'pending').length, 0)}
+            {tasksLoading ? (
+              <CircularProgress size={24} sx={{ color: '#f59e0b' }} />
+            ) : (
+              allTasks.filter((task: any) => task.task_status === 'TODO').length
+            )}
           </Typography>
           <Typography variant="body2" color="text.secondary">
             Pending Tasks
@@ -295,7 +523,7 @@ const UserDashboardAutomations: React.FC = () => {
             <Users size={24} color="#8b5cf6" />
           </Box>
           <Typography variant="h4" sx={{ fontWeight: 700, color: '#8b5cf6', mb: 1 }}>
-            {mockUsers.length}
+            {users.length}
           </Typography>
           <Typography variant="body2" color="text.secondary">
             Active Users
@@ -305,165 +533,47 @@ const UserDashboardAutomations: React.FC = () => {
 
       {/* Users Overview */}
       <StyledCard sx={{ p: 4, mb: 4 }}>
-        <Typography
-          variant="h4"
-          sx={{
-            fontFamily: "Rotunda Regular, sans-serif",
-            color: theme.palette.primary.main,
-            fontWeight: 700,
-            mb: 3
-          }}
-        >
-          User Overview
-        </Typography>
-
         {/* Bulk Actions */}
-        {selectedUsers.length > 0 && (
-          <Box sx={{ mb: 3, p: 2, background: theme.palette.primary.light + '20', borderRadius: 2 }}>
-            <Typography variant="h6" sx={{ mb: 2, color: theme.palette.primary.main }}>
-              Bulk Actions for {selectedUsers.length} selected user(s)
-            </Typography>
-            <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
-              <Button
-                variant="contained"
-                startIcon={<Upload size={16} />}
-                onClick={handleUploadDocument}
-                sx={{
-                  background: theme.palette.primary.main,
-                  '&:hover': { background: theme.palette.primary.dark }
-                }}
-              >
-                Upload Document
-              </Button>
-              <Button
-                variant="contained"
-                startIcon={<Plus size={16} />}
-                onClick={handleCreateTask}
-                sx={{
-                  background: '#10b981',
-                  '&:hover': { background: '#059669' }
-                }}
-              >
-                Create Task
-              </Button>
-              <Button
-                variant="contained"
-                startIcon={<FileText size={16} />}
-                onClick={handleCreateCustomDocument}
-                sx={{
-                  background: '#8b5cf6',
-                  '&:hover': { background: '#7c3aed' }
-                }}
-              >
-                Custom Document
-              </Button>
-            </Box>
+        <Box sx={{ p: 2, background: theme.palette.primary.light + '20', borderRadius: 2 }}>
+          <Typography variant="h6" sx={{ mb: 2, color: theme.palette.primary.main }}>
+            Bulk Actions {selectedUsers.length > 0 ? `for ${selectedUsers.length} selected user(s)` : ''}
+          </Typography>
+          <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
+            <Button
+              variant="contained"
+              startIcon={<Upload size={16} />}
+              onClick={handleUploadDocument}
+              sx={{
+                background: theme.palette.primary.main,
+                '&:hover': { background: theme.palette.primary.dark }
+              }}
+            >
+              Upload Document
+            </Button>
+            <Button
+              variant="contained"
+              startIcon={<Plus size={16} />}
+              onClick={handleCreateTask}
+              sx={{
+                background: '#10b981',
+                '&:hover': { background: '#059669' }
+              }}
+            >
+              Create Task
+            </Button>
+            <Button
+              variant="contained"
+              startIcon={<FileText size={16} />}
+              onClick={handleCreateCustomDocument}
+              sx={{
+                background: '#8b5cf6',
+                '&:hover': { background: '#7c3aed' }
+              }}
+            >
+              Custom Document
+            </Button>
           </Box>
-        )}
-
-        <TableContainer component={Paper} sx={{ borderRadius: 2, overflow: 'hidden' }}>
-          <Table>
-            <TableHead>
-              <TableRow sx={{ background: theme.palette.grey[50] }}>
-                <TableCell sx={{ fontWeight: 600 }}>
-                  <Checkbox
-                    checked={selectedUsers.length === mockUsers.length}
-                    indeterminate={selectedUsers.length > 0 && selectedUsers.length < mockUsers.length}
-                    onChange={handleSelectAllUsers}
-                  />
-                  User
-                </TableCell>
-                <TableCell sx={{ fontWeight: 600 }}>Documents</TableCell>
-                <TableCell sx={{ fontWeight: 600 }}>Tasks</TableCell>
-                <TableCell sx={{ fontWeight: 600 }}>Last Activity</TableCell>
-                <TableCell sx={{ fontWeight: 600 }}>Actions</TableCell>
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {mockUsers.map((user) => {
-                const isSelected = selectedUsers.some(u => u.id === user.id);
-                return (
-                  <TableRow key={user.id} hover selected={isSelected}>
-                    <TableCell>
-                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-                        <Checkbox
-                          checked={isSelected}
-                          onChange={(e) => handleUserSelection(user, e.target.checked)}
-                        />
-                        <Avatar src={user.avatar} sx={{ width: 40, height: 40 }} />
-                        <Box>
-                          <Typography variant="body2" sx={{ fontWeight: 600 }}>
-                            {user.name}
-                          </Typography>
-                          <Typography variant="caption" color="text.secondary">
-                            {user.email}
-                          </Typography>
-                        </Box>
-                      </Box>
-                    </TableCell>
-                    <TableCell>
-                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                        <Typography variant="body2">
-                          {user.documents.length} files
-                        </Typography>
-                        <Chip
-                          label={user.documents.filter(d => d.status === 'uploaded').length}
-                          size="small"
-                          color="success"
-                        />
-                      </Box>
-                    </TableCell>
-                    <TableCell>
-                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                        <Typography variant="body2">
-                          {user.tasks.length} tasks
-                        </Typography>
-                        <Chip
-                          label={user.tasks.filter(t => t.status === 'completed').length}
-                          size="small"
-                          color="success"
-                        />
-                      </Box>
-                    </TableCell>
-                    <TableCell>
-                      <Typography variant="body2">
-                        {new Date().toLocaleDateString()}
-                      </Typography>
-                    </TableCell>
-                    <TableCell>
-                      <Box sx={{ display: 'flex', gap: 1 }}>
-                        <Tooltip title="Upload Document">
-                          <IconButton
-                            size="small"
-                            onClick={() => {
-                              setSelectedUsers([user]);
-                              handleUploadDocument();
-                            }}
-                            sx={{ color: theme.palette.primary.main }}
-                          >
-                            <Upload size={16} />
-                          </IconButton>
-                        </Tooltip>
-                        <Tooltip title="Create Task">
-                          <IconButton
-                            size="small"
-                            onClick={() => {
-                              setSelectedUsers([user]);
-                              handleCreateTask();
-                            }}
-                            sx={{ color: '#10b981' }}
-                          >
-                            <Plus size={16} />
-                          </IconButton>
-                        </Tooltip>
-                      </Box>
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
-        </TableContainer>
+        </Box>
       </StyledCard>
 
 
@@ -543,10 +653,51 @@ const UserDashboardAutomations: React.FC = () => {
           color: theme.palette.primary.main,
           pb: 2
         }}>
-          Upload Document for {selectedUsers.length} user(s)
+          Upload Document {selectedUsersForUpload.length > 0 ? `for ${selectedUsersForUpload.length} user(s)` : ''}
         </DialogTitle>
         <DialogContent>
           <Box sx={{ mt: 2, display: 'flex', flexDirection: 'column', gap: 3 }}>
+            <FormControl fullWidth>
+              <InputLabel>Select Users</InputLabel>
+              <Select
+                multiple
+                value={selectedUsersForUpload}
+                onChange={(e) => setSelectedUsersForUpload(typeof e.target.value === 'string' ? e.target.value.split(',') : e.target.value)}
+                input={<OutlinedInput label="Select Users" />}
+                renderValue={(selected) => (
+                  <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
+                    {selected.map((userId) => {
+                      const user = availableUsers.find((u: any) => u.user_id === userId || u.id === userId);
+                      return <Chip key={userId} label={user?.name || user?.email || userId} size="small" />;
+                    })}
+                  </Box>
+                )}
+                sx={{
+                  '& .MuiOutlinedInput-root': {
+                    borderRadius: 2,
+                  }
+                }}
+                disabled={loadingUsersForUpload}
+              >
+                {loadingUsersForUpload ? (
+                  <MenuItem disabled>
+                    <CircularProgress size={20} sx={{ mr: 1 }} />
+                    Loading users...
+                  </MenuItem>
+                ) : (
+                  availableUsers.map((user: any) => {
+                    const userId = user.user_id || user.id;
+                    return (
+                      <MenuItem key={userId} value={userId}>
+                        <Checkbox checked={selectedUsersForUpload.indexOf(userId) > -1} />
+                        <ListItemText primary={user.name || user.email} secondary={user.email} />
+                      </MenuItem>
+                    );
+                  })
+                )}
+              </Select>
+            </FormControl>
+
             <FormControl fullWidth>
               <InputLabel>Document Type</InputLabel>
               <Select
@@ -670,10 +821,51 @@ const UserDashboardAutomations: React.FC = () => {
           color: theme.palette.primary.main,
           pb: 2
         }}>
-          Create Task for {selectedUsers.length} user(s)
+          Create Task {selectedUsersForTask.length > 0 ? `for ${selectedUsersForTask.length} user(s)` : ''}
         </DialogTitle>
         <DialogContent>
           <Box sx={{ mt: 2, display: 'flex', flexDirection: 'column', gap: 3 }}>
+            <FormControl fullWidth>
+              <InputLabel>Select Users</InputLabel>
+              <Select
+                multiple
+                value={selectedUsersForTask}
+                onChange={(e) => setSelectedUsersForTask(typeof e.target.value === 'string' ? e.target.value.split(',') : e.target.value)}
+                input={<OutlinedInput label="Select Users" />}
+                renderValue={(selected) => (
+                  <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
+                    {selected.map((userId) => {
+                      const user = availableUsers.find((u: any) => u.user_id === userId || u.id === userId);
+                      return <Chip key={userId} label={user?.name || user?.email || userId} size="small" />;
+                    })}
+                  </Box>
+                )}
+                sx={{
+                  '& .MuiOutlinedInput-root': {
+                    borderRadius: 2,
+                  }
+                }}
+                disabled={loadingUsers}
+              >
+                {loadingUsers ? (
+                  <MenuItem disabled>
+                    <CircularProgress size={20} sx={{ mr: 1 }} />
+                    Loading users...
+                  </MenuItem>
+                ) : (
+                  availableUsers.map((user: any) => {
+                    const userId = user.user_id || user.id;
+                    return (
+                      <MenuItem key={userId} value={userId}>
+                        <Checkbox checked={selectedUsersForTask.indexOf(userId) > -1} />
+                        <ListItemText primary={user.name || user.email} secondary={user.email} />
+                      </MenuItem>
+                    );
+                  })
+                )}
+              </Select>
+            </FormControl>
+
             <TextField
               fullWidth
               label="Task Name"
@@ -750,6 +942,7 @@ const UserDashboardAutomations: React.FC = () => {
           <Button
             onClick={handleTaskSubmit}
             variant="contained"
+            disabled={taskLoading}
             sx={{
               background: theme.palette.primary.main,
               '&:hover': { background: theme.palette.primary.dark },
@@ -759,7 +952,7 @@ const UserDashboardAutomations: React.FC = () => {
               borderRadius: 2
             }}
           >
-            Create Task
+            {taskLoading ? 'Creating...' : 'Create Task'}
           </Button>
         </DialogActions>
       </Dialog>
@@ -783,10 +976,51 @@ const UserDashboardAutomations: React.FC = () => {
           color: theme.palette.primary.main,
           pb: 2
         }}>
-          Create Custom Document for {selectedUsers.length} user(s)
+          Create Custom Document {selectedUsersForCustomDoc.length > 0 ? `for ${selectedUsersForCustomDoc.length} user(s)` : ''}
         </DialogTitle>
         <DialogContent>
           <Box sx={{ mt: 2, display: 'flex', flexDirection: 'column', gap: 3 }}>
+            <FormControl fullWidth>
+              <InputLabel>Select Users</InputLabel>
+              <Select
+                multiple
+                value={selectedUsersForCustomDoc}
+                onChange={(e) => setSelectedUsersForCustomDoc(typeof e.target.value === 'string' ? e.target.value.split(',') : e.target.value)}
+                input={<OutlinedInput label="Select Users" />}
+                renderValue={(selected) => (
+                  <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
+                    {selected.map((userId) => {
+                      const user = availableUsers.find((u: any) => u.user_id === userId || u.id === userId);
+                      return <Chip key={userId} label={user?.name || user?.email || userId} size="small" />;
+                    })}
+                  </Box>
+                )}
+                sx={{
+                  '& .MuiOutlinedInput-root': {
+                    borderRadius: 2,
+                  }
+                }}
+                disabled={loadingUsersForCustomDoc}
+              >
+                {loadingUsersForCustomDoc ? (
+                  <MenuItem disabled>
+                    <CircularProgress size={20} sx={{ mr: 1 }} />
+                    Loading users...
+                  </MenuItem>
+                ) : (
+                  availableUsers.map((user: any) => {
+                    const userId = user.user_id || user.id;
+                    return (
+                      <MenuItem key={userId} value={userId}>
+                        <Checkbox checked={selectedUsersForCustomDoc.indexOf(userId) > -1} />
+                        <ListItemText primary={user.name || user.email} secondary={user.email} />
+                      </MenuItem>
+                    );
+                  })
+                )}
+              </Select>
+            </FormControl>
+
             <TextField
               fullWidth
               label="Document Name"
@@ -882,6 +1116,29 @@ const UserDashboardAutomations: React.FC = () => {
           </Button>
         </DialogActions>
       </Dialog>
+
+      {/* Snackbar for messages */}
+      <Snackbar
+        open={snackbar.open}
+        autoHideDuration={4000}
+        onClose={handleCloseSnackbar}
+        anchorOrigin={{ vertical: 'top', horizontal: 'right' }}
+      >
+        <Alert
+          onClose={handleCloseSnackbar}
+          severity={snackbar.severity}
+          variant="filled"
+          sx={{
+            width: '100%',
+            fontFamily: "Rotunda Regular, sans-serif",
+            fontWeight: 600,
+            borderRadius: 2,
+            boxShadow: '0 4px 12px rgba(0, 0, 0, 0.15)'
+          }}
+        >
+          {snackbar.message}
+        </Alert>
+      </Snackbar>
     </Box>
   );
 };

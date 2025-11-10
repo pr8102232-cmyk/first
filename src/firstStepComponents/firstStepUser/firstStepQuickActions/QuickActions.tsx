@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Box, Typography, Button, useTheme, Tooltip, Dialog, DialogContent, IconButton } from '@mui/material';
 import { 
   FileText,
@@ -16,6 +16,12 @@ import {
 import { useNavigate } from 'react-router-dom';
 import { connect } from 'react-redux';
 
+// Mock Interview & LinkedIn Workshop form configuration
+const MOCK_INTERVIEW_FORM = {
+  url: 'https://forms.firststepjob.com/FirstStep/form/AppointmentBookingForm/formperma/2XyA0ykuOL-N-fCvGTsIV4LXCr3PMMS3pHH-f-ilHtY',
+  formPerma: '2XyA0ykuOL-N-fCvGTsIV4LXCr3PMMS3pHH-f-ilHtY'
+};
+
 const QuickActions: React.FC = (props: any) => {
   const theme = useTheme();
   const navigate = useNavigate();
@@ -23,10 +29,10 @@ const QuickActions: React.FC = (props: any) => {
   const { user, premiumSubscription } = userInformation;
   
   // Check if user has premium subscription
-  const isPremiumUser = premiumSubscription?.type === 'Premium Plan';
+  const isPremiumUser = ['Premium Plan', 'Elite', 'Essentials', 'Premium'].includes(premiumSubscription?.type);
   
   // Default plan for non-authenticated users
-  const currentPlan = premiumSubscription?.type || user?.plan || 'Free Plan';
+  const currentPlan = premiumSubscription?.type || 'Normal Plan';
   
   // State for upgrade modal
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
@@ -34,6 +40,10 @@ const QuickActions: React.FC = (props: any) => {
   
   // State for Zoho form modal
   const [showZohoForm, setShowZohoForm] = useState(false);
+  
+  // State for Mock Interview & LinkedIn Workshop form modal
+  const [showMockInterviewLinkedInForm, setShowMockInterviewLinkedInForm] = useState(false);
+  const iframeRef = useRef<HTMLIFrameElement>(null);
 
   const handleAccessResume = () => {
     navigate('/resume-access');
@@ -47,6 +57,63 @@ const QuickActions: React.FC = (props: any) => {
     setShowZohoForm(true);
   };
 
+  const handleMockInterviewLinkedIn = () => {
+    setShowMockInterviewLinkedInForm(true);
+  };
+
+  // Message listener for dynamic iframe height adjustment
+  useEffect(() => {
+    const handleMessage = (event: MessageEvent) => {
+      if (!showMockInterviewLinkedInForm) return;
+      
+      const evntData = event.data;
+      if (evntData && typeof evntData === 'string') {
+        const zf_ifrm_data = evntData.split('|');
+        if (zf_ifrm_data.length === 2 || zf_ifrm_data.length === 3) {
+          const zf_perma = zf_ifrm_data[0];
+          const expectedPerma = MOCK_INTERVIEW_FORM.formPerma;
+          const iframe = iframeRef.current;
+          
+          if (iframe && zf_perma === expectedPerma && iframe.src.indexOf('formperma') > 0 && iframe.src.indexOf(zf_perma) > 0) {
+            const newHeight = parseInt(zf_ifrm_data[1], 10);
+            if (!isNaN(newHeight)) {
+              const zf_ifrm_ht_nw = (newHeight + 15) + 'px';
+              const prevIframeHeight = iframe.style.height;
+              let zf_tout = false;
+              
+              if (zf_ifrm_data.length === 3) {
+                iframe.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                zf_tout = true;
+              }
+              
+              if (prevIframeHeight !== zf_ifrm_ht_nw) {
+                if (zf_tout) {
+                  setTimeout(() => {
+                    if (iframe) {
+                      iframe.style.height = zf_ifrm_ht_nw;
+                      iframe.style.minHeight = zf_ifrm_ht_nw;
+                    }
+                  }, 500);
+                } else {
+                  iframe.style.height = zf_ifrm_ht_nw;
+                  iframe.style.minHeight = zf_ifrm_ht_nw;
+                }
+              }
+            }
+          }
+        }
+      }
+    };
+
+    if (showMockInterviewLinkedInForm) {
+      window.addEventListener('message', handleMessage, false);
+    }
+    
+    return () => {
+      window.removeEventListener('message', handleMessage);
+    };
+  }, [showMockInterviewLinkedInForm]);
+
   const handlePremiumFeatureClick = (featureName: string, displayName: string) => {
     if (isPremiumUser) {
       // Handle specific features for premium users
@@ -54,6 +121,9 @@ const QuickActions: React.FC = (props: any) => {
         handleAccessResume();
       } else if (featureName === 'appliedJobs') {
         handleAccessAppliedJobs();
+      } else if (featureName === 'interviews' || featureName === 'linkedin') {
+        // Mock Interview and LinkedIn Workshop open the specific form
+        handleMockInterviewLinkedIn();
       } else {
         // Other premium features open Zoho appointment booking form
         handleScheduleAppointment();
@@ -134,6 +204,94 @@ const QuickActions: React.FC = (props: any) => {
                 scrollbarWidth: 'none',
               }}
               title="Appointment Booking Form"
+            />
+          </Box>
+        </DialogContent>
+      </Dialog>
+
+      {/* Mock Interview & LinkedIn Workshop Form Modal */}
+      <Dialog
+        open={showMockInterviewLinkedInForm}
+        onClose={() => setShowMockInterviewLinkedInForm(false)}
+        maxWidth="lg"
+        fullWidth
+        PaperProps={{
+          sx: {
+            borderRadius: 3,
+            background: '#ffffff',
+            boxShadow: '0 20px 60px rgba(0, 0, 0, 0.3)',
+            height: '90vh',
+            maxHeight: '900px',
+            display: 'flex',
+            flexDirection: 'column',
+          }
+        }}
+        BackdropProps={{
+          sx: {
+            backdropFilter: 'blur(10px)',
+            backgroundColor: 'rgba(0, 0, 0, 0.5)',
+          }
+        }}
+      >
+        <DialogContent sx={{ 
+          p: 0, 
+          position: 'relative', 
+          height: '100%',
+          display: 'flex',
+          flexDirection: 'column',
+          overflow: 'hidden',
+        }}>
+          {/* Close Button */}
+          <IconButton
+            onClick={() => setShowMockInterviewLinkedInForm(false)}
+            sx={{
+              position: 'absolute',
+              top: 16,
+              right: 16,
+              zIndex: 1,
+              background: 'rgba(0, 0, 0, 0.7)',
+              color: 'white',
+              '&:hover': { 
+                background: 'rgba(0, 0, 0, 0.9)',
+                transform: 'scale(1.1)',
+              },
+              transition: 'all 0.2s ease-in-out',
+            }}
+          >
+            <X size={24} />
+          </IconButton>
+
+          {/* Iframe Container */}
+          <Box 
+            sx={{ 
+              width: '100%', 
+              height: '100%',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              padding: '20px',
+              boxSizing: 'border-box',
+              overflow: 'auto',
+            }}
+          >
+            <iframe
+              ref={iframeRef}
+              src={`${MOCK_INTERVIEW_FORM.url}?zf_rszfm=1`}
+              width="99%"
+              height="500px"
+              style={{
+                border: 'none',
+                borderRadius: '12px',
+                overflow: 'hidden',
+                msOverflowStyle: 'none',
+                scrollbarWidth: 'none',
+                transition: 'all 0.5s ease',
+                minHeight: '500px',
+                maxWidth: '100%',
+              }}
+              aria-label="Mock Interview & LinkedIn Workshop"
+              allow="geolocation;"
+              title="Mock Interview & LinkedIn Workshop"
             />
           </Box>
         </DialogContent>

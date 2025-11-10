@@ -125,7 +125,7 @@ const ApplyJobsPage: React.FC = () => {
   const [jobsWithApplications, setJobsWithApplications] = useState<any[]>([]);
   const [isLoadingJobsWithApplications, setIsLoadingJobsWithApplications] = useState(false);
   const [selectedCandidateId, setSelectedCandidateId] = useState<string | ''>('');
-  const [selectedDate, setSelectedDate] = useState<Date | null>(null);
+  const [selectedDate, setSelectedDate] = useState<Date | null>(today);
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [savedJobs, setSavedJobs] = useState<Set<string>>(new Set());
   const [flaggedJobs, setFlaggedJobs] = useState<Set<string>>(new Set());
@@ -156,6 +156,18 @@ const ApplyJobsPage: React.FC = () => {
   const profiles = useSelector((state: any) => state.userInformation?.applicationIncharge?.profiles || []);
   const isLoadingProfiles = useSelector((state: any) => state.userInformation?.applicationIncharge?.profilesLoading || false);
   const [selectedProfileId, setSelectedProfileId] = useState<string>('');
+  
+  // Manual input fields for resume
+  const [manualInputs, setManualInputs] = useState({
+    name: '',
+    phone: '',
+    email: '',
+    location: '',
+    linkedin: '',
+    github: '',
+    portfolio: '',
+    projects: ''
+  });
   const [notification, setNotification] = useState({
     open: false,
     message: '',
@@ -495,6 +507,21 @@ const ApplyJobsPage: React.FC = () => {
   const handleApplyJob = (job: any) => {
     setSelectedJobForResume(job);
     setExtraKeywords('');
+    setGeneratedResume(null);
+    
+    // Pre-fill with candidate data if available
+    const candidateData = candidates.find((c: any) => c.id === selectedCandidateId);
+    setManualInputs({
+      name: candidateData?.name || '',
+      phone: candidateData?.phone || '',
+      email: candidateData?.email || '',
+      location: '',
+      linkedin: '',
+      github: '',
+      portfolio: '',
+      projects: ''
+    });
+    
     setIsResumeModalOpen(true);
   };
 
@@ -1184,55 +1211,280 @@ const ApplyJobsPage: React.FC = () => {
   const generateHTMLFromStructured = (output: any): string => {
     let html = '';
     
+    // Name at the top (large heading)
+    const candidateName = manualInputs.name || selectedCandidate?.name || 'Candidate Name';
+    html += '<div style="text-align: center; margin-bottom: 10px;">';
+    html += `<h1 style="font-size: 2rem; font-weight: 700; margin: 0; color: #1a1a1a;">${candidateName}</h1>`;
+    html += '</div>';
+    
+    // Contact Information
+    if (output.contactInfo) {
+      const contact = output.contactInfo;
+      const contactItems = [];
+      
+      if (contact.phone) contactItems.push(contact.phone);
+      if (contact.email) contactItems.push(contact.email);
+      if (contact.location) contactItems.push(contact.location);
+      if (contact.linkedin) contactItems.push(`<a href="https://${contact.linkedin}" target="_blank">${contact.linkedin}</a>`);
+      if (contact.github) contactItems.push(`<a href="https://${contact.github}" target="_blank">${contact.github}</a>`);
+      if (contact.portfolio) contactItems.push(`<a href="${contact.portfolio}" target="_blank">Portfolio</a>`);
+      if (contact.website) contactItems.push(`<a href="${contact.website}" target="_blank">Website</a>`);
+      
+      if (contactItems.length > 0) {
+        html += '<div style="text-align: center; margin-bottom: 20px; font-size: 0.9rem;">';
+        html += contactItems.join(' | ');
+        html += '</div>';
+        html += '<hr style="border: 0; border-top: 1px solid #ddd; margin: 20px 0;" />';
+      }
+    }
+    
+    // Professional Summary
     if (output.summary) {
       html += '<h2>Professional Summary</h2>';
       html += `<p>${output.summary}</p>`;
       html += '<p><br></p>';
     }
     
-    if (output.skills && output.skills.length > 0) {
-      html += '<h2>Skills</h2>';
-      if (Array.isArray(output.skills)) {
-        html += `<p>${output.skills.join(', ')}</p>`;
-      } else {
-        html += `<p>${output.skills}</p>`;
-      }
-      html += '<p><br></p>';
+    // Education
+    if (output.education && Array.isArray(output.education) && output.education.length > 0) {
+      html += '<h2>Education</h2>';
+      output.education.forEach((edu: any) => {
+        html += `<p><strong>${edu.degree || edu.qualification || 'Degree'}</strong></p>`;
+        
+        const eduDetails = [];
+        if (edu.institution) eduDetails.push(edu.institution);
+        if (edu.location) eduDetails.push(edu.location);
+        if (eduDetails.length > 0) {
+          html += `<p>${eduDetails.join(', ')}</p>`;
+        }
+        
+        const eduInfo = [];
+        if (edu.duration) eduInfo.push(edu.duration);
+        if (edu.cgpa) eduInfo.push(`CGPA: ${edu.cgpa}`);
+        if (edu.gpa) eduInfo.push(`GPA: ${edu.gpa}`);
+        if (eduInfo.length > 0) {
+          html += `<p><em>${eduInfo.join(' | ')}</em></p>`;
+        }
+        
+        if (edu.achievements && Array.isArray(edu.achievements) && edu.achievements.length > 0) {
+          html += '<ul>';
+          edu.achievements.forEach((achievement: string) => {
+            html += `<li>${achievement}</li>`;
+          });
+          html += '</ul>';
+        }
+        html += '<p><br></p>';
+      });
     }
     
-    if (output.experience) {
-      html += '<h2>Professional Experience</h2>';
-      if (Array.isArray(output.experience)) {
-        output.experience.forEach((exp: any) => {
-          html += `<h3>${exp.title || exp.position || 'Position'}</h3>`;
-          html += `<p><strong>${exp.company || exp.organization || 'Company'}</strong> â€¢ ${exp.duration || exp.period || 'Duration'}</p>`;
-        if (exp.achievements && Array.isArray(exp.achievements)) {
+    // Professional Experience (Full-time & Internships)
+    if (output.experience && Array.isArray(output.experience) && output.experience.length > 0) {
+      // Separate internships from full-time experience
+      const internships = output.experience.filter((exp: any) => 
+        exp.type?.toLowerCase().includes('intern') || exp.title?.toLowerCase().includes('intern')
+      );
+      const fullTimeExperience = output.experience.filter((exp: any) => 
+        !exp.type?.toLowerCase().includes('intern') && !exp.title?.toLowerCase().includes('intern')
+      );
+      
+      // Render Internships section
+      if (internships.length > 0) {
+        html += '<h2>Internships</h2>';
+        internships.forEach((exp: any) => {
+          html += `<p><strong>${exp.company || exp.organization || 'Company'}</strong></p>`;
+          html += `<p><em>${exp.title || exp.position || 'Position'}</em></p>`;
+          
+          const expDetails = [];
+          if (exp.duration) expDetails.push(exp.duration);
+          if (exp.location) expDetails.push(exp.location);
+          if (expDetails.length > 0) {
+            html += `<p>${expDetails.join(' | ')}</p>`;
+          }
+          
+          if (exp.achievements && Array.isArray(exp.achievements)) {
             html += '<ul>';
-          exp.achievements.forEach((achievement: string) => {
+            exp.achievements.forEach((achievement: string) => {
               html += `<li>${achievement}</li>`;
-          });
+            });
             html += '</ul>';
-        } else if (exp.description) {
+          } else if (exp.description) {
             html += `<p>${exp.description}</p>`;
           }
           html += '<p><br></p>';
         });
-      } else {
-        html += `<p>${output.experience}</p>`;
-        html += '<p><br></p>';
+      }
+      
+      // Render Professional Experience section
+      if (fullTimeExperience.length > 0) {
+        html += '<h2>Professional Experience</h2>';
+        fullTimeExperience.forEach((exp: any) => {
+          html += `<p><strong>${exp.company || exp.organization || 'Company'}</strong></p>`;
+          html += `<p><em>${exp.title || exp.position || 'Position'}</em></p>`;
+          
+          const expDetails = [];
+          if (exp.duration) expDetails.push(exp.duration);
+          if (exp.location) expDetails.push(exp.location);
+          if (expDetails.length > 0) {
+            html += `<p>${expDetails.join(' | ')}</p>`;
+          }
+          
+          if (exp.achievements && Array.isArray(exp.achievements)) {
+            html += '<ul>';
+            exp.achievements.forEach((achievement: string) => {
+              html += `<li>${achievement}</li>`;
+            });
+            html += '</ul>';
+          } else if (exp.description) {
+            html += `<p>${exp.description}</p>`;
+          }
+          html += '<p><br></p>';
+        });
       }
     }
     
-    if (output.education) {
-      html += '<h2>Education</h2>';
-      if (Array.isArray(output.education)) {
-        output.education.forEach((edu: any) => {
-          html += `<p><strong>${edu.degree || edu.qualification || 'Degree'}</strong></p>`;
-          html += `<p>${edu.institution || edu.school || 'Institution'} â€¢ ${edu.year || edu.graduation || 'Year'}</p>`;
-          html += '<p><br></p>';
-        });
-      } else {
-        html += `<p>${output.education}</p>`;
+    // Projects
+    if (output.projects && Array.isArray(output.projects) && output.projects.length > 0) {
+      html += '<h2>Projects</h2>';
+      output.projects.forEach((project: any) => {
+        const projectTitle = project.name || 'Project';
+        const techStack = project.technologies || project.techStack || '';
+        
+        if (techStack) {
+          html += `<p><strong>${projectTitle}</strong> | <em>${techStack}</em></p>`;
+        } else {
+          html += `<p><strong>${projectTitle}</strong></p>`;
+        }
+        
+        if (project.duration) {
+          html += `<p><em>${project.duration}</em></p>`;
+        }
+        
+        if (project.description && Array.isArray(project.description)) {
+          html += '<ul>';
+          project.description.forEach((desc: string) => {
+            html += `<li>${desc}</li>`;
+          });
+          html += '</ul>';
+        } else if (project.description) {
+          html += `<p>${project.description}</p>`;
+        }
+        
+        const projectLinks = [];
+        if (project.githubUrl) {
+          projectLinks.push(`<a href="${project.githubUrl.startsWith('http') ? project.githubUrl : 'https://' + project.githubUrl}" target="_blank">GitHub Repository</a>`);
+        }
+        if (project.liveUrl) {
+          projectLinks.push(`<a href="${project.liveUrl.startsWith('http') ? project.liveUrl : 'https://' + project.liveUrl}" target="_blank">Live Demo</a>`);
+        }
+        if (projectLinks.length > 0) {
+          html += `<p>${projectLinks.join(' | ')}</p>`;
+        }
+        
+        html += '<p><br></p>';
+      });
+    }
+    
+    // Technical Skills (Categorized)
+    if (output.technicalSkills) {
+      html += '<h2>Technical Skills</h2>';
+      const skills = output.technicalSkills;
+      
+      if (skills.languages && Array.isArray(skills.languages) && skills.languages.length > 0) {
+        html += `<p><strong>Languages:</strong> ${skills.languages.join(', ')}</p>`;
+      }
+      if (skills.frameworks && Array.isArray(skills.frameworks) && skills.frameworks.length > 0) {
+        html += `<p><strong>Frameworks:</strong> ${skills.frameworks.join(', ')}</p>`;
+      }
+      if (skills.developerTools && Array.isArray(skills.developerTools) && skills.developerTools.length > 0) {
+        html += `<p><strong>Developer Tools:</strong> ${skills.developerTools.join(', ')}</p>`;
+      }
+      if (skills.databases && Array.isArray(skills.databases) && skills.databases.length > 0) {
+        html += `<p><strong>Databases:</strong> ${skills.databases.join(', ')}</p>`;
+      }
+      if (skills.cloudPlatforms && Array.isArray(skills.cloudPlatforms) && skills.cloudPlatforms.length > 0) {
+        html += `<p><strong>Cloud/Platforms:</strong> ${skills.cloudPlatforms.join(', ')}</p>`;
+      }
+      if (skills.concepts && Array.isArray(skills.concepts) && skills.concepts.length > 0) {
+        html += `<p><strong>Concepts:</strong> ${skills.concepts.join(', ')}</p>`;
+      }
+      html += '<p><br></p>';
+    }
+    // Fallback for simple skills array (legacy format)
+    else if (output.skills && Array.isArray(output.skills) && output.skills.length > 0) {
+      html += '<h2>Skills</h2>';
+      html += `<p>${output.skills.join(', ')}</p>`;
+      html += '<p><br></p>';
+    }
+    
+    // Achievements
+    if (output.achievements && Array.isArray(output.achievements) && output.achievements.length > 0) {
+      html += '<h2>Achievements</h2>';
+      output.achievements.forEach((achievement: any) => {
+        html += `<p><strong>${achievement.title || 'Achievement'}</strong></p>`;
+        
+        const achDetails = [];
+        if (achievement.organization) achDetails.push(achievement.organization);
+        if (achievement.date) achDetails.push(achievement.date);
+        if (achDetails.length > 0) {
+          html += `<p><em>${achDetails.join(' | ')}</em></p>`;
+        }
+        
+        if (achievement.description) {
+          html += `<p>${achievement.description}</p>`;
+        }
+        
+        if (achievement.certificateUrl) {
+          html += `<p><a href="${achievement.certificateUrl.startsWith('http') ? achievement.certificateUrl : 'https://' + achievement.certificateUrl}" target="_blank">View Certificate</a></p>`;
+        }
+        
+        html += '<p><br></p>';
+      });
+    }
+    
+    // Certifications
+    if (output.certifications && Array.isArray(output.certifications) && output.certifications.length > 0) {
+      html += '<h2>Certifications</h2>';
+      output.certifications.forEach((cert: any) => {
+        html += `<p><strong>${cert.name || 'Certification'}</strong></p>`;
+        
+        const certDetails = [];
+        if (cert.issuer) certDetails.push(cert.issuer);
+        if (cert.date) certDetails.push(cert.date);
+        if (certDetails.length > 0) {
+          html += `<p><em>${certDetails.join(' | ')}</em></p>`;
+        }
+        
+        if (cert.credentialUrl) {
+          html += `<p><a href="${cert.credentialUrl.startsWith('http') ? cert.credentialUrl : 'https://' + cert.credentialUrl}" target="_blank">View Credential</a></p>`;
+        }
+        
+        html += '<p><br></p>';
+      });
+    }
+    
+    // Additional Information
+    if (output.additionalInfo) {
+      const addInfo = output.additionalInfo;
+      const hasAnyInfo = addInfo.problemsSolved || 
+                         (addInfo.coursework && Array.isArray(addInfo.coursework) && addInfo.coursework.length > 0) ||
+                         (addInfo.languages && Array.isArray(addInfo.languages) && addInfo.languages.length > 0) ||
+                         (addInfo.interests && Array.isArray(addInfo.interests) && addInfo.interests.length > 0);
+      
+      if (hasAnyInfo) {
+        html += '<h2>Additional Information</h2>';
+        
+        if (addInfo.problemsSolved) {
+          html += `<p><strong>Problem Solving:</strong> ${addInfo.problemsSolved}</p>`;
+        }
+        if (addInfo.coursework && Array.isArray(addInfo.coursework) && addInfo.coursework.length > 0) {
+          html += `<p><strong>Coursework:</strong> ${addInfo.coursework.join(', ')}</p>`;
+        }
+        if (addInfo.languages && Array.isArray(addInfo.languages) && addInfo.languages.length > 0) {
+          html += `<p><strong>Languages:</strong> ${addInfo.languages.join(', ')}</p>`;
+        }
+        if (addInfo.interests && Array.isArray(addInfo.interests) && addInfo.interests.length > 0) {
+          html += `<p><strong>Interests:</strong> ${addInfo.interests.join(', ')}</p>`;
+        }
         html += '<p><br></p>';
       }
     }
@@ -1309,18 +1561,74 @@ Category: ${selectedJobForResume.category || 'N/A'}
 Description: ${selectedJobForResume.description || 'Please apply for this position'}
       `.trim();
       
-      const candidateExperience = `
-Profile Type: ${selectedProfile.profileType}
-
-Summary:
-${selectedProfile.summary || 'Experienced professional'}
-
-Skills:
-${Array.isArray(selectedProfile.skills) ? selectedProfile.skills.join(', ') : selectedProfile.skills || 'Various technical skills'}
-
-Experience:
-${selectedProfile.experience || 'Multiple years of relevant experience'}
-      `.trim();
+      // Build comprehensive candidate experience from manual inputs, profile, and candidate data
+      const candidateData = candidates.find((c: any) => c.id === selectedCandidateId);
+      
+      let candidateExperience = `Profile Type: ${selectedProfile.profileType}\n\n`;
+      
+      // Add Name if manually entered
+      if (manualInputs.name) {
+        candidateExperience += `NAME: ${manualInputs.name}\n\n`;
+      }
+      
+      // Contact Information - Prioritize manual inputs, fallback to profile/candidate data
+      candidateExperience += `CONTACT INFORMATION:\n`;
+      const phone = manualInputs.phone || candidateData?.phone || selectedProfile.phone;
+      const email = manualInputs.email || candidateData?.email;
+      const location = manualInputs.location || selectedProfile.location;
+      const linkedin = manualInputs.linkedin || selectedProfile.linkedin;
+      const github = manualInputs.github || selectedProfile.github;
+      const portfolio = manualInputs.portfolio || selectedProfile.portfolio;
+      
+      if (phone) candidateExperience += `Phone: ${phone}\n`;
+      if (email) candidateExperience += `Email: ${email}\n`;
+      if (location) candidateExperience += `Location: ${location}\n`;
+      if (linkedin) candidateExperience += `LinkedIn: ${linkedin}\n`;
+      if (github) candidateExperience += `GitHub: ${github}\n`;
+      if (portfolio) candidateExperience += `Portfolio: ${portfolio}\n`;
+      candidateExperience += `\n`;
+      
+      // Professional Summary
+      candidateExperience += `PROFESSIONAL SUMMARY:\n${selectedProfile.summary || 'Experienced professional'}\n\n`;
+      
+      // Education
+      if (selectedProfile.education) {
+        candidateExperience += `EDUCATION:\n${selectedProfile.education}\n\n`;
+      }
+      
+      // Skills
+      candidateExperience += `SKILLS:\n${Array.isArray(selectedProfile.skills) ? selectedProfile.skills.join(', ') : selectedProfile.skills || 'Various technical skills'}\n\n`;
+      
+      // Experience/Internships
+      if (selectedProfile.experience) {
+        candidateExperience += `PROFESSIONAL EXPERIENCE:\n${selectedProfile.experience}\n\n`;
+      }
+      
+      // Projects - Prioritize manual input, then profile
+      const projectsData = manualInputs.projects || selectedProfile.projects;
+      if (projectsData) {
+        candidateExperience += `PROJECTS:\n${projectsData}\n\n`;
+      }
+      
+      // Achievements
+      if (selectedProfile.achievements) {
+        candidateExperience += `ACHIEVEMENTS:\n${selectedProfile.achievements}\n\n`;
+      }
+      
+      // Certifications
+      if (selectedProfile.certifications) {
+        candidateExperience += `CERTIFICATIONS:\n${selectedProfile.certifications}\n\n`;
+      }
+      
+      // Additional Info (Coursework, Problem Solving Stats, etc.)
+      if (selectedProfile.coursework) {
+        candidateExperience += `COURSEWORK:\n${selectedProfile.coursework}\n\n`;
+      }
+      if (selectedProfile.problemsSolved) {
+        candidateExperience += `PROBLEM SOLVING:\n${selectedProfile.problemsSolved}\n\n`;
+      }
+      
+      candidateExperience = candidateExperience.trim();
       
       const result = await generateTailoredResume({
         jobDescription,
@@ -1378,18 +1686,74 @@ Category: ${selectedJobForResume.category || 'N/A'}
 Description: ${selectedJobForResume.description || 'Please apply for this position'}
       `.trim();
       
-      const candidateExperience = `
-Profile Type: ${selectedProfile.profileType}
-
-Summary:
-${selectedProfile.summary || 'Experienced professional'}
-
-Skills:
-${Array.isArray(selectedProfile.skills) ? selectedProfile.skills.join(', ') : selectedProfile.skills || 'Various technical skills'}
-
-Experience:
-${selectedProfile.experience || 'Multiple years of relevant experience'}
-      `.trim();
+      // Build comprehensive candidate experience from manual inputs, profile, and candidate data
+      const candidateData = candidates.find((c: any) => c.id === selectedCandidateId);
+      
+      let candidateExperience = `Profile Type: ${selectedProfile.profileType}\n\n`;
+      
+      // Add Name if manually entered
+      if (manualInputs.name) {
+        candidateExperience += `NAME: ${manualInputs.name}\n\n`;
+      }
+      
+      // Contact Information - Prioritize manual inputs, fallback to profile/candidate data
+      candidateExperience += `CONTACT INFORMATION:\n`;
+      const phone = manualInputs.phone || candidateData?.phone || selectedProfile.phone;
+      const email = manualInputs.email || candidateData?.email;
+      const location = manualInputs.location || selectedProfile.location;
+      const linkedin = manualInputs.linkedin || selectedProfile.linkedin;
+      const github = manualInputs.github || selectedProfile.github;
+      const portfolio = manualInputs.portfolio || selectedProfile.portfolio;
+      
+      if (phone) candidateExperience += `Phone: ${phone}\n`;
+      if (email) candidateExperience += `Email: ${email}\n`;
+      if (location) candidateExperience += `Location: ${location}\n`;
+      if (linkedin) candidateExperience += `LinkedIn: ${linkedin}\n`;
+      if (github) candidateExperience += `GitHub: ${github}\n`;
+      if (portfolio) candidateExperience += `Portfolio: ${portfolio}\n`;
+      candidateExperience += `\n`;
+      
+      // Professional Summary
+      candidateExperience += `PROFESSIONAL SUMMARY:\n${selectedProfile.summary || 'Experienced professional'}\n\n`;
+      
+      // Education
+      if (selectedProfile.education) {
+        candidateExperience += `EDUCATION:\n${selectedProfile.education}\n\n`;
+      }
+      
+      // Skills
+      candidateExperience += `SKILLS:\n${Array.isArray(selectedProfile.skills) ? selectedProfile.skills.join(', ') : selectedProfile.skills || 'Various technical skills'}\n\n`;
+      
+      // Experience/Internships
+      if (selectedProfile.experience) {
+        candidateExperience += `PROFESSIONAL EXPERIENCE:\n${selectedProfile.experience}\n\n`;
+      }
+      
+      // Projects - Prioritize manual input, then profile
+      const projectsData = manualInputs.projects || selectedProfile.projects;
+      if (projectsData) {
+        candidateExperience += `PROJECTS:\n${projectsData}\n\n`;
+      }
+      
+      // Achievements
+      if (selectedProfile.achievements) {
+        candidateExperience += `ACHIEVEMENTS:\n${selectedProfile.achievements}\n\n`;
+      }
+      
+      // Certifications
+      if (selectedProfile.certifications) {
+        candidateExperience += `CERTIFICATIONS:\n${selectedProfile.certifications}\n\n`;
+      }
+      
+      // Additional Info (Coursework, Problem Solving Stats, etc.)
+      if (selectedProfile.coursework) {
+        candidateExperience += `COURSEWORK:\n${selectedProfile.coursework}\n\n`;
+      }
+      if (selectedProfile.problemsSolved) {
+        candidateExperience += `PROBLEM SOLVING:\n${selectedProfile.problemsSolved}\n\n`;
+      }
+      
+      candidateExperience = candidateExperience.trim();
       
       const existingResumeText = JSON.stringify(generatedResume.output, null, 2);
       
@@ -1470,6 +1834,11 @@ ${selectedProfile.experience || 'Multiple years of relevant experience'}
                 value={selectedCandidateId}
                 label="Select Candidate"
                 onChange={(e) => handleCandidateChange(e.target.value as string)}
+                onOpen={() => {
+                  // Auto-refresh candidates when dropdown opens
+                  console.log('🔄 Dropdown opened - refreshing candidates...');
+                  dispatch(fetchApplicationInchargeUsers({ limit: 100, skip: 0, roleFilter: 'user' }));
+                }}
                 disabled={isLoadingCandidates}
                 sx={{
                   '& .MuiOutlinedInput-root': {
@@ -2444,6 +2813,93 @@ ${selectedProfile.experience || 'Multiple years of relevant experience'}
                     </Typography>
                   </Box>
                 </Box>
+
+                {/* Manual Input Fields */}
+                {!generatedResume && (
+                  <>
+                    <Typography variant="h6" sx={{ fontWeight: 600, mb: 2, color: theme.palette.primary.main }}>
+                      Personal Information
+                    </Typography>
+                    
+                    <TextField
+                      fullWidth
+                      label="Full Name"
+                      value={manualInputs.name}
+                      onChange={(e) => setManualInputs(prev => ({ ...prev, name: e.target.value }))}
+                      sx={{ mb: 2, backgroundColor: 'white', borderRadius: 2 }}
+                      placeholder="Enter full name for resume"
+                    />
+                    
+                    <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 2, mb: 2 }}>
+                      <TextField
+                        label="Phone"
+                        value={manualInputs.phone}
+                        onChange={(e) => setManualInputs(prev => ({ ...prev, phone: e.target.value }))}
+                        sx={{ backgroundColor: 'white', borderRadius: 2 }}
+                        placeholder="+91-1234567890"
+                      />
+                      <TextField
+                        label="Email"
+                        value={manualInputs.email}
+                        onChange={(e) => setManualInputs(prev => ({ ...prev, email: e.target.value }))}
+                        sx={{ backgroundColor: 'white', borderRadius: 2 }}
+                        placeholder="email@example.com"
+                      />
+                    </Box>
+                    
+                    <TextField
+                      fullWidth
+                      label="Location"
+                      value={manualInputs.location}
+                      onChange={(e) => setManualInputs(prev => ({ ...prev, location: e.target.value }))}
+                      sx={{ mb: 2, backgroundColor: 'white', borderRadius: 2 }}
+                      placeholder="City, State, Country"
+                    />
+                    
+                    <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 1, color: theme.palette.text.primary }}>
+                      Social Links
+                    </Typography>
+                    <TextField
+                      fullWidth
+                      label="LinkedIn"
+                      value={manualInputs.linkedin}
+                      onChange={(e) => setManualInputs(prev => ({ ...prev, linkedin: e.target.value }))}
+                      sx={{ mb: 2, backgroundColor: 'white', borderRadius: 2 }}
+                      placeholder="linkedin.com/in/username"
+                    />
+                    <TextField
+                      fullWidth
+                      label="GitHub"
+                      value={manualInputs.github}
+                      onChange={(e) => setManualInputs(prev => ({ ...prev, github: e.target.value }))}
+                      sx={{ mb: 2, backgroundColor: 'white', borderRadius: 2 }}
+                      placeholder="github.com/username"
+                    />
+                    <TextField
+                      fullWidth
+                      label="Portfolio/Website"
+                      value={manualInputs.portfolio}
+                      onChange={(e) => setManualInputs(prev => ({ ...prev, portfolio: e.target.value }))}
+                      sx={{ mb: 3, backgroundColor: 'white', borderRadius: 2 }}
+                      placeholder="https://portfolio.com"
+                    />
+                    
+                    <Typography variant="h6" sx={{ fontWeight: 600, mb: 2, color: theme.palette.primary.main }}>
+                      Projects
+                    </Typography>
+                    <TextField
+                      fullWidth
+                      multiline
+                      rows={6}
+                      label="Projects Details"
+                      value={manualInputs.projects}
+                      onChange={(e) => setManualInputs(prev => ({ ...prev, projects: e.target.value }))}
+                      sx={{ mb: 3, backgroundColor: 'white', borderRadius: 2 }}
+                      placeholder="Enter project details with tech stack, description, and links. Example:&#10;&#10;Project Name | Tech Stack&#10;- Feature or achievement&#10;- GitHub: url&#10;- Live: url"
+                      helperText="Include project name, technologies used, key features, and links"
+                    />
+                  </>
+                )}
 
                 {/* Profile Selection */}
                 <Typography variant="h6" sx={{ fontWeight: 600, mb: 2, color: theme.palette.primary.main }}>

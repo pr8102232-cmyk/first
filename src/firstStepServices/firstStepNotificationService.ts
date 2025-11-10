@@ -186,6 +186,52 @@ export const markNotificationAsRead = async (notificationId: string): Promise<No
 };
 
 /**
+ * Create an audit entry (notification) for a user
+ * This is used by Super Admin to send notifications to users
+ */
+export const createNotificationAuditEntry = async (
+  userId: string,
+  notificationType: string,
+  message: string,
+  actionedBy: string,
+  title: string
+): Promise<{ success: boolean; auditEntry: any }> => {
+  try {
+    console.log('🔄 NotificationService: Creating notification audit entry:', {
+      userId,
+      notificationType,
+      actionedBy,
+      title
+    });
+    
+    const data = await fetchWithErrorHandling(
+      `${API_BASE_URL}/firstStep/notifications/create`,
+      {
+        method: 'POST',
+        headers: HEADERS,
+        body: JSON.stringify({
+          userId,
+          actionType: notificationType, // Using notification type as actionType
+          actionedBy,
+          message,
+          metadata: {
+            title,
+            notificationType // Store notification type in metadata as well
+          }
+        }),
+      },
+      'Failed to create notification audit entry'
+    );
+    
+    console.log('✅ NotificationService: Notification audit entry created:', data);
+    return data;
+  } catch (error) {
+    console.error('❌ NotificationService: Error creating notification audit entry:', error);
+    throw error;
+  }
+};
+
+/**
  * Get notification statistics for a user
  */
 export const getNotificationStats = async (userId: string): Promise<NotificationStats> => {
@@ -243,6 +289,105 @@ export const getNotificationsByDateRange = async (
     return data;
   } catch (error) {
     console.error('❌ NotificationService: Error fetching notifications by date range:', error);
+    throw error;
+  }
+};
+
+/**
+ * Get notifications created by a super admin (by actionedBy)
+ * This is used to show notifications that the super admin created
+ */
+export const getNotificationsByCreator = async (
+  actionedBy: string,
+  limit: number = 100,
+  skip: number = 0
+): Promise<{
+  notifications: Notification[];
+  pagination: {
+    limit: number;
+    skip: number;
+    total: number;
+    returned: number;
+  };
+}> => {
+  try {
+    console.log('🔄 NotificationService: Fetching notifications created by:', actionedBy);
+    
+    const params = new URLSearchParams({
+      actionedBy,
+      limit: limit.toString(),
+      skip: skip.toString()
+    });
+    
+    const data = await fetchWithErrorHandling(
+      `${API_BASE_URL}/firstStep/notifications/by-creator?${params}`,
+      {
+        method: 'GET',
+        headers: HEADERS,
+      },
+      'Failed to fetch notifications by creator'
+    );
+    
+    console.log('✅ NotificationService: Notifications by creator fetched:', data);
+    return data;
+  } catch (error) {
+    console.error('❌ NotificationService: Error fetching notifications by creator:', error);
+    throw error;
+  }
+};
+
+/**
+ * Delete a notification by ID
+ */
+export const deleteNotification = async (notificationId: string): Promise<{ success: boolean; message: string }> => {
+  try {
+    console.log('🔄 NotificationService: Deleting notification:', notificationId);
+    
+    const data = await fetchWithErrorHandling(
+      `${API_BASE_URL}/firstStep/notifications/${notificationId}`,
+      {
+        method: 'DELETE',
+        headers: HEADERS,
+      },
+      'Failed to delete notification'
+    );
+    
+    console.log('✅ NotificationService: Notification deleted:', data);
+    return data;
+  } catch (error) {
+    console.error('❌ NotificationService: Error deleting notification:', error);
+    throw error;
+  }
+};
+
+/**
+ * Update a notification by ID
+ */
+export const updateNotification = async (
+  notificationId: string,
+  updates: {
+    message?: string;
+    actionType?: string;
+    metadata?: any;
+  }
+): Promise<{ success: boolean; notification: Notification }> => {
+  try {
+    console.log('🔄 NotificationService: Updating notification:', notificationId, updates);
+    
+    const data = await fetchWithErrorHandling(
+      `${API_BASE_URL}/firstStep/notifications/${notificationId}`,
+      {
+        method: 'PATCH',
+        headers: HEADERS,
+        body: JSON.stringify(updates),
+      },
+      'Failed to update notification'
+    );
+    
+    console.log('✅ NotificationService: Notification updated:', data);
+    return data;
+  } catch (error) {
+    console.error('❌ NotificationService: Error updating notification:', error);
     throw error;
   }
 };

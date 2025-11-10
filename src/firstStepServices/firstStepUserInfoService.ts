@@ -237,24 +237,32 @@ const APICALL = async () => {
       console.warn('⚠️ Backend API call failed, using Auth0 data:', backendError);
     }
     
+    // Extract db_user if present, otherwise use backendUserData directly
+    const dbUser = backendUserData?.db_user || backendUserData;
+    
     // Combine Auth0 data with backend data (backend data takes priority)
     const userInfo = {
       ...currentAuthUserInformation,
       ...backendUserData, // Backend data overrides Auth0 data
+      ...dbUser, // db_user data overrides if present
       // Ensure we have the essential fields
-      id: backendUserData?.user_id || currentAuthUserInformation?.sub || currentAuthUserInformation?.user_id,
-      email: backendUserData?.email || currentAuthUserInformation?.email,
-      name: backendUserData?.name || currentAuthUserInformation?.name || currentAuthUserInformation?.given_name,
-      avatar: backendUserData?.picture || currentAuthUserInformation?.picture,
+      id: dbUser?.user_id || backendUserData?.user_id || currentAuthUserInformation?.sub || currentAuthUserInformation?.user_id,
+      email: dbUser?.email || backendUserData?.email || currentAuthUserInformation?.email,
+      name: dbUser?.name || backendUserData?.name || currentAuthUserInformation?.name || currentAuthUserInformation?.given_name,
+      avatar: dbUser?.picture || backendUserData?.picture || currentAuthUserInformation?.picture,
       // Additional backend fields
-      given_name: backendUserData?.given_name || currentAuthUserInformation?.given_name,
-      family_name: backendUserData?.family_name || currentAuthUserInformation?.family_name,
-      nickname: backendUserData?.nickname || currentAuthUserInformation?.nickname,
-      locale: backendUserData?.locale || currentAuthUserInformation?.locale,
-      email_verified: backendUserData?.email_verified || currentAuthUserInformation?.email_verified,
-      last_login: backendUserData?.last_login,
-      created_at: backendUserData?.created_at,
-      updated_at: backendUserData?.updated_at,
+      given_name: dbUser?.given_name || backendUserData?.given_name || currentAuthUserInformation?.given_name,
+      family_name: dbUser?.family_name || backendUserData?.family_name || currentAuthUserInformation?.family_name,
+      nickname: dbUser?.nickname || backendUserData?.nickname || currentAuthUserInformation?.nickname,
+      locale: dbUser?.locale || backendUserData?.locale || currentAuthUserInformation?.locale,
+      email_verified: dbUser?.email_verified || backendUserData?.email_verified || currentAuthUserInformation?.email_verified,
+      last_login: dbUser?.last_login || backendUserData?.last_login,
+      created_at: dbUser?.created_at || backendUserData?.created_at,
+      updated_at: dbUser?.updated_at || backendUserData?.updated_at,
+      // Preserve application_representative_user_id from db_user or backendUserData
+      application_representative_user_id: dbUser?.application_representative_user_id || 
+                                         backendUserData?.application_representative_user_id || 
+                                         undefined,
       // Add subscription data fetching here
       subscriptionData: null // Will be populated by TransformTheData
     };

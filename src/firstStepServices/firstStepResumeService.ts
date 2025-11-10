@@ -81,11 +81,12 @@ export const uploadResumeComplete = async (
  */
 export const getUserResumes = async (userId: string): Promise<{ success: boolean; resumes?: ResumeRecord[]; error?: string }> => {
   try {
-    const response = await fetch(`${API_BASE_URL}/firstStep/resume/user/${userId}`, {
-      method: 'GET',
+    const response = await fetch(`${API_BASE_URL}/firstStep/resume/user`, {
+      method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-      }
+      },
+      body: JSON.stringify({ user_id: userId })
     });
 
     if (!response.ok) {
@@ -115,11 +116,12 @@ export const getUserResumes = async (userId: string): Promise<{ success: boolean
  */
 export const getUserResumesByDate = async (userId: string, date: string): Promise<{ success: boolean; resumes?: ResumeRecord[]; error?: string }> => {
   try {
-    const response = await fetch(`${API_BASE_URL}/firstStep/resume/user/${userId}/date?date=${encodeURIComponent(date)}`, {
-      method: 'GET',
+    const response = await fetch(`${API_BASE_URL}/firstStep/resume/user/date`, {
+      method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-      }
+      },
+      body: JSON.stringify({ user_id: userId, date })
     });
 
     if (!response.ok) {
@@ -149,11 +151,12 @@ export const getUserResumesByDate = async (userId: string, date: string): Promis
  */
 export const getResumesByCreatedBy = async (createdBy: string): Promise<{ success: boolean; resumes?: ResumeRecord[]; error?: string }> => {
   try {
-    const response = await fetch(`${API_BASE_URL}/firstStep/resume/createdBy/${createdBy}`, {
-      method: 'GET',
+    const response = await fetch(`${API_BASE_URL}/firstStep/resume/createdBy`, {
+      method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-      }
+      },
+      body: JSON.stringify({ created_by: createdBy })
     });
 
     if (!response.ok) {
@@ -183,11 +186,12 @@ export const getResumesByCreatedBy = async (createdBy: string): Promise<{ succes
  */
 export const getResumeById = async (resumeId: string): Promise<{ success: boolean; resume?: ResumeRecord; error?: string }> => {
   try {
-    const response = await fetch(`${API_BASE_URL}/firstStep/resume/${resumeId}`, {
-      method: 'GET',
+    const response = await fetch(`${API_BASE_URL}/firstStep/resume/getById`, {
+      method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-      }
+      },
+      body: JSON.stringify({ resume_id: resumeId })
     });
 
     if (!response.ok) {
@@ -217,12 +221,12 @@ export const getResumeById = async (resumeId: string): Promise<{ success: boolea
  */
 export const updateResumeName = async (resumeId: string, newName: string): Promise<{ success: boolean; resume?: ResumeRecord; error?: string }> => {
   try {
-    const response = await fetch(`${API_BASE_URL}/firstStep/resume/${resumeId}/name`, {
+    const response = await fetch(`${API_BASE_URL}/firstStep/resume/updateName`, {
       method: 'PUT',
       headers: {
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({ resume_name: newName })
+      body: JSON.stringify({ resume_id: resumeId, resume_name: newName })
     });
 
     if (!response.ok) {
@@ -252,8 +256,12 @@ export const updateResumeName = async (resumeId: string, newName: string): Promi
  */
 export const downloadResume = async (resumeId: string, fileName?: string): Promise<{ success: boolean; error?: string }> => {
   try {
-    const response = await fetch(`${API_BASE_URL}/firstStep/resume/${resumeId}/download`, {
-      method: 'GET',
+    const response = await fetch(`${API_BASE_URL}/firstStep/resume/download`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ resume_id: resumeId })
     });
 
     if (!response.ok) {
@@ -296,11 +304,12 @@ export const downloadResume = async (resumeId: string, fileName?: string): Promi
  */
 export const deleteResumeComplete = async (resume: ResumeRecord): Promise<{ success: boolean; error?: string }> => {
   try {
-    const response = await fetch(`${API_BASE_URL}/firstStep/resume/${resume._id}`, {
+    const response = await fetch(`${API_BASE_URL}/firstStep/resume/delete`, {
       method: 'DELETE',
       headers: {
         'Content-Type': 'application/json',
-      }
+      },
+      body: JSON.stringify({ resume_id: resume._id })
     });
 
     if (!response.ok) {
