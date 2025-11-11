@@ -42,7 +42,7 @@ try {
   console.log(' Auth0 config:', {
     domain: "dev-app0lbs2pjcoxxuv.us.auth0.com",
     clientId: "Jmsqt345CZHEllR2T7BblTti6fZHmVBr",
-    redirectUri: "http://localhost:5173"
+    redirectUri: "https://firststep-frontend.onrender.com"
   });
   
   console.log(' Rendering app...');
@@ -62,7 +62,7 @@ try {
             domain="dev-app0lbs2pjcoxxuv.us.auth0.com"
             clientId="Jmsqt345CZHEllR2T7BblTti6fZHmVBr"
             authorizationParams={{
-              redirect_uri: "http://localhost:5173",
+              redirect_uri: "https://firststep-frontend.onrender.com",
             }}
             onRedirectCallback={(appState) => {
               console.log(' Auth0: Redirect callback triggered', appState);
@@ -108,3 +108,4 @@ try {
     `;
   }
 }
+
