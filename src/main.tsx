@@ -59,8 +59,8 @@ try {
       root.render(
         <StrictMode>
           <Auth0Provider
-            domain="dev-app0lbs2pjcoxxuv.us.auth0.com"
-            clientId="Jmsqt345CZHEllR2T7BblTti6fZHmVBr"
+            domain="dev-88if81s7lx6zami7.us.auth0.com"
+            clientId="2Kx267zGdxUqQ81so4hNw45qdAFWi2Da"
             authorizationParams={{
               redirect_uri: "https://firststep-frontend.onrender.com",
             }}
@@ -108,4 +108,5 @@ try {
     `;
   }
 }
+
 
