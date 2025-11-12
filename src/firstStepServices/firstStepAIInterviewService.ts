@@ -7,7 +7,7 @@ import mammoth from 'mammoth';
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfjsWorker;
 
 // Get API URL from environment or use default
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3001';
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
 
 // API endpoint (routes through backend to avoid CORS issues)
 const AI_INTERVIEW_API = `${API_BASE_URL}/api/ai-interview/webhook`;

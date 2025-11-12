@@ -4,11 +4,14 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "start": "vite",
-    "dev": "cross-env USE_HARDCODED_VARS=true vite",
-    "build": "vite build",
-    "lint": "eslint .",
-    "preview": "vite preview"
+    "dev": "env-cmd -e development -- vite",
+    "test": "env-cmd -e test -- vite",
+    "prod": "env-cmd -e production -- vite",
+    "build": "env-cmd -e production -- vite build",
+    "build:dev": "env-cmd -e development -- vite build",
+    "build:test": "env-cmd -e test -- vite build",
+    "preview": "env-cmd -e production -- vite preview",
+    "lint": "eslint ."
   },
   "dependencies": {
     "@auth0/auth0-react": "^2.4.0",
@@ -47,6 +50,7 @@
     "@vitejs/plugin-react": "^4.3.1",
     "autoprefixer": "^10.4.18",
     "cross-env": "^10.1.0",
+    "env-cmd": "^11.0.0",
     "eslint": "^9.9.1",
     "eslint-plugin-react-hooks": "^5.1.0-rc.0",
     "eslint-plugin-react-refresh": "^0.4.11",
