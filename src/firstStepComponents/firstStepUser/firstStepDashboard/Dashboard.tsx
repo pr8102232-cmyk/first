@@ -35,6 +35,15 @@ import { getUserById } from '../../../firstStepServices/firstStepUserInfoService
 import { setApplicationManager } from '../../../firstStepStore/firstStepReducer';
 import { FirstStepBannerService, Banner } from '../../../firstStepServices/firstStepBannerService';
 import BannerComponent from '../../firstStepCommon/Banner';
+import Hero from '../../firstStepMarketing/Hero';
+import WhyFirstStep from '../../firstStepMarketing/WhyFirstStep';
+import KeyMetrics from '../../firstStepMarketing/KeyMetrics';
+import LogoCarousel from '../../firstStepMarketing/LogoCarousel';
+import HowItWorks from '../../firstStepMarketing/HowItWorks';
+import Pricing from '../../firstStepMarketing/Pricing';
+import CTA from '../../firstStepMarketing/CTA';
+import Footer from '../../firstStepMarketing/Footer';
+import WhatsAppButton from '../../firstStepMarketing/WhatsAppButton';
 
 const fadeIn = keyframes`
   from {
@@ -1073,108 +1082,45 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
   });
   
   if (shouldShowWelcome) {
-    console.log(' Showing welcome message');
+    console.log(' Showing marketing page');
+    
+    // Handle smooth scroll for hash links
+    useEffect(() => {
+      const handleHashChange = () => {
+        const hash = window.location.hash;
+        if (hash) {
+          const element = document.querySelector(hash);
+          if (element) {
+            setTimeout(() => {
+              element.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }, 100);
+          }
+        }
+      };
+
+      // Handle initial hash
+      handleHashChange();
+
+      // Handle hash changes
+      window.addEventListener('hashchange', handleHashChange);
+      return () => window.removeEventListener('hashchange', handleHashChange);
+    }, []);
+
     return (
-      <Box sx={{
-        minHeight: 'calc(100vh - 80px)',
-        background: '#ffffff',
-      }}>
-        {/* Hero Section */}
-        <Box sx={{
-          background: `linear-gradient(135deg, ${theme.palette.primary.main} 0%, ${theme.palette.primary.dark} 100%)`,
-          color: 'white',
-          p: { xs: 3, md: 6 },
-          pb: { xs: 4, md: 8 }
-        }}>
-          <Box sx={{ maxWidth: '1200px', mx: 'auto', textAlign: 'center' }}>
-            <Typography
-              variant="h2"
-              sx={{
-                fontFamily: "Rotunda Regular, sans-serif",
-                fontWeight: 700,
-                mb: 2,
-                fontSize: { xs: '2rem', md: '3rem' }
-              }}
-            >
-              Welcome to FirstStep!
-            </Typography>
-            <Typography
-              variant="h5"
-              sx={{
-                color: 'rgba(255, 255, 255, 0.9)',
-                fontWeight: 400,
-                mb: 4,
-                maxWidth: '600px',
-                mx: 'auto'
-              }}
-            >
-              Your personalized dashboard to track your job search progress and achievements.
-            </Typography>
-            <Typography
-              variant="h6"
-              sx={{
-                color: 'rgba(255, 255, 255, 0.8)',
-                fontWeight: 400,
-                mb: 4
-              }}
-            >
-              Please sign in to access your personalized dashboard and start your job search journey.
-            </Typography>
-          </Box>
+      <>
+        <Hero />
+        <WhyFirstStep />
+        <KeyMetrics />
+        <LogoCarousel folder="University logos" title="Trusted by students from" />
+        <LogoCarousel folder="Company Logos" title="Placed at companies like" />
+        <HowItWorks />
+        <Box id="pricing">
+          <Pricing />
         </Box>
-
-        {/* Features Section */}
-        <Box sx={{ p: { xs: 3, md: 6 } }}>
-          <Box sx={{ maxWidth: '1200px', mx: 'auto' }}>
-            <Typography
-              variant="h3"
-              sx={{
-                fontFamily: "Rotunda Regular, sans-serif",
-                color: theme.palette.primary.main,
-                fontWeight: 700,
-                mb: 4,
-                textAlign: 'center'
-              }}
-            >
-              Why Choose FirstStep?
-            </Typography>
-            
-            <Box sx={{ 
-              display: 'grid', 
-              gridTemplateColumns: { xs: '1fr', md: 'repeat(3, 1fr)' },
-              gap: 4,
-              mb: 6 
-            }}>
-              <StyledCard sx={{ p: 4, textAlign: 'center' }}>
-                <Typography variant="h4" sx={{ fontWeight: 700, mb: 2, color: theme.palette.primary.main }}>
-                  Track Progress
-                </Typography>
-                <Typography variant="body1" color="text.secondary">
-                  Monitor your job applications and track your success rate with detailed analytics.
-                </Typography>
-              </StyledCard>
-
-              <StyledCard sx={{ p: 4, textAlign: 'center' }}>
-                <Typography variant="h4" sx={{ fontWeight: 700, mb: 2, color: theme.palette.primary.main }}>
-                  Save Time
-                </Typography>
-                <Typography variant="body1" color="text.secondary">
-                  Automate your job search process and save hours of manual application work.
-                </Typography>
-              </StyledCard>
-
-              <StyledCard sx={{ p: 4, textAlign: 'center' }}>
-                <Typography variant="h4" sx={{ fontWeight: 700, mb: 2, color: theme.palette.primary.main }}>
-                  Get Support
-                </Typography>
-                <Typography variant="body1" color="text.secondary">
-                  Connect with our application managers for personalized job search assistance.
-                </Typography>
-              </StyledCard>
-            </Box>
-          </Box>
-        </Box>
-      </Box>
+        <CTA />
+        <Footer />
+        <WhatsAppButton />
+      </>
     );
   }
 

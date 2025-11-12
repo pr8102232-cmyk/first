@@ -1070,24 +1070,27 @@ const FirstStepUnifiedLayout: React.FC<PageLayoutProps> = ({
 
   return (
     <DashboardDataContext.Provider value={contextValue}>
-      <Box sx={{ display: 'flex' }}>
+      <Box sx={{ display: 'flex', flexDirection: 'column', minHeight: '100vh' }}>
         <Navbar />
-         <Box component="main" sx={{ 
-           flexGrow: 1, 
-           px: { xs: 1, md: 2 },
-           minHeight: '100vh',
-         }}>
-          {/* Page Layout Content */}
-          <Box sx={{ 
-            maxWidth: maxWidth, 
-            mx: 'auto', 
-            pt: '75px',
-            px: { xs: 1, md: 2 },
-            pb: { xs: 1, md: 2 },
-          }}>
+        <Box component="main" sx={{ 
+          width: '100%',
+          flex: 1,
+          margin: 0,
+          padding: 0,
+          mt: 0,
+        }}>
+            {/* Page Layout Content */}
+            <Box sx={{ 
+              maxWidth: '100%', 
+              mx: 0, 
+              pt: 0,
+              px: 0,
+              pb: isRootRoute ? 0 : { xs: 1, md: 2 },
+              width: '100%',
+            }}>
             {/* Page Header */}
-            {(title || showBackButton) && (
-              <Box sx={{ mb: 4 }}>
+            {!isRootRoute && (title || showBackButton) && (
+              <Box sx={{ mb: 2 }}>
                 {showBackButton && (
                   <Button
                     startIcon={<ArrowLeft size={20} />}
@@ -1284,10 +1287,10 @@ const FirstStepUnifiedLayout: React.FC<PageLayoutProps> = ({
                 />
               </Box>
             )}
-          </Box>
 
-          {/* Router Outlet for nested routes */}
-          <Outlet />
+            {/* Router Outlet for nested routes */}
+            <Outlet />
+          </Box>
         </Box>
       </Box>
     </DashboardDataContext.Provider>

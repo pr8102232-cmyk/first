@@ -43,6 +43,7 @@ try {
   const auth0Domain = import.meta.env.VITE_AUTH0_DOMAIN;
   const auth0ClientId = import.meta.env.VITE_AUTH0_CLIENT_ID;
   const auth0CallbackUrl = import.meta.env.VITE_AUTH0_CALLBACK_URL;
+  const auth0Audience = import.meta.env.VITE_AUTH0_AUDIENCE;
 
   if (!auth0Domain || !auth0ClientId || !auth0CallbackUrl) {
     throw new Error('Missing required Auth0 environment variables. Please check your .env-cmdrc.json file.');
@@ -51,7 +52,8 @@ try {
   console.log(' Auth0 config:', {
     domain: auth0Domain,
     clientId: auth0ClientId,
-    redirectUri: auth0CallbackUrl
+    redirectUri: auth0CallbackUrl,
+    audience: auth0Audience
   });
   
   console.log(' Rendering app...');
@@ -72,9 +74,14 @@ try {
             clientId={auth0ClientId}
             authorizationParams={{
               redirect_uri: auth0CallbackUrl,
+              audience: auth0Audience,
             }}
+            useRefreshTokens={true}
+            cacheLocation="localstorage"
             onRedirectCallback={(appState) => {
               console.log(' Auth0: Redirect callback triggered', appState);
+              // Clear any error state on successful redirect
+              window.history.replaceState({}, document.title, window.location.pathname);
             }}
           >
               <RouterProvider router={FIRSTSTEP_ROUTER} />

@@ -1,0 +1,185 @@
+import React, { useState } from 'react';
+import emailjs from '@emailjs/browser';
+
+const Hero: React.FC = () => {
+  const [isExpanded, setIsExpanded] = useState(false);
+  const [formState, setFormState] = useState({
+    name: '',
+    email: '',
+    phone: '',
+    comments: '',
+  });
+  const [errors, setErrors] = useState({
+    email: '',
+    phone: '',
+  });
+  const [submissionStatus, setSubmissionStatus] = useState<'idle' | 'submitting' | 'success' | 'error'>('idle');
+
+  const validateEmail = (email: string) => {
+    if (!email) return 'Email is required.';
+    if (!/\S+@\S+\.\S+/.test(email)) return 'Email is invalid.';
+    return '';
+  };
+
+  const validatePhone = (phone: string) => {
+    if (!phone) return 'Phone number is required.';
+    if (!/^\d{10}$/.test(phone)) return 'Phone number must be 10 digits.';
+    return '';
+  };
+
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    const { id, value } = e.target;
+    setFormState((prevState) => ({ ...prevState, [id]: value }));
+  };
+
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+
+    const emailError = validateEmail(formState.email);
+    const phoneError = validatePhone(formState.phone);
+    if (emailError || phoneError) {
+      setErrors({ email: emailError, phone: phoneError });
+      return;
+    }
+
+    setErrors({ email: '', phone: '' });
+    setSubmissionStatus('submitting');
+
+    const serviceID = 'service_mp251wh';
+    const templateID = 'template_kfw7nki';
+    const publicId = 'sTJkhFmcZ56LyRXVp';
+
+    const templateParams = {
+      name: formState.name,
+      email: formState.email,
+      phone: formState.phone,
+      message: formState.comments,
+      time: new Date(),
+    };
+
+    try {
+      const emailResponse = await emailjs.send(serviceID, templateID, templateParams, publicId);
+      if (emailResponse.status === 200) {
+        setSubmissionStatus('success');
+      } else {
+        setSubmissionStatus('error');
+      }
+    } catch (error) {
+      console.error('EmailJS error:', error);
+      setSubmissionStatus('error');
+    }
+  };
+
+  return (
+    <section className="w-full pt-16 md:pt-12 lg:pt-14 pb-12 md:pb-16 lg:pb-20">
+      <div className="container mx-auto px-4 md:px-6">
+        <div className="flex flex-col md:flex-row items-center justify-between gap-12">
+          <div className="md:w-1/2 text-center md:text-left">
+            <h1 className="text-4xl md:text-6xl font-bold text-primary-dark">Your JobSearch Wingman</h1>
+            <h2 className="text-3xl md:text-4xl font-medium text-primary-dark mt-2">from resume to results</h2>
+            <p className="text-lg md:text-xl text-primary-dark/60 mt-4">
+              say goodbye to auto rejections and ghosted applications
+            </p>
+          </div>
+          <div className="md:w-1/2 flex justify-center">
+            <div id="consultation-form-card" className="w-full max-w-md bg-primary/90 md:p-8 rounded-[2rem] shadow-lg">
+              <div
+                className="p-8 md:p-0 cursor-pointer md:cursor-auto text-center"
+                onClick={() => setIsExpanded(!isExpanded)}
+              >
+                <h3 className="text-xl md:text-2xl font-bold text-center text-white md:mb-6">
+                  Need a Free Career Consultation?
+                </h3>
+                <p className="text-sm underline text-white md:hidden mt-2">
+                  {isExpanded ? 'click here to collapse' : 'click here to book a Call'}
+                </p>
+              </div>
+              <div className={`${isExpanded ? 'px-8 pb-8' : 'hidden'} md:block md:p-0`}>
+                {submissionStatus === 'success' ? (
+                  <div className="p-8 text-center text-white">
+                    <h3 className="text-2xl font-bold mb-4">Thank You!</h3>
+                    <p>Your details have been submitted. We will contact you shortly.</p>
+                  </div>
+                ) : (
+                  <form onSubmit={handleSubmit} className="flex flex-col gap-6">
+                    <div>
+                      <label htmlFor="name" className="sr-only">
+                        Name
+                      </label>
+                      <input
+                        id="name"
+                        type="text"
+                        placeholder="Your Name"
+                        value={formState.name}
+                        onChange={handleChange}
+                        required
+                        className="w-full rounded-2xl bg-[#f5f9fa] border-2 border-transparent focus:border-primary-dark focus:outline-none px-4 py-3 text-base placeholder:text-black/60"
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="email" className="sr-only">
+                        Email
+                      </label>
+                      <input
+                        id="email"
+                        type="email"
+                        placeholder="Your Email"
+                        value={formState.email}
+                        onChange={handleChange}
+                        required
+                        className="w-full rounded-2xl bg-[#f5f9fa] border-2 border-transparent focus:border-primary-dark focus:outline-none px-4 py-3 text-base placeholder:text-black/60"
+                      />
+                      {errors.email && <p className="text-red-500 text-base mt-1">{errors.email}</p>}
+                    </div>
+                    <div className="relative">
+                      <span className="absolute inset-y-0 left-0 flex items-center pl-3 text-primary-dark text-base">
+                        +1
+                      </span>
+                      <input
+                        id="phone"
+                        type="tel"
+                        placeholder="Phone number"
+                        className="w-full rounded-2xl bg-[#f5f9fa] border-2 border-transparent focus:border-primary-dark focus:outline-none pl-8 pr-4 py-3 text-base placeholder:text-black/60"
+                        value={formState.phone}
+                        onChange={handleChange}
+                        required
+                      />
+                      {errors.phone && <p className="text-red-500 text-base mt-1">{errors.phone}</p>}
+                    </div>
+                    <div>
+                      <label htmlFor="comments" className="sr-only">
+                        Comments
+                      </label>
+                      <textarea
+                        id="comments"
+                        placeholder="Any questions for the career coach?"
+                        value={formState.comments}
+                        onChange={handleChange}
+                        rows={4}
+                        className="w-full rounded-2xl bg-[#f5f9fa] border-2 border-transparent focus:border-primary-dark focus:outline-none px-4 py-3 text-base placeholder:text-black/60 min-h-[100px] resize-none"
+                      />
+                    </div>
+                    <button
+                      type="submit"
+                      className="w-full bg-white text-primary rounded-2xl py-3 px-6 text-base font-normal tracking-tight border border-transparent hover:bg-primary-dark hover:text-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                      disabled={submissionStatus === 'submitting'}
+                    >
+                      {submissionStatus === 'submitting' ? 'Submitting...' : 'Submit'}
+                    </button>
+                    {submissionStatus === 'error' && (
+                      <p className="text-red-500 text-center">
+                        There was an error submitting the form. Please try again.
+                      </p>
+                    )}
+                  </form>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+};
+
+export default Hero;
