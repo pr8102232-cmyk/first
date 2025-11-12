@@ -26,7 +26,6 @@ import {
 import {
   Menu as MenuIcon,
   Bell,
-  Search,
   LogOut,
   Home,
   MessageSquare,
@@ -676,21 +675,6 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
                 console.log('✅ SHOWING AUTH UI - user is authenticated and loaded');
                 return (
               <>
-                {/* Search Button - Only show when authenticated */}
-                <Tooltip title="Search">
-                  <IconButton
-                    sx={{
-                      color: theme.palette.text.secondary,
-                      '&:hover': {
-                        backgroundColor: 'rgba(2, 51, 69, 0.08)',
-                        color: theme.palette.primary.main,
-                      }
-                    }}
-                  >
-                    <Search size={20} />
-                  </IconButton>
-                </Tooltip>
-
                 {/* Notifications - Only show when authenticated */}
                 <Tooltip title="Notifications">
                   <IconButton

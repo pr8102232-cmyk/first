@@ -386,6 +386,10 @@ const FirstStepUnifiedLayout: React.FC<PageLayoutProps> = ({
   showSupportSection = false
 }) => {
   console.log(' Unified layout rendering...');
+  
+  // Check if this is being used as a wrapper component (has explicit props) vs route component (via Outlet)
+  // If used as wrapper, don't render Navbar and outer structure - just render the content
+  const isWrapperComponent = title !== undefined || showCalendar || showContentSection || pageType !== undefined;
 
   // Get Redux data
   const userInformation = useSelector((state: any) => state.userInformation);
@@ -1068,6 +1072,225 @@ const FirstStepUnifiedLayout: React.FC<PageLayoutProps> = ({
     shouldShowLoader
   });
 
+  // If used as wrapper component (has explicit props), render only content without Navbar
+  // This prevents duplicate Navbars when used inside the route layout
+  if (isWrapperComponent) {
+    return (
+      <DashboardDataContext.Provider value={contextValue}>
+        <Box sx={{ 
+          maxWidth: '100%', 
+          mx: 0, 
+          pt: 0,
+          px: { xs: 2, md: 4 },
+          pb: { xs: 1, md: 2 },
+          width: '100%',
+        }}>
+          {/* Page Header */}
+          {(title || showBackButton) && (
+            <Box sx={{ mb: 2 }}>
+              {showBackButton && (
+                <Button
+                  startIcon={<ArrowLeft size={20} />}
+                  onClick={handleBackToDashboard}
+                  sx={{ mb: 2 }}
+                >
+                  {backButtonText}
+                </Button>
+              )}
+              {title && (
+                <Typography
+                  variant="h4"
+                  sx={{
+                    fontFamily: "Rotunda Regular, sans-serif",
+                    fontWeight: 700,
+                    color: theme.palette.primary.main,
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 2
+                  }}
+                >
+                  {icon}
+                  {title}
+                </Typography>
+              )}
+              {subtitle && (
+                <Typography variant="body1" color="text.secondary" sx={{ mt: 1 }}>
+                  {subtitle}
+                </Typography>
+              )}
+            </Box>
+          )}
+
+          {/* Calendar and Content Layout */}
+          {showCalendar && (
+            <Box sx={{ 
+              display: 'grid',
+              gridTemplateColumns: { xs: '1fr', md: '1fr 2fr' },
+              gap: 4,
+              alignItems: 'start'
+            }}>
+              <Box>
+                <Card elevation={3} sx={{ borderRadius: 3, overflow: 'hidden' }}>
+                  <CardContent sx={{ p: 3 }}>
+                    <Typography
+                      variant="h6"
+                      sx={{
+                        fontFamily: "Rotunda Regular, sans-serif",
+                        fontWeight: 600,
+                        mb: 3,
+                        color: theme.palette.primary.main,
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 1
+                      }}
+                    >
+                      <Calendar size={24} />
+                      Select Date
+                    </Typography>
+
+                    <Alert 
+                      severity="info" 
+                      icon={<Crown size={20} />}
+                      sx={{ mb: 3, borderRadius: 2 }}
+                    >
+                      <Typography variant="body2" sx={{ fontWeight: 600, mb: 0.5 }}>
+                        Premium Subscription Active
+                      </Typography>
+                      <Typography variant="caption" color="text.secondary">
+                        Valid from {premiumStartDate?.format('MMM DD, YYYY')} to {premiumEndDate?.format('MMM DD, YYYY')}
+                      </Typography>
+                    </Alert>
+                    
+                    <LocalizationProvider dateAdapter={AdapterDayjs}>
+                      <DateCalendar
+                        value={selectedDate}
+                        onChange={handleDateChange}
+                        shouldDisableDate={(date: any) => !isDateSelectable(date)}
+                        sx={{
+                          '& .MuiPickersDay-root': {
+                            borderRadius: 2,
+                            '&.Mui-selected': {
+                              backgroundColor: theme.palette.primary.main,
+                              color: 'white',
+                              '&:hover': {
+                                backgroundColor: theme.palette.primary.dark,
+                              }
+                            },
+                            '&.Mui-disabled': {
+                              color: theme.palette.text.disabled,
+                              backgroundColor: theme.palette.action.disabledBackground,
+                            }
+                          }
+                        }}
+                      />
+                    </LocalizationProvider>
+
+                    {selectedDate && (
+                      <Box sx={{ mt: 3, p: 2, bgcolor: 'grey.50', borderRadius: 2 }}>
+                        <Typography variant="body2" color="text.secondary">
+                          Selected: {selectedDate.format('MMMM DD, YYYY')}
+                        </Typography>
+                        <Typography variant="body2" color="text.secondary">
+                          Resumes: {selectedDateItems.length}
+                        </Typography>
+                        {!isDateSelectable(selectedDate) && (
+                          <Typography variant="caption" color="error" sx={{ mt: 1, display: 'block' }}>
+                            ⚠️ Date not available (before premium start date)
+                          </Typography>
+                        )}
+                      </Box>
+                    )}
+
+                    <Box sx={{ mt: 3, p: 2, bgcolor: 'warning.50', borderRadius: 2, border: `1px solid ${theme.palette.warning.light}` }}>
+                      <Typography variant="body2" color="warning.dark" sx={{ fontWeight: 600, mb: 1 }}>
+                        Date Selection Rules:
+                      </Typography>
+                      <Typography variant="caption" color="warning.dark" sx={{ display: 'block', mb: 0.5 }}>
+                        • Cannot select dates before premium start ({premiumStartDate?.format('MMM DD, YYYY')})
+                      </Typography>
+                      <Typography variant="caption" color="warning.dark" sx={{ display: 'block' }}>
+                        • Can select any date from premium start onwards (including past dates)
+                      </Typography>
+                    </Box>
+                  </CardContent>
+                </Card>
+
+                {/* Support Section below calendar */}
+                {showSupportSection && (
+                  <Box sx={{ mt: 3 }}>
+                    <SupportSection
+                      showContactDialog={showContactDialog}
+                      handleContactClick={handleContactClick}
+                      handleCloseDialog={handleCloseDialog}
+                      handleSupportChannel={handleSupportChannel}
+                      handleWhatsAppGroup={handleWhatsAppGroup}
+                      handleReportBug={handleReportBug}
+                    />
+                  </Box>
+                )}
+              </Box>
+
+              <Box>
+                {showContentSection ? (
+                  <ContentDisplay
+                    contentConfig={contentConfig}
+                    selectedDate={selectedDate}
+                    isDateSelectable={isDateSelectable}
+                    premiumStartDate={premiumStartDate}
+                    selectedDateItems={selectedDateItems}
+                    currentItems={currentItems}
+                    hasMoreItems={hasMoreItems}
+                    scrollContainerRef={scrollContainerRef}
+                    handleScroll={handleScroll}
+                    renderItemContent={renderItemContent}
+                    theme={theme}
+                  />
+                ) : (
+                  children
+                )}
+              </Box>
+            </Box>
+          )}
+
+          {/* Content without calendar */}
+          {!showCalendar && showContentSection && (
+            <ContentDisplay
+              contentConfig={contentConfig}
+              selectedDate={selectedDate}
+              isDateSelectable={isDateSelectable}
+              premiumStartDate={premiumStartDate}
+              selectedDateItems={selectedDateItems}
+              currentItems={currentItems}
+              hasMoreItems={hasMoreItems}
+              scrollContainerRef={scrollContainerRef}
+              handleScroll={handleScroll}
+              renderItemContent={renderItemContent}
+              theme={theme}
+            />
+          )}
+
+          {/* Regular children content */}
+          {!showCalendar && !showContentSection && children}
+
+          {/* Support Section for non-calendar pages */}
+          {!showCalendar && showSupportSection && (
+            <Box sx={{ mt: 4 }}>
+              <SupportSection
+                showContactDialog={showContactDialog}
+                handleContactClick={handleContactClick}
+                handleCloseDialog={handleCloseDialog}
+                handleSupportChannel={handleSupportChannel}
+                handleWhatsAppGroup={handleWhatsAppGroup}
+                handleReportBug={handleReportBug}
+              />
+            </Box>
+          )}
+        </Box>
+      </DashboardDataContext.Provider>
+    );
+  }
+
+  // Route component mode - render full layout with Navbar
   return (
     <DashboardDataContext.Provider value={contextValue}>
       <Box sx={{ display: 'flex', flexDirection: 'column', minHeight: '100vh' }}>
@@ -1084,7 +1307,7 @@ const FirstStepUnifiedLayout: React.FC<PageLayoutProps> = ({
               maxWidth: '100%', 
               mx: 0, 
               pt: 0,
-              px: 0,
+              px: isRootRoute ? 0 : { xs: 2, md: 4 },
               pb: isRootRoute ? 0 : { xs: 1, md: 2 },
               width: '100%',
             }}>
@@ -1129,7 +1352,8 @@ const FirstStepUnifiedLayout: React.FC<PageLayoutProps> = ({
               <Box sx={{ 
                 display: 'grid',
                 gridTemplateColumns: { xs: '1fr', md: '1fr 2fr' },
-                gap: 4
+                gap: 4,
+                alignItems: 'start'
               }}>
                 <Box>
                   <Card elevation={3} sx={{ borderRadius: 3, overflow: 'hidden' }}>

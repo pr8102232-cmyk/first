@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   Box,
   Typography,
@@ -66,15 +66,98 @@ const HistoryTab: React.FC<HistoryTabProps> = () => {
   const [selectedYear, setSelectedYear] = useState<string>('all');
   const [selectedMonth, setSelectedMonth] = useState<string>('');
 
-  // Fetch history data when component mounts
+  // Helper function to get user ID from multiple possible locations
+  const getUserId = useCallback((userObj: any): string | undefined => {
+    if (!userObj) return undefined;
+    
+    // Try multiple possible locations for the user ID
+    // Check in priority order: user_id (primary), id, sub (Auth0), nested structures
+    const tryGetId = (value: any): string | undefined => {
+      if (value && typeof value === 'string' && value.trim()) {
+        return value.trim();
+      }
+      return undefined;
+    };
+    
+    const foundId = (
+      tryGetId(userObj.user_id) ||
+      tryGetId(userObj.id) ||
+      tryGetId(userObj.sub) ||
+      tryGetId(userObj.auth0_data?.user_id) ||
+      tryGetId(userObj.auth0_data?.sub) ||
+      tryGetId(userObj.db_user?.user_id)
+    );
+    
+    if (!foundId) {
+      console.warn('⚠️ HistoryTab: User ID not found. User object:', {
+        user: userObj,
+        keys: userObj ? Object.keys(userObj) : [],
+        user_id: userObj?.user_id,
+        id: userObj?.id,
+        sub: userObj?.sub,
+        auth0_data: userObj?.auth0_data,
+        db_user: userObj?.db_user
+      });
+    }
+    
+    return foundId;
+  }, []);
+
+  // Memoize userId to react to user changes
+  const userId = useMemo(() => getUserId(user), [user, getUserId]);
+
+  const fetchHistory = useCallback(async () => {
+    const currentUserId = getUserId(user);
+    
+    if (!currentUserId) {
+      console.error('❌ HistoryTab: User ID not found in Redux store:', { 
+        user, 
+        userKeys: user ? Object.keys(user) : 'user is null',
+        userValues: user ? {
+          user_id: user.user_id,
+          id: user.id,
+          sub: user.sub,
+          auth0_data: user.auth0_data,
+          db_user: user.db_user
+        } : null
+      });
+      setError('User not found - please refresh the page and try again');
+      return;
+    }
+
+    console.log('🔄 HistoryTab: Fetching history for user:', currentUserId);
+    setIsLoading(true);
+    setError(null);
+
+    try {
+      const response = await FirstStepUserHistoryService.getUserHistory(currentUserId);
+      const transformedData = FirstStepUserHistoryService.transformHistoryForUI(response);
+      setHistoryData(transformedData);
+      
+      // Don't auto-select any date on initial load
+    } catch (err: any) {
+      console.error('❌ HistoryTab: Error fetching history:', err);
+      setError(err.message || 'Failed to load history');
+    } finally {
+      setIsLoading(false);
+    }
+  }, [user, getUserId]);
+
+  // Fetch history data when component mounts or user changes
   useEffect(() => {
-    console.log('🔄 HistoryTab: useEffect triggered with user:', { user, userId: user?.id });
-    if (user?.id) {
+    const currentUserId = getUserId(user);
+    console.log('🔄 HistoryTab: useEffect triggered', { 
+      hasUser: !!user, 
+      userId: currentUserId,
+      userKeys: user ? Object.keys(user) : []
+    });
+    
+    if (currentUserId) {
       fetchHistory();
     } else {
       console.warn('⚠️ HistoryTab: User ID not available, skipping history fetch');
     }
-  }, [user?.id]);
+  }, [user, fetchHistory, getUserId]);
 
   // Reset month and selected date when year changes
   useEffect(() => {
@@ -88,31 +171,6 @@ const HistoryTab: React.FC<HistoryTabProps> = () => {
   useEffect(() => {
     setSelectedDate('');
   }, [selectedMonth]);
-
-  const fetchHistory = async () => {
-    if (!user?.id) {
-      console.error('❌ HistoryTab: User ID not found in Redux store:', { user, userKeys: user ? Object.keys(user) : 'user is null' });
-      setError('User not found - please refresh the page and try again');
-      return;
-    }
-
-    console.log('🔄 HistoryTab: Fetching history for user:', user.id);
-    setIsLoading(true);
-    setError(null);
-
-    try {
-      const response = await FirstStepUserHistoryService.getUserHistory(user.id);
-      const transformedData = FirstStepUserHistoryService.transformHistoryForUI(response);
-      setHistoryData(transformedData);
-      
-      // Don't auto-select any date on initial load
-    } catch (err: any) {
-      console.error('❌ HistoryTab: Error fetching history:', err);
-      setError(err.message || 'Failed to load history');
-    } finally {
-      setIsLoading(false);
-    }
-  };
 
   // Get submissions for selected date
   const getSubmissionsForDate = () => {

@@ -441,11 +441,25 @@ const QuickActions: React.FC = (props: any) => {
           maxWidth: '1200px',
           mx: 'auto'
         }}>
-          <Tooltip title="Access Resume">
+          <Tooltip 
+            title="View and download the resumes we use to apply for jobs on your behalf." 
+            arrow 
+            placement="top"
+            slotProps={{
+              tooltip: {
+                sx: {
+                  fontSize: '0.9rem',
+                  padding: '12px 16px',
+                  maxWidth: '400px',
+                  lineHeight: 1.5
+                }
+              }
+            }}
+          >
             <Button
               variant="contained"
               startIcon={<FileText size={20} />}
-              onClick={() => handlePremiumFeatureClick('resume', 'Access Resume')}
+              onClick={() => handlePremiumFeatureClick('resume', 'View Resumes')}
               sx={{
                 py: 3,
                 px: 2,
@@ -469,15 +483,29 @@ const QuickActions: React.FC = (props: any) => {
                 },
               }}
             >
-              Access Resume
+              View Resumes
             </Button>
           </Tooltip>
           
-          <Tooltip title="Access Applied Jobs">
+          <Tooltip 
+            title="View the complete list of jobs applied on your behalf" 
+            arrow 
+            placement="top"
+            slotProps={{
+              tooltip: {
+                sx: {
+                  fontSize: '0.9rem',
+                  padding: '12px 16px',
+                  maxWidth: '400px',
+                  lineHeight: 1.5
+                }
+              }
+            }}
+          >
             <Button
               variant="contained"
               startIcon={<Briefcase size={20} />}
-              onClick={() => handlePremiumFeatureClick('appliedJobs', 'Access Applied Jobs')}
+              onClick={() => handlePremiumFeatureClick('appliedJobs', 'View Applied Jobs')}
               sx={{
                 py: 3,
                 px: 2,
@@ -501,11 +529,25 @@ const QuickActions: React.FC = (props: any) => {
                 },
               }}
             >
-              Access Applied Jobs
+              View Applied Jobs
             </Button>
           </Tooltip>
           
-          <Tooltip title="Schedule Mock Interviews">
+          <Tooltip 
+            title="Book mock interviews. Premium and above plans only" 
+            arrow 
+            placement="top"
+            slotProps={{
+              tooltip: {
+                sx: {
+                  fontSize: '0.9rem',
+                  padding: '12px 16px',
+                  maxWidth: '400px',
+                  lineHeight: 1.5
+                }
+              }
+            }}
+          >
             <Button
               variant="contained"
               startIcon={<Calendar size={20} />}
@@ -537,7 +579,21 @@ const QuickActions: React.FC = (props: any) => {
             </Button>
           </Tooltip>
           
-          <Tooltip title="Contact Sales">
+          <Tooltip 
+            title="Contact Sales" 
+            arrow 
+            placement="top"
+            slotProps={{
+              tooltip: {
+                sx: {
+                  fontSize: '0.9rem',
+                  padding: '12px 16px',
+                  maxWidth: '400px',
+                  lineHeight: 1.5
+                }
+              }
+            }}
+          >
             <Button
               variant="contained"
               startIcon={<Phone size={20} />}
@@ -569,7 +625,21 @@ const QuickActions: React.FC = (props: any) => {
             </Button>
           </Tooltip>
           
-          <Tooltip title="Schedule LinkedIn Workshop">
+          <Tooltip 
+            title="Book LinkedIn workshop. Premium and above plans only" 
+            arrow 
+            placement="bottom-end"
+            slotProps={{
+              tooltip: {
+                sx: {
+                  fontSize: '0.9rem',
+                  padding: '12px 16px',
+                  maxWidth: '400px',
+                  lineHeight: 1.5
+                }
+              }
+            }}
+          >
             <Button
               variant="contained"
               startIcon={<Users size={20} />}
@@ -601,7 +671,21 @@ const QuickActions: React.FC = (props: any) => {
             </Button>
           </Tooltip>
           
-          <Tooltip title="Refer A Friend">
+          <Tooltip 
+            title="Refer friends & get a $15 gift card." 
+            arrow 
+            placement="top"
+            slotProps={{
+              tooltip: {
+                sx: {
+                  fontSize: '0.9rem',
+                  padding: '12px 16px',
+                  maxWidth: '400px',
+                  lineHeight: 1.5
+                }
+              }
+            }}
+          >
             <Button
               variant="contained"
               startIcon={<Share2 size={20} />}
@@ -628,11 +712,25 @@ const QuickActions: React.FC = (props: any) => {
                 },
               }}
             >
-              Refer A Friend
+              Refer a Friend
             </Button>
           </Tooltip>
           
-          <Tooltip title="Contact Support">
+          <Tooltip 
+            title="Contact Support" 
+            arrow 
+            placement="top"
+            slotProps={{
+              tooltip: {
+                sx: {
+                  fontSize: '0.9rem',
+                  padding: '12px 16px',
+                  maxWidth: '400px',
+                  lineHeight: 1.5
+                }
+              }
+            }}
+          >
             <Button
               variant="contained"
               startIcon={<MessageCircle size={20} />}
@@ -664,7 +762,21 @@ const QuickActions: React.FC = (props: any) => {
             </Button>
           </Tooltip>
           
-          <Tooltip title={currentPlan === 'Premium Plan' ? 'Premium Plan Active' : 'Upgrade to Premium'}>
+          <Tooltip 
+            title="Upgrade Plan" 
+            arrow 
+            placement="top"
+            slotProps={{
+              tooltip: {
+                sx: {
+                  fontSize: '0.9rem',
+                  padding: '12px 16px',
+                  maxWidth: '400px',
+                  lineHeight: 1.5
+                }
+              }
+            }}
+          >
             <Button
               variant="contained"
               startIcon={<Crown size={20} />}
@@ -705,7 +817,7 @@ const QuickActions: React.FC = (props: any) => {
                 },
               }}
             >
-              {currentPlan === 'Premium Plan' ? 'Premium Plan' : 'Upgrade Plan'}
+              Upgrade Plan
             </Button>
           </Tooltip>
         </Box>

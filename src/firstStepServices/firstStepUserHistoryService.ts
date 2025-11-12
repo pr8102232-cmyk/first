@@ -15,6 +15,11 @@ export class FirstStepUserHistoryService {
    */
   static async getUserHistory(userId: string) {
     try {
+      // Validate userId before making the request
+      if (!userId || (typeof userId === 'string' && !userId.trim())) {
+        throw new Error('User ID is required');
+      }
+      
       console.log('🔄 FirstStepUserHistoryService: Fetching history for user:', userId);
       
       const response = await fetch(`${this.API_BASE_URL}/api/user/history`, {
@@ -49,6 +54,11 @@ export class FirstStepUserHistoryService {
    */
   static async getUserHistoryDates(userId: string) {
     try {
+      // Validate userId before making the request
+      if (!userId || (typeof userId === 'string' && !userId.trim())) {
+        throw new Error('User ID is required');
+      }
+      
       console.log('🔄 FirstStepUserHistoryService: Fetching history dates for user:', userId);
       
       const response = await fetch(`${this.API_BASE_URL}/api/user/history/dates`, {

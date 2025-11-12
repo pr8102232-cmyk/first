@@ -238,7 +238,7 @@ const InterviewPrepTile: React.FC<InterviewPrepTileProps> = ({
                 fontSize: '0.9rem'
               }}
             >
-              Key Features:
+              Key Highlights:
             </Typography>
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               {features.map((feature, index) => (
@@ -303,56 +303,64 @@ const InterviewPrepDashboard: React.FC = () => {
   const tiles = [
     {
       title: "MCQ Practice",
-      description: "Test your knowledge with multiple-choice questions across various tech stacks and difficulty levels.",
+      description: "Practice curated MCQs by tech stack, job role, and company — with AI-powered explanations, so you don't just guess the answer, you truly understand it.",
       icon: <BookOpen size={28} color="white" />,
       gradient: `linear-gradient(135deg, ${theme.palette.primary.main} 0%, ${theme.palette.primary.dark} 100%)`,
       features: [
-        "500+ questions per tech stack",
-        "Difficulty levels 1-10",
-        "Instant feedback & scoring",
-        "Progress tracking"
+        "5,000+ questions per stack",
+        "Tech, role & company-based practice sets",
+        "AI explanations for deeper understanding",
+        "Skill-level based difficulty",
+        "Email key takeaways for revision & notes",
+        "New questions added weekly"
       ],
       isPremium: false,
       route: "mcq-practice"
     },
     {
       title: "Coding Practice",
-      description: "Solve coding challenges with AI-powered validation and personalized feedback on your solutions.",
+      description: "Sharpen your coding skills with hands-on challenges, AI-powered validation, and personalized feedback to help you think, solve, and optimize like real interviewers expect.",
       icon: <Code size={28} color="white" />,
       gradient: `linear-gradient(135deg, ${theme.palette.secondary.main} 0%, ${theme.palette.secondary.dark} 100%)`,
       features: [
-        "AI code validation",
-        "Multiple programming languages",
-        "Real-time feedback",
-        "Solution optimization tips"
+        "AI-driven code validation",
+        "Support for multiple programming languages",
+        "Real-time feedback & hints",
+        "Optimal solution suggestions & complexity insights",
+        "Practice by difficulty level",
+        "Email your solution notes for revision"
       ],
-      isPremium: false,
+      isPremium: true,
       route: "coding-practice"
     },
     {
       title: "AI Voice Interview",
-      description: "Experience realistic mock interviews with AI-powered voice interaction and comprehensive feedback.",
+      description: "Practice real interview scenarios with AI-powered voice questions and instant feedback — so you build confidence, improve communication, and get interview-ready faster.",
       icon: <Mic size={28} color="white" />,
       gradient: `linear-gradient(135deg, #4fb3a9 0%, #357a7a 100%)`,
       features: [
-        "Voice-based AI interviews",
-        "Resume-based questions",
-        "Real-time conversation",
-        "Detailed performance analysis"
+        "Realistic AI-powered voice questions",
+        "Behavioral & technical interview formats",
+        "Instant feedback on clarity, structure & confidence",
+        "Guidance on answering frameworks (STAR, etc.)",
+        "Replay and review responses",
+        "Email key feedback & improvement notes"
       ],
       isPremium: true,
       route: "ai-voice-interview"
     },
     {
       title: "Human Interview",
-      description: "Book live mock interviews with experienced mentors for personalized coaching and feedback.",
+      description: "Get real interview experience with working professionals from top companies — tailored to your resume and chosen job description, with detailed feedback to accelerate your improvement.",
       icon: <Users size={28} color="white" />,
       gradient: `linear-gradient(135deg, #10b981 0%, #059669 100%)`,
       features: [
-        "Expert human interviewers",
-        "45-minute sessions",
-        "Personalized coaching",
-        "Industry-specific guidance"
+        "Live 45-minute mock interviews",
+        "Interviewers from top companies & diverse industries",
+        "Customized to your resume & selected job role",
+        "Detailed performance feedback & improvement plan",
+        "Recording & notes available for review",
+        "Email actionable takeaways after each session"
       ],
       isPremium: true,
       route: "human-interview"
@@ -368,10 +376,11 @@ const InterviewPrepDashboard: React.FC = () => {
       <Box sx={{
         background: `linear-gradient(135deg, ${theme.palette.primary.main} 0%, ${theme.palette.primary.dark} 100%)`,
         color: 'white',
-        p: { xs: 3, md: 6 },
-        pb: { xs: 4, md: 8 }
+        p: { xs: 3, md: 4 },
+        pb: { xs: 4, md: 8 },
+        width: '100%'
       }}>
-        <Box sx={{ maxWidth: '1200px', mx: 'auto' }}>
+        <Box sx={{ maxWidth: '100%', width: '100%', px: { xs: 0, md: 2, lg: 3 } }}>
           <Typography
             variant="h2"
             sx={{
@@ -392,8 +401,8 @@ const InterviewPrepDashboard: React.FC = () => {
               maxWidth: '600px'
             }}
           >
-            Master your interviews with AI-powered practice, coding challenges, and expert guidance.
-          </Typography>
+           Build interview confidence with AI-powered practice, coding challenges, and expert coaching — all designed to help you get hired faster.
+           </Typography>
           
           {/* Stats Row */}
           <Box sx={{ 
@@ -403,21 +412,24 @@ const InterviewPrepDashboard: React.FC = () => {
             mt: 4
           }}>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-              <Brain size={20} color="rgba(255, 255, 255, 0.8)" />
               <Typography variant="body1" sx={{ opacity: 0.8 }}>
-                AI-Powered
+              ⚙️ AI-Powered
               </Typography>
             </Box>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-              <Target size={20} color="rgba(255, 255, 255, 0.8)" />
               <Typography variant="body1" sx={{ opacity: 0.8 }}>
-                Personalized
+              🎯 Personalized
               </Typography>
             </Box>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-              <Zap size={20} color="rgba(255, 255, 255, 0.8)" />
+              
               <Typography variant="body1" sx={{ opacity: 0.8 }}>
-                Real-time Feedback
+              ⚡Real-time Feedback
+              </Typography>
+            </Box>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <Typography variant="body1" sx={{ opacity: 0.8 }}>
+              📈 Progress Tracking
               </Typography>
             </Box>
           </Box>
@@ -425,17 +437,19 @@ const InterviewPrepDashboard: React.FC = () => {
       </Box>
 
       {/* Main Content */}
-      <Box sx={{ p: { xs: 3, md: 6 }, mt: -4 }}>
-        <Box sx={{ maxWidth: '1200px', mx: 'auto' }}>
+      <Box sx={{ p: { xs: 3, md: 4 }, mt: -4, width: '100%' }}>
+        <Box sx={{ maxWidth: '100%', width: '100%', px: { xs: 0, md: 2, lg: 3 } }}>
           
           {/* Premium Status Banner */}
           {!isPremiumUser && (
             <Fade in={true} timeout={1000}>
               <StyledCard sx={{
                 p: 3,
-                mb: 4,
+                mb: 6,
                 background: 'linear-gradient(135deg, #fef3c7 0%, #fde68a 100%)',
                 border: '1px solid #f59e0b',
+                maxWidth: '1200px',
+                mx: 'auto'
               }}>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
                   <Star size={24} color="#f59e0b" />
@@ -470,10 +484,12 @@ const InterviewPrepDashboard: React.FC = () => {
               sm: 'repeat(2, 1fr)', 
               md: 'repeat(2, 1fr)',
               lg: 'repeat(4, 1fr)',
-              xl: 'repeat(4, 1.2fr)'
+              xl: 'repeat(4, 1fr)'
             },
-            gap: 4,
-            maxWidth: '100%'
+            gap: { xs: 3, md: 3 },
+            width: '100%',
+            maxWidth: '100%',
+            mt: { xs: 2, md: 4 }
           }}>
             {tiles.map((tile, index) => (
               <InterviewPrepTile
@@ -516,11 +532,12 @@ const InterviewPrepDashboard: React.FC = () => {
                   <Brain size={28} color="white" />
                 </Avatar>
                 <Typography variant="h6" sx={{ fontWeight: 600, mb: 2 }}>
-                  AI-Powered Practice
+                AI-Driven Interview Training
                 </Typography>
                 <Typography variant="body2" color="text.secondary">
-                  Get realistic interview experiences with advanced AI that adapts to your responses and provides detailed feedback.
-                </Typography>
+                  
+Realistic AI interviews that adapt to your responses and give instant feedback on clarity, tone, structure, and confidence
+ </Typography>
               </StyledCard>
               
               <StyledCard sx={{ p: 3, textAlign: 'center', height: '100%' }}>
@@ -534,10 +551,10 @@ const InterviewPrepDashboard: React.FC = () => {
                   <Target size={28} color="white" />
                 </Avatar>
                 <Typography variant="h6" sx={{ fontWeight: 600, mb: 2 }}>
-                  Personalized Learning
+                Role-Based Prep
                 </Typography>
                 <Typography variant="body2" color="text.secondary">
-                  Tailored questions and challenges based on your target role, tech stack, and experience level.
+                Practice tailored to your resume, role, tech stack, and experience — just like real hiring pipelines.
                 </Typography>
               </StyledCard>
               
@@ -552,10 +569,10 @@ const InterviewPrepDashboard: React.FC = () => {
                   <Clock size={28} color="white" />
                 </Avatar>
                 <Typography variant="h6" sx={{ fontWeight: 600, mb: 2 }}>
-                  Flexible Scheduling
+                Learn From Experts
                 </Typography>
                 <Typography variant="body2" color="text.secondary">
-                  Practice anytime with AI features or book human interviews at your convenience with expert mentors.
+                Practice anytime with AI or schedule live mock interviews with working professionals — on your terms
                 </Typography>
               </StyledCard>
             </Box>
