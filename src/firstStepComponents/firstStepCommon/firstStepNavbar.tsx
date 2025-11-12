@@ -35,6 +35,7 @@ import {
   User,
   FileText,
   Plus,
+  X,
 } from 'lucide-react';
 import { useSelector } from 'react-redux';
 import { useNavigate, useLocation } from 'react-router-dom';
@@ -48,6 +49,7 @@ import {
   formatRelativeTime,
   Notification
 } from '../../firstStepServices/firstStepNotificationService';
+import FAQModal from '../firstStepMarketing/FAQModal';
 
 interface NavbarProps {
   windowProp?: () => Window;   
@@ -147,6 +149,8 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
 
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [faqModalOpen, setFaqModalOpen] = useState(false);
   const [notificationAnchor, setNotificationAnchor] = useState<null | HTMLElement>(null);
   const [hasCompletedInitialAuthCheck, setHasCompletedInitialAuthCheck] = useState(false);
   const isFirstRender = useRef(true);
@@ -294,6 +298,27 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
   };
 
   // Direct logout - Auth0 handles state clearing and redirect
+  const handleBookACallClick = (e?: React.MouseEvent) => {
+    if (e) {
+      e.preventDefault();
+    }
+
+    // Scroll to top
+    window.scrollTo({
+      top: 0,
+      behavior: 'smooth'
+    });
+
+    // Highlight form
+    const formCard = document.getElementById('consultation-form-card');
+    if (formCard) {
+      formCard.classList.add('highlight-form');
+      setTimeout(() => {
+        formCard.classList.remove('highlight-form');
+      }, 2000); // Duration of the animation
+    }
+  };
+
   const handleSignOut = async () => {
     console.log('🚪 Sign out from:', window.location.pathname);
     console.log('🚪 User role:', userInformation?.userRole);
@@ -332,7 +357,7 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
         <Typography
           variant="h4"
           sx={{
-            fontFamily: "Rotunda Regular, sans-serif",
+            fontFamily: "'Geologica', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif",
             color: theme.palette.primary.main,
             fontWeight: 700,
             mb: 1
@@ -414,52 +439,165 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
   const container = windowProp !== undefined ? () => windowProp().document.body : undefined;
 
   return (
-    <Box sx={{ display: 'flex' }}>
+    <>
       <CssBaseline />
       <AppBar
-        position="fixed"
+        position="sticky"
         sx={{
-          backgroundColor: 'rgba(248, 250, 252, 0.95)',
-          backdropFilter: 'blur(20px)',
-          borderBottom: '1px solid rgba(226, 232, 240, 0.8)',
-          boxShadow: '0 4px 20px rgba(0, 0, 0, 0.08)',
-          zIndex: theme.zIndex.drawer + 1,
+          backgroundColor: '#f5f9fa',
+          top: 0,
+          zIndex: 50,
+          boxShadow: 'none',
         }}
       >
-        <Toolbar sx={{ minHeight: '70px !important', px: { xs: 2, md: 4 } }}>
-          {/* Mobile Menu Button - Only show when authenticated and loaded */}
-          {!isLoadingAuth && isAuthenticated && (
-            <Tooltip title="Menu">
-              <IconButton
-                color="inherit"
-                aria-label="open drawer"
-                edge="start"
-                onClick={handleDrawerToggle}
-                sx={{
-                  mr: 2,
-                  display: { md: 'none' },
-                  color: theme.palette.primary.main
-                }}
-              >
-                <MenuIcon size={24} />
-              </IconButton>
-            </Tooltip>
+        <Toolbar sx={{ 
+          minHeight: { xs: '64px !important', md: '96px !important' },
+          px: { xs: 3, md: '5rem' },
+          justifyContent: 'space-between',
+          position: 'relative',
+        }}>
+          {/* Mobile Menu Button */}
+          {!isLoadingAuth && (
+            <IconButton
+              color="inherit"
+              aria-label="toggle menu"
+              edge="start"
+              onClick={() => {
+                if (isAuthenticated) {
+                  handleDrawerToggle();
+                } else {
+                  setMobileMenuOpen(!mobileMenuOpen);
+                }
+              }}
+              sx={{
+                mr: 2,
+                display: { md: 'none' },
+                color: '#023345',
+              }}
+            >
+              {mobileMenuOpen ? <X size={24} /> : <MenuIcon size={24} />}
+            </IconButton>
           )}
 
           {/* Logo */}
           <Typography
-            variant="h4"
             component="div"
+            
             sx={{
-              fontFamily: "Rotunda Regular, sans-serif",
-              fontWeight: 700,
-              color: theme.palette.primary.main,
-              flexGrow: { xs: 1, md: 0 },
-              mr: { md: 4 }
+              fontSize: { xs: '2rem', md: '2.25rem' },
+              fontWeight: 470,
+              color: '#023345',
+              letterSpacing: '-0.025em',
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              fontFamily: "'Geologica', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif",
             }}
           >
             FirstStep
           </Typography>
+
+          {/* Desktop Navigation - Show marketing links when not authenticated */}
+          {!isLoadingAuth && !isAuthenticated && (
+            <Box sx={{
+              display: { xs: 'none', md: 'flex' },
+              gap: '4.5rem',
+              alignItems: 'center',
+              position: 'absolute',
+              left: '50%',
+              transform: 'translateX(-50%)',
+              fontWeight: 300,
+              fontSize: '1rem',
+            }}>
+              <Button
+                onClick={() => {
+                  const element = document.getElementById('whyfirststep');
+                  if (element) {
+                    element.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                  }
+                }}
+                sx={{
+                  color: '#023345',
+                  fontWeight: 300,
+                  fontSize: '1rem',
+                  textTransform: 'none',
+                  letterSpacing: '-0.025em',
+                  px: 0,
+                  fontFamily: "'Geologica', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif",
+                  '&:hover': {
+                    textDecoration: 'underline',
+                    backgroundColor: 'transparent',
+                  },
+                }}
+              >
+                Why FirstStep
+              </Button>
+              <Button
+                onClick={() => {
+                  const element = document.getElementById('howitworks');
+                  if (element) {
+                    element.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                  }
+                }}
+                sx={{
+                  color: '#023345',
+                  fontWeight: 300,
+                  fontSize: '1rem',
+                  textTransform: 'none',
+                  letterSpacing: '-0.025em',
+                  px: 0,
+                  fontFamily: "'Geologica', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif",
+                  '&:hover': {
+                    textDecoration: 'underline',
+                    backgroundColor: 'transparent',
+                  },
+                }}
+              >
+                How it Works
+              </Button>
+              <Button
+                onClick={() => {
+                  const element = document.getElementById('pricing');
+                  if (element) {
+                    element.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                  }
+                }}
+                sx={{
+                  color: '#023345',
+                  fontWeight: 300,
+                  fontSize: '1rem',
+                  textTransform: 'none',
+                  letterSpacing: '-0.025em',
+                  px: 0,
+                  fontFamily: "'Geologica', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif",
+                  '&:hover': {
+                    textDecoration: 'underline',
+                    backgroundColor: 'transparent',
+                  },
+                }}
+              >
+                Pricing
+              </Button>
+              <Button
+                onClick={() => setFaqModalOpen(true)}
+                sx={{
+                  color: '#023345',
+                  fontWeight: 300,
+                  fontSize: '1rem',
+                  textTransform: 'none',
+                  letterSpacing: '-0.025em',
+                  px: 0,
+                  fontFamily: "'Geologica', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif",
+                  '&:hover': {
+                    textDecoration: 'underline',
+                    backgroundColor: 'transparent',
+                  },
+                }}
+              >
+                FAQ
+              </Button>
+            </Box>
+          )}
 
           {/* Desktop Navigation - Only show when authenticated and loaded */}
           {!isLoadingAuth && isAuthenticated && (
@@ -484,7 +622,7 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
                       onClick={() => handleNavigation(item.path)}
                       startIcon={IconComponent ? <IconComponent size={18} /> : undefined}
                       sx={{
-                        fontFamily: "Rotunda Regular, sans-serif",
+                        fontFamily: "'Geologica', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif",
                         color: isActive ? theme.palette.primary.main : theme.palette.text.secondary,
                         fontWeight: isActive ? 600 : 500,
                         fontSize: "0.95rem",
@@ -511,8 +649,8 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
             </Box>
           )}
 
-          {/* Right Side Actions */}
-          <Box sx={{ display: "flex", gap: 2, alignItems: "center", ml: "auto" }}>
+          {/* Right Side Actions - Desktop */}
+          <Box sx={{ display: { xs: 'none', md: "flex" }, gap: 2, alignItems: "center", ml: "auto" }}>
             {(() => {
               if (isLoadingAuth) {
                 console.log('🔄 SHOWING LOADER - still loading authentication state');
@@ -597,26 +735,184 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
               </>
                 );
               } else {
-                console.log('🔓 NOT showing loader - rendering layout:', {
-                  isAuthenticated,
-                  userRole: userInformation?.userRole,
-                  isAdmin: userInformation?.isAdmin,
-                  auth0Loading,
-                  isUserInfoLoading,
-                  hasCompletedInitialAuthCheck,
-                  isFirstRender: isFirstRender.current,
-                  hasReduxUser: !!userInformation?.user,
-                  isLoadingAuth
-                });
+                // Not authenticated - show Auth buttons and Book a Call button
                 return (
-                  /* Auth Buttons - Only show when not authenticated and not loading */
-                  <AuthButtons />
+                  <>
+                    <AuthButtons />
+                    <Button
+                      onClick={handleBookACallClick}
+                      variant="contained"
+                      sx={{
+                        backgroundColor: '#2a8e9e',
+                        color: 'white',
+                        borderRadius: '1rem',
+                        px: 3,
+                        py: 1,
+                        fontSize: '1.05rem',
+                        fontWeight: 400,
+                        letterSpacing: '-0.025em',
+                        textTransform: 'none',
+                        border: '1px solid transparent',
+                        '&:hover': {
+                          backgroundColor: 'rgba(42, 142, 158, 0.9)',
+                        },
+                      }}
+                    >
+                      Book a Call
+                    </Button>
+                  </>
                 );
               }
             })()}
+          </Box>
 
-            {/* User Menu */}
-            <Menu
+          {/* Mobile Menu Overlay for Unauthenticated Users */}
+          {!isLoadingAuth && !isAuthenticated && mobileMenuOpen && (
+            <Box
+              sx={{
+                display: { md: 'none' },
+                position: 'fixed',
+                top: { xs: '64px', md: '96px' },
+                left: 0,
+                right: 0,
+                bottom: 0,
+                backgroundColor: 'rgba(245, 249, 250, 0.95)',
+                zIndex: 40,
+                overflowY: 'auto',
+              }}
+            >
+              <Box
+                sx={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  minHeight: '100%',
+                  gap: 4,
+                  py: 8,
+                }}
+              >
+                <Button
+                  onClick={() => {
+                    const element = document.getElementById('whyfirststep');
+                    if (element) {
+                      element.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    }
+                    setMobileMenuOpen(false);
+                  }}
+                  sx={{
+                    color: '#023345',
+                    fontSize: '1.5rem',
+                    fontWeight: 300,
+                    textTransform: 'none',
+                    letterSpacing: '-0.025em',
+                    '&:hover': {
+                      textDecoration: 'underline',
+                      backgroundColor: 'transparent',
+                    },
+                  }}
+                >
+                  Why FirstStep
+                </Button>
+                <Button
+                  onClick={() => {
+                    const element = document.getElementById('howitworks');
+                    if (element) {
+                      element.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    }
+                    setMobileMenuOpen(false);
+                  }}
+                  sx={{
+                    color: '#023345',
+                    fontSize: '1.5rem',
+                    fontWeight: 300,
+                    textTransform: 'none',
+                    letterSpacing: '-0.025em',
+                    '&:hover': {
+                      textDecoration: 'underline',
+                      backgroundColor: 'transparent',
+                    },
+                  }}
+                >
+                  How it Works
+                </Button>
+                <Button
+                  onClick={() => {
+                    const element = document.getElementById('pricing');
+                    if (element) {
+                      element.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    }
+                    setMobileMenuOpen(false);
+                  }}
+                  sx={{
+                    color: '#023345',
+                    fontSize: '1.5rem',
+                    fontWeight: 300,
+                    textTransform: 'none',
+                    letterSpacing: '-0.025em',
+                    '&:hover': {
+                      textDecoration: 'underline',
+                      backgroundColor: 'transparent',
+                    },
+                  }}
+                >
+                  Pricing
+                </Button>
+                <Button
+                  onClick={() => {
+                    setFaqModalOpen(true);
+                    setMobileMenuOpen(false);
+                  }}
+                  sx={{
+                    color: '#023345',
+                    fontSize: '1.5rem',
+                    fontWeight: 300,
+                    textTransform: 'none',
+                    letterSpacing: '-0.025em',
+                    '&:hover': {
+                      textDecoration: 'underline',
+                      backgroundColor: 'transparent',
+                    },
+                  }}
+                >
+                  FAQ
+                </Button>
+                <Box sx={{ mt: 4 }}>
+                  <Button
+                    onClick={(e) => {
+                      handleBookACallClick(e);
+                      setMobileMenuOpen(false);
+                    }}
+                    variant="contained"
+                    sx={{
+                      backgroundColor: '#2a8e9e',
+                      color: 'white',
+                      borderRadius: '1rem',
+                      px: 4,
+                      py: 1.5,
+                      fontSize: '1rem',
+                      fontWeight: 400,
+                      letterSpacing: '-0.025em',
+                      textTransform: 'none',
+                      '&:hover': {
+                        backgroundColor: 'rgba(42, 142, 158, 0.9)',
+                      },
+                    }}
+                  >
+                    Book a Call
+                  </Button>
+                </Box>
+              </Box>
+            </Box>
+          )}
+        </Toolbar>
+      </AppBar>
+
+      {/* FAQ Modal */}
+      <FAQModal open={faqModalOpen} onClose={() => setFaqModalOpen(false)} />
+
+      {/* User Menu */}
+      <Menu
               anchorEl={anchorEl}
               open={open}
               onClose={handleClose}
@@ -782,9 +1078,6 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
                 </>
               )}
             </Menu>
-          </Box>
-        </Toolbar>
-      </AppBar>
 
       {/* Mobile Drawer */}
       <Drawer
@@ -805,7 +1098,7 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
       >
         {drawer}
       </Drawer>
-    </Box>
+    </>
   );
 };
 
