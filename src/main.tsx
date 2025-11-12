@@ -39,10 +39,19 @@ try {
   console.log(' Creating React root...');
   const root = createRoot(rootElement);
   
+  // Get Auth0 config from environment variables
+  const auth0Domain = import.meta.env.VITE_AUTH0_DOMAIN;
+  const auth0ClientId = import.meta.env.VITE_AUTH0_CLIENT_ID;
+  const auth0CallbackUrl = import.meta.env.VITE_AUTH0_CALLBACK_URL;
+
+  if (!auth0Domain || !auth0ClientId || !auth0CallbackUrl) {
+    throw new Error('Missing required Auth0 environment variables. Please check your .env-cmdrc.json file.');
+  }
+
   console.log(' Auth0 config:', {
-    domain: "dev-app0lbs2pjcoxxuv.us.auth0.com",
-    clientId: "Jmsqt345CZHEllR2T7BblTti6fZHmVBr",
-    redirectUri: "https://firststep-frontend.onrender.com"
+    domain: auth0Domain,
+    clientId: auth0ClientId,
+    redirectUri: auth0CallbackUrl
   });
   
   console.log(' Rendering app...');
@@ -59,10 +68,10 @@ try {
       root.render(
         <StrictMode>
           <Auth0Provider
-            domain="dev-88if81s7lx6zami7.us.auth0.com"
-            clientId="2Kx267zGdxUqQ81so4hNw45qdAFWi2Da"
+            domain={auth0Domain}
+            clientId={auth0ClientId}
             authorizationParams={{
-              redirect_uri: "https://firststep-frontend.onrender.com",
+              redirect_uri: auth0CallbackUrl,
             }}
             onRedirectCallback={(appState) => {
               console.log(' Auth0: Redirect callback triggered', appState);
@@ -108,5 +117,3 @@ try {
     `;
   }
 }
-
-
