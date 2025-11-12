@@ -1359,7 +1359,11 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
                 </Typography>
                 <Box sx={{ display: 'flex', gap: 2, alignItems: 'center', flexWrap: 'wrap' }}>
                   <Chip 
-                    label={ 'Standard User'} 
+                    label={
+                      directPremiumSubscription?.type === 'Normal Plan' 
+                        ? 'Standard User' 
+                        : directPremiumSubscription?.type
+                    } 
                     sx={{
                       background: theme.palette.secondary.main,
                       color: 'white',

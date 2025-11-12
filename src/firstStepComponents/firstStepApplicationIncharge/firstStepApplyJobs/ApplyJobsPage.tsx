@@ -2402,13 +2402,7 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
                       </TableCell>
                       <TableCell align="center" sx={{ py: 2 }}>
                         <Typography variant="body2" color="text.secondary" sx={{ fontSize: '0.875rem' }}>
-                          {job.appliedAt 
-                            ? new Date(job.appliedAt).toLocaleDateString('en-US', { 
-                                month: 'short', 
-                                day: 'numeric', 
-                                year: 'numeric' 
-                              })
-                            : job.date 
+                          {job.date 
                               ? new Date(job.date).toLocaleDateString('en-US', { 
                                   month: 'short', 
                                   day: 'numeric', 
