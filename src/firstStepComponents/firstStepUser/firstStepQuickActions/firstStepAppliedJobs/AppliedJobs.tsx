@@ -11,7 +11,6 @@ import isSameOrAfter from 'dayjs/plugin/isSameOrAfter';
 import { Calendar, Crown, Eye, Briefcase, Building, MapPin, Clock } from 'lucide-react';
 import { useSelector, useDispatch } from 'react-redux';
 import { useAuth0 } from '@auth0/auth0-react';
-import Navbar from '../../../firstStepCommon/firstStepNavbar';
 import { fetchAppliedJobsWithDetails } from '../../../../firstStepStore/firstStepReducer';
 import type { AppDispatch } from '../../../../firstStepStore/firstStepStore';
 
@@ -273,20 +272,11 @@ const AppliedJobs: React.FC = () => {
   };
 
   return (
-    <Box sx={{ display: 'flex' }}>
-      <Navbar />
-      <Box component="main" sx={{ 
-        flexGrow: 1, 
-        px: { xs: 1, md: 2 },
-        minHeight: '100vh',
-      }}>
-        <Box sx={{ 
-          maxWidth: '1400px', 
-          mx: 'auto', 
-          pt: '75px',
-          px: { xs: 1, md: 2 },
-          pb: { xs: 1, md: 2 },
-        }}>
+    <Box sx={{ 
+      maxWidth: '1400px', 
+      mx: 'auto', 
+      width: '100%',
+    }}>
           {/* Page Header */}
           <Box sx={{ mb: 4 }}>
             <Typography
@@ -527,8 +517,6 @@ const AppliedJobs: React.FC = () => {
               </Card>
             </Box>
           </Box>
-        </Box>
-      </Box>
     </Box>
   );
 };

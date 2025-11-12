@@ -33,6 +33,9 @@ import HumanInterview from "../firstStepUser/firstStepInterviewPrep/HumanIntervi
 // Learning Center Component
 import LearningCenter from "../firstStepUser/firstStepLearningCenter/LearningCenter";
 
+// Profile Component
+import Profile from "../firstStepUser/firstStepProfile/Profile";
+
 import SchoolIcon from "@mui/icons-material/School";
 import PersonIcon from "@mui/icons-material/Person";
 import MoreHorizIcon from "@mui/icons-material/MoreHoriz";
@@ -165,7 +168,7 @@ console.log(' AuthGuard:', typeof FirstStepAuthGuard !== 'undefined');
           },
           {
             path: "profile",
-            Component: () => <FirstStepAuthGuard Component={() => <div>Regular User Profile Page</div>} />,
+            Component: () => <FirstStepAuthGuard Component={Profile} />,
             errorElement: <div>Error loading profile page</div>,
           },
           {

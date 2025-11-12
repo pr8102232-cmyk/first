@@ -438,7 +438,7 @@ const ApplyJobsPage: React.FC = () => {
     const createdByMatch = createdByFilter === 'all' || job.job_creation_type === createdByFilter;
     
     const dateMatch = !selectedDate || !selectedCandidateId || 
-      formatDateForAPI(new Date(job.appliedAt || job.date)) === formatDateForAPI(selectedDate);
+      formatDateForAPI(new Date(job.date)) === formatDateForAPI(selectedDate);
     
     if (!selectedCandidateId) {
       return categoryMatch && searchMatch && createdByMatch && dateMatch;

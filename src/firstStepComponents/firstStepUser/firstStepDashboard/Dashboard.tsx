@@ -16,16 +16,18 @@ import {
   Backdrop,
   Dialog,
   DialogContent,
+  DialogTitle,
+  DialogActions,
 } from '@mui/material';
 import { styled, keyframes } from '@mui/material/styles';
 import { 
   ArrowRight,
   Activity,
-  Award,
   Lock,
   X,
   AlertTriangle,
-  CheckCircle
+  CheckCircle,
+  Info
 } from 'lucide-react';
 import { useSelector, useDispatch } from 'react-redux';
 import QuickActions from '../firstStepQuickActions/QuickActions';
@@ -114,23 +116,27 @@ const PremiumLockOverlay = styled(Box)(() => ({
   left: 0,
   right: 0,
   bottom: 0,
-  background: 'rgba(255, 255, 255, 0.5)',
-  backdropFilter: 'blur(3px)',
-  WebkitBackdropFilter: 'blur(3px)', // Safari support
+  background: 'rgba(255, 255, 255, 0.15)',
+  backdropFilter: 'blur(1px)',
+  WebkitBackdropFilter: 'blur(0.5px)', // Safari support
   display: 'flex',
   flexDirection: 'column',
   alignItems: 'center',
   justifyContent: 'center',
   borderRadius: 'inherit',
   zIndex: 10,
+  pointerEvents: 'none', // Allow clicks to pass through to elements with higher z-index
   transition: 'all 0.4s cubic-bezier(0.4, 0, 0.2, 1)',
-  border: '1px solid rgba(0, 0, 0, 0.1)',
+  border: '1px solid rgba(0, 0, 0, 0.05)',
   '&:hover': {
-    background: 'rgba(255, 255, 255, 0.6)',
-    backdropFilter: 'blur(6px)',
-    WebkitBackdropFilter: 'blur(6px)',
+    background: 'rgba(255, 255, 255, 0.2)',
+    backdropFilter: 'blur(1px)',
+    WebkitBackdropFilter: 'blur(1px)',
     transform: 'scale(1.01)',
     boxShadow: '0 20px 40px rgba(0, 0, 0, 0.1)',
+  },
+  '& > *': {
+    pointerEvents: 'auto', // Re-enable pointer events for lock icon and text
   },
 }));
 
@@ -174,6 +180,22 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
   const [userBanners, setUserBanners] = useState<Banner[]>([]);
   const [bannersLoading, setBannersLoading] = useState(false);
   const [dismissedBanners, setDismissedBanners] = useState<Set<string>>(new Set());
+  
+  // Info dialog state
+  const [infoDialogOpen, setInfoDialogOpen] = useState(false);
+  const [infoDialogContent, setInfoDialogContent] = useState<{ title: string; description: string } | null>(null);
+  
+  // Helper function to open info dialog
+  const handleInfoClick = (title: string, description: string) => {
+    setInfoDialogContent({ title, description });
+    setInfoDialogOpen(true);
+  };
+  
+  // Helper function to close info dialog
+  const handleInfoClose = () => {
+    setInfoDialogOpen(false);
+    setInfoDialogContent(null);
+  };
   
   // Get backend data from Redux
   const backendUser = useSelector((state: any) => state.userInformation?.user);
@@ -235,7 +257,7 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
   const subscriptionProgress = getSubscriptionProgress();
   
   // Premium Lock Component - Blur Effect with Lock Icon
-  const PremiumLock = ({ children }: { children: React.ReactNode }) => {
+  const PremiumLock = ({ children, infoTooltip }: { children: React.ReactNode; infoTooltip?: string }) => {
     if (isPremiumUser) {
       return <>{children}</>;
     }
@@ -1283,7 +1305,8 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
                 maxWidth: '600px'
               }}
             >
-              Your personalized dashboard to track your job search progress and achievements.
+              Your personalized dashboard to track your job search progress,          
+              learn new skills, practice for interviews, and stay ahead — all in one place.
             </Typography>
           </Box>
 
@@ -1336,7 +1359,7 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
                 </Typography>
                 <Box sx={{ display: 'flex', gap: 2, alignItems: 'center', flexWrap: 'wrap' }}>
                   <Chip 
-                    label={directPremiumSubscription?.type || 'Normal Plan'} 
+                    label={ 'Standard User'} 
                     sx={{
                       background: theme.palette.secondary.main,
                       color: 'white',
@@ -1356,223 +1379,11 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
                       Update Profile
                     </Button>
                   </Tooltip>
-                  <Tooltip title="View Achievements">
-                    <Button 
-                      variant="outlined" 
-                      startIcon={<Award size={16} />}
-                      sx={{
-                        borderColor: theme.palette.secondary.main,
-                        color: theme.palette.secondary.main,
-                        '&:hover': { 
-                          borderColor: theme.palette.secondary.dark,
-                          background: `${theme.palette.secondary.main}10`
-                        }
-                      }}
-                    >
-                      View Achievements
-                    </Button>
-                  </Tooltip>
                 </Box>
               </Box>
             </Box>
           </StyledCard>
 
-
-          {/* Assigned Tasks Section - Only for normal users */}
-          {isAuthenticated && !isAdmin && (
-            <PremiumLock>
-              <StyledCard sx={{ p: 4, mb: 6, background: 'white' }}>
-                <Typography
-                  variant="h4"
-                  sx={{
-                    fontFamily: "Rotunda Regular, sans-serif",
-                    color: theme.palette.primary.main,
-                    fontWeight: 700,
-                    mb: 3
-                  }}
-                >
-                  Assigned Tasks
-                </Typography>
-
-                {tasksLoading ? (
-                  <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', py: 4 }}>
-                    <CircularProgress />
-                  </Box>
-                ) : tasksError ? (
-                  <Box sx={{ p: 3, textAlign: 'center' }}>
-                    <AlertTriangle size={24} color={theme.palette.error.main} style={{ marginBottom: 8 }} />
-                    <Typography variant="body2" color="error">
-                      {tasksError}
-                    </Typography>
-                  </Box>
-                ) : (() => {
-                  // Filter out completed tasks - they should disappear from dashboard
-                  const activeTasks = userTasks.filter((task: any) => task.task_status !== 'COMPLETED');
-                  
-                  if (activeTasks.length === 0) {
-                    return (
-                      <Box sx={{ p: 3, textAlign: 'center' }}>
-                        <Typography variant="body1" color="text.secondary">
-                          {'No tasks assigned yet'}
-                        </Typography>
-                      </Box>
-                    );
-                  }
-                  
-                  return (
-                    <Box sx={{ 
-                      display: 'grid', 
-                      gridTemplateColumns: { xs: '1fr', md: 'repeat(auto-fill, minmax(300px, 1fr))' },
-                      gap: 3
-                    }}>
-                      {activeTasks.map((task: any) => {
-                      // Helper function to get task type display info
-                      const getTaskTypeInfo = (taskType: string) => {
-                        const typeMap: Record<string, { name: string; icon: string; colors: { bg: string; border: string; text: string; button: string } }> = {
-                          'intake-form': {
-                            name: 'Intake Form',
-                            icon: '📋',
-                            colors: { bg: 'linear-gradient(135deg, #e0f2fe 0%, #f0f9ff 100%)', border: theme.palette.info.light, text: theme.palette.info.dark, button: theme.palette.info.main }
-                          },
-                          'payment-link': {
-                            name: 'Payment Link',
-                            icon: '💳',
-                            colors: { bg: 'linear-gradient(135deg, #f0fdf4 0%, #f7fee7 100%)', border: '#86efac', text: '#166534', button: '#10b981' }
-                          },
-                          'custom-document': {
-                            name: 'Custom Document',
-                            icon: '📎',
-                            colors: { bg: 'linear-gradient(135deg, #faf5ff 0%, #f3e8ff 100%)', border: '#c4b5fd', text: '#7c3aed', button: '#8b5cf6' }
-                          },
-                          'survey': {
-                            name: 'Survey',
-                            icon: '📊',
-                            colors: { bg: 'linear-gradient(135deg, #fff7ed 0%, #fffbeb 100%)', border: '#fcd34d', text: '#92400e', button: '#f59e0b' }
-                          },
-                          'document': {
-                            name: 'Document Review',
-                            icon: '📄',
-                            colors: { bg: 'linear-gradient(135deg, #fef3c7 0%, #fde68a 100%)', border: '#fbbf24', text: '#78350f', button: '#f59e0b' }
-                          },
-                          'meeting': {
-                            name: 'Meeting',
-                            icon: '📅',
-                            colors: { bg: 'linear-gradient(135deg, #fce7f3 0%, #fdf2f8 100%)', border: '#f9a8d4', text: '#9f1239', button: '#ec4899' }
-                          }
-                        };
-                        return typeMap[taskType] || {
-                          name: taskType.replace('-', ' ').replace(/\b\w/g, (l: string) => l.toUpperCase()),
-                          icon: '📌',
-                          colors: { bg: 'linear-gradient(135deg, #f1f5f9 0%, #f8fafc 100%)', border: theme.palette.grey[300], text: theme.palette.text.primary, button: theme.palette.primary.main }
-                        };
-                      };
-
-                      const taskInfo = getTaskTypeInfo(task.task_type);
-                      const isCompleted = task.task_status === 'COMPLETED';
-                      const isRejected = task.task_status === 'REJECTED';
-                      const isTodo = task.task_status === 'TODO';
-
-                      // Format due date
-                      const formatDueDate = (dateStr: string) => {
-                        if (!dateStr) return null;
-                        try {
-                          const date = new Date(dateStr);
-                          return date.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
-                        } catch {
-                          return dateStr;
-                        }
-                      };
-
-                      const dueDate = task.task_duedate ? formatDueDate(task.task_duedate) : null;
-                      const isOverdue = dueDate && new Date(task.task_duedate) < new Date() && isTodo;
-
-                      return (
-                        <Box
-                          key={task._id}
-                          sx={{
-                            p: 3,
-                            borderRadius: 2,
-                            background: isCompleted ? 'linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%)' : isRejected ? 'linear-gradient(135deg, #fef2f2 0%, #fee2e2 100%)' : taskInfo.colors.bg,
-                            border: `1px solid ${isCompleted ? '#86efac' : isRejected ? '#fca5a5' : taskInfo.colors.border}`,
-                            textAlign: 'center',
-                            position: 'relative',
-                            opacity: isCompleted ? 0.7 : 1
-                          }}
-                        >
-                         
-
-                          <Typography variant="h6" sx={{ fontWeight: 600, color: taskInfo.colors.text, mb: 1, mt: 1 }}>
-                            {taskInfo.icon} {task.task_title || taskInfo.name}
-                          </Typography>
-
-                          {task.task_description && (
-                            <Typography variant="body2" color="text.secondary" sx={{ mb: 2, minHeight: 40 }}>
-                              {task.task_description}
-                            </Typography>
-                          )}
-
-                          {dueDate && (
-                            <Typography variant="caption" sx={{ 
-                              display: 'block', 
-                              mb: 2,
-                              color: isOverdue ? '#ef4444' : 'text.secondary',
-                              fontWeight: isOverdue ? 600 : 400
-                            }}>
-                              {isOverdue ? '⚠️ Overdue: ' : '📅 Due: '}{dueDate}
-                            </Typography>
-                          )}
-
-                          {!isCompleted && !isRejected && (
-                            <Button
-                              variant="contained"
-                              onClick={() => handleTaskButtonClick(task)}
-                              sx={{
-                                background: taskInfo.colors.button,
-                                '&:hover': { background: taskInfo.colors.button, opacity: 0.9 }
-                              }}
-                            >
-                              {task.task_type === 'intake-form' ? 'Complete Form' :
-                               task.task_type === 'payment-link' ? 'Make Payment' :
-                               task.task_type === 'custom-document' ? 'View Document' :
-                               task.task_type === 'survey' ? 'Take Survey' :
-                               task.task_type === 'document' ? 'Review Document' :
-                               task.task_type === 'meeting' ? 'Schedule Meeting' :
-                               'Complete Task'}
-                            </Button>
-                          )}
-
-                          {isCompleted && (
-                            <Chip 
-                              icon={<CheckCircle size={16} />}
-                              label="Task Completed" 
-                              sx={{ 
-                                backgroundColor: '#10b981',
-                                color: 'white',
-                                fontWeight: 600
-                              }} 
-                            />
-                          )}
-
-                          {isRejected && (
-                            <Chip 
-                              icon={<X size={16} />}
-                              label="Task Rejected" 
-                              sx={{ 
-                                backgroundColor: '#ef4444',
-                                color: 'white',
-                                fontWeight: 600
-                              }} 
-                            />
-                          )}
-                        </Box>
-                      );
-                      })}
-                    </Box>
-                  );
-                })()}
-              </StyledCard>
-            </PremiumLock>
-          )}
 
           {/* Stats Overview - Website Style Cards - Only show when authenticated */}
           {isAuthenticated && (
@@ -1583,64 +1394,127 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
               mb: 6 
             }}>
               {/* Jobs Applied - Premium Feature */}
-              <PremiumLock>
-                <StyledCard sx={{
-                  background: `linear-gradient(135deg, ${theme.palette.primary.main}, ${theme.palette.primary.dark})`,
-                  color: 'white',
-                  p: 4,
-                  textAlign: 'center'
-                }}>
-                  <Typography variant="h3" sx={{ fontWeight: 700, mb: 2, fontSize: '3rem' }}>
-                    {stats.jobsApplied}
-                  </Typography>
-                  <Typography variant="h5" sx={{ fontWeight: 600, mb: 1 }}>
-                    Jobs Applied
-                  </Typography>
-                  <Typography variant="body1" sx={{ opacity: 0.9 }}>
-                    Applications submitted this month
-                  </Typography>
-                </StyledCard>
-              </PremiumLock>
+              <Box sx={{ position: 'relative' }}>
+                <IconButton
+                  onClick={() => handleInfoClick('Jobs Applied', 'View the jobs applied on your behalf and track their progress in one place.')}
+                  sx={{
+                    position: 'absolute',
+                    top: 8,
+                    right: 8,
+                    color: 'white',
+                    opacity: 0.8,
+                    zIndex: 30,
+                    pointerEvents: 'auto',
+                    '&:hover': {
+                      opacity: 1,
+                      backgroundColor: 'rgba(255, 255, 255, 0.1)'
+                    }
+                  }}
+                >
+                  <Info size={18} />
+                </IconButton>
+                <PremiumLock>
+                  <StyledCard sx={{
+                    background: `linear-gradient(135deg, ${theme.palette.primary.main}, ${theme.palette.primary.dark})`,
+                    color: 'white',
+                    p: 4,
+                    textAlign: 'center',
+                    position: 'relative'
+                  }}>
+                    <Typography variant="h3" sx={{ fontWeight: 700, mb: 2, fontSize: '3rem' }}>
+                      {stats.jobsApplied}
+                    </Typography>
+                    <Typography variant="h5" sx={{ fontWeight: 600, mb: 1 }}>
+                      Jobs Applied
+                    </Typography>
+                    <Typography variant="body1" sx={{ opacity: 0.9 }}>
+                      Applications submitted this month
+                    </Typography>
+                  </StyledCard>
+                </PremiumLock>
+              </Box>
 
               {/* Time Saved - Premium Feature */}
-              <PremiumLock>
-                <StyledCard sx={{
-                  background: `linear-gradient(135deg, ${theme.palette.secondary.main}, ${theme.palette.secondary.dark})`,
-                  color: 'white',
-                  p: 4,
-                  textAlign: 'center'
-                }}>
-                  <Typography variant="h3" sx={{ fontWeight: 700, mb: 2, fontSize: '3rem' }}>
-                    {stats.timeSaved}
-                  </Typography>
-                  <Typography variant="h5" sx={{ fontWeight: 600, mb: 1 }}>
-                    Time Saved
-                  </Typography>
-                  <Typography variant="body1" sx={{ opacity: 0.9 }}>
-                    Through automated applications
-                  </Typography>
-                </StyledCard>
-              </PremiumLock>
+              <Box sx={{ position: 'relative' }}>
+                <IconButton
+                  onClick={() => handleInfoClick('Time Saved', 'Track the total hours saved by letting us apply to jobs for you — so you can focus on preparing, learning, and interviewing.')}
+                  sx={{
+                    position: 'absolute',
+                    top: 8,
+                    right: 8,
+                    color: 'white',
+                    opacity: 0.8,
+                    zIndex: 30,
+                    pointerEvents: 'auto',
+                    '&:hover': {
+                      opacity: 1,
+                      backgroundColor: 'rgba(255, 255, 255, 0.1)'
+                    }
+                  }}
+                >
+                  <Info size={18} />
+                </IconButton>
+                <PremiumLock>
+                  <StyledCard sx={{
+                    background: `linear-gradient(135deg, ${theme.palette.secondary.main}, ${theme.palette.secondary.dark})`,
+                    color: 'white',
+                    p: 4,
+                    textAlign: 'center',
+                    position: 'relative'
+                  }}>
+                    <Typography variant="h3" sx={{ fontWeight: 700, mb: 2, fontSize: '3rem' }}>
+                      {stats.timeSaved}
+                    </Typography>
+                    <Typography variant="h5" sx={{ fontWeight: 600, mb: 1 }}>
+                      Time Saved
+                    </Typography>
+                    <Typography variant="body1" sx={{ opacity: 0.9 }}>
+                      Through automated applications
+                    </Typography>
+                  </StyledCard>
+                </PremiumLock>
+              </Box>
 
-              {/* Success Rate - Premium Feature */}
-              <PremiumLock>
-                <StyledCard sx={{
-                  background: 'linear-gradient(135deg, #10b981, #059669)',
-                  color: 'white',
-                  p: 4,
-                  textAlign: 'center'
-                }}>
-                  <Typography variant="h3" sx={{ fontWeight: 700, mb: 2, fontSize: '3rem' }}>
-                    {stats.successRate}%
-                  </Typography>
-                  <Typography variant="h5" sx={{ fontWeight: 600, mb: 1 }}>
-                    Success Rate
-                  </Typography>
-                  <Typography variant="body1" sx={{ opacity: 0.9 }}>
-                    Interview to offer conversion
-                  </Typography>
-                </StyledCard>
-              </PremiumLock>
+              {/* Responses - Premium Feature */}
+              <Box sx={{ position: 'relative' }}>
+                <IconButton
+                  onClick={() => handleInfoClick('Responses', 'Track interviews, assessments, and recruiter messages that result from the jobs we apply to for you. Click to view details.')}
+                  sx={{
+                    position: 'absolute',
+                    top: 8,
+                    right: 8,
+                    color: 'white',
+                    opacity: 0.8,
+                    zIndex: 30,
+                    pointerEvents: 'auto',
+                    '&:hover': {
+                      opacity: 1,
+                      backgroundColor: 'rgba(255, 255, 255, 0.1)'
+                    }
+                  }}
+                >
+                  <Info size={18} />
+                </IconButton>
+                <PremiumLock>
+                  <StyledCard sx={{
+                    background: 'linear-gradient(135deg, #10b981, #059669)',
+                    color: 'white',
+                    p: 4,
+                    textAlign: 'center',
+                    position: 'relative'
+                  }}>
+                    <Typography variant="h3" sx={{ fontWeight: 700, mb: 2, fontSize: '3rem' }}>
+                      {stats.successRate}%
+                    </Typography>
+                    <Typography variant="h5" sx={{ fontWeight: 600, mb: 1 }}>
+                      Responses
+                    </Typography>
+                    <Typography variant="body1" sx={{ opacity: 0.9 }}>
+                      Interview to offer conversion
+                    </Typography>
+                  </StyledCard>
+                </PremiumLock>
+              </Box>
             </Box>
           )}
 
@@ -1652,19 +1526,39 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
               gap: 6 
             }}>
               {/* Left Column - Progress - Premium Feature */}
-              <PremiumLock>
-                <StyledCard sx={{ p: 4, background: 'white' }}>
-                  <Typography
-                    variant="h4"
-                    sx={{
-                      fontFamily: "Rotunda Regular, sans-serif",
-                      color: theme.palette.primary.main,
-                      fontWeight: 700,
-                      mb: 3
-                    }}
-                  >
-                    Subscription Progress
-                  </Typography>
+              <Box sx={{ position: 'relative' }}>
+                <IconButton
+                  onClick={() => handleInfoClick('Subscription Progress', 'View subscription details and assigned Application In-Charge for job application support.')}
+                  sx={{
+                    position: 'absolute',
+                    top: 16,
+                    right: 16,
+                    color: theme.palette.primary.main,
+                    opacity: 0.7,
+                    zIndex: 30,
+                    pointerEvents: 'auto',
+                    '&:hover': {
+                      opacity: 1,
+                      backgroundColor: 'rgba(2, 51, 69, 0.08)'
+                    }
+                  }}
+                >
+                  <Info size={20} />
+                </IconButton>
+                <PremiumLock>
+                  <StyledCard sx={{ p: 4, background: 'white', position: 'relative' }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 3 }}>
+                      <Typography
+                        variant="h4"
+                        sx={{
+                          fontFamily: "Rotunda Regular, sans-serif",
+                          color: theme.palette.primary.main,
+                          fontWeight: 700
+                        }}
+                      >
+                        Subscription Progress
+                      </Typography>
+                    </Box>
                   
                   <Box sx={{ mb: 4 }}>
                     <Typography
@@ -1923,25 +1817,46 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
                   </Box>
                 </StyledCard>
               </PremiumLock>
+              </Box>
 
               {/* Right Column - Recent Activity - Premium Feature */}
-              <PremiumLock>
-                <StyledCard sx={{ p: 4, height: 'fit-content', background: 'white' }}>
-                  <Typography
-                    variant="h5"
-                    sx={{
-                      fontFamily: "Rotunda Regular, sans-serif",
-                      fontWeight: 600,
-                      mb: 3,
-                      color: theme.palette.primary.main,
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: 2
-                    }}
-                  >
-                    <Activity size={24} />
-                    Recent Activity
-                  </Typography>
+              <Box sx={{ position: 'relative' }}>
+                <IconButton
+                  onClick={() => handleInfoClick('Recent Activity', 'View real-time updates for job applications submitted on your behalf and other account activity.')}
+                  sx={{
+                    position: 'absolute',
+                    top: 16,
+                    right: 16,
+                    color: theme.palette.primary.main,
+                    opacity: 0.7,
+                    zIndex: 30,
+                    pointerEvents: 'auto',
+                    '&:hover': {
+                      opacity: 1,
+                      backgroundColor: 'rgba(2, 51, 69, 0.08)'
+                    }
+                  }}
+                >
+                  <Info size={20} />
+                </IconButton>
+                <PremiumLock>
+                  <StyledCard sx={{ p: 4, height: 'fit-content', background: 'white' }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 3 }}>
+                      <Typography
+                        variant="h5"
+                        sx={{
+                          fontFamily: "Rotunda Regular, sans-serif",
+                          fontWeight: 600,
+                          color: theme.palette.primary.main,
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: 2
+                        }}
+                      >
+                        <Activity size={24} />
+                        Recent Activity
+                      </Typography>
+                    </Box>
                 
                   <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
                     {recentActivity.map((activity: any) => (
@@ -1991,6 +1906,7 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
                   </Tooltip>
                 </StyledCard>
               </PremiumLock>
+              </Box>
             </Box>
           )}
         </Box>
@@ -2213,6 +2129,57 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
   </DialogContent>
 </Dialog>
 
+      {/* Info Dialog */}
+      <Dialog
+        open={infoDialogOpen}
+        onClose={handleInfoClose}
+        maxWidth="sm"
+        fullWidth
+        PaperProps={{
+          sx: {
+            borderRadius: 3,
+            p: 1
+          }
+        }}
+      >
+        <DialogTitle sx={{ 
+          fontFamily: "Rotunda Regular, sans-serif",
+          fontWeight: 600,
+          color: theme.palette.primary.main,
+          display: 'flex',
+          alignItems: 'center',
+          gap: 1
+        }}>
+          <Info size={24} />
+          {infoDialogContent?.title}
+        </DialogTitle>
+        <DialogContent>
+          <Typography variant="body1" sx={{ 
+            color: theme.palette.text.primary,
+            lineHeight: 1.6,
+            mt: 1
+          }}>
+            {infoDialogContent?.description}
+          </Typography>
+        </DialogContent>
+        <DialogActions sx={{ p: 2, pt: 0 }}>
+          <Button 
+            onClick={handleInfoClose}
+            variant="contained"
+            sx={{
+              borderRadius: 2,
+              textTransform: 'none',
+              fontWeight: 600,
+              background: theme.palette.primary.main,
+              '&:hover': {
+                background: theme.palette.primary.dark
+              }
+            }}
+          >
+            Got it
+          </Button>
+        </DialogActions>
+      </Dialog>
 
     </Box>
   );
