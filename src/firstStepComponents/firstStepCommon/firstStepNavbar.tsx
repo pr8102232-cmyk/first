@@ -35,6 +35,11 @@ import {
   FileText,
   Plus,
   X,
+  FileEdit,
+  CreditCard,
+  Lock,
+  Settings,
+  FileText as FileTextIcon,
 } from 'lucide-react';
 import { useSelector } from 'react-redux';
 import { useNavigate, useLocation } from 'react-router-dom';
@@ -143,18 +148,20 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
   // Use Auth0 user if authenticated, otherwise mock data
   const user = isAuthenticated && auth0User ? auth0User : mockUser;
 
-  // Check if user has premium subscription
-  const isPremiumUser = directPremiumSubscription?.type === 'Premium Plan';
+  // Check if user has paid subscription (Essentials, Elite, or Premium Plan)
+  const isPaidUser = ['Premium Plan', 'Elite', 'Essentials', 'Premium'].includes(directPremiumSubscription?.type);
 
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [faqModalOpen, setFaqModalOpen] = useState(false);
   const [notificationAnchor, setNotificationAnchor] = useState<null | HTMLElement>(null);
+  const [moreMenuAnchor, setMoreMenuAnchor] = useState<null | HTMLElement>(null);
   const [hasCompletedInitialAuthCheck, setHasCompletedInitialAuthCheck] = useState(false);
   const isFirstRender = useRef(true);
   const open = Boolean(anchorEl);
   const notificationOpen = Boolean(notificationAnchor);
+  const moreMenuOpen = Boolean(moreMenuAnchor);
 
   // Get user ID for notifications
   const userId = user?.sub || user?.user_id || user?.id;
@@ -254,7 +261,7 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
           { label: 'Communications', icon: MessageSquare, path: '/super-admin/communications', segment: 'communications' }
         ]
       : navItems
-    : isPremiumUser
+    : isPaidUser
     ? [
         { label: 'Dashboard', icon: Home, path: '/dashboard', segment: 'dashboard' },
         { label: 'Add Job', icon: Plus, path: '/add-job', segment: 'add-job' },
@@ -274,8 +281,48 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
   };
 
   // Navigation handler
-  const handleNavigation = (path: string) => {
-    navigate(path);
+  const handleNavigation = (path: string, event?: React.MouseEvent<HTMLElement>) => {
+    // If it's "More", show menu instead of navigating
+    if (path === '/more' && event) {
+      setMoreMenuAnchor(event.currentTarget);
+    } else {
+      navigate(path);
+    }
+  };
+
+  // Handle More menu close
+  const handleMoreMenuClose = () => {
+    setMoreMenuAnchor(null);
+  };
+
+  // Handle More menu item click
+  const handleMoreMenuItemClick = (action: string) => {
+    handleMoreMenuClose();
+    // Handle different actions
+    switch (action) {
+      case 'intake-form':
+        console.log('Navigate to Intake Form');
+        // Add navigation logic here
+        break;
+      case 'payment-details':
+        console.log('Navigate to Payment Details');
+        // Add navigation logic here
+        break;
+      case 'change-password':
+        console.log('Navigate to Change Password');
+        // Add navigation logic here
+        break;
+      case 'notification-settings':
+        console.log('Navigate to Notification Settings');
+        // Add navigation logic here
+        break;
+      case 'terms-and-conditions':
+        console.log('Navigate to Terms and Conditions');
+        // Add navigation logic here
+        break;
+      default:
+        break;
+    }
   };
 
   const handleNotificationClick = async (event: React.MouseEvent<HTMLElement>) => {
@@ -387,12 +434,12 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
           ) : (
             filteredNavItems.map((item) => {
             const IconComponent = item.icon;
-            const isActive = location.pathname === item.path;
+            const isActive = location.pathname === item.path || (item.path === '/more' && moreMenuOpen);
             return (
               <ListItem key={item.label} disablePadding sx={{ mb: 1 }}>
                 <Tooltip title={item.label} placement="right">
                   <ListItemButton
-                    onClick={() => handleNavigation(item.path)}
+                    onClick={(e) => handleNavigation(item.path, e)}
                     sx={{
                       borderRadius: 2,
                       backgroundColor: isActive ? theme.palette.primary.main : 'transparent',
@@ -614,11 +661,11 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
               ) : (
                 filteredNavItems.map((item) => {
                 const IconComponent = item.icon;
-                const isActive = location.pathname === item.path;
+                const isActive = location.pathname === item.path || (item.path === '/more' && moreMenuOpen);
                 return (
                   <Tooltip key={item.label} title={item.label}>
                     <Button
-                      onClick={() => handleNavigation(item.path)}
+                      onClick={(e) => handleNavigation(item.path, e)}
                       startIcon={IconComponent ? <IconComponent size={18} /> : undefined}
                       sx={{
                         fontFamily: "'Geologica', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif",
@@ -947,6 +994,126 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
                 <LogOut size={20} />
                 <Typography variant="body1" sx={{ fontWeight: 600 }}>
                   Sign Out
+                </Typography>
+              </MenuItem>
+            </Menu>
+
+            {/* More Menu */}
+            <Menu
+              anchorEl={moreMenuAnchor}
+              open={moreMenuOpen}
+              onClose={handleMoreMenuClose}
+              PaperProps={{
+                elevation: 8,
+                sx: {
+                  borderRadius: 3,
+                  minWidth: 280,
+                  mt: 1,
+                  border: '1px solid #e2e8f0'
+                },
+              }}
+            >
+              <Box sx={{ px: 2, py: 1.5, borderBottom: '1px solid #e2e8f0' }}>
+                <Typography variant="h6" sx={{ fontWeight: 600, color: theme.palette.primary.main }}>
+                  More Options
+                </Typography>
+              </Box>
+              
+              {/* Intake Form - ONLY for Paid Users (Essentials/Elite/Premium Plans) */}
+              {isPaidUser && (
+                <MenuItem
+                  onClick={() => handleMoreMenuItemClick('intake-form')}
+                  sx={{
+                    px: 3,
+                    py: 2,
+                    gap: 2,
+                    '&:hover': {
+                      backgroundColor: 'rgba(2, 51, 69, 0.08)',
+                    },
+                  }}
+                >
+                  <FileEdit size={20} color={theme.palette.text.secondary} />
+                  <Typography variant="body1" sx={{ fontWeight: 500 }}>
+                    Intake Form
+                  </Typography>
+                </MenuItem>
+              )}
+
+              {/* Payment Details - ONLY for Paid Users (Essentials/Elite/Premium Plans) */}
+              {isPaidUser && (
+                <MenuItem
+                  onClick={() => handleMoreMenuItemClick('payment-details')}
+                  sx={{
+                    px: 3,
+                    py: 2,
+                    gap: 2,
+                    '&:hover': {
+                      backgroundColor: 'rgba(2, 51, 69, 0.08)',
+                    },
+                  }}
+                >
+                  <CreditCard size={20} color={theme.palette.text.secondary} />
+                  <Typography variant="body1" sx={{ fontWeight: 500 }}>
+                    Payment Details
+                  </Typography>
+                </MenuItem>
+              )}
+
+              {/* Change Password - Available to Everyone */}
+              <MenuItem
+                onClick={() => handleMoreMenuItemClick('change-password')}
+                sx={{
+                  px: 3,
+                  py: 2,
+                  gap: 2,
+                  '&:hover': {
+                    backgroundColor: 'rgba(2, 51, 69, 0.08)',
+                  },
+                }}
+              >
+                <Lock size={20} color={theme.palette.text.secondary} />
+                <Typography variant="body1" sx={{ fontWeight: 500 }}>
+                  Change Password
+                </Typography>
+              </MenuItem>
+
+              {/* Notification Settings - ONLY for Paid Users (Essentials/Elite/Premium Plans) */}
+              {isPaidUser && (
+                <MenuItem
+                  onClick={() => handleMoreMenuItemClick('notification-settings')}
+                  sx={{
+                    px: 3,
+                    py: 2,
+                    gap: 2,
+                    '&:hover': {
+                      backgroundColor: 'rgba(2, 51, 69, 0.08)',
+                    },
+                  }}
+                >
+                  <Settings size={20} color={theme.palette.text.secondary} />
+                  <Typography variant="body1" sx={{ fontWeight: 500 }}>
+                    Notification Settings
+                  </Typography>
+                </MenuItem>
+              )}
+
+              <Divider />
+
+              {/* Terms and Conditions - Available to Everyone */}
+              <MenuItem
+                onClick={() => handleMoreMenuItemClick('terms-and-conditions')}
+                sx={{
+                  px: 3,
+                  py: 2,
+                  gap: 2,
+                  '&:hover': {
+                    backgroundColor: 'rgba(2, 51, 69, 0.08)',
+                  },
+                }}
+              >
+                <FileTextIcon size={20} color={theme.palette.text.secondary} />
+                <Typography variant="body1" sx={{ fontWeight: 500 }}>
+                  Terms and Conditions
                 </Typography>
               </MenuItem>
             </Menu>

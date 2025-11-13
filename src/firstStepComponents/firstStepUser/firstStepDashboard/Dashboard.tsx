@@ -36,6 +36,8 @@ import { useNavigate } from 'react-router-dom';
 import { getUserById } from '../../../firstStepServices/firstStepUserInfoService';
 import { setApplicationManager } from '../../../firstStepStore/firstStepReducer';
 import { FirstStepBannerService, Banner } from '../../../firstStepServices/firstStepBannerService';
+import { FirstStepUserDashboardService } from '../../../firstStepServices/firstStepAppliedJobService';
+import { setStats } from '../../../firstStepStore/firstStepReducer';
 import BannerComponent from '../../firstStepCommon/Banner';
 import Hero from '../../firstStepMarketing/Hero';
 import WhyFirstStep from '../../firstStepMarketing/WhyFirstStep';
@@ -184,6 +186,35 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
   // Info dialog state
   const [infoDialogOpen, setInfoDialogOpen] = useState(false);
   const [infoDialogContent, setInfoDialogContent] = useState<{ title: string; description: string } | null>(null);
+  
+  // Dashboard stats state
+  const [dashboardStats, setDashboardStats] = useState<{
+    jobsApplied: number;
+    timeSaved: string;
+    successRate: number;
+  } | null>(null);
+  const [statsLoading, setStatsLoading] = useState(false);
+  const [statsError, setStatsError] = useState<string | null>(null);
+  
+  // Helper function to calculate time saved based on jobs applied
+  // Each job application saves 3-6 minutes (randomized for realism)
+  const calculateTimeSaved = (jobsApplied: number): string => {
+    if (jobsApplied === 0) return '0 hours';
+    
+    // Calculate total minutes: jobsApplied * (3-6 minutes per job)
+    // Using average of 4.5 minutes per job
+    const totalMinutes = jobsApplied * 4.5;
+    const hours = Math.floor(totalMinutes / 60);
+    const minutes = Math.round(totalMinutes % 60);
+    
+    if (hours === 0) {
+      return `${minutes} minutes`;
+    } else if (minutes === 0) {
+      return `${hours} ${hours === 1 ? 'hour' : 'hours'}`;
+    } else {
+      return `${hours} ${hours === 1 ? 'hour' : 'hours'} ${minutes} ${minutes === 1 ? 'minute' : 'minutes'}`;
+    }
+  };
   
   // Helper function to open info dialog
   const handleInfoClick = (title: string, description: string) => {
@@ -475,6 +506,88 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
       document.body.style.overflow = '';
     };
   }, [userBanners, dismissedBanners, bannersLoading]);
+
+  // Fetch dashboard stats from backend
+  useEffect(() => {
+    const fetchDashboardStats = async () => {
+      const userId = backendUser?.user_id || 
+                     backendUser?.id || 
+                     backendUser?.sub || 
+                     auth0User?.sub ||
+                     reduxUserInformation?.user?.user_id ||
+                     reduxUserInformation?.user?.sub ||
+                     reduxUserInformation?.user?.id;
+
+      if (isAuthenticated && userId) {
+        try {
+          console.log('🔍 Dashboard: Fetching stats for user ID:', userId, 'isPremiumUser:', isPremiumUser);
+          setStatsLoading(true);
+          setStatsError(null);
+          
+          const result = await FirstStepUserDashboardService.getDashboardStats(userId);
+          
+          console.log('📊 Dashboard: Stats API response:', result);
+          
+          if (result.success && result.stats) {
+            const { jobsApplied, successRate } = result.stats;
+            const timeSaved = calculateTimeSaved(jobsApplied || 0);
+            
+            const statsData = {
+              jobsApplied: jobsApplied || 0,
+              timeSaved,
+              successRate: successRate || 0
+            };
+            
+            console.log('✅ Dashboard: Stats processed:', statsData);
+            
+            setDashboardStats(statsData);
+            
+            // Update Redux store with fetched stats
+            const fullStatsData = {
+              ...statsData,
+              daysLeft: 0,
+              totalDays: 0,
+              activeApplications: 0
+            };
+            dispatch(setStats(fullStatsData as any));
+          } else {
+            console.warn('⚠️ Dashboard: Stats fetch returned no data:', result);
+            // Fallback to default stats if fetch fails
+            setDashboardStats({
+              jobsApplied: 0,
+              timeSaved: '0 hours',
+              successRate: 0
+            });
+          }
+        } catch (error: any) {
+          console.error('❌ Dashboard: Error fetching stats:', error);
+          setStatsError(error.message || 'Failed to load stats');
+          // Fallback to default stats on error
+          setDashboardStats({
+            jobsApplied: 0,
+            timeSaved: '0 hours',
+            successRate: 0
+          });
+        } finally {
+          setStatsLoading(false);
+        }
+      } else {
+        console.log('ℹ️ Dashboard: Skipping stats fetch - not authenticated or no userId', {
+          isAuthenticated,
+          userId,
+          isPremiumUser
+        });
+        // For non-premium users or when not authenticated, set default stats
+        setDashboardStats({
+          jobsApplied: 0,
+          timeSaved: '0 hours',
+          successRate: 0
+        });
+      }
+    };
+    
+    fetchDashboardStats();
+  }, [isAuthenticated, backendUser?.user_id, backendUser?.id, backendUser?.sub, auth0User?.sub, reduxUserInformation?.user?.user_id, isPremiumUser, dispatch]);
 
   // Fetch user tasks from backend
   useEffect(() => {
@@ -1760,13 +1873,17 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
                           </Typography>
                         </Box>
                         <Box sx={{ display: 'flex', gap: 1 }}>
-                          <Tooltip title={applicationManager.email !== 'N/A' ? `Email ${applicationManager.name}` : 'No email available'}>
+                          <Tooltip title={isPremiumUser ? `WhatsApp ${applicationManager.name}` : (applicationManager.email !== 'N/A' ? `Email ${applicationManager.name}` : 'No email available')}>
                             <Button 
                               variant="outlined" 
                               size="small"
-                              disabled={applicationManager.email === 'N/A'}
+                              disabled={!isPremiumUser && applicationManager.email === 'N/A'}
                               onClick={() => {
-                                if (applicationManager.email !== 'N/A') {
+                                if (isPremiumUser) {
+                                  // For subscribed users, open WhatsApp link
+                                  window.open('https://wa.me/19803109859', '_blank');
+                                } else if (applicationManager.email !== 'N/A') {
+                                  // For non-subscribed users, use email
                                   window.location.href = `mailto:${applicationManager.email}?subject=Contact from FirstStep Dashboard`;
                                 }
                               }}

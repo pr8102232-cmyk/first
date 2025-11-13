@@ -127,7 +127,8 @@ interface InterviewState {
 const AIVoiceInterview: React.FC = () => {
   const theme = useTheme();
   const navigate = useNavigate();
-  const isPremiumUser = useSelector((state: any) => ['Premium Plan', 'Elite', 'Essentials', 'Premium'].includes(state.userInformation?.premiumSubscription?.type));
+  // Elite users do NOT have access to AI Interview
+  const isPremiumUser = useSelector((state: any) => ['Premium Plan', 'Premium'].includes(state.userInformation?.premiumSubscription?.type));
   
   const [currentStep, setCurrentStep] = useState<'config' | 'interview' | 'complete'>('config');
   const [config, setConfig] = useState<VoiceInterviewConfig>({

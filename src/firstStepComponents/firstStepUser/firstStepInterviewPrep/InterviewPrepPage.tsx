@@ -114,7 +114,12 @@ const InterviewPrepTile: React.FC<InterviewPrepTileProps> = ({
   delay = 0
 }) => {
   const theme = useTheme();
-  const isPremiumUser = useSelector((state: any) => ['Premium Plan', 'Elite', 'Essentials', 'Premium'].includes(state.userInformation?.premiumSubscription?.type));
+  // For AI Voice Interview and Human Interview, exclude Elite and Essentials users
+  const isRestrictedFeature = title === 'AI Voice Interview' || title === 'Human Interview';
+  const premiumPlans = isRestrictedFeature 
+    ? ['Premium Plan', 'Premium'] 
+    : ['Premium Plan', 'Elite', 'Essentials', 'Premium'];
+  const isPremiumUser = useSelector((state: any) => premiumPlans.includes(state.userInformation?.premiumSubscription?.type));
 
   const PremiumLock = ({ children }: { children: React.ReactNode }) => {
     if (isPremiumUser || !isPremium) {

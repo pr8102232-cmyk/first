@@ -185,6 +185,39 @@ export class FirstStepUserDashboardService {
   static transformJobsData(backendJobs: any[]) {
     return backendJobs.map(job => this.transformJobData(job));
   }
+
+  /**
+   * Get dashboard statistics for a user
+   * Returns: jobsApplied (this month), successRate (interview to offer conversion)
+   * 
+   * @param userId - The user ID
+   * @returns Dashboard statistics
+   */
+  static async getDashboardStats(userId: string) {
+    try {
+      console.log('🔄 FirstStepUserDashboardService: Fetching dashboard stats for user:', userId);
+      
+      const response = await fetch(`${this.API_BASE_URL}/firstStep/user/dashboard/stats?userId=${userId}`, {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || errorData.error || 'Failed to fetch dashboard stats');
+      }
+
+      const data = await response.json();
+      console.log('✅ FirstStepUserDashboardService: Dashboard stats retrieved successfully:', data);
+      
+      return data;
+    } catch (error) {
+      console.error('❌ FirstStepUserDashboardService: Error fetching dashboard stats:', error);
+      throw error;
+    }
+  }
 }
 
 export default FirstStepUserDashboardService;
