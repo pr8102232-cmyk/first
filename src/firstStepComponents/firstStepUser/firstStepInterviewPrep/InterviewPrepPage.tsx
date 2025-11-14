@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   Box,
   Typography,
@@ -8,6 +8,9 @@ import {
   Fade,
   Chip,
   Avatar,
+  Dialog,
+  DialogContent,
+  IconButton,
 } from '@mui/material';
 import { styled, keyframes } from '@mui/material/styles';
 import { 
@@ -20,7 +23,8 @@ import {
   Clock,
   Target,
   Brain,
-  Zap
+  X,
+  Lock
 } from 'lucide-react';
 import { useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
@@ -48,7 +52,7 @@ const pulse = keyframes`
   }
 `;
 
-const StyledCard = styled(Card)(({ theme }) => ({
+const StyledCard = styled(Card)(() => ({
   borderRadius: 6,
   background: 'linear-gradient(135deg, #ffffff 0%, #f8fafc 100%)',
   border: '1px solid rgba(226, 232, 240, 0.8)',
@@ -66,31 +70,6 @@ const StyledCard = styled(Card)(({ theme }) => ({
   },
 }));
 
-const PremiumLockOverlay = styled(Box)(() => ({
-  position: 'absolute',
-  top: 0,
-  left: 0,
-  right: 0,
-  bottom: 0,
-  background: 'rgba(255, 255, 255, 0.5)',
-  backdropFilter: 'blur(3px)',
-  WebkitBackdropFilter: 'blur(3px)',
-  display: 'flex',
-  flexDirection: 'column',
-  alignItems: 'center',
-  justifyContent: 'center',
-  borderRadius: 'inherit',
-  zIndex: 10,
-  transition: 'all 0.4s cubic-bezier(0.4, 0, 0.2, 1)',
-  border: '1px solid rgba(0, 0, 0, 0.1)',
-  '&:hover': {
-    background: 'rgba(255, 255, 255, 0.6)',
-    backdropFilter: 'blur(6px)',
-    WebkitBackdropFilter: 'blur(6px)',
-    transform: 'scale(1.01)',
-    boxShadow: '0 20px 40px rgba(0, 0, 0, 0.1)',
-  },
-}));
 
 interface InterviewPrepTileProps {
   title: string;
@@ -114,6 +93,8 @@ const InterviewPrepTile: React.FC<InterviewPrepTileProps> = ({
   delay = 0
 }) => {
   const theme = useTheme();
+  const [showUpgradeDialog, setShowUpgradeDialog] = useState(false);
+  
   // For AI Voice Interview and Human Interview, exclude Elite and Essentials users
   const isRestrictedFeature = title === 'AI Voice Interview' || title === 'Human Interview';
   const premiumPlans = isRestrictedFeature 
@@ -121,62 +102,36 @@ const InterviewPrepTile: React.FC<InterviewPrepTileProps> = ({
     : ['Premium Plan', 'Elite', 'Essentials', 'Premium'];
   const isPremiumUser = useSelector((state: any) => premiumPlans.includes(state.userInformation?.premiumSubscription?.type));
 
-  const PremiumLock = ({ children }: { children: React.ReactNode }) => {
-    if (isPremiumUser || !isPremium) {
-      return <>{children}</>;
+  const handleButtonClick = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (isPremium && !isPremiumUser) {
+      setShowUpgradeDialog(true);
+    } else {
+      onClick();
     }
-    
-    return (
-      <Box sx={{ position: 'relative' }}>
-        {children}
-        <PremiumLockOverlay>
-          <Box sx={{
-            width: 48,
-            height: 48,
-            borderRadius: '50%',
-            background: `linear-gradient(135deg, ${theme.palette.primary.main}, ${theme.palette.primary.dark})`,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            boxShadow: '0 4px 12px rgba(0, 0, 0, 0.15)',
-            opacity: 0.9,
-            mb: 2
-          }}>
-            <Star size={24} color="white" />
-          </Box>
-          <Typography 
-            variant="body2" 
-            sx={{ 
-              fontFamily: "Rotunda Regular, sans-serif",
-              color: theme.palette.primary.main,
-              textAlign: 'center',
-              fontWeight: 600,
-              fontSize: '0.9rem',
-              opacity: 0.9
-            }}
-          >
-            Premium Feature
-          </Typography>
-        </PremiumLockOverlay>
-      </Box>
-    );
+  };
+
+  const handleUpgradeClick = () => {
+    setShowUpgradeDialog(false);
+    // Navigate to pricing/upgrade page
+    window.location.href = '/#pricing';
   };
 
   return (
-    <Fade in={true} timeout={800 + delay}>
-      <StyledCard
-        sx={{
-          p: 4,
-          height: '100%',
-          display: 'flex',
-          flexDirection: 'column',
-          background: gradient,
-          color: 'white',
-          position: 'relative',
-        }}
-        onClick={onClick}
-      >
-        <PremiumLock>
+    <>
+      <Fade in={true} timeout={800 + delay}>
+        <StyledCard
+          sx={{
+            p: 4,
+            height: '100%',
+            display: 'flex',
+            flexDirection: 'column',
+            background: gradient,
+            color: 'white',
+            position: 'relative',
+          }}
+          onClick={isPremium && !isPremiumUser ? undefined : onClick}
+        >
           <Box sx={{ display: 'flex', alignItems: 'center', mb: 3 }}>
             <Box
               className="card-icon"
@@ -272,15 +227,20 @@ const InterviewPrepTile: React.FC<InterviewPrepTileProps> = ({
 
           <Button
             variant="contained"
-            endIcon={<ArrowRight size={16} />}
+            endIcon={isPremium && !isPremiumUser ? <Star size={16} /> : <ArrowRight size={16} />}
+            onClick={handleButtonClick}
             sx={{
               mt: 3,
-              background: 'rgba(255, 255, 255, 0.2)',
+              background: isPremium && !isPremiumUser 
+                ? 'rgba(255, 255, 255, 0.25)' 
+                : 'rgba(255, 255, 255, 0.2)',
               color: 'white',
               border: '1px solid rgba(255, 255, 255, 0.3)',
               backdropFilter: 'blur(10px)',
               '&:hover': {
-                background: 'rgba(255, 255, 255, 0.3)',
+                background: isPremium && !isPremiumUser 
+                  ? 'rgba(255, 255, 255, 0.35)' 
+                  : 'rgba(255, 255, 255, 0.3)',
                 transform: 'translateY(-2px)',
               },
               fontWeight: 600,
@@ -288,11 +248,124 @@ const InterviewPrepTile: React.FC<InterviewPrepTileProps> = ({
               borderRadius: 2,
             }}
           >
-            Get Started
+            {isPremium && !isPremiumUser ? 'Upgrade' : 'Get Started'}
           </Button>
-        </PremiumLock>
-      </StyledCard>
-    </Fade>
+        </StyledCard>
+      </Fade>
+      
+      {/* Upgrade Dialog */}
+      <Dialog
+        open={showUpgradeDialog}
+        onClose={() => setShowUpgradeDialog(false)}
+        maxWidth="sm"
+        fullWidth
+        PaperProps={{
+          sx: {
+            borderRadius: 3,
+            boxShadow: '0 20px 60px rgba(0, 0, 0, 0.15)',
+          }
+        }}
+      >
+        <DialogContent sx={{ p: 0, position: 'relative' }}>
+          {/* Close Button */}
+          <IconButton
+            onClick={() => setShowUpgradeDialog(false)}
+            sx={{
+              position: 'absolute',
+              top: 16,
+              right: 16,
+              zIndex: 1,
+              background: 'rgba(0, 0, 0, 0.05)',
+              '&:hover': { background: 'rgba(0, 0, 0, 0.1)' }
+            }}
+          >
+            <X size={20} />
+          </IconButton>
+
+          {/* Dialog Content */}
+          <Box sx={{ p: 6, textAlign: 'center' }}>
+            {/* Lock Icon */}
+            <Box sx={{
+              width: 80,
+              height: 80,
+              borderRadius: '50%',
+              background: `linear-gradient(135deg, ${theme.palette.primary.main}, ${theme.palette.primary.dark})`,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              mx: 'auto',
+              mb: 3,
+              boxShadow: '0 8px 25px rgba(0, 0, 0, 0.15)'
+            }}>
+              <Lock size={36} color="white" />
+            </Box>
+
+            {/* Heading */}
+            <Typography
+              variant="h4"
+              sx={{
+                fontFamily: "Rotunda Regular, sans-serif",
+                color: theme.palette.primary.main,
+                fontWeight: 700,
+                mb: 2
+              }}
+            >
+              Premium Feature Locked
+            </Typography>
+
+            {/* Description */}
+            <Typography
+              variant="h6"
+              sx={{
+                color: 'rgba(0, 0, 0, 0.6)',
+                mb: 1,
+                fontWeight: 400
+              }}
+            >
+              {title} requires Premium Plan
+            </Typography>
+
+            <Typography
+              variant="body1"
+              sx={{
+                color: 'rgba(0, 0, 0, 0.5)',
+                mb: 4,
+                maxWidth: '400px',
+                mx: 'auto',
+                lineHeight: 1.6
+              }}
+            >
+              Upgrade to Premium Plan to unlock {title} and access all premium interview prep features
+            </Typography>
+
+            {/* Upgrade Button */}
+            <Button
+              variant="contained"
+              startIcon={<Star size={20} />}
+              onClick={handleUpgradeClick}
+              sx={{
+                background: `linear-gradient(135deg, ${theme.palette.primary.main}, ${theme.palette.secondary.main})`,
+                color: 'white',
+                fontWeight: 700,
+                borderRadius: 2,
+                px: 4,
+                py: 1.5,
+                fontSize: '1rem',
+                textTransform: 'none',
+                boxShadow: `0 4px 15px ${theme.palette.primary.main}40`,
+                '&:hover': {
+                  background: `linear-gradient(135deg, ${theme.palette.secondary.main}, ${theme.palette.primary.main})`,
+                  transform: 'translateY(-2px)',
+                  boxShadow: `0 8px 25px ${theme.palette.primary.main}50`,
+                }
+              }}
+            >
+              Upgrade to Premium
+            </Button>
+          </Box>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 };
 

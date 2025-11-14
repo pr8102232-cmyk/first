@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { connect } from 'react-redux';
+import Responses from './firstStepResponses/Responses';
 
 // Mock Interview & LinkedIn Workshop form configuration
 const MOCK_INTERVIEW_FORM = {
@@ -44,6 +45,9 @@ const QuickActions: React.FC = (props: any) => {
   // State for Mock Interview & LinkedIn Workshop form modal
   const [showMockInterviewLinkedInForm, setShowMockInterviewLinkedInForm] = useState(false);
   const iframeRef = useRef<HTMLIFrameElement>(null);
+  
+  // State for Responses modal
+  const [showResponsesModal, setShowResponsesModal] = useState(false);
 
   const handleAccessResume = () => {
     navigate('/resume-access');
@@ -59,6 +63,15 @@ const QuickActions: React.FC = (props: any) => {
 
   const handleMockInterviewLinkedIn = () => {
     setShowMockInterviewLinkedInForm(true);
+  };
+
+  const handleAccessResponses = () => {
+    if (isPremiumUser) {
+      setShowResponsesModal(true);
+    } else {
+      setLockedFeature('Access Responses');
+      setShowUpgradeModal(true);
+    }
   };
 
   // Message listener for dynamic iframe height adjustment
@@ -296,6 +309,12 @@ const QuickActions: React.FC = (props: any) => {
           </Box>
         </DialogContent>
       </Dialog>
+
+      {/* Responses Modal */}
+      <Responses 
+        open={showResponsesModal} 
+        onClose={() => setShowResponsesModal(false)} 
+      />
 
       {/* Upgrade Modal */}
       <Dialog
@@ -580,7 +599,7 @@ const QuickActions: React.FC = (props: any) => {
           </Tooltip>
           
           <Tooltip 
-            title="Contact Sales" 
+            title="View responses from companies including interviews, phone calls, and other communications" 
             arrow 
             placement="top"
             slotProps={{
@@ -596,8 +615,8 @@ const QuickActions: React.FC = (props: any) => {
           >
             <Button
               variant="contained"
-              startIcon={<Phone size={20} />}
-              onClick={handleScheduleAppointment}
+              startIcon={<MessageCircle size={20} />}
+              onClick={handleAccessResponses}
               sx={{
                 py: 3,
                 px: 2,
@@ -621,7 +640,7 @@ const QuickActions: React.FC = (props: any) => {
                 },
               }}
             >
-              Contact Sales
+              Access Responses
             </Button>
           </Tooltip>
           

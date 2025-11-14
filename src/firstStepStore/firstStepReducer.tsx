@@ -594,7 +594,6 @@ const userInformation = createSlice({
             timeSaved: '0 hours',
             daysLeft: 0,
             totalDays: 0,
-            successRate: 0,
             activeApplications: 0
         },
         recentActivity: [
@@ -964,7 +963,6 @@ const userInformation = createSlice({
                     timeSaved: '0 hours',
                     daysLeft: 0,
                     totalDays: 0,
-                    successRate: 0,
                     activeApplications: 0
                 },
                 recentActivity: [],

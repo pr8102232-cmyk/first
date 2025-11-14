@@ -28,6 +28,11 @@ import {
   Crown,
   Trash2,
   Edit,
+  Calendar,
+  MapPin,
+  FileText,
+  Phone,
+  Home,
 } from 'lucide-react';
 import { useSelector } from 'react-redux';
 import { useAuth0 } from '@auth0/auth0-react';
@@ -75,6 +80,7 @@ const Profile: React.FC = () => {
   const [isSaving, setIsSaving] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
+  const [isEditing, setIsEditing] = useState(false);
   
   // Resume Engine Profile state
   const [resumeProfiles, setResumeProfiles] = useState<ProfileData[]>([]);
@@ -95,47 +101,103 @@ const Profile: React.FC = () => {
 
   // Form state
   const [profileData, setProfileData] = useState({
+    fullName: '',
+    address: '',
+    phoneNumber: '',
     collegeName: '',
     linkedin: '',
     github: '',
     jobExperience: [
       {
         id: 1,
-        experience: ''
+        companyName: '',
+        timeline: '',
+        location: '',
+        description: ''
       }
     ]
   });
 
-  // Load existing profile data from backend user
+  // Load existing profile data from Personal_profile collection
   useEffect(() => {
-    const loadProfileData = () => {
+    const loadProfileData = async () => {
       try {
         setIsLoading(true);
         
-        // Try to get profile data from backendUser
-        const userProfile = backendUser?.profile || backendUser?.db_user?.profile || {};
-        const storedProfileData = backendUser?.profileData || backendUser?.db_user?.profileData;
+        const userId = backendUser?.user_id || backendUser?.id || backendUser?.sub || auth0User?.sub;
         
-        // Load basic profile fields
-        if (userProfile || storedProfileData) {
-          const data = storedProfileData || userProfile;
-          setProfileData({
-            collegeName: data.collegeName || userProfile.collegeName || '',
-            linkedin: data.linkedin || userProfile.linkedin || '',
-            github: data.github || userProfile.github || '',
-            jobExperience: data.jobExperience && data.jobExperience.length > 0 
-              ? data.jobExperience.map((job: any, index: number) => ({
-                  id: job.id || Date.now() + index,
-                  experience: job.experience || job.description || job.company || ''
-                }))
-              : [{
-                  id: 1,
-                  experience: ''
-                }]
+        if (!userId) {
+          setIsLoading(false);
+          setIsEditing(true);
+          return;
+        }
+        
+        try {
+          console.log('🔄 Profile: Fetching personal profile from Personal_profile collection for:', userId);
+          const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
+          const response = await fetch(`${API_BASE_URL}/firstStep/personal-profile/get`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ user_id: userId }),
           });
+
+          if (!response.ok) {
+            throw new Error('Failed to fetch personal profile');
+          }
+
+          const result = await response.json();
+          const profile = result.profile;
+          
+          if (profile) {
+            console.log('✅ Profile: Fetched personal profile:', profile);
+            setProfileData({
+              fullName: profile.fullName || '',
+              address: profile.address || '',
+              phoneNumber: profile.phoneNumber || '',
+              collegeName: profile.collegeName || '',
+              linkedin: profile.linkedin || '',
+              github: profile.github || '',
+              jobExperience: profile.jobExperience && profile.jobExperience.length > 0 
+                ? profile.jobExperience.map((job: any, index: number) => ({
+                    id: job.id || Date.now() + index,
+                    companyName: job.companyName || '',
+                    timeline: job.timeline || '',
+                    location: job.location || '',
+                    description: job.description || ''
+                  }))
+                : [{
+                    id: 1,
+                    companyName: '',
+                    timeline: '',
+                    location: '',
+                    description: ''
+                  }]
+            });
+            
+            // Check if profile has data - if yes, start in view mode
+            const hasData = !!(
+              profile.fullName || 
+              profile.address || 
+              profile.phoneNumber || 
+              profile.collegeName || 
+              profile.linkedin || 
+              profile.github || 
+              (profile.jobExperience && profile.jobExperience.length > 0 && profile.jobExperience[0].companyName)
+            );
+            setIsEditing(!hasData);
+          } else {
+            console.log('ℹ️ Profile: No personal profile found, starting in edit mode');
+            setIsEditing(true);
+          }
+        } catch (error) {
+          console.warn('⚠️ Profile: Failed to fetch personal profile, starting in edit mode:', error);
+          setIsEditing(true);
         }
       } catch (error) {
         console.error('Error loading profile data:', error);
+        setIsEditing(true);
       } finally {
         setIsLoading(false);
       }
@@ -145,6 +207,7 @@ const Profile: React.FC = () => {
       loadProfileData();
     } else {
       setIsLoading(false);
+      setIsEditing(true);
     }
   }, [backendUser, auth0User]);
 
@@ -213,7 +276,10 @@ const Profile: React.FC = () => {
         ...prev.jobExperience,
         {
           id: Date.now(),
-          experience: ''
+          companyName: '',
+          timeline: '',
+          location: '',
+          description: ''
         }
       ]
     }));
@@ -239,21 +305,21 @@ const Profile: React.FC = () => {
       
       const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
       
-      // Save profile data using the updateProfile endpoint
-      const response = await fetch(`${API_BASE_URL}/firstStep/user/updateProfile`, {
+      // Save profile data to Personal_profile collection
+      const response = await fetch(`${API_BASE_URL}/firstStep/personal-profile/save`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
           user_id: userId,
-          profileData: profileData,
-          // Also update profile fields for backward compatibility
-          profile: {
-            ...profileData,
-            linkedin: profileData.linkedin,
-            github: profileData.github
-          }
+          fullName: profileData.fullName || undefined,
+          address: profileData.address || undefined,
+          phoneNumber: profileData.phoneNumber || undefined,
+          collegeName: profileData.collegeName || undefined,
+          linkedin: profileData.linkedin || undefined,
+          github: profileData.github || undefined,
+          jobExperience: profileData.jobExperience || undefined
         }),
       });
 
@@ -267,12 +333,68 @@ const Profile: React.FC = () => {
       
       setSaveSuccess(true);
       setTimeout(() => setSaveSuccess(false), 3000);
+      
+      // Reload profile data from Personal_profile collection to ensure UI is in sync
+      if (userId) {
+        try {
+          console.log('🔄 Profile: Reloading data after save');
+          const reloadResponse = await fetch(`${API_BASE_URL}/firstStep/personal-profile/get`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ user_id: userId }),
+          });
+
+          if (reloadResponse.ok) {
+            const reloadResult = await reloadResponse.json();
+            const profile = reloadResult.profile;
+            
+            if (profile) {
+              setProfileData({
+                fullName: profile.fullName || '',
+                address: profile.address || '',
+                phoneNumber: profile.phoneNumber || '',
+                collegeName: profile.collegeName || '',
+                linkedin: profile.linkedin || '',
+                github: profile.github || '',
+                jobExperience: profile.jobExperience && profile.jobExperience.length > 0 
+                  ? profile.jobExperience.map((job: any, index: number) => ({
+                      id: job.id || Date.now() + index,
+                      companyName: job.companyName || '',
+                      timeline: job.timeline || '',
+                      location: job.location || '',
+                      description: job.description || ''
+                    }))
+                  : [{
+                      id: 1,
+                      companyName: '',
+                      timeline: '',
+                      location: '',
+                      description: ''
+                    }]
+              });
+              console.log('✅ Profile: Data reloaded after save');
+            }
+          }
+        } catch (reloadError) {
+          console.warn('⚠️ Profile: Failed to reload data after save:', reloadError);
+        }
+      }
+      
+      // Exit edit mode after successful save
+      setIsEditing(false);
     } catch (error: any) {
       console.error('Error saving profile:', error);
       alert(error.message || 'Failed to save profile. Please try again.');
     } finally {
       setIsSaving(false);
     }
+  };
+  
+  // Handle Edit button click
+  const handleEditClick = () => {
+    setIsEditing(true);
   };
 
   return (
@@ -414,6 +536,81 @@ const Profile: React.FC = () => {
 
                 {!isLoading && (
                   <Grid container spacing={3}>
+                    {/* Full Name */}
+                    {/* @ts-expect-error - Grid item prop works at runtime in MUI v7 */}
+                    <Grid item xs={12} md={6}>
+                      <TextField
+                        fullWidth
+                        label="Full Name"
+                        value={profileData.fullName}
+                        onChange={(e) => handleInputChange('fullName', e.target.value)}
+                        placeholder="Enter your full name"
+                        disabled={!isEditing}
+                        InputProps={{
+                          startAdornment: (
+                            <Box sx={{ mr: 1, display: 'flex', alignItems: 'center' }}>
+                              <User size={20} color={theme.palette.text.secondary} />
+                            </Box>
+                          ),
+                        }}
+                        sx={{
+                          '& .MuiOutlinedInput-root': {
+                            borderRadius: 2,
+                          }
+                        }}
+                      />
+                    </Grid>
+
+                    {/* Phone Number */}
+                    {/* @ts-expect-error - Grid item prop works at runtime in MUI v7 */}
+                    <Grid item xs={12} md={6}>
+                      <TextField
+                        fullWidth
+                        label="Phone Number"
+                        value={profileData.phoneNumber}
+                        onChange={(e) => handleInputChange('phoneNumber', e.target.value)}
+                        placeholder="Enter your phone number"
+                        disabled={!isEditing}
+                        InputProps={{
+                          startAdornment: (
+                            <Box sx={{ mr: 1, display: 'flex', alignItems: 'center' }}>
+                              <Phone size={20} color={theme.palette.text.secondary} />
+                            </Box>
+                          ),
+                        }}
+                        sx={{
+                          '& .MuiOutlinedInput-root': {
+                            borderRadius: 2,
+                          }
+                        }}
+                      />
+                    </Grid>
+
+                    {/* Address */}
+                    {/* @ts-expect-error - Grid item prop works at runtime in MUI v7 */}
+                    <Grid item xs={12}>
+                      <TextField
+                        fullWidth
+                        label="Address"
+                        value={profileData.address}
+                        onChange={(e) => handleInputChange('address', e.target.value)}
+                        placeholder="Enter your address"
+                        disabled={!isEditing}
+                        InputProps={{
+                          startAdornment: (
+                            <Box sx={{ mr: 1, display: 'flex', alignItems: 'center' }}>
+                              <Home size={20} color={theme.palette.text.secondary} />
+                            </Box>
+                          ),
+                        }}
+                        sx={{
+                          '& .MuiOutlinedInput-root': {
+                            borderRadius: 2,
+                          }
+                        }}
+                      />
+                    </Grid>
+
                     {/* College Name */}
                     {/* @ts-expect-error - Grid item prop works at runtime in MUI v7 */}
                     <Grid item xs={12} md={6}>
@@ -422,7 +619,8 @@ const Profile: React.FC = () => {
                         label="College Name"
                         value={profileData.collegeName}
                         onChange={(e) => handleInputChange('collegeName', e.target.value)}
-                        placeholder="Enter your college/university name"
+                        placeholder="college/university name"
+                        disabled={!isEditing}
                         InputProps={{
                           startAdornment: (
                             <Box sx={{ mr: 1, display: 'flex', alignItems: 'center' }}>
@@ -447,6 +645,7 @@ const Profile: React.FC = () => {
                       value={profileData.linkedin}
                       onChange={(e) => handleInputChange('linkedin', e.target.value)}
                       placeholder="https://linkedin.com/in/yourprofile"
+                      disabled={!isEditing}
                       InputProps={{
                         startAdornment: (
                           <Box sx={{ mr: 1, display: 'flex', alignItems: 'center' }}>
@@ -471,6 +670,7 @@ const Profile: React.FC = () => {
                       value={profileData.github}
                       onChange={(e) => handleInputChange('github', e.target.value)}
                       placeholder="https://github.com/yourusername"
+                      disabled={!isEditing}
                       InputProps={{
                         startAdornment: (
                           <Box sx={{ mr: 1, display: 'flex', alignItems: 'center' }}>
@@ -518,11 +718,11 @@ const Profile: React.FC = () => {
                           borderRadius: 2,
                         }}
                       >
-                        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
+                        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
                           <Typography variant="h6" sx={{ fontWeight: 600 }}>
                             Experience {index + 1}
                           </Typography>
-                          {profileData.jobExperience.length > 1 && (
+                          {profileData.jobExperience.length > 1 && isEditing && (
                             <IconButton
                               onClick={() => removeJobExperience(index)}
                               color="error"
@@ -538,61 +738,188 @@ const Profile: React.FC = () => {
                           )}
                         </Box>
 
-                        <TextField
-                          fullWidth
-                          label="Add your experience"
-                          value={job.experience}
-                          onChange={(e) => handleJobExperienceChange(index, 'experience', e.target.value)}
-                          multiline
-                          rows={6}
-                          placeholder="Enter your job experience details (e.g., Company, Position, Duration, Responsibilities, Achievements...)"
-                          sx={{
-                            '& .MuiOutlinedInput-root': {
-                              borderRadius: 2,
-                            }
-                          }}
-                        />
+                        <Grid container spacing={3}>
+                          {/* Company Name */}
+                          {/* @ts-expect-error - Grid item prop works at runtime in MUI v7 */}
+                          <Grid item xs={12}>
+                            <TextField
+                              fullWidth
+                              label="Company Name"
+                              value={job.companyName}
+                              onChange={(e) => handleJobExperienceChange(index, 'companyName', e.target.value)}
+                              placeholder="Enter company name"
+                              disabled={!isEditing}
+                              InputProps={{
+                                startAdornment: (
+                                  <Box sx={{ mr: 1, display: 'flex', alignItems: 'center' }}>
+                                    <Briefcase size={20} color={theme.palette.text.secondary} />
+                                  </Box>
+                                ),
+                              }}
+                              sx={{
+                                '& .MuiOutlinedInput-root': {
+                                  borderRadius: 2,
+                                }
+                              }}
+                            />
+                          </Grid>
+
+                          {/* Timeline */}
+                          {/* @ts-expect-error - Grid item prop works at runtime in MUI v7 */}
+                          <Grid item xs={12}>
+                            <TextField
+                              fullWidth
+                              label="Timeline"
+                              value={job.timeline}
+                              onChange={(e) => handleJobExperienceChange(index, 'timeline', e.target.value)}
+                              placeholder="e.g., Jan 2021 – May 2023"
+                              disabled={!isEditing}
+                              InputProps={{
+                                startAdornment: (
+                                  <Box sx={{ mr: 1, display: 'flex', alignItems: 'center' }}>
+                                    <Calendar size={20} color={theme.palette.text.secondary} />
+                                  </Box>
+                                ),
+                              }}
+                              sx={{
+                                '& .MuiOutlinedInput-root': {
+                                  borderRadius: 2,
+                                }
+                              }}
+                            />
+                          </Grid>
+
+                          {/* Location */}
+                          {/* @ts-expect-error - Grid item prop works at runtime in MUI v7 */}
+                          <Grid item xs={12}>
+                            <TextField
+                              fullWidth
+                              label="Location"
+                              value={job.location}
+                              onChange={(e) => handleJobExperienceChange(index, 'location', e.target.value)}
+                              placeholder="e.g., New York, NY or Remote"
+                              disabled={!isEditing}
+                              InputProps={{
+                                startAdornment: (
+                                  <Box sx={{ mr: 1, display: 'flex', alignItems: 'center' }}>
+                                    <MapPin size={20} color={theme.palette.text.secondary} />
+                                  </Box>
+                                ),
+                              }}
+                              sx={{
+                                '& .MuiOutlinedInput-root': {
+                                  borderRadius: 2,
+                                }
+                              }}
+                            />
+                          </Grid>
+
+                          {/* Description / Points */}
+                          {/* @ts-expect-error - Grid item prop works at runtime in MUI v7 */}
+                          <Grid item xs={12}>
+                            <TextField
+                              fullWidth
+                              label="Points / Description"
+                              value={job.description}
+                              onChange={(e) => handleJobExperienceChange(index, 'description', e.target.value)}
+                              multiline
+                              rows={6}
+                              placeholder="Description"
+                              disabled={!isEditing}
+                              InputProps={{
+                                startAdornment: (
+                                  <Box 
+                                    sx={{ 
+                                      mr: 100, 
+                                      mt: 1.5, 
+                                      display: 'flex', 
+                                      alignItems: 'flex-start',
+                                      alignSelf: 'flex-start'
+                                    }}
+                                  >
+                                    <FileText size={20} color={theme.palette.text.secondary} />
+                                  </Box>
+                                ),
+                              }}
+                              sx={{
+                                '& .MuiOutlinedInput-root': {
+                                  borderRadius: 2,
+                                  alignItems: 'flex-start',
+                                  '& textarea': {
+                                    paddingTop: '14px',
+                                  }
+                                },
+                                '& .MuiInputBase-inputMultiline': {
+                                  paddingTop: '14px',
+                                }
+                              }}
+                            />
+                          </Grid>
+                        </Grid>
                       </Card>
                     ))}
 
-                    <Button
-                      variant="outlined"
-                      onClick={addJobExperience}
-                      startIcon={<Briefcase size={18} />}
-                      sx={{
-                        borderRadius: 2,
-                        textTransform: 'none',
-                        fontWeight: 600,
-                        mb: 4,
-                      }}
-                    >
-                      Add Another Experience
-                    </Button>
+                    {isEditing && (
+                      <Button
+                        variant="outlined"
+                        onClick={addJobExperience}
+                        startIcon={<Briefcase size={18} />}
+                        sx={{
+                          borderRadius: 2,
+                          textTransform: 'none',
+                          fontWeight: 600,
+                          mb: 4,
+                        }}
+                      >
+                        Add Another Experience
+                      </Button>
+                    )}
                   </Box>
                 )}
 
-                {/* Save Button */}
+                {/* Edit/Save Button */}
                 {!isLoading && (
                   <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: 4 }}>
-                    <Button
-                      variant="contained"
-                      onClick={handleSave}
-                      disabled={isSaving}
-                      startIcon={isSaving ? <CircularProgress size={18} /> : <Save size={18} />}
-                      sx={{
-                        borderRadius: 2,
-                        textTransform: 'none',
-                        fontWeight: 600,
-                        px: 4,
-                        py: 1.5,
-                        background: theme.palette.secondary.main,
-                        '&:hover': {
-                          background: theme.palette.secondary.dark,
-                        }
-                      }}
-                    >
-                      {isSaving ? 'Saving...' : 'Save Profile'}
-                    </Button>
+                    {!isEditing ? (
+                      <Button
+                        variant="contained"
+                        onClick={handleEditClick}
+                        startIcon={<Edit size={18} />}
+                        sx={{
+                          borderRadius: 2,
+                          textTransform: 'none',
+                          fontWeight: 600,
+                          px: 4,
+                          py: 1.5,
+                          background: theme.palette.primary.main,
+                          '&:hover': {
+                            background: theme.palette.primary.dark,
+                          }
+                        }}
+                      >
+                        Edit Profile
+                      </Button>
+                    ) : (
+                      <Button
+                        variant="contained"
+                        onClick={handleSave}
+                        disabled={isSaving}
+                        startIcon={isSaving ? <CircularProgress size={18} /> : <Save size={18} />}
+                        sx={{
+                          borderRadius: 2,
+                          textTransform: 'none',
+                          fontWeight: 600,
+                          px: 4,
+                          py: 1.5,
+                          background: theme.palette.secondary.main,
+                          '&:hover': {
+                            background: theme.palette.secondary.dark,
+                          }
+                        }}
+                      >
+                        {isSaving ? 'Saving...' : 'Save Profile'}
+                      </Button>
+                    )}
                   </Box>
                 )}
               </Box>

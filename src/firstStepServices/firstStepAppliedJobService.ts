@@ -188,7 +188,7 @@ export class FirstStepUserDashboardService {
 
   /**
    * Get dashboard statistics for a user
-   * Returns: jobsApplied (this month), successRate (interview to offer conversion)
+   * Returns: jobsApplied (total all time), responsesCount (number of responses received)
    * 
    * @param userId - The user ID
    * @returns Dashboard statistics
