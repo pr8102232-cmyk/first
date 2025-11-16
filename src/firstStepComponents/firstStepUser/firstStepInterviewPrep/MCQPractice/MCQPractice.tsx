@@ -18,6 +18,7 @@ import {
   Alert,
   CircularProgress,
   Collapse,
+  useMediaQuery,
 } from '@mui/material';
 import { styled, keyframes } from '@mui/material/styles';
 import { 
@@ -75,6 +76,7 @@ interface MCQResult {
 
 const MCQPractice: React.FC = () => {
   const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
   const navigate = useNavigate();
   const userId = useSelector((state: any) => state?.userInformation?.user?.user_id);
   
@@ -473,15 +475,15 @@ const MCQPractice: React.FC = () => {
       <Box sx={{
         minHeight: 'calc(100vh - 80px)',
         background: '#ffffff',
-        p: { xs: 3, md: 6 }
+        p: { xs: 2, sm: 3, md: 6 }
       }}>
         <Box sx={{ maxWidth: '1200px', mx: 'auto' }}>
           {/* Header */}
-          <Box sx={{ mb: 4, textAlign: 'center' }}>
+          <Box sx={{ mb: { xs: 3, md: 4 }, textAlign: 'center' }}>
             <Button
-              startIcon={<ArrowLeft size={20} />}
+              startIcon={<ArrowLeft size={18} />}
               onClick={() => navigate('/interview-prep')}
-              sx={{ mb: 3, alignSelf: 'flex-start' }}
+              sx={{ mb: { xs: 2, md: 3 }, alignSelf: 'flex-start', fontSize: { xs: '0.875rem', sm: '1rem' } }}
             >
               Back to Interview Prep
             </Button>
@@ -492,17 +494,18 @@ const MCQPractice: React.FC = () => {
                 fontFamily: "Rotunda Regular, sans-serif",
                 fontWeight: 700,
                 color: theme.palette.primary.main,
-                mb: 2
+                mb: 2,
+                fontSize: { xs: '1.75rem', sm: '2.25rem', md: '3rem' }
               }}
             >
               MCQ Practice Setup
             </Typography>
-            <Typography variant="h6" color="text.secondary">
+            <Typography variant="h6" color="text.secondary" sx={{ fontSize: { xs: '0.875rem', sm: '1rem', md: '1.25rem' } }}>
               Select target role and tech stacks to practice relevant questions
             </Typography>
           </Box>
 
-          <StyledCard sx={{ p: 10 }}>
+          <StyledCard sx={{ p: { xs: 3, sm: 6, md: 10 } }}>
             {error && (
               <Alert severity="error" sx={{ mb: 3 }} onClose={() => setError(null)}>
                 {error}
@@ -514,7 +517,7 @@ const MCQPractice: React.FC = () => {
                 <CircularProgress />
               </Box>
             ) : (
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 3, md: 4 } }}>
                 
                 {/* Target Role - Multiple Selection */}
                 <FormControl fullWidth>
@@ -524,6 +527,7 @@ const MCQPractice: React.FC = () => {
                     value={config.targetRoles}
                     onChange={(e) => handleConfigChange('targetRoles', e.target.value)}
                     label="Target Roles (Optional - Select one or more)"
+                    sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}
                     renderValue={(selected) => (
                       <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
                         {(selected as string[]).map((value) => (
@@ -533,7 +537,8 @@ const MCQPractice: React.FC = () => {
                             size="small"
                             sx={{ 
                               background: theme.palette.secondary.main, 
-                              color: 'white'
+                              color: 'white',
+                              fontSize: { xs: '0.7rem', sm: '0.75rem' }
                             }}
                           />
                         ))}
@@ -541,13 +546,13 @@ const MCQPractice: React.FC = () => {
                     )}
                   >
                     {targetRoles.map(role => (
-                      <MenuItem key={role} value={role}>
+                      <MenuItem key={role} value={role} sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>
                         {role}
                       </MenuItem>
                     ))}
                   </Select>
                   {config.targetRoles.length > 0 && (
-                    <Typography variant="caption" color="text.secondary" sx={{ mt: 1 }}>
+                    <Typography variant="caption" color="text.secondary" sx={{ mt: 1, fontSize: { xs: '0.7rem', sm: '0.75rem' } }}>
                       ✅ Selected {config.targetRoles.length} target role{config.targetRoles.length > 1 ? 's' : ''}.
                       Questions will be filtered for these roles.
                     </Typography>
@@ -562,6 +567,7 @@ const MCQPractice: React.FC = () => {
                     value={config.techStacks}
                     onChange={(e) => handleConfigChange('techStacks', e.target.value)}
                     label="Tech Stacks (Select one or more)"
+                    sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}
                     renderValue={(selected) => (
                       <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
                         {(selected as string[]).map((value) => (
@@ -572,7 +578,8 @@ const MCQPractice: React.FC = () => {
                             sx={{ 
                               background: theme.palette.primary.main, 
                               color: 'white',
-                              maxWidth: '200px',
+                              maxWidth: { xs: '100%', sm: '200px' },
+                              fontSize: { xs: '0.7rem', sm: '0.75rem' },
                               '& .MuiChip-label': {
                                 overflow: 'hidden',
                                 textOverflow: 'ellipsis',
@@ -585,19 +592,19 @@ const MCQPractice: React.FC = () => {
                     )}
                   >
                     {techStacks.map(stack => (
-                      <MenuItem key={stack} value={stack}>
+                      <MenuItem key={stack} value={stack} sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>
                         {stack}
                       </MenuItem>
                     ))}
                   </Select>
                   {config.techStacks.length > 0 && (
-                    <Typography variant="caption" color="text.secondary" sx={{ mt: 1 }}>
+                    <Typography variant="caption" color="text.secondary" sx={{ mt: 1, fontSize: { xs: '0.7rem', sm: '0.75rem' } }}>
                       ✅ Selected {config.techStacks.length} tech stack{config.techStacks.length > 1 ? 's' : ''}.
                       Questions will be fetched from all selected stacks without duplicates.
                     </Typography>
                   )}
                   {config.techStacks.length === 0 && config.targetRoles.length === 0 && (
-                    <Typography variant="caption" color="error" sx={{ mt: 1 }}>
+                    <Typography variant="caption" color="error" sx={{ mt: 1, fontSize: { xs: '0.7rem', sm: '0.75rem' } }}>
                       ⚠️ Please select at least one target role or tech stack
                     </Typography>
                   )}
@@ -654,10 +661,12 @@ const MCQPractice: React.FC = () => {
                   disabled={(config.techStacks.length === 0 && config.targetRoles.length === 0) || loading}
                   sx={{
                     background: `linear-gradient(135deg, ${theme.palette.primary.main}, ${theme.palette.secondary.main})`,
-                    py: 2,
-                    fontSize: '1.1rem',
-                    fontWeight: 600
+                    py: { xs: 1.5, sm: 2 },
+                    fontSize: { xs: '0.875rem', sm: '1rem', md: '1.1rem' },
+                    fontWeight: 600,
+                    width: { xs: '100%', sm: 'auto' }
                   }}
+                  fullWidth={isMobile}
                 >
                   {loading ? 'Loading...' : 'Start MCQ Practice'}
                 </Button>
@@ -686,26 +695,26 @@ const MCQPractice: React.FC = () => {
       <Box sx={{
         minHeight: 'calc(100vh - 80px)',
         background: '#ffffff',
-        p: { xs: 3, md: 6 }
+        p: { xs: 2, sm: 3, md: 6 }
       }}>
         <Box sx={{ maxWidth: '800px', mx: 'auto' }}>
           
           {/* Quiz Header */}
-          <Box sx={{ mb: 4 }}>
-            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
-              <Typography variant="h4" sx={{ fontWeight: 700, color: theme.palette.primary.main }}>
+          <Box sx={{ mb: { xs: 3, md: 4 } }}>
+            <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, justifyContent: 'space-between', alignItems: { xs: 'flex-start', sm: 'center' }, mb: 2, gap: { xs: 1, sm: 0 } }}>
+              <Typography variant="h4" sx={{ fontWeight: 700, color: theme.palette.primary.main, fontSize: { xs: '1.5rem', sm: '2rem', md: '2.125rem' } }}>
                 MCQ Practice
               </Typography>
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 1, sm: 2 }, flexWrap: 'wrap' }}>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                  <Clock size={20} color={theme.palette.primary.main} />
-                  <Typography variant="h6" sx={{ fontWeight: 600 }}>
+                  <Clock size={18} color={theme.palette.primary.main} />
+                  <Typography variant="h6" sx={{ fontWeight: 600, fontSize: { xs: '1rem', sm: '1.25rem' } }}>
                     {formatTime(timeRemaining)}
                   </Typography>
                 </Box>
                 <Chip
                   label={`${currentQuestionIndex + 1}/${questions.length}`}
-                  sx={{ background: theme.palette.primary.main, color: 'white' }}
+                  sx={{ background: theme.palette.primary.main, color: 'white', fontSize: { xs: '0.75rem', sm: '0.875rem' } }}
                 />
               </Box>
             </Box>
@@ -725,26 +734,27 @@ const MCQPractice: React.FC = () => {
             />
           </Box>
 
-          <StyledCard sx={{ p: 4 }}>
+          <StyledCard sx={{ p: { xs: 2, sm: 3, md: 4 } }}>
             {/* Question Header */}
-            <Box sx={{ mb: 3 }}>
-              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
+            <Box sx={{ mb: { xs: 2, md: 3 } }}>
+              <Box sx={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', mb: 2, gap: 1 }}>
                 <Chip
                   label={currentQuestion.techStack}
                   size="small"
-                  sx={{ background: theme.palette.secondary.main, color: 'white' }}
+                  sx={{ background: theme.palette.secondary.main, color: 'white', fontSize: { xs: '0.7rem', sm: '0.75rem' } }}
                 />
                 <Chip
                   label={getDifficultyLabel(currentQuestion.difficultyLevel)}
                   size="small"
                   sx={{ 
                     background: getDifficultyColor(currentQuestion.difficultyLevel), 
-                    color: 'white' 
+                    color: 'white',
+                    fontSize: { xs: '0.7rem', sm: '0.75rem' }
                   }}
                 />
               </Box>
               
-              <Typography variant="h5" sx={{ fontWeight: 600, mb: 3, lineHeight: 1.6 }}>
+              <Typography variant="h5" sx={{ fontWeight: 600, mb: { xs: 2, md: 3 }, lineHeight: 1.6, fontSize: { xs: '1.125rem', sm: '1.5rem', md: '1.75rem' } }}>
                 {currentQuestion.question}
               </Typography>
             </Box>
@@ -785,33 +795,40 @@ const MCQPractice: React.FC = () => {
             </FormControl>
 
             {/* Navigation */}
-            <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 4 }}>
+            <Box sx={{ display: 'flex', flexDirection: { xs: 'column-reverse', sm: 'row' }, justifyContent: 'space-between', mt: { xs: 3, md: 4 }, gap: { xs: 2, sm: 0 } }}>
               <Button
-                startIcon={<ArrowLeft size={20} />}
+                startIcon={<ArrowLeft size={18} />}
                 onClick={previousQuestion}
                 disabled={currentQuestionIndex === 0}
                 variant="outlined"
+                sx={{ fontSize: { xs: '0.875rem', sm: '1rem' }, py: { xs: 1.5, sm: 1.5 } }}
+                fullWidth={isMobile}
               >
                 Previous
               </Button>
               
-              <Box sx={{ display: 'flex', gap: 2 }}>
+              <Box sx={{ display: 'flex', gap: 2, width: { xs: '100%', sm: 'auto' } }}>
                 {currentQuestionIndex === questions.length - 1 ? (
                   <Button
                     variant="contained"
                     onClick={handleSubmitQuiz}
                     sx={{
                       background: theme.palette.secondary.main,
-                      '&:hover': { background: theme.palette.secondary.dark }
+                      '&:hover': { background: theme.palette.secondary.dark },
+                      fontSize: { xs: '0.875rem', sm: '1rem' },
+                      py: { xs: 1.5, sm: 1.5 }
                     }}
+                    fullWidth={isMobile}
                   >
                     Submit Quiz
                   </Button>
                 ) : (
                   <Button
-                    endIcon={<ArrowRight size={20} />}
+                    endIcon={<ArrowRight size={18} />}
                     onClick={nextQuestion}
                     variant="contained"
+                    sx={{ fontSize: { xs: '0.875rem', sm: '1rem' }, py: { xs: 1.5, sm: 1.5 } }}
+                    fullWidth={isMobile}
                   >
                     Next
                   </Button>
@@ -829,34 +846,35 @@ const MCQPractice: React.FC = () => {
       <Box sx={{
         minHeight: 'calc(100vh - 80px)',
         background: '#ffffff',
-        p: { xs: 3, md: 6 }
+        p: { xs: 2, sm: 3, md: 6 }
       }}>
         <Box sx={{ maxWidth: '800px', mx: 'auto' }}>
           
           {/* Results Header */}
-          <Box sx={{ mb: 4, textAlign: 'center' }}>
+          <Box sx={{ mb: { xs: 3, md: 4 }, textAlign: 'center' }}>
             <Typography
               variant="h3"
               sx={{
                 fontFamily: "Rotunda Regular, sans-serif",
                 fontWeight: 700,
                 color: getScoreColor(results.score),
-                mb: 2
+                mb: 2,
+                fontSize: { xs: '1.75rem', sm: '2.25rem', md: '3rem' }
               }}
             >
               Quiz Complete!
             </Typography>
-            <Typography variant="h6" color="text.secondary">
+            <Typography variant="h6" color="text.secondary" sx={{ fontSize: { xs: '0.875rem', sm: '1rem', md: '1.25rem' } }}>
               Here's how you performed
             </Typography>
           </Box>
 
           {/* Score Card */}
-          <StyledCard sx={{ p: 4, mb: 4, textAlign: 'center' }}>
-            <Box sx={{ display: 'flex', justifyContent: 'center', mb: 3 }}>
+          <StyledCard sx={{ p: { xs: 2, sm: 3, md: 4 }, mb: { xs: 3, md: 4 }, textAlign: 'center' }}>
+            <Box sx={{ display: 'flex', justifyContent: 'center', mb: { xs: 2, md: 3 } }}>
               <Box sx={{
-                width: 120,
-                height: 120,
+                width: { xs: 100, sm: 120 },
+                height: { xs: 100, sm: 120 },
                 borderRadius: '50%',
                 background: `linear-gradient(135deg, ${getScoreColor(results.score)}, ${getScoreColor(results.score)}dd)`,
                 display: 'flex',
@@ -864,37 +882,40 @@ const MCQPractice: React.FC = () => {
                 justifyContent: 'center',
                 color: 'white'
               }}>
-                <Typography variant="h2" sx={{ fontWeight: 700 }}>
+                <Typography variant="h2" sx={{ fontWeight: 700, fontSize: { xs: '2rem', sm: '3rem' } }}>
                   {Math.round(results.score)}%
                 </Typography>
               </Box>
             </Box>
             
-            <Typography variant="h4" sx={{ fontWeight: 600, mb: 2 }}>
+            <Typography variant="h4" sx={{ fontWeight: 600, mb: 2, fontSize: { xs: '1.25rem', sm: '1.75rem', md: '2.125rem' } }}>
               {results.correctAnswers} out of {results.totalQuestions} correct
             </Typography>
             
-            <Box sx={{ display: 'flex', justifyContent: 'center', gap: 3, mb: 3 }}>
-              <Typography variant="body1" color="text.secondary">
+            <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, justifyContent: 'center', alignItems: 'center', gap: { xs: 1, sm: 3 }, mb: { xs: 2, md: 3 } }}>
+              <Typography variant="body1" color="text.secondary" sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>
                 Time taken: {formatTime(results.timeTaken)}
               </Typography>
-              <Typography variant="body1" color="text.secondary">
+              <Typography variant="body1" color="text.secondary" sx={{ display: { xs: 'none', sm: 'block' } }}>
                 •
               </Typography>
-              <Typography variant="body1" sx={{ color: '#f59e0b', fontWeight: 600 }}>
+              <Typography variant="body1" sx={{ color: '#f59e0b', fontWeight: 600, fontSize: { xs: '0.875rem', sm: '1rem' } }}>
                 {results.detailedResults.filter(r => !r.selectedAnswer).length} Not Attempted
               </Typography>
             </Box>
 
-            <Box sx={{ display: 'flex', justifyContent: 'center', gap: 2 }}>
+            <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, justifyContent: 'center', gap: 2 }}>
               <Button
                 variant="contained"
-                startIcon={<RotateCcw size={20} />}
+                startIcon={<RotateCcw size={18} />}
                 onClick={resetQuiz}
                 sx={{
                   background: theme.palette.primary.main,
-                  '&:hover': { background: theme.palette.primary.dark }
+                  '&:hover': { background: theme.palette.primary.dark },
+                  fontSize: { xs: '0.875rem', sm: '1rem' },
+                  py: { xs: 1.5, sm: 1.5 }
                 }}
+                fullWidth={isMobile}
               >
                 Try Again
               </Button>
@@ -903,8 +924,11 @@ const MCQPractice: React.FC = () => {
                 onClick={() => navigate('/interview-prep')}
                 sx={{
                   borderColor: theme.palette.primary.main,
-                  color: theme.palette.primary.main
+                  color: theme.palette.primary.main,
+                  fontSize: { xs: '0.875rem', sm: '1rem' },
+                  py: { xs: 1.5, sm: 1.5 }
                 }}
+                fullWidth={isMobile}
               >
                 Back to Interview Prep
               </Button>
@@ -912,12 +936,12 @@ const MCQPractice: React.FC = () => {
           </StyledCard>
 
           {/* Detailed Results */}
-          <StyledCard sx={{ p: 4 }}>
-            <Typography variant="h5" sx={{ fontWeight: 600, mb: 3 }}>
+          <StyledCard sx={{ p: { xs: 2, sm: 3, md: 4 } }}>
+            <Typography variant="h5" sx={{ fontWeight: 600, mb: { xs: 2, md: 3 }, fontSize: { xs: '1.25rem', sm: '1.5rem' } }}>
               Detailed Results
             </Typography>
             
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 2, md: 3 } }}>
               {results.detailedResults.map((result, index) => {
                 const questionId = result.question._id;
                 const isExpanded = expandedQuestions.has(questionId);
@@ -927,37 +951,37 @@ const MCQPractice: React.FC = () => {
 
                 return (
                   <Box key={result.question._id} sx={{
-                    p: 3,
+                    p: { xs: 2, sm: 3 },
                     borderRadius: 2,
                     border: '1px solid #e2e8f0',
                     background: isNotAttempted ? '#fffbeb' : (result.isCorrect ? '#f0fdf4' : '#fef2f2')
                   }}>
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 2 }}>
+                    <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: { xs: 1, sm: 2 }, mb: 2 }}>
                       {isNotAttempted ? (
-                        <XCircle size={24} color="#f59e0b" />
+                        <XCircle size={20} color="#f59e0b" />
                       ) : result.isCorrect ? (
-                        <CheckCircle size={24} color="#10b981" />
+                        <CheckCircle size={20} color="#10b981" />
                       ) : (
-                        <XCircle size={24} color="#ef4444" />
+                        <XCircle size={20} color="#ef4444" />
                       )}
-                      <Typography variant="h6" sx={{ fontWeight: 600 }}>
+                      <Typography variant="h6" sx={{ fontWeight: 600, fontSize: { xs: '1rem', sm: '1.25rem' } }}>
                         Question {index + 1}
                       </Typography>
                       <Chip
                         label={result.question.techStack}
                         size="small"
-                        sx={{ background: theme.palette.secondary.main, color: 'white' }}
+                        sx={{ background: theme.palette.secondary.main, color: 'white', fontSize: { xs: '0.7rem', sm: '0.75rem' } }}
                       />
                       {isNotAttempted && (
                         <Chip
                           label="Not Attempted"
                           size="small"
-                          sx={{ background: '#f59e0b', color: 'white' }}
+                          sx={{ background: '#f59e0b', color: 'white', fontSize: { xs: '0.7rem', sm: '0.75rem' } }}
                         />
                       )}
                     </Box>
                     
-                    <Typography variant="body1" sx={{ mb: 2, fontWeight: 500 }}>
+                    <Typography variant="body1" sx={{ mb: 2, fontWeight: 500, fontSize: { xs: '0.875rem', sm: '1rem' } }}>
                       {result.question.question}
                     </Typography>
                     

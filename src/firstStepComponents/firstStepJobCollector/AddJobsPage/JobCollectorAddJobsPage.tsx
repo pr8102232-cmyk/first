@@ -627,21 +627,22 @@ const AddJobsPage: React.FC = () => {
 
   return (
     <LocalizationProvider dateAdapter={AdapterDateFns}>
-      <Box sx={{ p: 3 }}>
+      <Box sx={{ p: { xs: 2, sm: 3 } }}>
         {/* Header */}
-        <Box sx={{ mb: 4 }}>
+        <Box sx={{ mb: { xs: 3, sm: 4 } }}>
           <Typography variant="h4" sx={{
             fontWeight: 700,
             color: theme.palette.primary.main,
             mb: 1,
-            fontFamily: "Rotunda Regular, sans-serif"
+            fontFamily: "Rotunda Regular, sans-serif",
+            fontSize: { xs: '1.5rem', sm: '2rem', md: '2.125rem' }
           }}>
             Add Jobs
           </Typography>
           <Typography variant="h6" sx={{
             color: 'text.secondary',
             fontWeight: 500,
-            fontSize: '1.1rem'
+            fontSize: { xs: '0.95rem', sm: '1.1rem' }
           }}>
             Add new job postings and opportunities to your collection, {userName}.
           </Typography>
@@ -650,16 +651,17 @@ const AddJobsPage: React.FC = () => {
         {/* Main Add Jobs Section */}
         
          
-        <StyledCard sx={{ p: 4, mb: 4, background: 'white' }}>
+        <StyledCard sx={{ p: { xs: 2, sm: 3, md: 4 }, mb: { xs: 3, sm: 4 }, background: 'white' }}>
           {/* Upload Jobs Subsection */}
-          <Box sx={{ mb: 6 }}>
+          <Box sx={{ mb: { xs: 4, sm: 6 } }}>
             <Typography
               variant="h5"
               sx={{
                 fontFamily: "Rotunda Regular, sans-serif",
                 color: theme.palette.secondary.main,
                 fontWeight: 700,
-                mb: 2
+                mb: 2,
+                fontSize: { xs: '1.25rem', sm: '1.5rem' }
               }}
             >
               Upload Jobs
@@ -669,8 +671,8 @@ const AddJobsPage: React.FC = () => {
               variant="body1"
               sx={{
                 color: 'text.secondary',
-                mb: 3,
-                fontSize: '1rem'
+                mb: { xs: 2, sm: 3 },
+                fontSize: { xs: '0.875rem', sm: '1rem' }
               }}
             >
               Bulk upload job URLs with category and date information. URLs will be sent to the server for processing.
@@ -684,10 +686,11 @@ const AddJobsPage: React.FC = () => {
               sx={{
                 borderColor: theme.palette.secondary.main,
                 color: theme.palette.secondary.main,
-                px: 4,
-                py: 1.5,
-                fontSize: '1.1rem',
+                px: { xs: 3, sm: 4 },
+                py: { xs: 1.25, sm: 1.5 },
+                fontSize: { xs: '0.95rem', sm: '1.1rem' },
                 fontWeight: 600,
+                width: { xs: '100%', sm: 'auto' },
                 '&:hover': {
                   borderColor: theme.palette.secondary.dark,
                   background: `${theme.palette.secondary.main}10`,
@@ -703,7 +706,7 @@ const AddJobsPage: React.FC = () => {
           {/* Manual Add Jobs Subsection */}
 
           
-          <StyledCard sx={{ p: 4, mb: 4, background: 'white' }}>
+          <StyledCard sx={{ p: { xs: 2, sm: 3, md: 4 }, mb: { xs: 3, sm: 4 }, background: 'white' }}>
           <Box>
             <Typography
               variant="h5"
@@ -711,7 +714,8 @@ const AddJobsPage: React.FC = () => {
                 fontFamily: "Rotunda Regular, sans-serif",
                 color: theme.palette.primary.main,
                 fontWeight: 700,
-                mb: 2
+                mb: 2,
+                fontSize: { xs: '1.25rem', sm: '1.5rem' }
               }}
             >
               Manual Add Jobs
@@ -721,24 +725,24 @@ const AddJobsPage: React.FC = () => {
               variant="body1"
               sx={{
                 color: 'text.secondary',
-                mb: 3,
-                fontSize: '1rem'
+                mb: { xs: 2, sm: 3 },
+                fontSize: { xs: '0.875rem', sm: '1rem' }
               }}
             >
               Add individual job postings with detailed information.
             </Typography>
 
              {/* Form Fields */}
-             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3, mb: 4 }}>
-               <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
-                 <Box sx={{ minWidth: 200, flex: 1 }}>
+             <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 2, sm: 3 }, mb: { xs: 3, sm: 4 } }}>
+               <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, gap: { xs: 2, sm: 2 }, flexWrap: 'wrap' }}>
+                 <Box sx={{ minWidth: { xs: '100%', sm: 200 }, flex: 1 }}>
                    <SmartDatePicker
                      value={manualForm.date}
                      onChange={(date) => handleManualFormChange('date', date)}
                    />
                  </Box>
 
-                 <FormControl sx={{ minWidth: 200, flex: 1 }}>
+                 <FormControl sx={{ minWidth: { xs: '100%', sm: 200 }, flex: 1 }}>
                    <InputLabel>Category *</InputLabel>
                    <Select
                      value={manualForm.category}
@@ -773,7 +777,7 @@ const AddJobsPage: React.FC = () => {
                  </FormControl>
                </Box>
 
-               <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
+               <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, gap: { xs: 2, sm: 2 }, flexWrap: 'wrap' }}>
                  <TextField
                    label="Company Name *"
                    value={manualForm.companyName}
@@ -781,7 +785,7 @@ const AddJobsPage: React.FC = () => {
                    fullWidth
                    variant="outlined"
                    sx={{ 
-                     minWidth: 200,
+                     minWidth: { xs: '100%', sm: 200 },
                      flex: 1,
                      '& .MuiOutlinedInput-root': {
                        borderRadius: 2,
@@ -798,7 +802,7 @@ const AddJobsPage: React.FC = () => {
                    fullWidth
                    variant="outlined"
                    sx={{ 
-                     minWidth: 200,
+                     minWidth: { xs: '100%', sm: 200 },
                      flex: 1,
                      '& .MuiOutlinedInput-root': {
                        borderRadius: 2,
@@ -848,17 +852,18 @@ const AddJobsPage: React.FC = () => {
             </Box>
         
             {/* Add Row Button */}
-            <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 3 }}>
+            <Box sx={{ display: 'flex', justifyContent: { xs: 'center', sm: 'flex-end' }, mb: { xs: 2, sm: 3 } }}>
               <Button
                 variant="contained"
                 startIcon={<Plus size={16} />}
                 onClick={handleAddJobRow}
                 sx={{
                   background: `linear-gradient(135deg, ${theme.palette.primary.main}, ${theme.palette.primary.dark})`,
-                  px: 3,
-                  py: 1.5,
-                  fontSize: '1rem',
+                  px: { xs: 3, sm: 3 },
+                  py: { xs: 1.25, sm: 1.5 },
+                  fontSize: { xs: '0.9rem', sm: '1rem' },
                   fontWeight: 600,
+                  width: { xs: '100%', sm: 'auto' },
                   '&:hover': {
                     background: `linear-gradient(135deg, ${theme.palette.primary.dark}, ${theme.palette.primary.main})`,
                     transform: 'translateY(-2px)',
@@ -878,17 +883,26 @@ const AddJobsPage: React.FC = () => {
           onClose={handleCloseUploadModal}
           maxWidth="md"
           fullWidth
+          PaperProps={{
+            sx: {
+              m: { xs: 2, sm: 4 },
+              maxHeight: { xs: '90vh', sm: 'auto' }
+            }
+          }}
         >
           <DialogTitle sx={{
             background: `linear-gradient(135deg, ${theme.palette.primary.main}, ${theme.palette.primary.dark})`,
             color: 'white',
             fontWeight: 700,
-            pb: 2
+            pb: { xs: 2, sm: 2 },
+            fontSize: { xs: '1.1rem', sm: '1.25rem' },
+            px: { xs: 2, sm: 3 },
+            pt: { xs: 2, sm: 3 }
           }}>
             Upload Jobs
           </DialogTitle>
-           <DialogContent>
-             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3, mt: 2 }}>
+           <DialogContent sx={{ px: { xs: 2, sm: 3 }, pb: { xs: 2, sm: 3 } }}>
+             <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 2, sm: 3 }, mt: { xs: 1, sm: 2 } }}>
                <Box>
                  <SmartDatePicker
                    value={uploadForm.date}
@@ -943,9 +957,16 @@ const AddJobsPage: React.FC = () => {
                  sx={{
                    '& .MuiOutlinedInput-root': {
                      borderRadius: 2,
+                     fontSize: { xs: '0.875rem', sm: '1rem' },
                      '&:hover .MuiOutlinedInput-notchedOutline': {
                        borderColor: theme.palette.primary.main,
                      },
+                   },
+                   '& .MuiInputLabel-root': {
+                     fontSize: { xs: '0.875rem', sm: '1rem' }
+                   },
+                   '& .MuiFormHelperText-root': {
+                     fontSize: { xs: '0.75rem', sm: '0.875rem' }
                    }
                  }}
                />
@@ -953,18 +974,34 @@ const AddJobsPage: React.FC = () => {
 
              {/* Progress Display */}
              {uploadProgress.isUploading && (
-               <Box sx={{ mt: 3, p: 3, backgroundColor: theme.palette.grey[50], borderRadius: 2 }}>
-                 <Typography variant="h6" sx={{ mb: 2, fontWeight: 600, color: theme.palette.primary.main }}>
+               <Box sx={{ mt: { xs: 2, sm: 3 }, p: { xs: 2, sm: 3 }, backgroundColor: theme.palette.grey[50], borderRadius: 2 }}>
+                 <Typography 
+                   variant="h6" 
+                   sx={{ 
+                     mb: { xs: 1.5, sm: 2 }, 
+                     fontWeight: 600, 
+                     color: theme.palette.primary.main,
+                     fontSize: { xs: '1rem', sm: '1.25rem' }
+                   }}
+                 >
                    Upload Progress
                  </Typography>
                  
                  {/* Progress Bar */}
-                 <Box sx={{ mb: 2 }}>
-                   <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 1 }}>
-                     <Typography variant="body2" color="text.secondary">
+                 <Box sx={{ mb: { xs: 1.5, sm: 2 } }}>
+                   <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 1, flexWrap: 'wrap', gap: 1 }}>
+                     <Typography 
+                       variant="body2" 
+                       color="text.secondary"
+                       sx={{ fontSize: { xs: '0.8rem', sm: '0.875rem' }, flex: 1, minWidth: 0 }}
+                     >
                        {uploadProgress.currentStep}
                      </Typography>
-                     <Typography variant="body2" color="text.secondary">
+                     <Typography 
+                       variant="body2" 
+                       color="text.secondary"
+                       sx={{ fontSize: { xs: '0.8rem', sm: '0.875rem' } }}
+                     >
                        {Math.round(uploadProgress.progress)}%
                      </Typography>
                    </Box>
@@ -986,24 +1023,37 @@ const AddJobsPage: React.FC = () => {
                  </Box>
 
                  {/* Status Details */}
-                 <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                   <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
-                     <Typography variant="body2" color="text.secondary">
+                 <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 0.75, sm: 1 } }}>
+                   <Box sx={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 1 }}>
+                     <Typography 
+                       variant="body2" 
+                       color="text.secondary"
+                       sx={{ fontSize: { xs: '0.8rem', sm: '0.875rem' } }}
+                     >
                        URLs to process:
                      </Typography>
-                     <Typography variant="body2" fontWeight={600}>
+                     <Typography 
+                       variant="body2" 
+                       fontWeight={600}
+                       sx={{ fontSize: { xs: '0.8rem', sm: '0.875rem' } }}
+                     >
                        {uploadProgress.totalUrls}
                      </Typography>
                    </Box>
                    
-                   <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
-                     <Typography variant="body2" color="text.secondary">
+                   <Box sx={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 1 }}>
+                     <Typography 
+                       variant="body2" 
+                       color="text.secondary"
+                       sx={{ fontSize: { xs: '0.8rem', sm: '0.875rem' } }}
+                     >
                        Status:
                      </Typography>
                      <Typography 
                        variant="body2" 
                        fontWeight={600}
                        sx={{ 
+                         fontSize: { xs: '0.8rem', sm: '0.875rem' },
                          color: uploadProgress.status === 'error' 
                            ? theme.palette.error.main 
                            : uploadProgress.status === 'completed'
@@ -1017,11 +1067,19 @@ const AddJobsPage: React.FC = () => {
 
 
                    {uploadProgress.status === 'processing' && uploadProgress.progress > 20 && (
-                     <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
-                       <Typography variant="body2" color="text.secondary">
+                     <Box sx={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 1 }}>
+                       <Typography 
+                         variant="body2" 
+                         color="text.secondary"
+                         sx={{ fontSize: { xs: '0.8rem', sm: '0.875rem' } }}
+                       >
                          Estimated Time:
                        </Typography>
-                       <Typography variant="body2" fontWeight={600}>
+                       <Typography 
+                         variant="body2" 
+                         fontWeight={600}
+                         sx={{ fontSize: { xs: '0.8rem', sm: '0.875rem' } }}
+                       >
                          {(() => {
                            const totalUrls = uploadProgress.totalUrls;
                            const progress = uploadProgress.progress;
@@ -1049,17 +1107,22 @@ const AddJobsPage: React.FC = () => {
                    )}
 
                    {uploadProgress.currentUrl && (
-                     <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
-                       <Typography variant="body2" color="text.secondary">
+                     <Box sx={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 1 }}>
+                       <Typography 
+                         variant="body2" 
+                         color="text.secondary"
+                         sx={{ fontSize: { xs: '0.8rem', sm: '0.875rem' } }}
+                       >
                          Current URL:
                        </Typography>
                        <Typography 
                          variant="body2" 
                          sx={{ 
-                           maxWidth: '60%', 
+                           maxWidth: { xs: '100%', sm: '60%' }, 
                            overflow: 'hidden', 
                            textOverflow: 'ellipsis',
-                           whiteSpace: 'nowrap'
+                           whiteSpace: 'nowrap',
+                           fontSize: { xs: '0.8rem', sm: '0.875rem' }
                          }}
                        >
                          {uploadProgress.currentUrl}
@@ -1069,17 +1132,22 @@ const AddJobsPage: React.FC = () => {
                  </Box>
 
                  {/* Status Icon */}
-                 <Box sx={{ display: 'flex', justifyContent: 'center', mt: 2 }}>
+                 <Box sx={{ display: 'flex', justifyContent: 'center', mt: { xs: 1.5, sm: 2 } }}>
                    {uploadProgress.status === 'completed' && (
                      <Box sx={{ 
                        display: 'flex', 
                        alignItems: 'center', 
                        gap: 1,
                        color: theme.palette.success.main,
-                       fontWeight: 600
+                       fontWeight: 600,
+                       flexWrap: 'wrap',
+                       justifyContent: 'center'
                      }}>
                        <CheckCircle size={20} />
-                       <Typography variant="body2">
+                       <Typography 
+                         variant="body2"
+                         sx={{ fontSize: { xs: '0.8rem', sm: '0.875rem' } }}
+                       >
                          Upload completed successfully!
                        </Typography>
                      </Box>
@@ -1090,10 +1158,15 @@ const AddJobsPage: React.FC = () => {
                        alignItems: 'center', 
                        gap: 1,
                        color: theme.palette.error.main,
-                       fontWeight: 600
+                       fontWeight: 600,
+                       flexWrap: 'wrap',
+                       justifyContent: 'center'
                      }}>
                        <AlertCircle size={20} />
-                       <Typography variant="body2">
+                       <Typography 
+                         variant="body2"
+                         sx={{ fontSize: { xs: '0.8rem', sm: '0.875rem' } }}
+                       >
                          Upload failed. Please try again.
                        </Typography>
                      </Box>
@@ -1104,10 +1177,15 @@ const AddJobsPage: React.FC = () => {
                        alignItems: 'center', 
                        gap: 1,
                        color: theme.palette.primary.main,
-                       fontWeight: 600
+                       fontWeight: 600,
+                       flexWrap: 'wrap',
+                       justifyContent: 'center'
                      }}>
                        <Upload size={20} />
-                       <Typography variant="body2">
+                       <Typography 
+                         variant="body2"
+                         sx={{ fontSize: { xs: '0.8rem', sm: '0.875rem' } }}
+                       >
                          Uploading to server...
                        </Typography>
                      </Box>
@@ -1118,10 +1196,15 @@ const AddJobsPage: React.FC = () => {
                        alignItems: 'center', 
                        gap: 1,
                        color: theme.palette.primary.main,
-                       fontWeight: 600
+                       fontWeight: 600,
+                       flexWrap: 'wrap',
+                       justifyContent: 'center'
                      }}>
                        <Loader size={20} />
-                       <Typography variant="body2">
+                       <Typography 
+                         variant="body2"
+                         sx={{ fontSize: { xs: '0.8rem', sm: '0.875rem' } }}
+                       >
                          Processing and scraping URLs...
                        </Typography>
                      </Box>
@@ -1130,11 +1213,21 @@ const AddJobsPage: React.FC = () => {
                </Box>
              )}
            </DialogContent>
-          <DialogActions sx={{ p: 3 }}>
+          <DialogActions sx={{ 
+            p: { xs: 2, sm: 3 }, 
+            gap: { xs: 1, sm: 2 },
+            flexDirection: { xs: 'column', sm: 'row' }
+          }}>
             <Button 
               onClick={handleCloseUploadModal} 
               color="inherit"
               disabled={uploadProgress.isUploading}
+              sx={{
+                width: { xs: '100%', sm: 'auto' },
+                fontSize: { xs: '0.8rem', sm: '0.875rem' },
+                px: { xs: 2, sm: 3 },
+                py: { xs: 0.75, sm: 1 }
+              }}
             >
               Cancel
             </Button>
@@ -1143,6 +1236,12 @@ const AddJobsPage: React.FC = () => {
               variant="contained"
               startIcon={<Upload size={16} />}
               disabled={uploadProgress.isUploading}
+              sx={{
+                width: { xs: '100%', sm: 'auto' },
+                fontSize: { xs: '0.8rem', sm: '0.875rem' },
+                px: { xs: 2, sm: 3 },
+                py: { xs: 0.75, sm: 1 }
+              }}
             >
               {uploadProgress.isUploading ? 'Uploading...' : 'Upload Jobs'}
             </Button>
@@ -1155,11 +1254,24 @@ const AddJobsPage: React.FC = () => {
           autoHideDuration={6000}
           onClose={handleCloseNotification}
           anchorOrigin={{ vertical: 'top', horizontal: 'right' }}
+          sx={{
+            '& .MuiSnackbarContent-root': {
+              fontSize: { xs: '0.875rem', sm: '1rem' }
+            },
+            [theme.breakpoints.down('sm')]: {
+              left: '50%',
+              right: 'auto',
+              transform: 'translateX(-50%)'
+            }
+          }}
         >
           <Alert
             onClose={handleCloseNotification}
             severity={notification.severity}
-            sx={{ width: '100%' }}
+            sx={{ 
+              width: '100%',
+              fontSize: { xs: '0.875rem', sm: '1rem' }
+            }}
           >
             {notification.message}
           </Alert>

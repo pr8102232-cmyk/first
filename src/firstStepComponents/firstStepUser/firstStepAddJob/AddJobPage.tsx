@@ -392,15 +392,16 @@ const URLSubmissionForm: React.FC<URLSubmissionFormProps> = ({ onClose, isModal 
   };
 
   const formContent = (
-    <Box sx={{ p: 3 }}>
-      <Box sx={{ mb: 3, textAlign: 'center' }}>
+    <Box sx={{ p: { xs: 2, sm: 3 } }}>
+      <Box sx={{ mb: { xs: 2, md: 3 }, textAlign: 'center' }}>
         <Typography
           variant="h5"
           sx={{
             fontFamily: "Rotunda Regular, sans-serif",
             color: theme.palette.primary.main,
             fontWeight: 700,
-            mb: 1
+            mb: 1,
+            fontSize: { xs: '1.25rem', sm: '1.5rem' }
           }}
         >
           Upload Job URLs
@@ -408,15 +409,15 @@ const URLSubmissionForm: React.FC<URLSubmissionFormProps> = ({ onClose, isModal 
         <Typography
           variant="body2"
           color="text.secondary"
-          sx={{ maxWidth: 500, mx: 'auto' }}
+          sx={{ maxWidth: { xs: '100%', sm: 500 }, mx: 'auto', fontSize: { xs: '0.875rem', sm: '1rem' } }}
         >
           Enter job URLs with category and date. 
         </Typography>
       </Box>
 
       {/* Category Selection */}
-      <FormControl fullWidth sx={{ mb: 3 }}>
-        <InputLabel>Category *</InputLabel>
+      <FormControl fullWidth sx={{ mb: { xs: 2, md: 3 } }}>
+        <InputLabel sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>Category *</InputLabel>
         <Select
           value={category}
           onChange={(e) => dispatch(setURLSubmissionFormCategory(e.target.value))}
@@ -424,32 +425,33 @@ const URLSubmissionForm: React.FC<URLSubmissionFormProps> = ({ onClose, isModal 
           sx={{
             borderRadius: 2,
             backgroundColor: 'rgba(255, 255, 255, 0.8)',
+            fontSize: { xs: '0.875rem', sm: '1rem' }
           }}
         >
-          <MenuItem value="Technology">Technology</MenuItem>
-          <MenuItem value="Finance">Finance</MenuItem>
-          <MenuItem value="Healthcare">Healthcare</MenuItem>
-          <MenuItem value="Education">Education</MenuItem>
-          <MenuItem value="Marketing">Marketing</MenuItem>
-          <MenuItem value="Sales">Sales</MenuItem>
-          <MenuItem value="Operations">Operations</MenuItem>
-          <MenuItem value="Design">Design</MenuItem>
-          <MenuItem value="Data Analytics">Data Analytics</MenuItem>
-          <MenuItem value="Engineering">Engineering</MenuItem>
-          <MenuItem value="data analyst">Data Analytics</MenuItem>
-          <MenuItem value="data engineer">Data Engineer</MenuItem>
-          <MenuItem value="ai/ml">AI/ML</MenuItem>
-          <MenuItem value="full stack">Full Stack</MenuItem>
-          <MenuItem value="data scientist">Data Scientist</MenuItem>
-          <MenuItem value="software engineer">Software Engineer</MenuItem>
-          <MenuItem value="devops">DevOps</MenuItem>
-          <MenuItem value="cybersecurity">Cybersecurity</MenuItem>
+          <MenuItem value="Technology" sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>Technology</MenuItem>
+          <MenuItem value="Finance" sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>Finance</MenuItem>
+          <MenuItem value="Healthcare" sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>Healthcare</MenuItem>
+          <MenuItem value="Education" sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>Education</MenuItem>
+          <MenuItem value="Marketing" sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>Marketing</MenuItem>
+          <MenuItem value="Sales" sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>Sales</MenuItem>
+          <MenuItem value="Operations" sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>Operations</MenuItem>
+          <MenuItem value="Design" sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>Design</MenuItem>
+          <MenuItem value="Data Analytics" sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>Data Analytics</MenuItem>
+          <MenuItem value="Engineering" sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>Engineering</MenuItem>
+          <MenuItem value="data analyst" sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>Data Analytics</MenuItem>
+          <MenuItem value="data engineer" sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>Data Engineer</MenuItem>
+          <MenuItem value="ai/ml" sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>AI/ML</MenuItem>
+          <MenuItem value="full stack" sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>Full Stack</MenuItem>
+          <MenuItem value="data scientist" sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>Data Scientist</MenuItem>
+          <MenuItem value="software engineer" sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>Software Engineer</MenuItem>
+          <MenuItem value="devops" sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>DevOps</MenuItem>
+          <MenuItem value="cybersecurity" sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>Cybersecurity</MenuItem>
         </Select>
       </FormControl>
       
       {/* Date Info Display */}
-      <Alert severity="info" sx={{ mb: 3, borderRadius: 2 }}>
-        <Typography variant="body2">
+      <Alert severity="info" sx={{ mb: { xs: 2, md: 3 }, borderRadius: 2 }}>
+        <Typography variant="body2" sx={{ fontSize: { xs: '0.75rem', sm: '0.875rem' } }}>
           <strong>Submission Date:</strong> {new Date(date).toLocaleDateString('en-US', { 
             weekday: 'short', 
             year: 'numeric', 
@@ -467,26 +469,31 @@ const URLSubmissionForm: React.FC<URLSubmissionFormProps> = ({ onClose, isModal 
         onChange={handleUrlChange}
         placeholder="Enter job URLs separated by commas or newlines...&#10;&#10;Example:&#10;https://company1.com/careers/software-engineer,&#10;https://company2.com/jobs/frontend-developer,&#10;https://company3.com/positions/data-analyst"
         variant="outlined"
-        sx={{ mb: 3 }}
+        sx={{ mb: { xs: 2, md: 3 } }}
         helperText={`${parsedUrls.length} URL(s) entered • ${validUrls.length} valid • ${invalidUrls.length} invalid`}
         disabled={uploadProgress.isUploading}
+        InputProps={{
+          sx: {
+            fontSize: { xs: '0.875rem', sm: '1rem' }
+          }
+        }}
       />
 
       {/* URL Preview */}
       {parsedUrls.length > 0 && (
-        <Box sx={{ mb: 3 }}>
-          <Typography variant="h6" sx={{ mb: 2, fontWeight: 600 }}>
+        <Box sx={{ mb: { xs: 2, md: 3 } }}>
+          <Typography variant="h6" sx={{ mb: 2, fontWeight: 600, fontSize: { xs: '1rem', sm: '1.25rem' } }}>
             URL Preview
           </Typography>
           
           {/* Valid URLs */}
           {validUrls.length > 0 && (
             <Box sx={{ mb: 2 }}>
-              <Typography variant="subtitle2" sx={{ mb: 1, color: 'success.main', fontWeight: 600 }}>
-                <CheckCircle size={16} style={{ marginRight: 8, verticalAlign: 'middle' }} />
+              <Typography variant="subtitle2" sx={{ mb: 1, color: 'success.main', fontWeight: 600, fontSize: { xs: '0.75rem', sm: '0.875rem' } }}>
+                <CheckCircle size={14} style={{ marginRight: 8, verticalAlign: 'middle' }} />
                 Valid URLs ({validUrls.length})
               </Typography>
-              <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
+              <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: { xs: 0.5, sm: 1 } }}>
                 {validUrls.map((url: string, index: number) => (
                   <Chip
                     key={index}
@@ -494,8 +501,16 @@ const URLSubmissionForm: React.FC<URLSubmissionFormProps> = ({ onClose, isModal 
                     size="small"
                     color="success"
                     variant="outlined"
-                    icon={<ExternalLink size={14} />}
-                    sx={{ maxWidth: 300 }}
+                    icon={<ExternalLink size={12} />}
+                    sx={{ 
+                      maxWidth: { xs: '100%', sm: 300 },
+                      fontSize: { xs: '0.7rem', sm: '0.75rem' },
+                      '& .MuiChip-label': {
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                        whiteSpace: 'nowrap'
+                      }
+                    }}
                   />
                 ))}
               </Box>
@@ -505,11 +520,11 @@ const URLSubmissionForm: React.FC<URLSubmissionFormProps> = ({ onClose, isModal 
           {/* Invalid URLs */}
           {invalidUrls.length > 0 && (
             <Box sx={{ mb: 2 }}>
-              <Typography variant="subtitle2" sx={{ mb: 1, color: 'error.main', fontWeight: 600 }}>
-                <XCircle size={16} style={{ marginRight: 8, verticalAlign: 'middle' }} />
+              <Typography variant="subtitle2" sx={{ mb: 1, color: 'error.main', fontWeight: 600, fontSize: { xs: '0.75rem', sm: '0.875rem' } }}>
+                <XCircle size={14} style={{ marginRight: 8, verticalAlign: 'middle' }} />
                 Invalid URLs ({invalidUrls.length})
               </Typography>
-              <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
+              <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: { xs: 0.5, sm: 1 } }}>
                 {invalidUrls.map((url: string, index: number) => (
                   <Chip
                     key={index}
@@ -517,8 +532,16 @@ const URLSubmissionForm: React.FC<URLSubmissionFormProps> = ({ onClose, isModal 
                     size="small"
                     color="error"
                     variant="outlined"
-                    icon={<AlertCircle size={14} />}
-                    sx={{ maxWidth: 300 }}
+                    icon={<AlertCircle size={12} />}
+                    sx={{ 
+                      maxWidth: { xs: '100%', sm: 300 },
+                      fontSize: { xs: '0.7rem', sm: '0.75rem' },
+                      '& .MuiChip-label': {
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                        whiteSpace: 'nowrap'
+                      }
+                    }}
                   />
                 ))}
               </Box>
@@ -529,8 +552,8 @@ const URLSubmissionForm: React.FC<URLSubmissionFormProps> = ({ onClose, isModal 
 
       {/* Progress Display */}
       {uploadProgress.isUploading && (
-        <Box sx={{ mb: 3, p: 3, backgroundColor: theme.palette.grey[50], borderRadius: 2 }}>
-          <Typography variant="h6" sx={{ mb: 2, fontWeight: 600, color: theme.palette.primary.main }}>
+        <Box sx={{ mb: { xs: 2, md: 3 }, p: { xs: 2, sm: 3 }, backgroundColor: theme.palette.grey[50], borderRadius: 2 }}>
+          <Typography variant="h6" sx={{ mb: 2, fontWeight: 600, color: theme.palette.primary.main, fontSize: { xs: '1rem', sm: '1.25rem' } }}>
             Upload Progress
           </Typography>
           
@@ -612,17 +635,20 @@ const URLSubmissionForm: React.FC<URLSubmissionFormProps> = ({ onClose, isModal 
           </Box>
 
           {/* Status Icon */}
-          <Box sx={{ display: 'flex', justifyContent: 'center', mt: 2 }}>
+          <Box sx={{ display: 'flex', justifyContent: 'center', mt: { xs: 1.5, sm: 2 } }}>
             {uploadProgress.status === 'completed' && (
               <Box sx={{ 
                 display: 'flex', 
                 alignItems: 'center', 
-                gap: 1,
+                gap: { xs: 0.5, sm: 1 },
                 color: theme.palette.success.main,
                 fontWeight: 600
               }}>
                 <CheckCircle size={20} />
-                <Typography variant="body2">
+                <Typography 
+                  variant="body2"
+                  sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}
+                >
                   Upload completed successfully!
                 </Typography>
               </Box>
@@ -631,12 +657,15 @@ const URLSubmissionForm: React.FC<URLSubmissionFormProps> = ({ onClose, isModal 
               <Box sx={{ 
                 display: 'flex', 
                 alignItems: 'center', 
-                gap: 1,
+                gap: { xs: 0.5, sm: 1 },
                 color: theme.palette.error.main,
                 fontWeight: 600
               }}>
                 <AlertCircle size={20} />
-                <Typography variant="body2">
+                <Typography 
+                  variant="body2"
+                  sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}
+                >
                   All URLs were duplicates or upload failed
                 </Typography>
               </Box>
@@ -645,12 +674,15 @@ const URLSubmissionForm: React.FC<URLSubmissionFormProps> = ({ onClose, isModal 
               <Box sx={{ 
                 display: 'flex', 
                 alignItems: 'center', 
-                gap: 1,
+                gap: { xs: 0.5, sm: 1 },
                 color: theme.palette.primary.main,
                 fontWeight: 600
               }}>
                 <Upload size={20} />
-                <Typography variant="body2">
+                <Typography 
+                  variant="body2"
+                  sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}
+                >
                   Uploading to server...
                 </Typography>
               </Box>
@@ -659,12 +691,15 @@ const URLSubmissionForm: React.FC<URLSubmissionFormProps> = ({ onClose, isModal 
               <Box sx={{ 
                 display: 'flex', 
                 alignItems: 'center', 
-                gap: 1,
+                gap: { xs: 0.5, sm: 1 },
                 color: theme.palette.primary.main,
                 fontWeight: 600
               }}>
                 <Loader size={20} />
-                <Typography variant="body2">
+                <Typography 
+                  variant="body2"
+                  sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}
+                >
                   Processing and scraping URLs...
                 </Typography>
               </Box>
@@ -674,13 +709,19 @@ const URLSubmissionForm: React.FC<URLSubmissionFormProps> = ({ onClose, isModal 
       )}
 
       {/* Submit Button */}
-      <Box sx={{ display: 'flex', justifyContent: 'center', gap: 2 }}>
+      <Box sx={{ display: 'flex', justifyContent: 'center', gap: { xs: 1.5, sm: 2 } }}>
         <StyledButton
           variant="contained"
           onClick={handleSubmit}
           disabled={uploadProgress.isUploading || validUrls.length === 0 || !category || !date}
-          startIcon={uploadProgress.isUploading ? <CircularProgress size={20} color="inherit" /> : <Upload size={20} />}
-          sx={{ minWidth: 200 }}
+          startIcon={uploadProgress.isUploading ? <CircularProgress size={18} color="inherit" /> : <Upload size={18} />}
+          sx={{ 
+            width: { xs: '100%', sm: 'auto' },
+            minWidth: { xs: '100%', sm: 200 },
+            fontSize: { xs: '0.875rem', sm: '1rem' },
+            py: { xs: 1.5, sm: 1.5 },
+            px: { xs: 2, sm: 3 }
+          }}
         >
           {uploadProgress.isUploading ? 'Uploading...' : `Upload ${validUrls.length} URL(s)`}
         </StyledButton>
@@ -696,19 +737,37 @@ const URLSubmissionForm: React.FC<URLSubmissionFormProps> = ({ onClose, isModal 
         maxWidth="md"
         fullWidth
         PaperProps={{
-          sx: { borderRadius: 3 }
+          sx: { 
+            borderRadius: 3,
+            m: { xs: 1, sm: 2 },
+            maxHeight: { xs: '95vh', sm: '90vh' }
+          }
         }}
       >
-        <DialogTitle sx={{ textAlign: 'center', pb: 1 }}>
-          <Typography variant="h5" sx={{ fontWeight: 700 }}>
+        <DialogTitle sx={{ textAlign: 'center', pb: 1, px: { xs: 2, sm: 3 } }}>
+          <Typography variant="h5" sx={{ fontWeight: 700, fontSize: { xs: '1.25rem', sm: '1.5rem' } }}>
             Submit Job URLs
           </Typography>
         </DialogTitle>
-        <DialogContent sx={{ p: 0 }}>
+        <DialogContent sx={{ p: 0, overflowY: 'auto' }}>
           {formContent}
         </DialogContent>
-        <DialogActions sx={{ p: 3, pt: 0 }}>
-          <Button onClick={onClose} variant="outlined">
+        <DialogActions sx={{ 
+          p: { xs: 2, sm: 3 }, 
+          pt: 0,
+          gap: { xs: 1, sm: 2 },
+          flexDirection: { xs: 'column', sm: 'row' }
+        }}>
+          <Button 
+            onClick={onClose} 
+            variant="outlined" 
+            sx={{ 
+              width: { xs: '100%', sm: 'auto' },
+              fontSize: { xs: '0.875rem', sm: '1rem' },
+              px: { xs: 2, sm: 3 },
+              py: { xs: 0.75, sm: 1 }
+            }}
+          >
             Cancel
           </Button>
         </DialogActions>
@@ -728,11 +787,24 @@ const URLSubmissionForm: React.FC<URLSubmissionFormProps> = ({ onClose, isModal 
         autoHideDuration={6000}
         onClose={handleNotificationClose}
         anchorOrigin={{ vertical: 'top', horizontal: 'right' }}
+        sx={{
+          '& .MuiSnackbarContent-root': {
+            fontSize: { xs: '0.875rem', sm: '1rem' }
+          },
+          [theme.breakpoints.down('sm')]: {
+            left: '50%',
+            right: 'auto',
+            transform: 'translateX(-50%)'
+          }
+        }}
       >
         <Alert
           onClose={handleNotificationClose}
           severity={notification.severity}
-          sx={{ width: '100%' }}
+          sx={{ 
+            width: '100%',
+            fontSize: { xs: '0.875rem', sm: '1rem' }
+          }}
         >
           {notification.message}
         </Alert>
@@ -751,37 +823,41 @@ const AddJobPage: React.FC = () => {
 
   return (
     <LocalizationProvider dateAdapter={AdapterDateFns}>
-      <Box sx={{ p: 3 }}>
+      <Box sx={{ p: { xs: 2, sm: 3 } }}>
         {/* Page Header */}
-        <Box sx={{ mb: 4 }}>
+        <Box sx={{ mb: { xs: 3, md: 4 } }}>
           <Typography variant="h4" sx={{
             fontWeight: 700,
             color: theme => theme.palette.primary.main,
             mb: 1,
-            fontFamily: "Rotunda Regular, sans-serif"
+            fontFamily: "Rotunda Regular, sans-serif",
+            fontSize: { xs: '1.5rem', sm: '2rem', md: '2.125rem' }
           }}>
             Add Jobs
           </Typography>
           <Typography variant="h6" sx={{
             color: 'text.secondary',
             fontWeight: 500,
-            fontSize: '1.1rem'
+            fontSize: { xs: '0.875rem', sm: '1rem', md: '1.1rem' }
           }}>
             Submit job URLs and view your submission history.
           </Typography>
         </Box>
 
         {/* Tabs */}
-        <Box sx={{ borderBottom: 1, borderColor: 'divider', mb: 3 }}>
+        <Box sx={{ borderBottom: 1, borderColor: 'divider', mb: { xs: 2, md: 3 }, overflowX: 'auto' }}>
           <Tabs 
             value={activeTab} 
             onChange={handleTabChange}
+            variant="scrollable"
+            scrollButtons="auto"
             sx={{
               '& .MuiTab-root': {
                 textTransform: 'none',
                 fontWeight: 600,
-                fontSize: '1rem',
-                minWidth: 120,
+                fontSize: { xs: '0.875rem', sm: '1rem' },
+                minWidth: { xs: 100, sm: 120 },
+                px: { xs: 1.5, sm: 2 }
               }
             }}
           >

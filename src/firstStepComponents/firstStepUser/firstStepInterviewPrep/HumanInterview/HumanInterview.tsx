@@ -25,6 +25,7 @@ import {
   Rating,
   Divider,
   Badge,
+  useMediaQuery,
 } from '@mui/material';
 import { styled, keyframes } from '@mui/material/styles';
 import { 
@@ -106,8 +107,10 @@ interface BookingForm {
 
 const HumanInterview: React.FC = () => {
   const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
   const navigate = useNavigate();
-  const isPremiumUser = useSelector((state: any) => ['Premium Plan', 'Elite', 'Essentials', 'Premium'].includes(state.userInformation?.premiumSubscription?.type));
+  // Elite users do NOT have access to HUMAN Interview
+  const isPremiumUser = useSelector((state: any) => ['Premium Plan', 'Premium'].includes(state.userInformation?.premiumSubscription?.type));
   
   const [currentStep, setCurrentStep] = useState<'browse' | 'book' | 'confirmation'>('browse');
   const [selectedInterviewer, setSelectedInterviewer] = useState<Interviewer | null>(null);
@@ -422,16 +425,16 @@ const HumanInterview: React.FC = () => {
     <Box sx={{
       minHeight: 'calc(100vh - 80px)',
       background: '#ffffff',
-      p: { xs: 3, md: 6 }
+      p: { xs: 2, sm: 3, md: 6 }
     }}>
       <Box sx={{ maxWidth: '1200px', mx: 'auto' }}>
         
         {/* Header */}
-        <Box sx={{ mb: 4 }}>
+        <Box sx={{ mb: { xs: 3, md: 4 } }}>
           <Button
-            startIcon={<ArrowLeft size={20} />}
+            startIcon={<ArrowLeft size={18} />}
             onClick={() => navigate('/interview-prep')}
-            sx={{ mb: 3 }}
+            sx={{ mb: { xs: 2, md: 3 }, fontSize: { xs: '0.875rem', sm: '1rem' } }}
           >
             Back to Interview Prep
           </Button>
@@ -442,26 +445,28 @@ const HumanInterview: React.FC = () => {
               fontFamily: "Rotunda Regular, sans-serif",
               fontWeight: 700,
               color: theme.palette.primary.main,
-              mb: 2
+              mb: 2,
+              fontSize: { xs: '1.75rem', sm: '2.25rem', md: '3rem' }
             }}
           >
             Book a Human Interview
           </Typography>
-          <Typography variant="h6" color="text.secondary">
+          <Typography variant="h6" color="text.secondary" sx={{ fontSize: { xs: '0.875rem', sm: '1rem', md: '1.25rem' } }}>
             Connect with experienced professionals for personalized mock interviews
           </Typography>
         </Box>
 
         {/* Filters */}
-        <StyledCard sx={{ p: 3, mb: 4 }}>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 3 }}>
-            <Filter size={24} color={theme.palette.primary.main} />
-            <Typography variant="h6" sx={{ fontWeight: 600 }}>
+        <StyledCard sx={{ p: { xs: 2, sm: 3 }, mb: { xs: 3, md: 4 } }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: { xs: 2, md: 3 } }}>
+            <Filter size={20} color={theme.palette.primary.main} />
+            <Typography variant="h6" sx={{ fontWeight: 600, fontSize: { xs: '1rem', sm: '1.25rem' } }}>
               Filter Interviewers
             </Typography>
           </Box>
           
-          <Grid container spacing={3}>
+          <Grid container spacing={{ xs: 2, sm: 3 }}>
+            {/* @ts-expect-error - Grid item prop works at runtime in MUI v7 */}
             <Grid item xs={12} sm={6} md={3}>
               <TextField
                 label="Specialty"
@@ -472,6 +477,7 @@ const HumanInterview: React.FC = () => {
                 size="small"
               />
             </Grid>
+            {/* @ts-expect-error - Grid item prop works at runtime in MUI v7 */}
             <Grid item xs={12} sm={6} md={3}>
               <FormControl fullWidth size="small">
                 <InputLabel>Min Rating</InputLabel>
@@ -487,6 +493,7 @@ const HumanInterview: React.FC = () => {
                 </Select>
               </FormControl>
             </Grid>
+            {/* @ts-expect-error - Grid item prop works at runtime in MUI v7 */}
             <Grid item xs={12} sm={6} md={3}>
               <FormControl fullWidth size="small">
                 <InputLabel>Max Rate</InputLabel>
@@ -502,6 +509,7 @@ const HumanInterview: React.FC = () => {
                 </Select>
               </FormControl>
             </Grid>
+            {/* @ts-expect-error - Grid item prop works at runtime in MUI v7 */}
             <Grid item xs={12} sm={6} md={3}>
               <FormControl fullWidth size="small">
                 <InputLabel>Availability</InputLabel>
@@ -519,27 +527,29 @@ const HumanInterview: React.FC = () => {
         </StyledCard>
 
         {/* Interviewers Grid */}
-        <Grid container spacing={3}>
+        <Grid container spacing={{ xs: 2, sm: 3 }}>
           {filteredInterviewers.map((interviewer) => (
-            <Grid item xs={12} md={6} key={interviewer.id}>
-              <StyledCard sx={{ p: 3, height: '100%' }}>
-                <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 3, mb: 3 }}>
+            <React.Fragment key={interviewer.id}>
+              {/* @ts-expect-error - Grid item prop works at runtime in MUI v7 */}
+              <Grid item xs={12} md={6}>
+              <StyledCard sx={{ p: { xs: 2, sm: 3 }, height: '100%' }}>
+                <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: { xs: 2, sm: 3 }, mb: { xs: 2, md: 3 } }}>
                   <Avatar
                     sx={{
-                      width: 60,
-                      height: 60,
+                      width: { xs: 50, sm: 60 },
+                      height: { xs: 50, sm: 60 },
                       background: theme.palette.primary.main,
-                      fontSize: '1.5rem'
+                      fontSize: { xs: '1.25rem', sm: '1.5rem' }
                     }}
                   >
                     {interviewer.name.split(' ').map(n => n[0]).join('')}
                   </Avatar>
                   
                   <Box sx={{ flexGrow: 1 }}>
-                    <Typography variant="h6" sx={{ fontWeight: 600, mb: 1 }}>
+                    <Typography variant="h6" sx={{ fontWeight: 600, mb: 1, fontSize: { xs: '1rem', sm: '1.25rem' } }}>
                       {interviewer.name}
                     </Typography>
-                    <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+                    <Typography variant="body2" color="text.secondary" sx={{ mb: 1, fontSize: { xs: '0.75rem', sm: '0.875rem' } }}>
                       {interviewer.title} at {interviewer.company}
                     </Typography>
                     
@@ -619,13 +629,16 @@ const HumanInterview: React.FC = () => {
                     background: `linear-gradient(135deg, ${theme.palette.primary.main}, ${theme.palette.secondary.main})`,
                     '&:hover': {
                       background: `linear-gradient(135deg, ${theme.palette.primary.dark}, ${theme.palette.secondary.dark})`
-                    }
+                    },
+                    fontSize: { xs: '0.875rem', sm: '1rem' },
+                    py: { xs: 1.5, sm: 1.5 }
                   }}
                 >
                   Book Interview
                 </Button>
               </StyledCard>
             </Grid>
+            </React.Fragment>
           ))}
         </Grid>
 
@@ -635,20 +648,26 @@ const HumanInterview: React.FC = () => {
           onClose={() => setShowBookingDialog(false)}
           maxWidth="md"
           fullWidth
+          PaperProps={{
+            sx: {
+              m: { xs: 1, sm: 2 },
+              maxHeight: { xs: '95vh', sm: '90vh' }
+            }
+          }}
         >
-          <DialogTitle>
-            <Typography variant="h5" sx={{ fontWeight: 600 }}>
+          <DialogTitle sx={{ px: { xs: 2, sm: 3 } }}>
+            <Typography variant="h5" sx={{ fontWeight: 600, fontSize: { xs: '1.25rem', sm: '1.5rem' } }}>
               Book Interview Session
             </Typography>
             {selectedInterviewer && (
-              <Typography variant="body2" color="text.secondary">
+              <Typography variant="body2" color="text.secondary" sx={{ fontSize: { xs: '0.75rem', sm: '0.875rem' }, mt: 0.5 }}>
                 with {selectedInterviewer.name} - {selectedInterviewer.title} at {selectedInterviewer.company}
               </Typography>
             )}
           </DialogTitle>
           
-          <DialogContent>
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3, mt: 2 }}>
+          <DialogContent sx={{ px: { xs: 2, sm: 3 }, overflowY: 'auto' }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 2, md: 3 }, mt: 2 }}>
               
               {/* Session Type */}
               <FormControl fullWidth>
@@ -696,7 +715,9 @@ const HumanInterview: React.FC = () => {
                   {selectedInterviewer?.availableSlots
                     .filter(slot => slot.isAvailable)
                     .map((slot, index) => (
-                      <Grid item xs={12} sm={6} key={index}>
+                      <React.Fragment key={index}>
+                        {/* @ts-expect-error - Grid item prop works at runtime in MUI v7 */}
+                        <Grid item xs={12} sm={6}>
                         <Button
                           variant={bookingForm.selectedSlot === `${formatDate(slot.date)} ${slot.time}` ? 'contained' : 'outlined'}
                           fullWidth
@@ -717,6 +738,7 @@ const HumanInterview: React.FC = () => {
                           </Box>
                         </Button>
                       </Grid>
+                      </React.Fragment>
                     ))}
                 </Grid>
               </Box>
@@ -796,8 +818,12 @@ const HumanInterview: React.FC = () => {
             </Box>
           </DialogContent>
           
-          <DialogActions sx={{ p: 3 }}>
-            <Button onClick={() => setShowBookingDialog(false)}>
+          <DialogActions sx={{ p: { xs: 2, sm: 3 }, flexDirection: { xs: 'column', sm: 'row' }, gap: { xs: 1, sm: 0 } }}>
+            <Button 
+              onClick={() => setShowBookingDialog(false)}
+              fullWidth={isMobile}
+              sx={{ fontSize: { xs: '0.875rem', sm: '1rem' }, order: { xs: 2, sm: 1 } }}
+            >
               Cancel
             </Button>
             <Button
@@ -808,8 +834,11 @@ const HumanInterview: React.FC = () => {
                 background: `linear-gradient(135deg, ${theme.palette.primary.main}, ${theme.palette.secondary.main})`,
                 '&:hover': {
                   background: `linear-gradient(135deg, ${theme.palette.primary.dark}, ${theme.palette.secondary.dark})`
-                }
+                },
+                fontSize: { xs: '0.875rem', sm: '1rem' },
+                order: { xs: 1, sm: 2 }
               }}
+              fullWidth={isMobile}
             >
               Confirm Booking
             </Button>

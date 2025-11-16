@@ -4,7 +4,6 @@ import {
   FileText,
   Briefcase,
   Calendar,
-  Phone,
   Users,
   Share2,
   MessageCircle,
@@ -15,6 +14,7 @@ import {
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { connect } from 'react-redux';
+import Responses from './firstStepResponses/Responses';
 
 // Mock Interview & LinkedIn Workshop form configuration
 const MOCK_INTERVIEW_FORM = {
@@ -26,7 +26,7 @@ const QuickActions: React.FC = (props: any) => {
   const theme = useTheme();
   const navigate = useNavigate();
   const { userInformation } = props;
-  const { user, premiumSubscription } = userInformation;
+  const { premiumSubscription } = userInformation;
   
   // Check if user has premium subscription
   const isPremiumUser = ['Premium Plan', 'Elite', 'Essentials', 'Premium'].includes(premiumSubscription?.type);
@@ -44,6 +44,9 @@ const QuickActions: React.FC = (props: any) => {
   // State for Mock Interview & LinkedIn Workshop form modal
   const [showMockInterviewLinkedInForm, setShowMockInterviewLinkedInForm] = useState(false);
   const iframeRef = useRef<HTMLIFrameElement>(null);
+  
+  // State for Responses modal
+  const [showResponsesModal, setShowResponsesModal] = useState(false);
 
   const handleAccessResume = () => {
     navigate('/resume-access');
@@ -59,6 +62,15 @@ const QuickActions: React.FC = (props: any) => {
 
   const handleMockInterviewLinkedIn = () => {
     setShowMockInterviewLinkedInForm(true);
+  };
+
+  const handleAccessResponses = () => {
+    if (isPremiumUser) {
+      setShowResponsesModal(true);
+    } else {
+      setLockedFeature('Access Responses');
+      setShowUpgradeModal(true);
+    }
   };
 
   // Message listener for dynamic iframe height adjustment
@@ -148,8 +160,9 @@ const QuickActions: React.FC = (props: any) => {
             borderRadius: 3,
             background: '#ffffff',
             boxShadow: '0 20px 60px rgba(0, 0, 0, 0.3)',
-            height: '90vh',
-            maxHeight: '900px',
+            height: { xs: '95vh', sm: '90vh' },
+            maxHeight: { xs: '95vh', sm: '900px' },
+            m: { xs: 1, sm: 2 }
           }
         }}
         BackdropProps={{
@@ -165,11 +178,13 @@ const QuickActions: React.FC = (props: any) => {
             onClick={() => setShowZohoForm(false)}
             sx={{
               position: 'absolute',
-              top: 16,
-              right: 16,
+              top: { xs: 8, sm: 16 },
+              right: { xs: 8, sm: 16 },
               zIndex: 1,
               background: 'rgba(0, 0, 0, 0.7)',
               color: 'white',
+              width: { xs: 32, sm: 40 },
+              height: { xs: 32, sm: 40 },
               '&:hover': { 
                 background: 'rgba(0, 0, 0, 0.9)',
                 transform: 'scale(1.1)',
@@ -177,7 +192,7 @@ const QuickActions: React.FC = (props: any) => {
               transition: 'all 0.2s ease-in-out',
             }}
           >
-            <X size={24} />
+            <X size={20} style={{ width: '20px', height: '20px' }} />
           </IconButton>
 
           {/* Iframe */}
@@ -220,10 +235,11 @@ const QuickActions: React.FC = (props: any) => {
             borderRadius: 3,
             background: '#ffffff',
             boxShadow: '0 20px 60px rgba(0, 0, 0, 0.3)',
-            height: '90vh',
-            maxHeight: '900px',
+            height: { xs: '95vh', sm: '90vh' },
+            maxHeight: { xs: '95vh', sm: '900px' },
             display: 'flex',
             flexDirection: 'column',
+            m: { xs: 1, sm: 2 }
           }
         }}
         BackdropProps={{
@@ -246,11 +262,13 @@ const QuickActions: React.FC = (props: any) => {
             onClick={() => setShowMockInterviewLinkedInForm(false)}
             sx={{
               position: 'absolute',
-              top: 16,
-              right: 16,
+              top: { xs: 8, sm: 16 },
+              right: { xs: 8, sm: 16 },
               zIndex: 1,
               background: 'rgba(0, 0, 0, 0.7)',
               color: 'white',
+              width: { xs: 32, sm: 40 },
+              height: { xs: 32, sm: 40 },
               '&:hover': { 
                 background: 'rgba(0, 0, 0, 0.9)',
                 transform: 'scale(1.1)',
@@ -258,7 +276,7 @@ const QuickActions: React.FC = (props: any) => {
               transition: 'all 0.2s ease-in-out',
             }}
           >
-            <X size={24} />
+            <X size={20} style={{ width: '20px', height: '20px' }} />
           </IconButton>
 
           {/* Iframe Container */}
@@ -269,33 +287,44 @@ const QuickActions: React.FC = (props: any) => {
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              padding: '20px',
+              padding: { xs: '10px', sm: '20px' },
               boxSizing: 'border-box',
               overflow: 'auto',
             }}
           >
-            <iframe
-              ref={iframeRef}
-              src={`${MOCK_INTERVIEW_FORM.url}?zf_rszfm=1`}
-              width="99%"
-              height="500px"
-              style={{
-                border: 'none',
-                borderRadius: '12px',
-                overflow: 'hidden',
-                msOverflowStyle: 'none',
-                scrollbarWidth: 'none',
-                transition: 'all 0.5s ease',
-                minHeight: '500px',
+            <Box
+              sx={{
+                width: '99%',
+                height: { xs: '400px', sm: '500px' },
+                minHeight: { xs: '400px', sm: '500px' },
                 maxWidth: '100%',
               }}
-              aria-label="Mock Interview & LinkedIn Workshop"
-              allow="geolocation;"
-              title="Mock Interview & LinkedIn Workshop"
-            />
+            >
+              <iframe
+                ref={iframeRef}
+                src={`${MOCK_INTERVIEW_FORM.url}?zf_rszfm=1`}
+                style={{
+                  width: '100%',
+                  height: '100%',
+                  border: 'none',
+                  borderRadius: '12px',
+                  overflow: 'hidden',
+                  transition: 'all 0.5s ease',
+                }}
+                aria-label="Mock Interview & LinkedIn Workshop"
+                allow="geolocation;"
+                title="Mock Interview & LinkedIn Workshop"
+              />
+            </Box>
           </Box>
         </DialogContent>
       </Dialog>
+
+      {/* Responses Modal */}
+      <Responses 
+        open={showResponsesModal} 
+        onClose={() => setShowResponsesModal(false)} 
+      />
 
       {/* Upgrade Modal */}
       <Dialog
@@ -308,6 +337,7 @@ const QuickActions: React.FC = (props: any) => {
             borderRadius: 3,
             background: 'linear-gradient(135deg, #ffffff 0%, #f8fafc 100%)',
             boxShadow: '0 20px 60px rgba(0, 0, 0, 0.15)',
+            m: { xs: 1, sm: 2 }
           }
         }}
       >
@@ -315,34 +345,37 @@ const QuickActions: React.FC = (props: any) => {
           {/* Close Button */}
           <IconButton
             onClick={() => setShowUpgradeModal(false)}
+            size="small"
             sx={{
               position: 'absolute',
-              top: 16,
-              right: 16,
+              top: { xs: 8, sm: 12 },
+              right: { xs: 8, sm: 12 },
               zIndex: 1,
               background: 'rgba(0, 0, 0, 0.05)',
+              width: { xs: 28, sm: 32 },
+              height: { xs: 28, sm: 32 },
               '&:hover': { background: 'rgba(0, 0, 0, 0.1)' }
             }}
           >
-            <X size={20} />
+            <X size={16} style={{ width: '16px', height: '16px' }} />
           </IconButton>
 
           {/* Modal Content */}
-          <Box sx={{ p: 6, textAlign: 'center' }}>
+          <Box sx={{ p: { xs: 4, sm: 6 }, textAlign: 'center' }}>
             {/* Lock Icon */}
             <Box sx={{
-              width: 80,
-              height: 80,
+              width: { xs: 60, sm: 80 },
+              height: { xs: 60, sm: 80 },
               borderRadius: '50%',
               background: `linear-gradient(135deg, ${theme.palette.primary.main}, ${theme.palette.primary.dark})`,
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
               mx: 'auto',
-              mb: 3,
+              mb: { xs: 2, md: 3 },
               boxShadow: '0 8px 25px rgba(0, 0, 0, 0.15)'
             }}>
-              <Lock size={36} color="white" />
+              <Lock size={24} color="white" style={{ width: '24px', height: '24px' }} />
             </Box>
 
             {/* Heading */}
@@ -352,7 +385,8 @@ const QuickActions: React.FC = (props: any) => {
                 fontFamily: "Rotunda Regular, sans-serif",
                 color: theme.palette.primary.main,
                 fontWeight: 700,
-                mb: 2
+                mb: 2,
+                fontSize: { xs: '1.5rem', sm: '2rem' }
               }}
             >
               Premium Feature Locked
@@ -364,7 +398,8 @@ const QuickActions: React.FC = (props: any) => {
               sx={{
                 color: 'rgba(0, 0, 0, 0.6)',
                 mb: 1,
-                fontWeight: 400
+                fontWeight: 400,
+                fontSize: { xs: '1rem', sm: '1.25rem' }
               }}
             >
               {lockedFeature} requires Premium Plan
@@ -374,9 +409,10 @@ const QuickActions: React.FC = (props: any) => {
               variant="body1"
               sx={{
                 color: 'rgba(0, 0, 0, 0.5)',
-                mb: 4,
+                mb: { xs: 3, md: 4 },
                 maxWidth: '300px',
-                mx: 'auto'
+                mx: 'auto',
+                fontSize: { xs: '0.875rem', sm: '1rem' }
               }}
             >
               Upgrade to Premium Plan to unlock this feature and access all premium benefits
@@ -385,7 +421,7 @@ const QuickActions: React.FC = (props: any) => {
             {/* Upgrade Button */}
             <Button
               variant="contained"
-              startIcon={<Zap size={20} />}
+              startIcon={<Zap size={18} />}
               onClick={() => {
                 setShowUpgradeModal(false);
                 // Add navigation to upgrade page here
@@ -396,15 +432,19 @@ const QuickActions: React.FC = (props: any) => {
                 color: 'white',
                 fontWeight: 700,
                 borderRadius: 2,
-                px: 4,
-                py: 1.5,
-                fontSize: '1rem',
+                px: { xs: 3, sm: 4 },
+                py: { xs: 1.25, sm: 1.5 },
+                fontSize: { xs: '0.875rem', sm: '1rem' },
                 textTransform: 'none',
                 boxShadow: `0 4px 15px ${theme.palette.secondary.main}40`,
+                width: { xs: '100%', sm: 'auto' },
                 '&:hover': {
                   background: `linear-gradient(135deg, ${theme.palette.secondary.dark}, ${theme.palette.secondary.main})`,
                   transform: 'translateY(-2px)',
                   boxShadow: `0 8px 25px ${theme.palette.secondary.main}50`,
+                },
+                '& .MuiButton-startIcon': {
+                  marginRight: { xs: 1, sm: 1.5 }
                 }
               }}
             >
@@ -415,9 +455,9 @@ const QuickActions: React.FC = (props: any) => {
       </Dialog>
 
       <Box sx={{ 
-        mt: 8,
-        py: 6,
-        px: { xs: 3, md: 6 },
+        mt: { xs: 4, sm: 6, md: 8 },
+        py: { xs: 4, md: 6 },
+        px: { xs: 2, sm: 3, md: 6 },
         background: `linear-gradient(135deg, ${theme.palette.primary.main} 0%, ${theme.palette.primary.dark} 100%)`,
         color: 'white'
       }}>
@@ -427,8 +467,9 @@ const QuickActions: React.FC = (props: any) => {
           sx={{
             fontFamily: "Rotunda Regular, sans-serif",
             fontWeight: 700,
-            mb: 4,
-            textAlign: 'center'
+            mb: { xs: 3, md: 4 },
+            textAlign: 'center',
+            fontSize: { xs: '1.5rem', sm: '2rem', md: '2.125rem' }
           }}
         >
           Quick Actions
@@ -437,7 +478,7 @@ const QuickActions: React.FC = (props: any) => {
         <Box sx={{ 
           display: 'grid', 
           gridTemplateColumns: { xs: 'repeat(2, 1fr)', sm: 'repeat(2, 1fr)', md: 'repeat(4, 1fr)' },
-          gap: { xs: 2, md: 3 },
+          gap: { xs: 1.5, sm: 2, md: 3 },
           maxWidth: '1200px',
           mx: 'auto'
         }}>
@@ -448,9 +489,9 @@ const QuickActions: React.FC = (props: any) => {
             slotProps={{
               tooltip: {
                 sx: {
-                  fontSize: '0.9rem',
-                  padding: '12px 16px',
-                  maxWidth: '400px',
+                  fontSize: { xs: '0.8rem', sm: '0.9rem' },
+                  padding: { xs: '8px 12px', sm: '12px 16px' },
+                  maxWidth: { xs: '250px', sm: '400px' },
                   lineHeight: 1.5
                 }
               }
@@ -458,11 +499,11 @@ const QuickActions: React.FC = (props: any) => {
           >
             <Button
               variant="contained"
-              startIcon={<FileText size={20} />}
+              startIcon={<FileText size={18} style={{ width: '18px', height: '18px' }} />}
               onClick={() => handlePremiumFeatureClick('resume', 'View Resumes')}
               sx={{
-                py: 3,
-                px: 2,
+                py: { xs: 2, sm: 3 },
+                px: { xs: 1.5, sm: 2 },
                 borderRadius: 2,
                 background: 'rgba(255, 255, 255, 0.12)',
                 backdropFilter: 'blur(20px)',
@@ -472,7 +513,7 @@ const QuickActions: React.FC = (props: any) => {
                 fontSize: { xs: '0.75rem', sm: '0.85rem' },
                 textTransform: 'none',
                 justifyContent: 'center',
-                minHeight: '64px',
+                minHeight: { xs: '56px', sm: '64px' },
                 transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
                 boxShadow: '0 4px 15px rgba(0, 0, 0, 0.1)',
                 '&:hover': {
@@ -481,6 +522,9 @@ const QuickActions: React.FC = (props: any) => {
                   boxShadow: '0 8px 25px rgba(0, 0, 0, 0.2)',
                   borderColor: 'rgba(255, 255, 255, 0.4)',
                 },
+                '& .MuiButton-startIcon': {
+                  marginRight: { xs: 0.5, sm: 1 }
+                }
               }}
             >
               View Resumes
@@ -494,9 +538,9 @@ const QuickActions: React.FC = (props: any) => {
             slotProps={{
               tooltip: {
                 sx: {
-                  fontSize: '0.9rem',
-                  padding: '12px 16px',
-                  maxWidth: '400px',
+                  fontSize: { xs: '0.8rem', sm: '0.9rem' },
+                  padding: { xs: '8px 12px', sm: '12px 16px' },
+                  maxWidth: { xs: '250px', sm: '400px' },
                   lineHeight: 1.5
                 }
               }
@@ -504,11 +548,11 @@ const QuickActions: React.FC = (props: any) => {
           >
             <Button
               variant="contained"
-              startIcon={<Briefcase size={20} />}
+              startIcon={<Briefcase size={18} style={{ width: '18px', height: '18px' }} />}
               onClick={() => handlePremiumFeatureClick('appliedJobs', 'View Applied Jobs')}
               sx={{
-                py: 3,
-                px: 2,
+                py: { xs: 2, sm: 3 },
+                px: { xs: 1.5, sm: 2 },
                 borderRadius: 2,
                 background: 'rgba(255, 255, 255, 0.12)',
                 backdropFilter: 'blur(20px)',
@@ -518,7 +562,7 @@ const QuickActions: React.FC = (props: any) => {
                 fontSize: { xs: '0.75rem', sm: '0.85rem' },
                 textTransform: 'none',
                 justifyContent: 'center',
-                minHeight: '64px',
+                minHeight: { xs: '56px', sm: '64px' },
                 transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
                 boxShadow: '0 4px 15px rgba(0, 0, 0, 0.1)',
                 '&:hover': {
@@ -527,6 +571,9 @@ const QuickActions: React.FC = (props: any) => {
                   boxShadow: '0 8px 25px rgba(0, 0, 0, 0.2)',
                   borderColor: 'rgba(255, 255, 255, 0.4)',
                 },
+                '& .MuiButton-startIcon': {
+                  marginRight: { xs: 0.5, sm: 1 }
+                }
               }}
             >
               View Applied Jobs
@@ -540,9 +587,9 @@ const QuickActions: React.FC = (props: any) => {
             slotProps={{
               tooltip: {
                 sx: {
-                  fontSize: '0.9rem',
-                  padding: '12px 16px',
-                  maxWidth: '400px',
+                  fontSize: { xs: '0.8rem', sm: '0.9rem' },
+                  padding: { xs: '8px 12px', sm: '12px 16px' },
+                  maxWidth: { xs: '250px', sm: '400px' },
                   lineHeight: 1.5
                 }
               }
@@ -550,11 +597,11 @@ const QuickActions: React.FC = (props: any) => {
           >
             <Button
               variant="contained"
-              startIcon={<Calendar size={20} />}
+              startIcon={<Calendar size={18} style={{ width: '18px', height: '18px' }} />}
               onClick={() => handlePremiumFeatureClick('interviews', 'Schedule Mock Interviews')}
               sx={{
-                py: 3,
-                px: 2,
+                py: { xs: 2, sm: 3 },
+                px: { xs: 1.5, sm: 2 },
                 borderRadius: 2,
                 background: 'rgba(255, 255, 255, 0.12)',
                 backdropFilter: 'blur(20px)',
@@ -564,7 +611,7 @@ const QuickActions: React.FC = (props: any) => {
                 fontSize: { xs: '0.75rem', sm: '0.85rem' },
                 textTransform: 'none',
                 justifyContent: 'center',
-                minHeight: '64px',
+                minHeight: { xs: '56px', sm: '64px' },
                 transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
                 boxShadow: '0 4px 15px rgba(0, 0, 0, 0.1)',
                 '&:hover': {
@@ -573,6 +620,9 @@ const QuickActions: React.FC = (props: any) => {
                   boxShadow: '0 8px 25px rgba(0, 0, 0, 0.2)',
                   borderColor: 'rgba(255, 255, 255, 0.4)',
                 },
+                '& .MuiButton-startIcon': {
+                  marginRight: { xs: 0.5, sm: 1 }
+                }
               }}
             >
               Schedule Mock Interviews
@@ -580,15 +630,15 @@ const QuickActions: React.FC = (props: any) => {
           </Tooltip>
           
           <Tooltip 
-            title="Contact Sales" 
+            title="View responses from companies including interviews, phone calls, and other communications" 
             arrow 
             placement="top"
             slotProps={{
               tooltip: {
                 sx: {
-                  fontSize: '0.9rem',
-                  padding: '12px 16px',
-                  maxWidth: '400px',
+                  fontSize: { xs: '0.8rem', sm: '0.9rem' },
+                  padding: { xs: '8px 12px', sm: '12px 16px' },
+                  maxWidth: { xs: '250px', sm: '400px' },
                   lineHeight: 1.5
                 }
               }
@@ -596,11 +646,11 @@ const QuickActions: React.FC = (props: any) => {
           >
             <Button
               variant="contained"
-              startIcon={<Phone size={20} />}
-              onClick={handleScheduleAppointment}
+              startIcon={<MessageCircle size={18} style={{ width: '18px', height: '18px' }} />}
+              onClick={handleAccessResponses}
               sx={{
-                py: 3,
-                px: 2,
+                py: { xs: 2, sm: 3 },
+                px: { xs: 1.5, sm: 2 },
                 borderRadius: 2,
                 background: 'rgba(255, 255, 255, 0.12)',
                 backdropFilter: 'blur(20px)',
@@ -610,7 +660,7 @@ const QuickActions: React.FC = (props: any) => {
                 fontSize: { xs: '0.75rem', sm: '0.85rem' },
                 textTransform: 'none',
                 justifyContent: 'center',
-                minHeight: '64px',
+                minHeight: { xs: '56px', sm: '64px' },
                 transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
                 boxShadow: '0 4px 15px rgba(0, 0, 0, 0.1)',
                 '&:hover': {
@@ -619,9 +669,12 @@ const QuickActions: React.FC = (props: any) => {
                   boxShadow: '0 8px 25px rgba(0, 0, 0, 0.2)',
                   borderColor: 'rgba(255, 255, 255, 0.4)',
                 },
+                '& .MuiButton-startIcon': {
+                  marginRight: { xs: 0.5, sm: 1 }
+                }
               }}
             >
-              Contact Sales
+              Access Responses
             </Button>
           </Tooltip>
           
@@ -632,9 +685,9 @@ const QuickActions: React.FC = (props: any) => {
             slotProps={{
               tooltip: {
                 sx: {
-                  fontSize: '0.9rem',
-                  padding: '12px 16px',
-                  maxWidth: '400px',
+                  fontSize: { xs: '0.8rem', sm: '0.9rem' },
+                  padding: { xs: '8px 12px', sm: '12px 16px' },
+                  maxWidth: { xs: '250px', sm: '400px' },
                   lineHeight: 1.5
                 }
               }
@@ -642,11 +695,11 @@ const QuickActions: React.FC = (props: any) => {
           >
             <Button
               variant="contained"
-              startIcon={<Users size={20} />}
+              startIcon={<Users size={18} style={{ width: '18px', height: '18px' }} />}
               onClick={() => handlePremiumFeatureClick('linkedin', 'Schedule LinkedIn Workshop')}
               sx={{
-                py: 3,
-                px: 2,
+                py: { xs: 2, sm: 3 },
+                px: { xs: 1.5, sm: 2 },
                 borderRadius: 2,
                 background: 'rgba(255, 255, 255, 0.12)',
                 backdropFilter: 'blur(20px)',
@@ -656,7 +709,7 @@ const QuickActions: React.FC = (props: any) => {
                 fontSize: { xs: '0.75rem', sm: '0.85rem' },
                 textTransform: 'none',
                 justifyContent: 'center',
-                minHeight: '64px',
+                minHeight: { xs: '56px', sm: '64px' },
                 transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
                 boxShadow: '0 4px 15px rgba(0, 0, 0, 0.1)',
                 '&:hover': {
@@ -665,6 +718,9 @@ const QuickActions: React.FC = (props: any) => {
                   boxShadow: '0 8px 25px rgba(0, 0, 0, 0.2)',
                   borderColor: 'rgba(255, 255, 255, 0.4)',
                 },
+                '& .MuiButton-startIcon': {
+                  marginRight: { xs: 0.5, sm: 1 }
+                }
               }}
             >
               Schedule LinkedIn Workshop
@@ -678,9 +734,9 @@ const QuickActions: React.FC = (props: any) => {
             slotProps={{
               tooltip: {
                 sx: {
-                  fontSize: '0.9rem',
-                  padding: '12px 16px',
-                  maxWidth: '400px',
+                  fontSize: { xs: '0.8rem', sm: '0.9rem' },
+                  padding: { xs: '8px 12px', sm: '12px 16px' },
+                  maxWidth: { xs: '250px', sm: '400px' },
                   lineHeight: 1.5
                 }
               }
@@ -688,10 +744,10 @@ const QuickActions: React.FC = (props: any) => {
           >
             <Button
               variant="contained"
-              startIcon={<Share2 size={20} />}
+              startIcon={<Share2 size={18} style={{ width: '18px', height: '18px' }} />}
               sx={{
-                py: 3,
-                px: 2,
+                py: { xs: 2, sm: 3 },
+                px: { xs: 1.5, sm: 2 },
                 borderRadius: 2,
                 background: 'rgba(255, 255, 255, 0.12)',
                 backdropFilter: 'blur(20px)',
@@ -701,7 +757,7 @@ const QuickActions: React.FC = (props: any) => {
                 fontSize: { xs: '0.75rem', sm: '0.85rem' },
                 textTransform: 'none',
                 justifyContent: 'center',
-                minHeight: '64px',
+                minHeight: { xs: '56px', sm: '64px' },
                 transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
                 boxShadow: '0 4px 15px rgba(0, 0, 0, 0.1)',
                 '&:hover': {
@@ -710,6 +766,9 @@ const QuickActions: React.FC = (props: any) => {
                   boxShadow: '0 8px 25px rgba(0, 0, 0, 0.2)',
                   borderColor: 'rgba(255, 255, 255, 0.4)',
                 },
+                '& .MuiButton-startIcon': {
+                  marginRight: { xs: 0.5, sm: 1 }
+                }
               }}
             >
               Refer a Friend
@@ -723,9 +782,9 @@ const QuickActions: React.FC = (props: any) => {
             slotProps={{
               tooltip: {
                 sx: {
-                  fontSize: '0.9rem',
-                  padding: '12px 16px',
-                  maxWidth: '400px',
+                  fontSize: { xs: '0.8rem', sm: '0.9rem' },
+                  padding: { xs: '8px 12px', sm: '12px 16px' },
+                  maxWidth: { xs: '250px', sm: '400px' },
                   lineHeight: 1.5
                 }
               }
@@ -733,11 +792,11 @@ const QuickActions: React.FC = (props: any) => {
           >
             <Button
               variant="contained"
-              startIcon={<MessageCircle size={20} />}
+              startIcon={<MessageCircle size={18} style={{ width: '18px', height: '18px' }} />}
               onClick={handleScheduleAppointment}
               sx={{
-                py: 3,
-                px: 2,
+                py: { xs: 2, sm: 3 },
+                px: { xs: 1.5, sm: 2 },
                 borderRadius: 2,
                 background: 'rgba(255, 255, 255, 0.12)',
                 backdropFilter: 'blur(20px)',
@@ -747,7 +806,7 @@ const QuickActions: React.FC = (props: any) => {
                 fontSize: { xs: '0.75rem', sm: '0.85rem' },
                 textTransform: 'none',
                 justifyContent: 'center',
-                minHeight: '64px',
+                minHeight: { xs: '56px', sm: '64px' },
                 transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
                 boxShadow: '0 4px 15px rgba(0, 0, 0, 0.1)',
                 '&:hover': {
@@ -756,6 +815,9 @@ const QuickActions: React.FC = (props: any) => {
                   boxShadow: '0 8px 25px rgba(0, 0, 0, 0.2)',
                   borderColor: 'rgba(255, 255, 255, 0.4)',
                 },
+                '& .MuiButton-startIcon': {
+                  marginRight: { xs: 0.5, sm: 1 }
+                }
               }}
             >
               Contact Support
@@ -769,9 +831,9 @@ const QuickActions: React.FC = (props: any) => {
             slotProps={{
               tooltip: {
                 sx: {
-                  fontSize: '0.9rem',
-                  padding: '12px 16px',
-                  maxWidth: '400px',
+                  fontSize: { xs: '0.8rem', sm: '0.9rem' },
+                  padding: { xs: '8px 12px', sm: '12px 16px' },
+                  maxWidth: { xs: '250px', sm: '400px' },
                   lineHeight: 1.5
                 }
               }
@@ -779,7 +841,7 @@ const QuickActions: React.FC = (props: any) => {
           >
             <Button
               variant="contained"
-              startIcon={<Crown size={20} />}
+              startIcon={<Crown size={18} style={{ width: '18px', height: '18px' }} />}
               onClick={() => {
                 if (isPremiumUser) {
                   // Premium users can also access Zoho form for additional services
@@ -791,8 +853,8 @@ const QuickActions: React.FC = (props: any) => {
                 }
               }}
               sx={{
-                py: 3,
-                px: 2,
+                py: { xs: 2, sm: 3 },
+                px: { xs: 1.5, sm: 2 },
                 borderRadius: 2,
                 background: currentPlan === 'Premium Plan' 
                   ? 'rgba(255, 255, 255, 0.3)' 
@@ -804,7 +866,7 @@ const QuickActions: React.FC = (props: any) => {
                 fontSize: { xs: '0.75rem', sm: '0.85rem' },
                 textTransform: 'none',
                 justifyContent: 'center',
-                minHeight: '64px',
+                minHeight: { xs: '56px', sm: '64px' },
                 transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
                 boxShadow: '0 4px 15px rgba(0, 0, 0, 0.15)',
                 '&:hover': {
@@ -815,6 +877,9 @@ const QuickActions: React.FC = (props: any) => {
                   boxShadow: '0 8px 25px rgba(0, 0, 0, 0.25)',
                   borderColor: 'rgba(255, 255, 255, 0.6)',
                 },
+                '& .MuiButton-startIcon': {
+                  marginRight: { xs: 0.5, sm: 1 }
+                }
               }}
             >
               Upgrade Plan

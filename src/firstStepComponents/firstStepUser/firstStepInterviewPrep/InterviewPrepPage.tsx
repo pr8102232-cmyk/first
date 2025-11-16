@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   Box,
   Typography,
@@ -8,6 +8,10 @@ import {
   Fade,
   Chip,
   Avatar,
+  Dialog,
+  DialogContent,
+  IconButton,
+  useMediaQuery,
 } from '@mui/material';
 import { styled, keyframes } from '@mui/material/styles';
 import { 
@@ -20,7 +24,8 @@ import {
   Clock,
   Target,
   Brain,
-  Zap
+  X,
+  Lock
 } from 'lucide-react';
 import { useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
@@ -48,7 +53,7 @@ const pulse = keyframes`
   }
 `;
 
-const StyledCard = styled(Card)(({ theme }) => ({
+const StyledCard = styled(Card)(() => ({
   borderRadius: 6,
   background: 'linear-gradient(135deg, #ffffff 0%, #f8fafc 100%)',
   border: '1px solid rgba(226, 232, 240, 0.8)',
@@ -66,31 +71,6 @@ const StyledCard = styled(Card)(({ theme }) => ({
   },
 }));
 
-const PremiumLockOverlay = styled(Box)(() => ({
-  position: 'absolute',
-  top: 0,
-  left: 0,
-  right: 0,
-  bottom: 0,
-  background: 'rgba(255, 255, 255, 0.5)',
-  backdropFilter: 'blur(3px)',
-  WebkitBackdropFilter: 'blur(3px)',
-  display: 'flex',
-  flexDirection: 'column',
-  alignItems: 'center',
-  justifyContent: 'center',
-  borderRadius: 'inherit',
-  zIndex: 10,
-  transition: 'all 0.4s cubic-bezier(0.4, 0, 0.2, 1)',
-  border: '1px solid rgba(0, 0, 0, 0.1)',
-  '&:hover': {
-    background: 'rgba(255, 255, 255, 0.6)',
-    backdropFilter: 'blur(6px)',
-    WebkitBackdropFilter: 'blur(6px)',
-    transform: 'scale(1.01)',
-    boxShadow: '0 20px 40px rgba(0, 0, 0, 0.1)',
-  },
-}));
 
 interface InterviewPrepTileProps {
   title: string;
@@ -114,76 +94,57 @@ const InterviewPrepTile: React.FC<InterviewPrepTileProps> = ({
   delay = 0
 }) => {
   const theme = useTheme();
-  const isPremiumUser = useSelector((state: any) => ['Premium Plan', 'Elite', 'Essentials', 'Premium'].includes(state.userInformation?.premiumSubscription?.type));
+  const [showUpgradeDialog, setShowUpgradeDialog] = useState(false);
+  
+  // For AI Voice Interview and Human Interview, exclude Elite and Essentials users
+  const isRestrictedFeature = title === 'AI Voice Interview' || title === 'Human Interview';
+  const premiumPlans = isRestrictedFeature 
+    ? ['Premium Plan', 'Premium'] 
+    : ['Premium Plan', 'Elite', 'Essentials', 'Premium'];
+  const isPremiumUser = useSelector((state: any) => premiumPlans.includes(state.userInformation?.premiumSubscription?.type));
 
-  const PremiumLock = ({ children }: { children: React.ReactNode }) => {
-    if (isPremiumUser || !isPremium) {
-      return <>{children}</>;
+  const handleButtonClick = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (isPremium && !isPremiumUser) {
+      setShowUpgradeDialog(true);
+    } else {
+      onClick();
     }
-    
-    return (
-      <Box sx={{ position: 'relative' }}>
-        {children}
-        <PremiumLockOverlay>
-          <Box sx={{
-            width: 48,
-            height: 48,
-            borderRadius: '50%',
-            background: `linear-gradient(135deg, ${theme.palette.primary.main}, ${theme.palette.primary.dark})`,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            boxShadow: '0 4px 12px rgba(0, 0, 0, 0.15)',
-            opacity: 0.9,
-            mb: 2
-          }}>
-            <Star size={24} color="white" />
-          </Box>
-          <Typography 
-            variant="body2" 
-            sx={{ 
-              fontFamily: "Rotunda Regular, sans-serif",
-              color: theme.palette.primary.main,
-              textAlign: 'center',
-              fontWeight: 600,
-              fontSize: '0.9rem',
-              opacity: 0.9
-            }}
-          >
-            Premium Feature
-          </Typography>
-        </PremiumLockOverlay>
-      </Box>
-    );
+  };
+
+  const handleUpgradeClick = () => {
+    setShowUpgradeDialog(false);
+    // Navigate to pricing/upgrade page
+    window.location.href = '/#pricing';
   };
 
   return (
-    <Fade in={true} timeout={800 + delay}>
-      <StyledCard
-        sx={{
-          p: 4,
-          height: '100%',
-          display: 'flex',
-          flexDirection: 'column',
-          background: gradient,
-          color: 'white',
-          position: 'relative',
-        }}
-        onClick={onClick}
-      >
-        <PremiumLock>
-          <Box sx={{ display: 'flex', alignItems: 'center', mb: 3 }}>
+    <>
+      <Fade in={true} timeout={800 + delay}>
+        <StyledCard
+          sx={{
+            p: { xs: 2, sm: 3, md: 4 },
+            height: '100%',
+            display: 'flex',
+            flexDirection: 'column',
+            background: gradient,
+            color: 'white',
+            position: 'relative',
+          }}
+          onClick={isPremium && !isPremiumUser ? undefined : onClick}
+        >
+          <Box sx={{ display: 'flex', alignItems: 'center', mb: { xs: 2, md: 3 } }}>
             <Box
               className="card-icon"
               sx={{
-                width: 60,
-                height: 60,
+                width: { xs: 50, sm: 60 },
+                height: { xs: 50, sm: 60 },
                 borderRadius: '50%',
                 background: 'rgba(255, 255, 255, 0.2)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                mr: 3,
+                mr: { xs: 2, sm: 3 },
                 backdropFilter: 'blur(10px)',
               }}
             >
@@ -267,15 +228,20 @@ const InterviewPrepTile: React.FC<InterviewPrepTileProps> = ({
 
           <Button
             variant="contained"
-            endIcon={<ArrowRight size={16} />}
+            endIcon={isPremium && !isPremiumUser ? <Star size={16} /> : <ArrowRight size={16} />}
+            onClick={handleButtonClick}
             sx={{
               mt: 3,
-              background: 'rgba(255, 255, 255, 0.2)',
+              background: isPremium && !isPremiumUser 
+                ? 'rgba(255, 255, 255, 0.25)' 
+                : 'rgba(255, 255, 255, 0.2)',
               color: 'white',
               border: '1px solid rgba(255, 255, 255, 0.3)',
               backdropFilter: 'blur(10px)',
               '&:hover': {
-                background: 'rgba(255, 255, 255, 0.3)',
+                background: isPremium && !isPremiumUser 
+                  ? 'rgba(255, 255, 255, 0.35)' 
+                  : 'rgba(255, 255, 255, 0.3)',
                 transform: 'translateY(-2px)',
               },
               fontWeight: 600,
@@ -283,16 +249,130 @@ const InterviewPrepTile: React.FC<InterviewPrepTileProps> = ({
               borderRadius: 2,
             }}
           >
-            Get Started
+            {isPremium && !isPremiumUser ? 'Upgrade' : 'Get Started'}
           </Button>
-        </PremiumLock>
-      </StyledCard>
-    </Fade>
+        </StyledCard>
+      </Fade>
+      
+      {/* Upgrade Dialog */}
+      <Dialog
+        open={showUpgradeDialog}
+        onClose={() => setShowUpgradeDialog(false)}
+        maxWidth="sm"
+        fullWidth
+        PaperProps={{
+          sx: {
+            borderRadius: 3,
+            boxShadow: '0 20px 60px rgba(0, 0, 0, 0.15)',
+          }
+        }}
+      >
+        <DialogContent sx={{ p: 0, position: 'relative' }}>
+          {/* Close Button */}
+          <IconButton
+            onClick={() => setShowUpgradeDialog(false)}
+            sx={{
+              position: 'absolute',
+              top: 16,
+              right: 16,
+              zIndex: 1,
+              background: 'rgba(0, 0, 0, 0.05)',
+              '&:hover': { background: 'rgba(0, 0, 0, 0.1)' }
+            }}
+          >
+            <X size={20} />
+          </IconButton>
+
+          {/* Dialog Content */}
+          <Box sx={{ p: 6, textAlign: 'center' }}>
+            {/* Lock Icon */}
+            <Box sx={{
+              width: 80,
+              height: 80,
+              borderRadius: '50%',
+              background: `linear-gradient(135deg, ${theme.palette.primary.main}, ${theme.palette.primary.dark})`,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              mx: 'auto',
+              mb: 3,
+              boxShadow: '0 8px 25px rgba(0, 0, 0, 0.15)'
+            }}>
+              <Lock size={36} color="white" />
+            </Box>
+
+            {/* Heading */}
+            <Typography
+              variant="h4"
+              sx={{
+                fontFamily: "Rotunda Regular, sans-serif",
+                color: theme.palette.primary.main,
+                fontWeight: 700,
+                mb: 2
+              }}
+            >
+              Premium Feature Locked
+            </Typography>
+
+            {/* Description */}
+            <Typography
+              variant="h6"
+              sx={{
+                color: 'rgba(0, 0, 0, 0.6)',
+                mb: 1,
+                fontWeight: 400
+              }}
+            >
+              {title} requires Premium Plan
+            </Typography>
+
+            <Typography
+              variant="body1"
+              sx={{
+                color: 'rgba(0, 0, 0, 0.5)',
+                mb: 4,
+                maxWidth: '400px',
+                mx: 'auto',
+                lineHeight: 1.6
+              }}
+            >
+              Upgrade to Premium Plan to unlock {title} and access all premium interview prep features
+            </Typography>
+
+            {/* Upgrade Button */}
+            <Button
+              variant="contained"
+              startIcon={<Star size={20} />}
+              onClick={handleUpgradeClick}
+              sx={{
+                background: `linear-gradient(135deg, ${theme.palette.primary.main}, ${theme.palette.secondary.main})`,
+                color: 'white',
+                fontWeight: 700,
+                borderRadius: 2,
+                px: 4,
+                py: 1.5,
+                fontSize: '1rem',
+                textTransform: 'none',
+                boxShadow: `0 4px 15px ${theme.palette.primary.main}40`,
+                '&:hover': {
+                  background: `linear-gradient(135deg, ${theme.palette.secondary.main}, ${theme.palette.primary.main})`,
+                  transform: 'translateY(-2px)',
+                  boxShadow: `0 8px 25px ${theme.palette.primary.main}50`,
+                }
+              }}
+            >
+              Upgrade to Premium
+            </Button>
+          </Box>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 };
 
 const InterviewPrepDashboard: React.FC = () => {
   const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
   const navigate = useNavigate();
   const isPremiumUser = useSelector((state: any) =>  ['Premium Plan', 'Elite', 'Essentials', 'Premium'].includes(state.userInformation?.premiumSubscription?.type));
 
@@ -376,18 +456,18 @@ const InterviewPrepDashboard: React.FC = () => {
       <Box sx={{
         background: `linear-gradient(135deg, ${theme.palette.primary.main} 0%, ${theme.palette.primary.dark} 100%)`,
         color: 'white',
-        p: { xs: 3, md: 4 },
-        pb: { xs: 4, md: 8 },
+        p: { xs: 2, sm: 3, md: 4 },
+        pb: { xs: 3, md: 8 },
         width: '100%'
       }}>
-        <Box sx={{ maxWidth: '100%', width: '100%', px: { xs: 0, md: 2, lg: 3 } }}>
+        <Box sx={{ maxWidth: '100%', width: '100%', px: { xs: 2, md: 2, lg: 3 } }}>
           <Typography
             variant="h2"
             sx={{
               fontFamily: "Rotunda Regular, sans-serif",
               fontWeight: 700,
               mb: 2,
-              fontSize: { xs: '2rem', md: '3rem' }
+              fontSize: { xs: '1.75rem', sm: '2.25rem', md: '3rem' }
             }}
           >
             Interview Prep Center
@@ -397,8 +477,9 @@ const InterviewPrepDashboard: React.FC = () => {
             sx={{
               color: 'rgba(255, 255, 255, 0.9)',
               fontWeight: 400,
-              mb: 4,
-              maxWidth: '600px'
+              mb: { xs: 3, md: 4 },
+              maxWidth: { xs: '100%', sm: '600px' },
+              fontSize: { xs: '1rem', sm: '1.25rem', md: '1.5rem' }
             }}
           >
            Build interview confidence with AI-powered practice, coding challenges, and expert coaching — all designed to help you get hired faster.
@@ -407,28 +488,27 @@ const InterviewPrepDashboard: React.FC = () => {
           {/* Stats Row */}
           <Box sx={{ 
             display: 'flex', 
-            gap: 4, 
+            gap: { xs: 2, sm: 4 }, 
             flexWrap: 'wrap',
-            mt: 4
+            mt: { xs: 2, md: 4 }
           }}>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-              <Typography variant="body1" sx={{ opacity: 0.8 }}>
+              <Typography variant="body1" sx={{ opacity: 0.8, fontSize: { xs: '0.875rem', sm: '1rem' } }}>
               ⚙️ AI-Powered
               </Typography>
             </Box>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-              <Typography variant="body1" sx={{ opacity: 0.8 }}>
+              <Typography variant="body1" sx={{ opacity: 0.8, fontSize: { xs: '0.875rem', sm: '1rem' } }}>
               🎯 Personalized
               </Typography>
             </Box>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-              
-              <Typography variant="body1" sx={{ opacity: 0.8 }}>
+              <Typography variant="body1" sx={{ opacity: 0.8, fontSize: { xs: '0.875rem', sm: '1rem' } }}>
               ⚡Real-time Feedback
               </Typography>
             </Box>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-              <Typography variant="body1" sx={{ opacity: 0.8 }}>
+              <Typography variant="body1" sx={{ opacity: 0.8, fontSize: { xs: '0.875rem', sm: '1rem' } }}>
               📈 Progress Tracking
               </Typography>
             </Box>
@@ -437,27 +517,27 @@ const InterviewPrepDashboard: React.FC = () => {
       </Box>
 
       {/* Main Content */}
-      <Box sx={{ p: { xs: 3, md: 4 }, mt: -4, width: '100%' }}>
-        <Box sx={{ maxWidth: '100%', width: '100%', px: { xs: 0, md: 2, lg: 3 } }}>
+      <Box sx={{ p: { xs: 2, sm: 3, md: 4 }, mt: { xs: -2, md: -4 }, width: '100%' }}>
+        <Box sx={{ maxWidth: '100%', width: '100%', px: { xs: 2, md: 2, lg: 3 } }}>
           
           {/* Premium Status Banner */}
           {!isPremiumUser && (
             <Fade in={true} timeout={1000}>
               <StyledCard sx={{
-                p: 3,
-                mb: 6,
+                p: { xs: 2, sm: 3 },
+                mb: { xs: 4, md: 6 },
                 background: 'linear-gradient(135deg, #fef3c7 0%, #fde68a 100%)',
                 border: '1px solid #f59e0b',
                 maxWidth: '1200px',
                 mx: 'auto'
               }}>
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-                  <Star size={24} color="#f59e0b" />
+                <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, alignItems: { xs: 'flex-start', sm: 'center' }, gap: { xs: 2, sm: 2 } }}>
+                  <Star size={20} color="#f59e0b" style={{ minWidth: 20 }} />
                   <Box sx={{ flexGrow: 1 }}>
-                    <Typography variant="h6" sx={{ fontWeight: 600, color: '#92400e', mb: 0.5 }}>
+                    <Typography variant="h6" sx={{ fontWeight: 600, color: '#92400e', mb: 0.5, fontSize: { xs: '1rem', sm: '1.25rem' } }}>
                       Unlock Premium Features
                     </Typography>
-                    <Typography variant="body2" sx={{ color: '#92400e', opacity: 0.8 }}>
+                    <Typography variant="body2" sx={{ color: '#92400e', opacity: 0.8, fontSize: { xs: '0.75rem', sm: '0.875rem' } }}>
                       Upgrade to access AI Voice Interviews and Human Interview bookings
                     </Typography>
                   </Box>
@@ -466,8 +546,11 @@ const InterviewPrepDashboard: React.FC = () => {
                     sx={{
                       background: '#f59e0b',
                       '&:hover': { background: '#d97706' },
-                      fontWeight: 600
+                      fontWeight: 600,
+                      fontSize: { xs: '0.875rem', sm: '1rem' },
+                      width: { xs: '100%', sm: 'auto' }
                     }}
+                    fullWidth={isMobile}
                   >
                     Upgrade Now
                   </Button>
@@ -502,15 +585,16 @@ const InterviewPrepDashboard: React.FC = () => {
           </Box>
 
           {/* Additional Info Section */}
-          <Box sx={{ mt: 6 }}>
+          <Box sx={{ mt: { xs: 4, md: 6 } }}>
             <Typography
               variant="h4"
               sx={{
                 fontFamily: "Rotunda Regular, sans-serif",
                 color: theme.palette.primary.main,
                 fontWeight: 700,
-                mb: 3,
-                textAlign: 'center'
+                mb: { xs: 2, md: 3 },
+                textAlign: 'center',
+                fontSize: { xs: '1.5rem', sm: '2rem', md: '2.5rem' }
               }}
             >
               Why Choose Our Interview Prep?
@@ -518,60 +602,60 @@ const InterviewPrepDashboard: React.FC = () => {
             
             <Box sx={{ 
               display: 'grid', 
-              gridTemplateColumns: { xs: '1fr', md: 'repeat(3, 1fr)' },
-              gap: 4 
+              gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', md: 'repeat(3, 1fr)' },
+              gap: { xs: 2, sm: 3, md: 4 } 
             }}>
-              <StyledCard sx={{ p: 3, textAlign: 'center', height: '100%' }}>
+              <StyledCard sx={{ p: { xs: 2, sm: 3 }, textAlign: 'center', height: '100%' }}>
                 <Avatar sx={{
-                  width: 60,
-                  height: 60,
+                  width: { xs: 50, sm: 60 },
+                  height: { xs: 50, sm: 60 },
                   background: theme.palette.primary.main,
                   mx: 'auto',
                   mb: 2
                 }}>
-                  <Brain size={28} color="white" />
+                  <Brain size={24} color="white" />
                 </Avatar>
-                <Typography variant="h6" sx={{ fontWeight: 600, mb: 2 }}>
+                <Typography variant="h6" sx={{ fontWeight: 600, mb: 2, fontSize: { xs: '1rem', sm: '1.25rem' } }}>
                 AI-Driven Interview Training
                 </Typography>
-                <Typography variant="body2" color="text.secondary">
+                <Typography variant="body2" color="text.secondary" sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>
                   
 Realistic AI interviews that adapt to your responses and give instant feedback on clarity, tone, structure, and confidence
  </Typography>
               </StyledCard>
               
-              <StyledCard sx={{ p: 3, textAlign: 'center', height: '100%' }}>
+              <StyledCard sx={{ p: { xs: 2, sm: 3 }, textAlign: 'center', height: '100%' }}>
                 <Avatar sx={{
-                  width: 60,
-                  height: 60,
+                  width: { xs: 50, sm: 60 },
+                  height: { xs: 50, sm: 60 },
                   background: theme.palette.secondary.main,
                   mx: 'auto',
                   mb: 2
                 }}>
-                  <Target size={28} color="white" />
+                  <Target size={24} color="white" />
                 </Avatar>
-                <Typography variant="h6" sx={{ fontWeight: 600, mb: 2 }}>
+                <Typography variant="h6" sx={{ fontWeight: 600, mb: 2, fontSize: { xs: '1rem', sm: '1.25rem' } }}>
                 Role-Based Prep
                 </Typography>
-                <Typography variant="body2" color="text.secondary">
+                <Typography variant="body2" color="text.secondary" sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>
                 Practice tailored to your resume, role, tech stack, and experience — just like real hiring pipelines.
                 </Typography>
               </StyledCard>
               
-              <StyledCard sx={{ p: 3, textAlign: 'center', height: '100%' }}>
+              <StyledCard sx={{ p: { xs: 2, sm: 3 }, textAlign: 'center', height: '100%' }}>
                 <Avatar sx={{
-                  width: 60,
-                  height: 60,
+                  width: { xs: 50, sm: 60 },
+                  height: { xs: 50, sm: 60 },
                   background: '#10b981',
                   mx: 'auto',
                   mb: 2
                 }}>
-                  <Clock size={28} color="white" />
+                  <Clock size={24} color="white" />
                 </Avatar>
-                <Typography variant="h6" sx={{ fontWeight: 600, mb: 2 }}>
+                <Typography variant="h6" sx={{ fontWeight: 600, mb: 2, fontSize: { xs: '1rem', sm: '1.25rem' } }}>
                 Learn From Experts
                 </Typography>
-                <Typography variant="body2" color="text.secondary">
+                <Typography variant="body2" color="text.secondary" sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>
                 Practice anytime with AI or schedule live mock interviews with working professionals — on your terms
                 </Typography>
               </StyledCard>

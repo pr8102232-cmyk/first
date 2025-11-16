@@ -97,7 +97,7 @@ const Banner: React.FC<BannerProps> = ({
       y: 0,
       scale: 1,
       transition: {
-        type: 'spring',
+        type: 'spring' as const,
         stiffness: 300,
         damping: 25,
         duration: 0.5,
@@ -119,7 +119,7 @@ const Banner: React.FC<BannerProps> = ({
       scale: 1,
       rotate: 0,
       transition: {
-        type: 'spring',
+        type: 'spring' as const,
         stiffness: 200,
         damping: 15,
         delay: 0.1,
@@ -139,24 +139,24 @@ const Banner: React.FC<BannerProps> = ({
       <div className="absolute inset-0 bg-gradient-to-br from-white/50 to-transparent pointer-events-none" />
       
       {/* Content container */}
-      <div className="relative p-4 md:p-5 flex items-start gap-4">
+      <div className="relative p-3 sm:p-4 md:p-5 flex items-start gap-2 sm:gap-3 md:gap-4">
         {/* Icon */}
         <motion.div
           variants={iconVariants}
           initial="hidden"
           animate="visible"
-          className={`flex-shrink-0 w-10 h-10 md:w-12 md:h-12 rounded-full ${config.colors.iconBg} flex items-center justify-center ${config.colors.icon}`}
+          className={`flex-shrink-0 w-8 h-8 sm:w-10 sm:h-10 md:w-12 md:h-12 rounded-full ${config.colors.iconBg} flex items-center justify-center ${config.colors.icon}`}
         >
-          <Icon className="w-5 h-5 md:w-6 md:h-6" strokeWidth={2.5} />
+          <Icon className="w-4 h-4 sm:w-5 sm:h-5 md:w-6 md:h-6" strokeWidth={2.5} />
         </motion.div>
 
         {/* Text content */}
-        <div className="flex-1 min-w-0">
+        <div className="flex-1 min-w-0 pr-2 sm:pr-0">
           <motion.h3
             initial={{ opacity: 0, x: -10 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ delay: 0.2, duration: 0.3 }}
-            className={`font-semibold text-base md:text-lg ${config.colors.text} mb-1`}
+            className={`font-semibold text-sm sm:text-base md:text-lg ${config.colors.text} mb-0.5 sm:mb-1`}
           >
             {displayTitle}
           </motion.h3>
@@ -164,7 +164,7 @@ const Banner: React.FC<BannerProps> = ({
             initial={{ opacity: 0, x: -10 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ delay: 0.3, duration: 0.3 }}
-            className={`text-sm md:text-base ${config.colors.textSecondary} leading-relaxed`}
+            className={`text-xs sm:text-sm md:text-base ${config.colors.textSecondary} leading-relaxed break-words`}
           >
             {message}
           </motion.p>
@@ -179,13 +179,13 @@ const Banner: React.FC<BannerProps> = ({
             whileHover={{ scale: 1.1, opacity: 0.8 }}
             whileTap={{ scale: 0.95 }}
             onClick={onClose}
-            className={`flex-shrink-0 w-8 h-8 rounded-full ${config.colors.iconBg} flex items-center justify-center ${config.colors.icon} transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2`}
+            className={`flex-shrink-0 w-7 h-7 sm:w-8 sm:h-8 rounded-full ${config.colors.iconBg} flex items-center justify-center ${config.colors.icon} transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-1 sm:focus:ring-offset-2`}
             style={{
               '--tw-ring-color': type === 'info' ? '#3b82f6' : type === 'warning' ? '#f97316' : type === 'danger' ? '#ef4444' : '#22c55e',
             } as React.CSSProperties & { '--tw-ring-color': string }}
             aria-label="Close banner"
           >
-            <X className="w-4 h-4" strokeWidth={2.5} />
+            <X className="w-3.5 h-3.5 sm:w-4 sm:h-4" strokeWidth={2.5} />
           </motion.button>
         )}
       </div>

@@ -367,23 +367,31 @@ const HistoryTab: React.FC<HistoryTabProps> = () => {
   }
 
   return (
-    <Box sx={{ p: 3, background: '#f8fafc', minHeight: 'calc(100vh - 80px)' }}>
+    <Box sx={{ p: { xs: 2, sm: 3 }, background: '#f8fafc', minHeight: 'calc(100vh - 80px)' }}>
       {/* Header */}
-      <Box sx={{ mb: 4 }}>
-        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 1 }}>
-          <Box>
+      <Box sx={{ mb: { xs: 3, md: 4 } }}>
+        <Box sx={{ 
+          display: 'flex', 
+          flexDirection: { xs: 'column', sm: 'row' },
+          justifyContent: 'space-between', 
+          alignItems: { xs: 'flex-start', sm: 'flex-start' }, 
+          mb: 1,
+          gap: { xs: 2, sm: 0 }
+        }}>
+          <Box sx={{ flex: 1 }}>
             <Typography 
               variant="h4" 
               sx={{ 
                 fontFamily: "Rotunda Regular, sans-serif",
                 fontWeight: 700, 
                 color: theme.palette.text.primary, 
-                mb: 1 
+                mb: 1,
+                fontSize: { xs: '1.5rem', sm: '2rem', md: '2.125rem' }
               }}
             >
               Job Submission History
             </Typography>
-            <Typography variant="body1" sx={{ color: theme.palette.text.secondary }}>
+            <Typography variant="body1" sx={{ color: theme.palette.text.secondary, fontSize: { xs: '0.875rem', sm: '1rem' } }}>
               Track your job submissions and their acceptance status.
             </Typography>
           </Box>
@@ -399,6 +407,9 @@ const HistoryTab: React.FC<HistoryTabProps> = () => {
             sx={{
               borderColor: theme.palette.primary.main,
               color: theme.palette.primary.main,
+              fontSize: { xs: '0.75rem', sm: '0.875rem' },
+              px: { xs: 2, sm: 3 },
+              py: { xs: 1, sm: 1.5 },
               '&:hover': {
                 borderColor: theme.palette.primary.dark,
                 backgroundColor: theme.palette.primary.main + '10'
@@ -415,32 +426,33 @@ const HistoryTab: React.FC<HistoryTabProps> = () => {
       </Box>
 
       {/* Split Layout: Left Date Selector, Right Data Display */}
-      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', lg: '500px 1fr' }, gap: 4 }}>
+      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', lg: '500px 1fr' }, gap: { xs: 2, md: 4 } }}>
         {/* Left Side - Date Selector */}
-        <StyledCard sx={{ p: 4, background: 'white', height: 'fit-content', position: { lg: 'sticky' }, top: { lg: 20 } }}>
+        <StyledCard sx={{ p: { xs: 2, sm: 3, md: 4 }, background: 'white', height: 'fit-content', position: { lg: 'sticky' }, top: { lg: 20 } }}>
           <Typography 
             variant="h5"
             sx={{ 
               fontFamily: "Rotunda Regular, sans-serif",
               color: theme.palette.primary.main,
               fontWeight: 700,
-              mb: 3,
+              mb: { xs: 2, md: 3 },
+              fontSize: { xs: '1.25rem', sm: '1.5rem' },
               display: 'flex',
               alignItems: 'center',
               gap: 1
             }}
           >
-            <Calendar size={24} />
+            <Calendar size={20} style={{ minWidth: 20 }} />
             Select Date
           </Typography>
 
-          <Typography variant="body2" color="text.secondary" sx={{ mb: 2, fontWeight: 600 }}>
+          <Typography variant="body2" color="text.secondary" sx={{ mb: 2, fontWeight: 600, fontSize: { xs: '0.75rem', sm: '0.875rem' } }}>
             Select a Date (click to view submissions)
           </Typography>
           
           {/* Year and Month Filters */}
-          <Box sx={{ display: 'flex', gap: 2, mb: 3 }}>
-            <FormControl size="small" sx={{ minWidth: 140, flex: 1 }}>
+          <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, gap: { xs: 1.5, sm: 2 }, mb: 3 }}>
+            <FormControl size="small" sx={{ minWidth: { xs: '100%', sm: 140 }, flex: 1 }}>
               <InputLabel>Year</InputLabel>
               <Select
                 value={selectedYear}
@@ -543,9 +555,9 @@ const HistoryTab: React.FC<HistoryTabProps> = () => {
                   <Box
                     sx={{
                       display: 'grid', 
-                      gridTemplateColumns: 'repeat(auto-fill, minmax(75px, 1fr))',
-                      gap: 1.2,
-                      p: 2,
+                      gridTemplateColumns: { xs: 'repeat(auto-fill, minmax(60px, 1fr))', sm: 'repeat(auto-fill, minmax(75px, 1fr))' },
+                      gap: { xs: 1, sm: 1.2 },
+                      p: { xs: 1.5, sm: 2 },
                       borderRadius: 2,
                       backgroundColor: theme.palette.grey[50],
                       border: `1px solid ${theme.palette.grey[200]}`
@@ -563,7 +575,7 @@ const HistoryTab: React.FC<HistoryTabProps> = () => {
                           onClick={() => setSelectedDate(dateStr)}
                           variant={isSelected ? "contained" : "outlined"}
                           sx={{
-                            minHeight: 60,
+                            minHeight: { xs: 50, sm: 60 },
                             display: 'flex',
                             flexDirection: 'column',
                             justifyContent: 'center',
@@ -592,7 +604,7 @@ const HistoryTab: React.FC<HistoryTabProps> = () => {
                           }}
                         >
                           <Typography variant="caption" sx={{ 
-                            fontSize: '0.6rem',
+                            fontSize: { xs: '0.5rem', sm: '0.6rem' },
                             fontWeight: 500,
                             opacity: isSelected ? 0.9 : 0.7
                           }}>
@@ -601,7 +613,7 @@ const HistoryTab: React.FC<HistoryTabProps> = () => {
                           <Typography variant="h5" sx={{ 
                             fontWeight: 700,
                             lineHeight: 1,
-                            fontSize: '1.3rem'
+                            fontSize: { xs: '1rem', sm: '1.3rem' }
                           }}>
                             {dayNumber}
                           </Typography>
@@ -703,14 +715,15 @@ const HistoryTab: React.FC<HistoryTabProps> = () => {
         </StyledCard>
 
         {/* Right Side - Submissions Table */}
-        <StyledCard sx={{ p: 4, background: 'white' }}>
-        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
+        <StyledCard sx={{ p: { xs: 2, sm: 3, md: 4 }, background: 'white' }}>
+        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: { xs: 2, md: 3 } }}>
           <Typography 
             variant="h4"
             sx={{ 
               fontFamily: "Rotunda Regular, sans-serif",
               color: theme.palette.primary.main,
-              fontWeight: 700
+              fontWeight: 700,
+              fontSize: { xs: '1.25rem', sm: '1.5rem', md: '2.125rem' }
             }}
           >
             Job Submissions ({selectedDate && submissions.length > 0 ? submissions.length : 0})
@@ -724,9 +737,8 @@ const HistoryTab: React.FC<HistoryTabProps> = () => {
               borderRadius: 2, 
               boxShadow: 'none', 
               border: `1px solid ${theme.palette.grey[200]}`,
-              maxHeight: '700px', // Set maximum height for the table
-              overflow: 'auto', // Enable scrolling when content exceeds max height
-              // Custom scrollbar styling
+              maxHeight: { xs: '500px', md: '700px' },
+              overflow: 'auto',
               '&::-webkit-scrollbar': {
                 width: '8px',
               },
@@ -743,65 +755,68 @@ const HistoryTab: React.FC<HistoryTabProps> = () => {
               },
             }}
           >
-            <Table sx={{ minWidth: 650 }} stickyHeader>
+            <Table sx={{ minWidth: { xs: 600, sm: 650 } }} stickyHeader>
               <TableHead>
                 <TableRow sx={{ backgroundColor: theme.palette.grey[50] }}>
-                  <TableCell sx={{ fontWeight: 600, fontSize: '1rem', color: theme.palette.text.primary }}>URL</TableCell>
-                  <TableCell align="center" sx={{ fontWeight: 600, fontSize: '1rem', color: theme.palette.text.primary }}>Status</TableCell>
-                  <TableCell sx={{ fontWeight: 600, fontSize: '1rem', color: theme.palette.text.primary }}>Company</TableCell>
-                  <TableCell sx={{ fontWeight: 600, fontSize: '1rem', color: theme.palette.text.primary }}>Role</TableCell>
-                  <TableCell sx={{ fontWeight: 600, fontSize: '1rem', color: theme.palette.text.primary }}>Reason</TableCell>
-                  <TableCell align="center" sx={{ fontWeight: 600, fontSize: '1rem', color: theme.palette.text.primary }}>Time</TableCell>
+                  <TableCell sx={{ fontWeight: 600, fontSize: { xs: '0.75rem', sm: '0.875rem', md: '1rem' }, color: theme.palette.text.primary, py: { xs: 1, md: 1.5 } }}>URL</TableCell>
+                  <TableCell align="center" sx={{ fontWeight: 600, fontSize: { xs: '0.75rem', sm: '0.875rem', md: '1rem' }, color: theme.palette.text.primary, py: { xs: 1, md: 1.5 } }}>Status</TableCell>
+                  <TableCell sx={{ fontWeight: 600, fontSize: { xs: '0.75rem', sm: '0.875rem', md: '1rem' }, color: theme.palette.text.primary, py: { xs: 1, md: 1.5 }, display: { xs: 'none', md: 'table-cell' } }}>Company</TableCell>
+                  <TableCell sx={{ fontWeight: 600, fontSize: { xs: '0.75rem', sm: '0.875rem', md: '1rem' }, color: theme.palette.text.primary, py: { xs: 1, md: 1.5 } }}>Role</TableCell>
+                  <TableCell sx={{ fontWeight: 600, fontSize: { xs: '0.75rem', sm: '0.875rem', md: '1rem' }, color: theme.palette.text.primary, py: { xs: 1, md: 1.5 }, display: { xs: 'none', lg: 'table-cell' } }}>Reason</TableCell>
+                  <TableCell align="center" sx={{ fontWeight: 600, fontSize: { xs: '0.75rem', sm: '0.875rem', md: '1rem' }, color: theme.palette.text.primary, py: { xs: 1, md: 1.5 }, display: { xs: 'none', sm: 'table-cell' } }}>Time</TableCell>
                 </TableRow>
               </TableHead>
               <TableBody>
                 {submissions.map((submission: any, index: number) => (
                   <TableRow key={index} hover sx={{ '&:hover': { backgroundColor: theme.palette.grey[50] } }}>
-                    <TableCell sx={{ py: 2 }}>
+                    <TableCell sx={{ py: { xs: 1, md: 2 } }}>
                       <Button
                         size="small"
-                        startIcon={<ExternalLink size={16} />}
+                        startIcon={<ExternalLink size={14} />}
                         onClick={() => window.open(submission.url, '_blank')}
                         sx={{ 
                           textTransform: 'none',
-                          fontSize: '0.875rem',
+                          fontSize: { xs: '0.75rem', sm: '0.875rem' },
                           fontWeight: 600,
-                          px: 1.5,
-                          py: 0.5
+                          px: { xs: 1, sm: 1.5 },
+                          py: { xs: 0.5, sm: 0.5 }
                         }}
                       >
                         View Job
                       </Button>
                     </TableCell>
-                    <TableCell align="center" sx={{ py: 2 }}>
+                    <TableCell align="center" sx={{ py: { xs: 1, md: 2 } }}>
                       <Chip
                         icon={
-                          submission.status === 'accepted' ? <CheckCircle size={16} /> :
-                          submission.status === 'rejected' ? <XCircle size={16} /> :
-                          <Clock size={16} />
+                          submission.status === 'accepted' ? <CheckCircle size={14} /> :
+                          submission.status === 'rejected' ? <XCircle size={14} /> :
+                          <Clock size={14} />
                         }
                         label={FirstStepUserHistoryService.formatStatus(submission.status)}
                         color={FirstStepUserHistoryService.getStatusColor(submission.status)}
                         size="small"
                         sx={{ 
                           fontWeight: 600,
-                          fontSize: '0.8rem',
-                          height: 26,
-                          minWidth: 90
+                          fontSize: { xs: '0.7rem', sm: '0.8rem' },
+                          height: { xs: 24, sm: 26 },
+                          minWidth: { xs: 70, sm: 90 }
                         }}
                       />
                     </TableCell>
-                    <TableCell sx={{ py: 2 }}>
-                      <Typography variant="body1" color="text.secondary" sx={{ fontWeight: 600, fontSize: '0.95rem' }}>
+                    <TableCell sx={{ py: { xs: 1, md: 2 }, display: { xs: 'none', md: 'table-cell' } }}>
+                      <Typography variant="body1" color="text.secondary" sx={{ fontWeight: 600, fontSize: { xs: '0.875rem', sm: '0.95rem' } }}>
                         {submission.company}
                       </Typography>
                     </TableCell>
-                    <TableCell sx={{ py: 2 }}>
-                      <Typography variant="body1" sx={{ fontWeight: 700, color: theme.palette.text.primary, fontSize: '0.95rem' }}>
+                    <TableCell sx={{ py: { xs: 1, md: 2 } }}>
+                      <Typography variant="body1" sx={{ fontWeight: 700, color: theme.palette.text.primary, fontSize: { xs: '0.875rem', sm: '0.95rem' } }}>
                         {submission.role}
                       </Typography>
+                      <Typography variant="caption" sx={{ display: { xs: 'block', md: 'none' }, color: 'text.secondary', mt: 0.5 }}>
+                        {submission.company}
+                      </Typography>
                     </TableCell>
-                    <TableCell sx={{ py: 2 }}>
+                    <TableCell sx={{ py: { xs: 1, md: 2 }, display: { xs: 'none', lg: 'table-cell' } }}>
                       {submission.reason ? (
                         <Chip
                           label={submission.reason}
@@ -810,8 +825,8 @@ const HistoryTab: React.FC<HistoryTabProps> = () => {
                             backgroundColor: theme.palette.error.main,
                             color: 'white',
                             fontWeight: 600,
-                            fontSize: '0.75rem',
-                            height: 26
+                            fontSize: { xs: '0.7rem', sm: '0.75rem' },
+                            height: { xs: 24, sm: 26 }
                           }}
                         />
                       ) : (
@@ -820,8 +835,8 @@ const HistoryTab: React.FC<HistoryTabProps> = () => {
                         </Typography>
                       )}
                     </TableCell>
-                    <TableCell align="center" sx={{ py: 2 }}>
-                      <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 500 }}>
+                    <TableCell align="center" sx={{ py: { xs: 1, md: 2 }, display: { xs: 'none', sm: 'table-cell' } }}>
+                      <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 500, fontSize: { xs: '0.75rem', sm: '0.875rem' } }}>
                         {new Date(submission.createdAt).toLocaleTimeString('en-US', {
                           hour: '2-digit',
                           minute: '2-digit'

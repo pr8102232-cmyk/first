@@ -18,6 +18,7 @@ import {
   Paper,
   CircularProgress,
   Snackbar,
+  useMediaQuery,
 } from '@mui/material';
 import { styled, keyframes } from '@mui/material/styles';
 import { 
@@ -126,8 +127,10 @@ interface InterviewState {
 
 const AIVoiceInterview: React.FC = () => {
   const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
   const navigate = useNavigate();
-  const isPremiumUser = useSelector((state: any) => ['Premium Plan', 'Elite', 'Essentials', 'Premium'].includes(state.userInformation?.premiumSubscription?.type));
+  // Elite users do NOT have access to AI Interview
+  const isPremiumUser = useSelector((state: any) => ['Premium Plan', 'Premium'].includes(state.userInformation?.premiumSubscription?.type));
   
   const [currentStep, setCurrentStep] = useState<'config' | 'interview' | 'complete'>('config');
   const [config, setConfig] = useState<VoiceInterviewConfig>({
@@ -497,14 +500,14 @@ const AIVoiceInterview: React.FC = () => {
       <Box sx={{
         minHeight: 'calc(100vh - 80px)',
         background: '#ffffff',
-        p: { xs: 3, md: 6 }
+        p: { xs: 2, sm: 3, md: 6 }
       }}>
         <Box sx={{ maxWidth: '800px', mx: 'auto' }}>
-          <Box sx={{ mb: 4, textAlign: 'center' }}>
+          <Box sx={{ mb: { xs: 3, md: 4 }, textAlign: 'center' }}>
             <Button
-              startIcon={<ArrowLeft size={20} />}
+              startIcon={<ArrowLeft size={18} />}
               onClick={() => navigate('/interview-prep')}
-              sx={{ mb: 3, alignSelf: 'flex-start' }}
+              sx={{ mb: { xs: 2, md: 3 }, alignSelf: 'flex-start', fontSize: { xs: '0.875rem', sm: '1rem' } }}
             >
               Back to Interview Prep
             </Button>
@@ -515,12 +518,13 @@ const AIVoiceInterview: React.FC = () => {
                 fontFamily: "Rotunda Regular, sans-serif",
                 fontWeight: 700,
                 color: theme.palette.primary.main,
-                mb: 2
+                mb: 2,
+                fontSize: { xs: '1.75rem', sm: '2.25rem', md: '3rem' }
               }}
             >
               AI Voice Interview Setup
             </Typography>
-            <Typography variant="h6" color="text.secondary">
+            <Typography variant="h6" color="text.secondary" sx={{ fontSize: { xs: '0.875rem', sm: '1rem', md: '1.25rem' } }}>
               Configure your AI-powered mock interview with real-time voice interaction
             </Typography>
           </Box>
@@ -543,8 +547,8 @@ const AIVoiceInterview: React.FC = () => {
             </Alert>
           )}
 
-          <StyledCard sx={{ p: 4 }}>
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+          <StyledCard sx={{ p: { xs: 2, sm: 3, md: 4 } }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 3, md: 4 } }}>
               
               {/* Target Role */}
               <FormControl fullWidth required>
@@ -553,25 +557,27 @@ const AIVoiceInterview: React.FC = () => {
                   value={config.targetRole}
                   onChange={(e) => handleConfigChange('targetRole', e.target.value)}
                   label="Target Role"
+                  sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}
                 >
                   {targetRoles.map(role => (
-                    <MenuItem key={role} value={role}>{role}</MenuItem>
+                    <MenuItem key={role} value={role} sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>{role}</MenuItem>
                   ))}
                 </Select>
               </FormControl>
 
               {/* Resume Upload */}
               <Box>
-                <Typography variant="h6" sx={{ mb: 2, fontWeight: 600 }}>
-                  Upload Resume <Chip label="Required" size="small" color="primary" sx={{ ml: 1 }} />
+                <Typography variant="h6" sx={{ mb: 2, fontWeight: 600, fontSize: { xs: '1rem', sm: '1.25rem' } }}>
+                  Upload Resume <Chip label="Required" size="small" color="primary" sx={{ ml: 1, fontSize: { xs: '0.7rem', sm: '0.75rem' } }} />
                 </Typography>
                 <Button
                   variant="outlined"
                   component="label"
-                  startIcon={<Upload size={20} />}
-                  sx={{ mb: 2 }}
+                  startIcon={<Upload size={18} />}
+                  sx={{ mb: 2, fontSize: { xs: '0.875rem', sm: '1rem' }, width: { xs: '100%', sm: 'auto' } }}
+                  fullWidth={isMobile}
                 >
-                  {config.resumeFile ? config.resumeFile.name : 'Choose Resume File'}
+                  {config.resumeFile ? (config.resumeFile.name.length > 30 ? config.resumeFile.name.substring(0, 30) + '...' : config.resumeFile.name) : 'Choose Resume File'}
                   <input
                     type="file"
                     hidden
@@ -579,7 +585,7 @@ const AIVoiceInterview: React.FC = () => {
                     onChange={handleFileUpload}
                   />
                 </Button>
-                <Typography variant="body2" color="text.secondary">
+                <Typography variant="body2" color="text.secondary" sx={{ fontSize: { xs: '0.75rem', sm: '0.875rem' } }}>
                   Upload your resume (PDF, DOC, DOCX, TXT, SDE) - text will be extracted automatically
                 </Typography>
               </Box>
@@ -595,6 +601,9 @@ const AIVoiceInterview: React.FC = () => {
                 placeholder="Paste your resume text here..."
                 fullWidth
                 helperText="This will be used to generate personalized interview questions"
+                InputProps={{
+                  sx: { fontSize: { xs: '0.875rem', sm: '1rem' } }
+                }}
               />
 
               {/* Job Description */}
@@ -608,6 +617,9 @@ const AIVoiceInterview: React.FC = () => {
                 placeholder="Paste the job description here..."
                 fullWidth
                 helperText="The AI will ask questions specific to this role"
+                InputProps={{
+                  sx: { fontSize: { xs: '0.875rem', sm: '1rem' } }
+                }}
               />
 
               {/* Browser Compatibility Info */}
@@ -626,12 +638,14 @@ const AIVoiceInterview: React.FC = () => {
                 disabled={!config.targetRole || !config.resumeText || !config.jobDescription || isLoadingQuestion}
                 sx={{
                   background: `linear-gradient(135deg, ${theme.palette.primary.main}, ${theme.palette.secondary.main})`,
-                  py: 2,
-                  fontSize: '1.1rem',
-                  fontWeight: 600
+                  py: { xs: 1.5, sm: 2 },
+                  fontSize: { xs: '0.875rem', sm: '1rem', md: '1.1rem' },
+                  fontWeight: 600,
+                  width: { xs: '100%', sm: 'auto' }
                 }}
+                fullWidth={isMobile}
               >
-                {isLoadingQuestion ? <CircularProgress size={24} color="inherit" /> : 'Start AI Voice Interview'}
+                {isLoadingQuestion ? <CircularProgress size={20} color="inherit" /> : 'Start AI Voice Interview'}
               </Button>
             </Box>
           </StyledCard>
@@ -648,59 +662,59 @@ const AIVoiceInterview: React.FC = () => {
       <Box sx={{
         minHeight: 'calc(100vh - 80px)',
         background: '#ffffff',
-        p: { xs: 3, md: 6 }
+        p: { xs: 2, sm: 3, md: 6 }
       }}>
         <Box sx={{ maxWidth: '1000px', mx: 'auto' }}>
           
           {/* Header */}
-          <Box sx={{ mb: 4 }}>
-            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
-              <Typography variant="h4" sx={{ fontWeight: 700, color: theme.palette.primary.main }}>
+          <Box sx={{ mb: { xs: 3, md: 4 } }}>
+            <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, justifyContent: 'space-between', alignItems: { xs: 'flex-start', sm: 'center' }, mb: 2, gap: { xs: 1, sm: 0 } }}>
+              <Typography variant="h4" sx={{ fontWeight: 700, color: theme.palette.primary.main, fontSize: { xs: '1.5rem', sm: '2rem', md: '2.125rem' } }}>
                 AI Voice Interview in Progress
               </Typography>
                 <Chip
                 label={`Question ${interview.questionCount}`}
-                  sx={{ background: theme.palette.primary.main, color: 'white' }}
+                  sx={{ background: theme.palette.primary.main, color: 'white', fontSize: { xs: '0.75rem', sm: '0.875rem' } }}
                 />
               </Box>
             </Box>
             
           {error && (
-            <Alert severity="error" onClose={() => setError(null)} sx={{ mb: 3 }}>
+            <Alert severity="error" onClose={() => setError(null)} sx={{ mb: { xs: 2, md: 3 }, fontSize: { xs: '0.875rem', sm: '1rem' } }}>
               {error}
             </Alert>
           )}
 
-          <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', lg: '1fr 1fr' }, gap: 4 }}>
+          <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', lg: '1fr 1fr' }, gap: { xs: 2, md: 4 } }}>
             
             {/* Question Panel */}
-            <StyledCard sx={{ p: 4 }}>
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 3 }}>
-                <Avatar sx={{ background: theme.palette.primary.main }}>
-                  <Brain size={24} color="white" />
+            <StyledCard sx={{ p: { xs: 2, sm: 3, md: 4 } }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 1, sm: 2 }, mb: { xs: 2, md: 3 } }}>
+                <Avatar sx={{ background: theme.palette.primary.main, width: { xs: 36, sm: 40 }, height: { xs: 36, sm: 40 } }}>
+                  <Brain size={20} color="white" />
                 </Avatar>
                 <Box sx={{ flex: 1 }}>
-                  <Typography variant="h6" sx={{ fontWeight: 600 }}>
+                  <Typography variant="h6" sx={{ fontWeight: 600, fontSize: { xs: '1rem', sm: '1.25rem' } }}>
                     AI Interviewer 
                   </Typography>
-                  <Typography variant="body2" color="text.secondary">
+                  <Typography variant="body2" color="text.secondary" sx={{ fontSize: { xs: '0.75rem', sm: '0.875rem' } }}>
                     Question {interview.questionCount}
                   </Typography>
                 </Box>
                 <Tooltip title={isSpeaking ? "Stop speaking" : "Repeat question"}>
-                  <IconButton onClick={toggleSpeech} color="primary">
-                    {isSpeaking ? <VolumeX size={24} /> : <Volume2 size={24} />}
+                  <IconButton onClick={toggleSpeech} color="primary" size="small" sx={{ p: { xs: 1, sm: 1.5 } }}>
+                    {isSpeaking ? <VolumeX size={20} /> : <Volume2 size={20} />}
                   </IconButton>
                 </Tooltip>
               </Box>
               
               {isLoadingQuestion ? (
-                <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: 200 }}>
-                  <CircularProgress />
-              </Box>
+                <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: { xs: 150, md: 200 } }}>
+                  <CircularProgress size={32} />
+                </Box>
               ) : (
                 <>
-              <Typography variant="h5" sx={{ fontWeight: 600, mb: 3, lineHeight: 1.6 }}>
+              <Typography variant="h5" sx={{ fontWeight: 600, mb: { xs: 2, md: 3 }, lineHeight: 1.6, fontSize: { xs: '1.125rem', sm: '1.5rem', md: '1.75rem' } }}>
                     {interview.currentQuestion}
               </Typography>
 
@@ -723,32 +737,36 @@ const AIVoiceInterview: React.FC = () => {
             </StyledCard>
 
             {/* Recording Panel */}
-            <StyledCard sx={{ p: 4 }}>
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 3 }}>
-                <Avatar sx={{ background: theme.palette.secondary.main }}>
-                  <User size={24} color="white" />
+            <StyledCard sx={{ p: { xs: 2, sm: 3, md: 4 } }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 1, sm: 2 }, mb: { xs: 2, md: 3 } }}>
+                <Avatar sx={{ background: theme.palette.secondary.main, width: { xs: 36, sm: 40 }, height: { xs: 36, sm: 40 } }}>
+                  <User size={20} color="white" />
                 </Avatar>
                 <Box>
-                  <Typography variant="h6" sx={{ fontWeight: 600 }}>
+                  <Typography variant="h6" sx={{ fontWeight: 600, fontSize: { xs: '1rem', sm: '1.25rem' } }}>
                     Your Response
                   </Typography>
-                  <Typography variant="body2" color="text.secondary">
+                  <Typography variant="body2" color="text.secondary" sx={{ fontSize: { xs: '0.75rem', sm: '0.875rem' } }}>
                     {isListening ? 'Listening...' : 'Ready to record'}
                   </Typography>
                 </Box>
               </Box>
 
               {/* Recording Controls */}
-              <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3, mb: 4 }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: { xs: 2, md: 3 }, mb: { xs: 3, md: 4 } }}>
                 <RecordingButton
                   isRecording={isListening}
                   onClick={isListening ? stopListening : startListening}
                   disabled={isLoadingQuestion || isSpeaking}
+                  sx={{
+                    width: { xs: 70, sm: 80 },
+                    height: { xs: 70, sm: 80 }
+                  }}
                 >
-                  {isListening ? <MicOff size={32} /> : <Mic size={32} />}
+                  {isListening ? <MicOff size={28} /> : <Mic size={28} />}
                 </RecordingButton>
 
-                <Typography variant="body1" sx={{ textAlign: 'center', fontWeight: 600 }}>
+                <Typography variant="body1" sx={{ textAlign: 'center', fontWeight: 600, fontSize: { xs: '0.875rem', sm: '1rem' } }}>
                   {isListening ? 'Recording... Click to stop' : 
                    isSpeaking ? 'AI is speaking...' :
                    'Click to start recording your answer'}
@@ -777,16 +795,21 @@ const AIVoiceInterview: React.FC = () => {
                   disabled={!finalTranscript.trim() || isLoadingQuestion}
                   sx={{
                     background: theme.palette.secondary.main,
-                    '&:hover': { background: theme.palette.secondary.dark }
+                    '&:hover': { background: theme.palette.secondary.dark },
+                    fontSize: { xs: '0.875rem', sm: '1rem' },
+                    py: { xs: 1.5, sm: 1.5 }
                   }}
+                  fullWidth
                 >
-                  {isLoadingQuestion ? <CircularProgress size={24} color="inherit" /> : 'Submit Answer & Get Next Question'}
+                  {isLoadingQuestion ? <CircularProgress size={20} color="inherit" /> : 'Submit Answer & Get Next Question'}
                 </Button>
                 
                 <Button
                   variant="outlined"
                   onClick={endInterview}
                   disabled={isLoadingQuestion}
+                  sx={{ fontSize: { xs: '0.875rem', sm: '1rem' }, py: { xs: 1.5, sm: 1.5 } }}
+                  fullWidth
                 >
                   End Interview
                 </Button>

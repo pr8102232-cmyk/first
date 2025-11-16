@@ -74,8 +74,8 @@ const LogoCarousel: React.FC<LogoCarouselProps> = ({ className, folder, title })
   });
 
   return (
-    <div className={`py-8 bg-white ${className || ''}`}>
-      <h2 className="text-2xl font-bold text-center mb-8 text-primary-dark">{title}</h2>
+    <div className={`py-6 sm:py-8 md:py-12 bg-white ${className || ''}`}>
+      <h2 className="text-xl sm:text-2xl md:text-3xl font-bold text-center mb-6 sm:mb-8 text-primary-dark px-4">{title}</h2>
       <div className="w-full flex flex-nowrap overflow-hidden logo-carousel-mask-effect">
         <div className="logo-carousel-track flex-shrink-0 flex items-center">
           {logoElements}

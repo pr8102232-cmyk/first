@@ -25,8 +25,7 @@ import {
   Activity,
   Lock,
   X,
-  AlertTriangle,
-  CheckCircle,
+  
   Info
 } from 'lucide-react';
 import { useSelector, useDispatch } from 'react-redux';
@@ -36,6 +35,9 @@ import { useNavigate } from 'react-router-dom';
 import { getUserById } from '../../../firstStepServices/firstStepUserInfoService';
 import { setApplicationManager } from '../../../firstStepStore/firstStepReducer';
 import { FirstStepBannerService, Banner } from '../../../firstStepServices/firstStepBannerService';
+import { FirstStepUserDashboardService } from '../../../firstStepServices/firstStepAppliedJobService';
+import { setStats } from '../../../firstStepStore/firstStepReducer';
+import { getRecentActivity } from '../../../firstStepServices/firstStepRecentActivityService';
 import BannerComponent from '../../firstStepCommon/Banner';
 import Hero from '../../firstStepMarketing/Hero';
 import WhyFirstStep from '../../firstStepMarketing/WhyFirstStep';
@@ -149,7 +151,7 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
   const navigate = useNavigate();
   const dispatch = useDispatch();
   const { userInformation } = props || {};
-  const { user: mockUser, stats, recentActivity } = userInformation || {};
+  const { user: mockUser, stats, recentActivity: propsRecentActivity } = userInformation || {};
   const { user: auth0User, isAuthenticated, isLoading, error } = useAuth0();
   
   // Task state - fetch from backend
@@ -185,6 +187,44 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
   const [infoDialogOpen, setInfoDialogOpen] = useState(false);
   const [infoDialogContent, setInfoDialogContent] = useState<{ title: string; description: string } | null>(null);
   
+  // Dashboard stats state
+  const [dashboardStats, setDashboardStats] = useState<{
+    jobsApplied: number;
+    timeSaved: string;
+    responsesCount: number;
+  } | null>(null);
+  const [statsLoading, setStatsLoading] = useState(false);
+  const [statsError, setStatsError] = useState<string | null>(null);
+  
+  // Recent activity state
+  const [recentActivityList, setRecentActivityList] = useState<any[]>([]);
+  const [recentActivityLoading, setRecentActivityLoading] = useState(false);
+  const [recentActivityError, setRecentActivityError] = useState<string | null>(null);
+  const [viewAllActivityOpen, setViewAllActivityOpen] = useState(false);
+  
+  // Limit initial display to 3 most recent activities
+  const INITIAL_ACTIVITY_LIMIT = 3;
+  
+  // Helper function to calculate time saved based on jobs applied
+  // Each job application saves 3-6 minutes (randomized for realism)
+  const calculateTimeSaved = (jobsApplied: number): string => {
+    if (jobsApplied === 0) return '0 hr';
+    
+    // Calculate total minutes: jobsApplied * (3-6 minutes per job)
+    // Using average of 4.5 minutes per job
+    const totalMinutes = jobsApplied * 4.5;
+    const hours = Math.floor(totalMinutes / 60);
+    const minutes = Math.round(totalMinutes % 60);
+    
+    if (hours === 0) {
+      return `${minutes} min`;
+    } else if (minutes === 0) {
+      return `${hours} hr`;
+    } else {
+      return `${hours} hr ${minutes} min`;
+    }
+  };
+  
   // Helper function to open info dialog
   const handleInfoClick = (title: string, description: string) => {
     setInfoDialogContent({ title, description });
@@ -202,6 +242,11 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
   const directPremiumSubscription = useSelector((state: any) => state.userInformation?.premiumSubscription);
   const reduxUserInformation = useSelector((state: any) => state.userInformation);
   const applicationManager = useSelector((state: any) => state.userInformation?.applicationManager);
+  
+  // Use dynamic recent activity from backend, fallback to Redux/props
+  const recentActivity = recentActivityList.length > 0 
+    ? recentActivityList 
+    : (reduxUserInformation?.recentActivity || propsRecentActivity || []);
   
   // Use props or Redux data
   const finalUserInformation = userInformation || reduxUserInformation || {};
@@ -255,6 +300,16 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
   };
   
   const subscriptionProgress = getSubscriptionProgress();
+  
+  // Compute stats - use dashboardStats (from API) with fallback to stats from props
+  const displayStats = dashboardStats || {
+    ...stats,
+    responsesCount: stats?.responsesCount || 0
+  } || {
+    jobsApplied: 0,
+    timeSaved: '0 hr',
+    responsesCount: 0
+  };
   
   // Premium Lock Component - Blur Effect with Lock Icon
   const PremiumLock = ({ children, infoTooltip }: { children: React.ReactNode; infoTooltip?: string }) => {
@@ -475,6 +530,129 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
       document.body.style.overflow = '';
     };
   }, [userBanners, dismissedBanners, bannersLoading]);
+
+  // Fetch dashboard stats from backend
+  useEffect(() => {
+    const fetchDashboardStats = async () => {
+      const userId = backendUser?.user_id || 
+                     backendUser?.id || 
+                     backendUser?.sub || 
+                     auth0User?.sub ||
+                     reduxUserInformation?.user?.user_id ||
+                     reduxUserInformation?.user?.sub ||
+                     reduxUserInformation?.user?.id;
+
+      if (isAuthenticated && userId) {
+        try {
+          console.log('🔍 Dashboard: Fetching stats for user ID:', userId, 'isPremiumUser:', isPremiumUser);
+          setStatsLoading(true);
+          setStatsError(null);
+          
+          const result = await FirstStepUserDashboardService.getDashboardStats(userId);
+          
+          console.log('📊 Dashboard: Stats API response:', result);
+          
+          if (result.success && result.stats) {
+            const { jobsApplied, responsesCount } = result.stats;
+            const timeSaved = calculateTimeSaved(jobsApplied || 0);
+            
+            const statsData = {
+              jobsApplied: jobsApplied || 0,
+              timeSaved,
+              responsesCount: responsesCount || 0
+            };
+            
+            console.log('✅ Dashboard: Stats processed:', statsData);
+            
+            setDashboardStats(statsData);
+            
+            // Update Redux store with fetched stats
+            const fullStatsData = {
+              ...statsData,
+              daysLeft: 0,
+              totalDays: 0,
+              activeApplications: 0
+            };
+            dispatch(setStats(fullStatsData as any));
+          } else {
+            console.warn('⚠️ Dashboard: Stats fetch returned no data:', result);
+            // Fallback to default stats if fetch fails
+            setDashboardStats({
+              jobsApplied: 0,
+              timeSaved: '0 hr',
+              responsesCount: 0
+            });
+          }
+        } catch (error: any) {
+          console.error('❌ Dashboard: Error fetching stats:', error);
+          setStatsError(error.message || 'Failed to load stats');
+          // Fallback to default stats on error
+          setDashboardStats({
+            jobsApplied: 0,
+            timeSaved: '0 hr',
+            responsesCount: 0
+          });
+        } finally {
+          setStatsLoading(false);
+        }
+      } else {
+        console.log('ℹ️ Dashboard: Skipping stats fetch - not authenticated or no userId', {
+          isAuthenticated,
+          userId,
+          isPremiumUser
+        });
+        // For non-premium users or when not authenticated, set default stats
+        setDashboardStats({
+          jobsApplied: 0,
+          timeSaved: '0 hr',
+          responsesCount: 0
+        });
+      }
+    };
+    
+    fetchDashboardStats();
+  }, [isAuthenticated, backendUser?.user_id, backendUser?.id, backendUser?.sub, auth0User?.sub, reduxUserInformation?.user?.user_id, isPremiumUser, dispatch]);
+
+  // Fetch recent activity from backend
+  useEffect(() => {
+    const fetchRecentActivity = async () => {
+      const userId = backendUser?.user_id || 
+                     backendUser?.id || 
+                     backendUser?.sub || 
+                     auth0User?.sub ||
+                     reduxUserInformation?.user?.user_id ||
+                     reduxUserInformation?.user?.sub ||
+                     reduxUserInformation?.user?.id;
+
+      if (isAuthenticated && userId) {
+        try {
+          console.log('🔄 Dashboard: Fetching recent activity for user ID:', userId);
+          setRecentActivityLoading(true);
+          setRecentActivityError(null);
+          
+          const activities = await getRecentActivity(userId, 10);
+          
+          console.log('✅ Dashboard: Recent activity fetched:', activities.length, 'items');
+          setRecentActivityList(activities);
+        } catch (error: any) {
+          console.error('❌ Dashboard: Error fetching recent activity:', error);
+          setRecentActivityError(error.message || 'Failed to load recent activity');
+          setRecentActivityList([]);
+        } finally {
+          setRecentActivityLoading(false);
+        }
+      } else {
+        console.log('ℹ️ Dashboard: Skipping recent activity fetch - not authenticated or no userId');
+        setRecentActivityList([]);
+      }
+    };
+    
+    fetchRecentActivity();
+    
+    // Refetch every minute to keep activity fresh
+    const interval = setInterval(fetchRecentActivity, 60000);
+    return () => clearInterval(interval);
+  }, [isAuthenticated, backendUser?.user_id, backendUser?.id, backendUser?.sub, auth0User?.sub, reduxUserInformation?.user?.user_id]);
 
   // Fetch user tasks from backend
   useEffect(() => {
@@ -1291,7 +1469,7 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
                 fontFamily: "Rotunda Regular, sans-serif",
                 fontWeight: 700,
                 mb: 2,
-                fontSize: { xs: '2rem', md: '3rem' }
+                fontSize: { xs: '1.75rem', sm: '2.25rem', md: '3rem' }
               }}
             >
               Welcome back, {userName.split(' ')[0]}!
@@ -1302,7 +1480,8 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
                 color: 'rgba(255, 255, 255, 0.9)',
                 fontWeight: 400,
                 mb: 4,
-                maxWidth: '600px'
+                maxWidth: '600px',
+                fontSize: { xs: '1rem', sm: '1.25rem', md: '1.5rem' }
               }}
             >
               Your personalized dashboard to track your job search progress,          
@@ -1319,45 +1498,66 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
         <Box sx={{ maxWidth: '1200px', mx: 'auto' }}>
 
           {/* Profile Section - Moved to Top */}
-          <StyledCard sx={{ p: 4, mb: 6, background: 'white' }}>
+          <StyledCard sx={{ p: { xs: 2, sm: 3, md: 4 }, mb: { xs: 4, md: 6 }, background: 'white' }}>
             <Typography
               variant="h4"
               sx={{
                 fontFamily: "Rotunda Regular, sans-serif",
                 color: theme.palette.primary.main,
                 fontWeight: 700,
-                mb: 3
+                mb: 3,
+                fontSize: { xs: '1.5rem', sm: '2rem', md: '2.5rem' }
               }}
             >
               Your Profile
             </Typography>
             
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 4, mb: 4 }}>
+            <Box sx={{ 
+              display: 'flex', 
+              flexDirection: { xs: 'column', sm: 'row' },
+              alignItems: { xs: 'center', sm: 'flex-start' },
+              gap: { xs: 2, sm: 4 }, 
+              mb: 4 
+            }}>
               <Avatar
                 sx={{
-                  width: 100,
-                  height: 100,
+                  width: { xs: 80, sm: 100 },
+                  height: { xs: 80, sm: 100 },
                   border: `4px solid ${theme.palette.secondary.main}`,
                 }}
                 src={userPicture}
                 alt={userName}
               />
-              <Box sx={{ flexGrow: 1 }}>
+              <Box sx={{ flexGrow: 1, textAlign: { xs: 'center', sm: 'left' }, width: '100%' }}>
                 <Typography
                   variant="h4"
                   sx={{
                     fontFamily: "Rotunda Regular, sans-serif",
                     color: theme.palette.text.primary,
                     fontWeight: 700,
-                    mb: 1
+                    mb: 1,
+                    fontSize: { xs: '1.5rem', sm: '2rem' }
                   }}
                 >
                   {userName}
                 </Typography>
-                <Typography variant="h6" color="text.secondary" sx={{ mb: 2 }}>
+                <Typography 
+                  variant="h6" 
+                  color="text.secondary" 
+                  sx={{ 
+                    mb: 2,
+                    fontSize: { xs: '0.9rem', sm: '1.25rem' }
+                  }}
+                >
                   {userEmail}
                 </Typography>
-                <Box sx={{ display: 'flex', gap: 2, alignItems: 'center', flexWrap: 'wrap' }}>
+                <Box sx={{ 
+                  display: 'flex', 
+                  gap: 2, 
+                  alignItems: 'center', 
+                  flexWrap: 'wrap',
+                  justifyContent: { xs: 'center', sm: 'flex-start' }
+                }}>
                   <Chip 
                     label={
                       directPremiumSubscription?.type === 'Normal Plan' 
@@ -1421,19 +1621,17 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
                   <StyledCard sx={{
                     background: `linear-gradient(135deg, ${theme.palette.primary.main}, ${theme.palette.primary.dark})`,
                     color: 'white',
-                    p: 4,
+                    p: { xs: 2, sm: 3, md: 4 },
                     textAlign: 'center',
                     position: 'relative'
                   }}>
-                    <Typography variant="h3" sx={{ fontWeight: 700, mb: 2, fontSize: '3rem' }}>
-                      {stats.jobsApplied}
+                    <Typography variant="h3" sx={{ fontWeight: 700, mb: 2, fontSize: { xs: '2rem', sm: '2.5rem', md: '3rem' } }}>
+                      {displayStats.jobsApplied}
                     </Typography>
-                    <Typography variant="h5" sx={{ fontWeight: 600, mb: 1 }}>
-                      Jobs Applied
+                    <Typography variant="h5" sx={{ fontWeight: 600, mb: 1, fontSize: { xs: '1rem', sm: '1.25rem', md: '1.5rem' } }}>
+                      Total Jobs Applied
                     </Typography>
-                    <Typography variant="body1" sx={{ opacity: 0.9 }}>
-                      Applications submitted this month
-                    </Typography>
+                   
                   </StyledCard>
                 </PremiumLock>
               </Box>
@@ -1462,19 +1660,17 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
                   <StyledCard sx={{
                     background: `linear-gradient(135deg, ${theme.palette.secondary.main}, ${theme.palette.secondary.dark})`,
                     color: 'white',
-                    p: 4,
+                    p: { xs: 2, sm: 3, md: 4 },
                     textAlign: 'center',
                     position: 'relative'
                   }}>
-                    <Typography variant="h3" sx={{ fontWeight: 700, mb: 2, fontSize: '3rem' }}>
-                      {stats.timeSaved}
+                    <Typography variant="h3" sx={{ fontWeight: 700, mb: 2, fontSize: { xs: '2rem', sm: '2.5rem', md: '3rem' } }}>
+                      {displayStats.timeSaved}
                     </Typography>
-                    <Typography variant="h5" sx={{ fontWeight: 600, mb: 1 }}>
+                    <Typography variant="h5" sx={{ fontWeight: 600, mb: 1, fontSize: { xs: '1rem', sm: '1.25rem', md: '1.5rem' } }}>
                       Time Saved
                     </Typography>
-                    <Typography variant="body1" sx={{ opacity: 0.9 }}>
-                      Through automated applications
-                    </Typography>
+                    
                   </StyledCard>
                 </PremiumLock>
               </Box>
@@ -1503,19 +1699,17 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
                   <StyledCard sx={{
                     background: 'linear-gradient(135deg, #10b981, #059669)',
                     color: 'white',
-                    p: 4,
+                    p: { xs: 2, sm: 3, md: 4 },
                     textAlign: 'center',
                     position: 'relative'
                   }}>
-                    <Typography variant="h3" sx={{ fontWeight: 700, mb: 2, fontSize: '3rem' }}>
-                      {stats.successRate}%
+                    <Typography variant="h3" sx={{ fontWeight: 700, mb: 2, fontSize: { xs: '2rem', sm: '2.5rem', md: '3rem' } }}>
+                      {displayStats.responsesCount || 0}
                     </Typography>
-                    <Typography variant="h5" sx={{ fontWeight: 600, mb: 1 }}>
-                      Responses
+                    <Typography variant="h5" sx={{ fontWeight: 600, mb: 1, fontSize: { xs: '1rem', sm: '1.25rem', md: '1.5rem' } }}>
+                      Responses Revieved
                     </Typography>
-                    <Typography variant="body1" sx={{ opacity: 0.9 }}>
-                      Interview to offer conversion
-                    </Typography>
+               
                   </StyledCard>
                 </PremiumLock>
               </Box>
@@ -1527,7 +1721,7 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
             <Box sx={{ 
               display: 'grid', 
               gridTemplateColumns: { xs: '1fr', lg: '2fr 1fr' },
-              gap: 6 
+              gap: { xs: 3, md: 4, lg: 6 } 
             }}>
               {/* Left Column - Progress - Premium Feature */}
               <Box sx={{ position: 'relative' }}>
@@ -1535,8 +1729,8 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
                   onClick={() => handleInfoClick('Subscription Progress', 'View subscription details and assigned Application In-Charge for job application support.')}
                   sx={{
                     position: 'absolute',
-                    top: 16,
-                    right: 16,
+                    top: { xs: 8, sm: 16 },
+                    right: { xs: 8, sm: 16 },
                     color: theme.palette.primary.main,
                     opacity: 0.7,
                     zIndex: 30,
@@ -1550,28 +1744,30 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
                   <Info size={20} />
                 </IconButton>
                 <PremiumLock>
-                  <StyledCard sx={{ p: 4, background: 'white', position: 'relative' }}>
-                    <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 3 }}>
+                  <StyledCard sx={{ p: { xs: 2, sm: 3, md: 4 }, background: 'white', position: 'relative' }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: { xs: 2, md: 3 } }}>
                       <Typography
                         variant="h4"
                         sx={{
                           fontFamily: "Rotunda Regular, sans-serif",
                           color: theme.palette.primary.main,
-                          fontWeight: 700
+                          fontWeight: 700,
+                          fontSize: { xs: '1.25rem', sm: '1.5rem', md: '2rem' }
                         }}
                       >
                         Subscription Progress
                       </Typography>
                     </Box>
                   
-                  <Box sx={{ mb: 4 }}>
+                  <Box sx={{ mb: { xs: 3, md: 4 } }}>
                     <Typography
                       variant="h6"
                       sx={{
                         fontFamily: "Rotunda Regular, sans-serif",
                         color: theme.palette.text.primary,
                         fontWeight: 600,
-                        mb: 2
+                        mb: { xs: 1.5, md: 2 },
+                        fontSize: { xs: '1rem', sm: '1.25rem', md: '1.5rem' }
                       }}
                     >
                       Progress Tracking
@@ -1579,30 +1775,44 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
                     
                     {subscriptionProgress.startDate && subscriptionProgress.endDate ? (
                       <>
-                        <Box sx={{ mb: 2 }}>
+                        <Box sx={{ mb: { xs: 1.5, md: 2 } }}>
                           <StyledProgressBar
                             variant="determinate"
                             value={subscriptionProgress.percentage}
                           />
-                          <Typography variant="caption" sx={{ mt: 1, color: theme.palette.text.secondary }}>
+                          <Typography 
+                            variant="caption" 
+                            sx={{ 
+                              mt: 1, 
+                              color: theme.palette.text.secondary,
+                              fontSize: { xs: '0.7rem', sm: '0.75rem' }
+                            }}
+                          >
                             Progress: {subscriptionProgress.percentage.toFixed(1)}%
                           </Typography>
                         </Box>
 
                         <Box sx={{
                           display: 'flex',
+                          flexDirection: { xs: 'column', sm: 'row' },
                           justifyContent: 'space-between',
-                          alignItems: 'center',
+                          alignItems: { xs: 'flex-start', sm: 'center' },
+                          gap: { xs: 1, sm: 0 },
                           mb: 2
                         }}>
-                          <Typography variant="body1" color="text.secondary">
+                          <Typography 
+                            variant="body1" 
+                            color="text.secondary"
+                            sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}
+                          >
                             {subscriptionProgress.daysElapsed} of {subscriptionProgress.totalDays} days completed
                           </Typography>
                           <Typography
                             variant="h5"
                             sx={{
                               fontWeight: 700,
-                              color: theme.palette.secondary.main
+                              color: theme.palette.secondary.main,
+                              fontSize: { xs: '1.5rem', sm: '1.75rem', md: '2rem' }
                             }}
                           >
                             {Math.round(subscriptionProgress.percentage)}%
@@ -1611,19 +1821,34 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
 
                         <Box sx={{
                           display: 'flex',
+                          flexDirection: { xs: 'column', sm: 'row' },
                           justifyContent: 'space-between',
-                          gap: 2,
-                          mt: 3,
-                          p: 2,
+                          gap: { xs: 2, sm: 1, md: 2 },
+                          mt: { xs: 2, md: 3 },
+                          p: { xs: 1.5, sm: 2 },
                           borderRadius: 2,
                           background: '#f8fafc',
                           border: '1px solid #e2e8f0'
                         }}>
-                          <Box sx={{ flex: 1 }}>
-                            <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 0.5 }}>
+                          <Box sx={{ flex: 1, width: { xs: '100%', sm: 'auto' } }}>
+                            <Typography 
+                              variant="caption" 
+                              color="text.secondary" 
+                              sx={{ 
+                                display: 'block', 
+                                mb: 0.5,
+                                fontSize: { xs: '0.7rem', sm: '0.75rem' }
+                              }}
+                            >
                               Start Date
                             </Typography>
-                            <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                            <Typography 
+                              variant="body2" 
+                              sx={{ 
+                                fontWeight: 600,
+                                fontSize: { xs: '0.8rem', sm: '0.875rem' }
+                              }}
+                            >
                               {subscriptionProgress.startDate.toLocaleDateString('en-US', { 
                                 year: 'numeric', 
                                 month: 'short', 
@@ -1631,11 +1856,25 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
                               })}
                             </Typography>
                           </Box>
-                          <Box sx={{ flex: 1 }}>
-                            <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 0.5 }}>
+                          <Box sx={{ flex: 1, width: { xs: '100%', sm: 'auto' } }}>
+                            <Typography 
+                              variant="caption" 
+                              color="text.secondary" 
+                              sx={{ 
+                                display: 'block', 
+                                mb: 0.5,
+                                fontSize: { xs: '0.7rem', sm: '0.75rem' }
+                              }}
+                            >
                               End Date
                             </Typography>
-                            <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                            <Typography 
+                              variant="body2" 
+                              sx={{ 
+                                fontWeight: 600,
+                                fontSize: { xs: '0.8rem', sm: '0.875rem' }
+                              }}
+                            >
                               {subscriptionProgress.endDate.toLocaleDateString('en-US', { 
                                 year: 'numeric', 
                                 month: 'short', 
@@ -1643,15 +1882,24 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
                               })}
                             </Typography>
                           </Box>
-                          <Box sx={{ flex: 1 }}>
-                            <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 0.5 }}>
+                          <Box sx={{ flex: 1, width: { xs: '100%', sm: 'auto' } }}>
+                            <Typography 
+                              variant="caption" 
+                              color="text.secondary" 
+                              sx={{ 
+                                display: 'block', 
+                                mb: 0.5,
+                                fontSize: { xs: '0.7rem', sm: '0.75rem' }
+                              }}
+                            >
                               Days Remaining
                             </Typography>
                             <Typography 
                               variant="body2" 
                               sx={{ 
                                 fontWeight: 600,
-                                color: subscriptionProgress.daysRemaining <= 30 ? theme.palette.error.main : theme.palette.text.primary
+                                color: subscriptionProgress.daysRemaining <= 30 ? theme.palette.error.main : theme.palette.text.primary,
+                                fontSize: { xs: '0.8rem', sm: '0.875rem' }
                               }}
                             >
                               {subscriptionProgress.daysRemaining} days
@@ -1675,14 +1923,21 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
                   </Box>
 
                   {/* Application Manager Card */}
-                  <Box sx={{ mt: 4, p: 3, borderRadius: 3, background: 'linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%)', border: '1px solid #e2e8f0' }}>
+                  <Box sx={{ 
+                    mt: { xs: 3, md: 4 }, 
+                    p: { xs: 2, sm: 2.5, md: 3 }, 
+                    borderRadius: 3, 
+                    background: 'linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%)', 
+                    border: '1px solid #e2e8f0' 
+                  }}>
                     <Typography
                       variant="h6"
                       sx={{
                         fontFamily: "Rotunda Regular, sans-serif",
                         color: theme.palette.primary.main,
                         fontWeight: 600,
-                        mb: 2
+                        mb: { xs: 1.5, md: 2 },
+                        fontSize: { xs: '1rem', sm: '1.25rem', md: '1.5rem' }
                       }}
                     >
                       Application Incharge
@@ -1712,29 +1967,39 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
                     
                     {/* Success State - Application Manager Data */}
                     {!applicationManagerLoading && applicationManager && (
-                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+                      <Box sx={{ 
+                        display: 'flex', 
+                        flexDirection: { xs: 'column', sm: 'row' },
+                        alignItems: { xs: 'flex-start', sm: 'center' },
+                        gap: { xs: 1.5, sm: 2 } 
+                      }}>
                         <Avatar
                           sx={{
-                            width: 50,
-                            height: 50,
+                            width: { xs: 45, sm: 50 },
+                            height: { xs: 45, sm: 50 },
                             border: `2px solid ${theme.palette.secondary.main}`,
                           }}
                           src={applicationManager.avatar}
                           alt={applicationManager.name}
                         />
-                        <Box sx={{ flexGrow: 1 }}>
+                        <Box sx={{ flexGrow: 1, width: { xs: '100%', sm: 'auto' } }}>
                           <Typography
                             variant="subtitle1"
                             sx={{
                               fontFamily: "Rotunda Regular, sans-serif",
                               color: theme.palette.text.primary,
                               fontWeight: 600,
-                              mb: 0.5
+                              mb: 0.5,
+                              fontSize: { xs: '0.9rem', sm: '1rem' }
                             }}
                           >
                             {applicationManager.name}
                           </Typography>
-                          <Typography variant="body2" color="text.secondary">
+                          <Typography 
+                            variant="body2" 
+                            color="text.secondary"
+                            sx={{ fontSize: { xs: '0.8rem', sm: '0.875rem' } }}
+                          >
                             {applicationManager.email !== 'N/A' ? (
                               <a 
                                 href={`mailto:${applicationManager.email}`}
@@ -1759,14 +2024,23 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
                             )}
                           </Typography>
                         </Box>
-                        <Box sx={{ display: 'flex', gap: 1 }}>
-                          <Tooltip title={applicationManager.email !== 'N/A' ? `Email ${applicationManager.name}` : 'No email available'}>
+                        <Box sx={{ 
+                          display: 'flex', 
+                          gap: 1,
+                          width: { xs: '100%', sm: 'auto' },
+                          justifyContent: { xs: 'flex-start', sm: 'flex-end' }
+                        }}>
+                          <Tooltip title={isPremiumUser ? `WhatsApp ${applicationManager.name}` : (applicationManager.email !== 'N/A' ? `Email ${applicationManager.name}` : 'No email available')}>
                             <Button 
                               variant="outlined" 
                               size="small"
-                              disabled={applicationManager.email === 'N/A'}
+                              disabled={!isPremiumUser && applicationManager.email === 'N/A'}
                               onClick={() => {
-                                if (applicationManager.email !== 'N/A') {
+                                if (isPremiumUser) {
+                                  // For subscribed users, open WhatsApp link
+                                  window.open('https://wa.me/19803109859', '_blank');
+                                } else if (applicationManager.email !== 'N/A') {
+                                  // For non-subscribed users, use email
                                   window.location.href = `mailto:${applicationManager.email}?subject=Contact from FirstStep Dashboard`;
                                 }
                               }}
@@ -1829,8 +2103,8 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
                   onClick={() => handleInfoClick('Recent Activity', 'View real-time updates for job applications submitted on your behalf and other account activity.')}
                   sx={{
                     position: 'absolute',
-                    top: 16,
-                    right: 16,
+                    top: { xs: 8, sm: 16 },
+                    right: { xs: 8, sm: 16 },
                     color: theme.palette.primary.main,
                     opacity: 0.7,
                     zIndex: 30,
@@ -1844,8 +2118,8 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
                   <Info size={20} />
                 </IconButton>
                 <PremiumLock>
-                  <StyledCard sx={{ p: 4, height: 'fit-content', background: 'white' }}>
-                    <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 3 }}>
+                  <StyledCard sx={{ p: { xs: 2, sm: 3, md: 4 }, height: 'fit-content', background: 'white' }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: { xs: 2, md: 3 } }}>
                       <Typography
                         variant="h5"
                         sx={{
@@ -1854,60 +2128,130 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
                           color: theme.palette.primary.main,
                           display: 'flex',
                           alignItems: 'center',
-                          gap: 2
+                          gap: { xs: 1, sm: 2 },
+                          fontSize: { xs: '1.1rem', sm: '1.25rem', md: '1.5rem' }
                         }}
                       >
-                        <Activity size={24} />
+                        <Activity size={20} style={{ width: 20, height: 20 }} />
                         Recent Activity
                       </Typography>
                     </Box>
                 
-                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-                    {recentActivity.map((activity: any) => (
-                      <Box key={activity.id} sx={{ 
-                        display: 'flex', 
-                        gap: 3, 
-                        p: 2, 
-                        borderRadius: 2,
-                        background: '#f8fafc',
-                        border: '1px solid #e2e8f0'
-                      }}>
-                        <Box
-                          sx={{
-                            width: 10,
-                            height: 10,
-                            borderRadius: '50%',
-                            backgroundColor: theme.palette.secondary.main,
-                            mt: 1,
-                            flexShrink: 0
-                          }}
-                        />
-                        <Box>
-                          <Typography variant="body1" sx={{ fontWeight: 600, mb: 0.5 }}>
-                            {activity.action}
-                          </Typography>
-                          <Typography variant="body2" color="text.secondary">
-                            {activity.time}
+                  {recentActivityLoading ? (
+                    <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
+                      <CircularProgress size={24} sx={{ color: theme.palette.secondary.main }} />
+                    </Box>
+                  ) : recentActivityError ? (
+                    <Box sx={{ 
+                      textAlign: 'center', 
+                      py: 4,
+                      color: theme.palette.error.main 
+                    }}>
+                      <Typography variant="body2">
+                        {recentActivityError}
+                      </Typography>
+                    </Box>
+                  ) : (
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 1, sm: 1.5 } }}>
+                      {Array.isArray(recentActivity) && recentActivity.length > 0 ? (
+                        recentActivity.slice(0, INITIAL_ACTIVITY_LIMIT).map((activity: any) => (
+                          <Box key={activity.id || Math.random()} sx={{ 
+                            display: 'flex', 
+                            gap: { xs: 1, sm: 1.5 }, 
+                            p: { xs: 1, sm: 1.5 }, 
+                            borderRadius: 1.5,
+                            background: '#f8fafc',
+                            border: '1px solid #e2e8f0',
+                            transition: 'all 0.2s ease',
+                            '&:hover': {
+                              background: '#f1f5f9',
+                              transform: 'translateX(4px)'
+                            }
+                          }}>
+                            <Box
+                              sx={{
+                                width: { xs: 6, sm: 8 },
+                                height: { xs: 6, sm: 8 },
+                                borderRadius: '50%',
+                                backgroundColor: theme.palette.secondary.main,
+                                mt: { xs: 0.5, sm: 0.75 },
+                                flexShrink: 0
+                              }}
+                            />
+                            <Box sx={{ flex: 1, minWidth: 0 }}>
+                              <Typography 
+                                variant="body2" 
+                                sx={{ 
+                                  fontWeight: 600, 
+                                  mb: 0.25, 
+                                  fontSize: { xs: '0.8rem', sm: '0.875rem' },
+                                  wordBreak: 'break-word'
+                                }}
+                              >
+                                {activity.action || 'Activity'}
+                              </Typography>
+                              <Typography 
+                                variant="caption" 
+                                color="text.secondary" 
+                                sx={{ fontSize: { xs: '0.7rem', sm: '0.75rem' } }}
+                              >
+                                {activity.time || 'Recently'}
+                              </Typography>
+                            </Box>
+                          </Box>
+                        ))
+                      ) : (
+                        <Box sx={{ 
+                          textAlign: 'center', 
+                          py: 4,
+                          color: theme.palette.text.secondary 
+                        }}>
+                          <Typography variant="body2">
+                            No recent activity to display
                           </Typography>
                         </Box>
-                      </Box>
-                    ))}
-                  </Box>
+                      )}
+                    </Box>
+                  )}
                                                      
-                  <Tooltip title="View All Activity">
-                    <Button 
-                      variant="contained" 
-                      endIcon={<ArrowRight size={16} />}
-                      sx={{ 
-                        mt: 4, 
-                        width: '100%',
-                        background: theme.palette.primary.main,
-                        '&:hover': { background: theme.palette.primary.dark }
-                      }}
+                  {Array.isArray(recentActivity) && recentActivity.length > INITIAL_ACTIVITY_LIMIT && (
+                    <Tooltip title="View All Activity">
+                      <Button 
+                        variant="contained" 
+                        endIcon={<ArrowRight size={16} />}
+                        onClick={() => setViewAllActivityOpen(true)}
+                        sx={{ 
+                          mt: { xs: 2, sm: 3, md: 4 }, 
+                          width: '100%',
+                          background: theme.palette.primary.main,
+                          fontSize: { xs: '0.8rem', sm: '0.875rem' },
+                          py: { xs: 1, sm: 1.5 },
+                          '&:hover': { background: theme.palette.primary.dark }
+                        }}
                       >
-                      View All Activity
-                    </Button>
-                  </Tooltip>
+                        View All Activity ({recentActivity.length})
+                      </Button>
+                    </Tooltip>
+                  )}
+                  {Array.isArray(recentActivity) && recentActivity.length > 0 && recentActivity.length <= INITIAL_ACTIVITY_LIMIT && (
+                    <Tooltip title="View All Activity">
+                      <Button 
+                        variant="contained" 
+                        endIcon={<ArrowRight size={16} />}
+                        onClick={() => setViewAllActivityOpen(true)}
+                        sx={{ 
+                          mt: { xs: 2, sm: 3, md: 4 }, 
+                          width: '100%',
+                          background: theme.palette.primary.main,
+                          fontSize: { xs: '0.8rem', sm: '0.875rem' },
+                          py: { xs: 1, sm: 1.5 },
+                          '&:hover': { background: theme.palette.primary.dark }
+                        }}
+                      >
+                        View All Activity
+                      </Button>
+                    </Tooltip>
+                  )}
                 </StyledCard>
               </PremiumLock>
               </Box>
@@ -2181,6 +2525,171 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
             }}
           >
             Got it
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      {/* View All Activity Dialog */}
+      <Dialog
+        open={viewAllActivityOpen}
+        onClose={() => setViewAllActivityOpen(false)}
+        maxWidth="md"
+        fullWidth
+        PaperProps={{
+          sx: {
+            borderRadius: 3,
+            maxHeight: { xs: '90vh', sm: '80vh' },
+            m: { xs: 2, sm: 4 }
+          }
+        }}
+      >
+        <DialogTitle sx={{ 
+          fontFamily: "Rotunda Regular, sans-serif",
+          fontWeight: 600,
+          color: theme.palette.primary.main,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 1,
+          fontSize: { xs: '1.1rem', sm: '1.25rem', md: '1.5rem' },
+          px: { xs: 2, sm: 3 },
+          py: { xs: 1.5, sm: 2 }
+        }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 0.5, sm: 1 } }}>
+            <Activity size={20} />
+            All Recent Activity
+          </Box>
+          <IconButton
+            onClick={() => setViewAllActivityOpen(false)}
+            size="small"
+            sx={{
+              color: theme.palette.text.secondary,
+              '&:hover': {
+                backgroundColor: 'rgba(0, 0, 0, 0.04)'
+              }
+            }}
+          >
+            <X size={20} />
+          </IconButton>
+        </DialogTitle>
+        <DialogContent sx={{ p: { xs: 2, sm: 3 } }}>
+          {recentActivityLoading ? (
+            <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
+              <CircularProgress size={40} sx={{ color: theme.palette.secondary.main }} />
+            </Box>
+          ) : recentActivityError ? (
+            <Box sx={{ 
+              textAlign: 'center', 
+              py: 4,
+              color: theme.palette.error.main 
+            }}>
+              <Typography variant="body1">
+                {recentActivityError}
+              </Typography>
+            </Box>
+          ) : (
+            <Box sx={{ 
+              display: 'flex', 
+              flexDirection: 'column', 
+              gap: { xs: 1, sm: 1.5 },
+              maxHeight: { xs: '50vh', sm: '60vh' },
+              overflowY: 'auto',
+              pr: { xs: 0.5, sm: 1 },
+              '&::-webkit-scrollbar': {
+                width: { xs: '4px', sm: '8px' },
+              },
+              '&::-webkit-scrollbar-track': {
+                background: '#f1f1f1',
+                borderRadius: '4px',
+              },
+              '&::-webkit-scrollbar-thumb': {
+                background: theme.palette.secondary.main,
+                borderRadius: '4px',
+                '&:hover': {
+                  background: theme.palette.secondary.dark,
+                }
+              }
+            }}>
+              {Array.isArray(recentActivity) && recentActivity.length > 0 ? (
+                recentActivity.map((activity: any) => (
+                  <Box key={activity.id || Math.random()} sx={{ 
+                    display: 'flex', 
+                    gap: { xs: 1, sm: 1.5 }, 
+                    p: { xs: 1, sm: 1.5 }, 
+                    borderRadius: 1.5,
+                    background: '#f8fafc',
+                    border: '1px solid #e2e8f0',
+                    transition: 'all 0.2s ease',
+                    '&:hover': {
+                      background: '#f1f5f9',
+                      transform: 'translateX(4px)',
+                      boxShadow: '0 2px 8px rgba(0, 0, 0, 0.1)'
+                    }
+                  }}>
+                    <Box
+                      sx={{
+                        width: { xs: 6, sm: 8 },
+                        height: { xs: 6, sm: 8 },
+                        borderRadius: '50%',
+                        backgroundColor: theme.palette.secondary.main,
+                        mt: { xs: 0.5, sm: 0.75 },
+                        flexShrink: 0
+                      }}
+                    />
+                    <Box sx={{ flex: 1, minWidth: 0 }}>
+                      <Typography 
+                        variant="body2" 
+                        sx={{ 
+                          fontWeight: 600, 
+                          mb: 0.25, 
+                          fontSize: { xs: '0.8rem', sm: '0.875rem' },
+                          wordBreak: 'break-word'
+                        }}
+                      >
+                        {activity.action || 'Activity'}
+                      </Typography>
+                      <Typography 
+                        variant="caption" 
+                        color="text.secondary" 
+                        sx={{ fontSize: { xs: '0.7rem', sm: '0.75rem' } }}
+                      >
+                        {activity.time || 'Recently'}
+                      </Typography>
+                    </Box>
+                  </Box>
+                ))
+              ) : (
+                <Box sx={{ 
+                  textAlign: 'center', 
+                  py: 6,
+                  color: theme.palette.text.secondary 
+                }}>
+                  <Typography variant="body1">
+                    No recent activity to display
+                  </Typography>
+                </Box>
+              )}
+            </Box>
+          )}
+        </DialogContent>
+        <DialogActions sx={{ p: { xs: 2, sm: 3 }, pt: { xs: 1, sm: 2 } }}>
+          <Button 
+            onClick={() => setViewAllActivityOpen(false)}
+            variant="contained"
+            sx={{
+              borderRadius: 2,
+              fontSize: { xs: '0.8rem', sm: '0.875rem' },
+              px: { xs: 2, sm: 4 },
+              py: { xs: 0.75, sm: 1 },
+              textTransform: 'none',
+              fontWeight: 600,
+              background: theme.palette.primary.main,
+              '&:hover': {
+                background: theme.palette.primary.dark
+              }
+            }}
+          >
+            Close
           </Button>
         </DialogActions>
       </Dialog>

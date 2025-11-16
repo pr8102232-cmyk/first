@@ -1793,40 +1793,56 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
   
 
   return (
-    <Box sx={{ p: 3, background: '#f8fafc', minHeight: 'calc(100vh - 80px)' }}>
+    <Box sx={{ p: { xs: 2, sm: 3, md: 4 }, background: '#f8fafc', minHeight: 'calc(100vh - 80px)' }}>
       {/* Header */}
-      <Box sx={{ mb: 4 }}>
+      <Box sx={{ mb: { xs: 3, md: 4 } }}>
         <Typography 
           variant="h4" 
           sx={{ 
             fontFamily: "Rotunda Regular, sans-serif",
             fontWeight: 700, 
             color: theme.palette.text.primary, 
-            mb: 1 
+            mb: 1,
+            fontSize: { xs: '1.5rem', sm: '2rem', md: '2.5rem' }
           }}
         >
           Apply Jobs for Candidates
         </Typography>
-        <Typography variant="body1" sx={{ color: theme.palette.text.secondary }}>
+        <Typography 
+          variant="body1" 
+          sx={{ 
+            color: theme.palette.text.secondary,
+            fontSize: { xs: '0.875rem', sm: '1rem' }
+          }}
+        >
           Select a candidate and apply for jobs.
         </Typography>
       </Box>
 
       {/* Controls Card */}
-      <StyledCard sx={{ p: 4, mb: 4, background: 'white' }}>
+      <StyledCard sx={{ p: { xs: 2, sm: 3, md: 4 }, mb: { xs: 3, md: 4 }, background: 'white' }}>
         <Typography 
           variant="h4"
           sx={{ 
             fontFamily: "Rotunda Regular, sans-serif",
             color: theme.palette.primary.main,
             fontWeight: 700,
-            mb: 3
+            mb: { xs: 2, md: 3 },
+            fontSize: { xs: '1.5rem', sm: '2rem', md: '2.5rem' }
           }}
         >
           Filters & Controls
         </Typography>
           
-          <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: selectedCandidateId ? 'repeat(3, 1fr)' : 'repeat(2, 1fr)' }, gap: 3 }}>
+          <Box sx={{ 
+            display: 'grid', 
+            gridTemplateColumns: { 
+              xs: '1fr', 
+              sm: selectedCandidateId ? 'repeat(2, 1fr)' : 'repeat(2, 1fr)', 
+              md: selectedCandidateId ? 'repeat(3, 1fr)' : 'repeat(2, 1fr)' 
+            }, 
+            gap: { xs: 2, sm: 2, md: 3 } 
+          }}>
             {/* Candidate Selection */}
             <FormControl fullWidth>
               <InputLabel>Select Candidate</InputLabel>
@@ -2001,45 +2017,72 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
           {/* Selected Candidate Display */}
           {selectedCandidateId && (
             <Box sx={{ 
-              mt: 3, 
-              p: 3, 
+              mt: { xs: 2, md: 3 }, 
+              p: { xs: 2, sm: 3 }, 
               borderRadius: 2, 
               background: 'linear-gradient(135deg, #e0f2fe 0%, #f0f9ff 100%)', 
               border: `1px solid ${theme.palette.info.light}`,
               display: 'flex',
-              alignItems: 'center',
-              gap: 3
+              flexDirection: { xs: 'column', sm: 'row' },
+              alignItems: { xs: 'center', sm: 'flex-start' },
+              gap: { xs: 2, sm: 3 }
             }}>
               <Avatar 
                 src={selectedCandidate?.avatar} 
                 sx={{ 
-                  width: 60, 
-                  height: 60,
+                  width: { xs: 50, sm: 60 },
+                  height: { xs: 50, sm: 60 },
                   border: `3px solid ${theme.palette.info.main}`
                 }} 
               />
-              <Box sx={{ flexGrow: 1 }}>
-                <Typography variant="h6" sx={{ fontWeight: 600, color: theme.palette.info.dark, mb: 0.5 }}>
+              <Box sx={{ flexGrow: 1, textAlign: { xs: 'center', sm: 'left' }, width: '100%' }}>
+                <Typography 
+                  variant="h6" 
+                  sx={{ 
+                    fontWeight: 600, 
+                    color: theme.palette.info.dark, 
+                    mb: 0.5,
+                    fontSize: { xs: '1rem', sm: '1.25rem' }
+                  }}
+                >
                   {selectedCandidate?.name}
                 </Typography>
-                <Typography variant="body2" color="text.secondary" sx={{ mb: 0.5 }}>
+                <Typography 
+                  variant="body2" 
+                  color="text.secondary" 
+                  sx={{ 
+                    mb: 0.5,
+                    fontSize: { xs: '0.8rem', sm: '0.875rem' }
+                  }}
+                >
                   {selectedCandidate?.email}
                 </Typography>
-                <Chip 
-                  label="Candidate" 
-                  size="small" 
-                  sx={{ 
-                    background: theme.palette.info.main, 
-                    color: 'white',
-                    fontWeight: 500
-                  }}
-                />
+                <Box sx={{ display: 'flex', justifyContent: { xs: 'center', sm: 'flex-start' } }}>
+                  <Chip 
+                    label="Candidate" 
+                    size="small" 
+                    sx={{ 
+                      background: theme.palette.info.main, 
+                      color: 'white',
+                      fontWeight: 500,
+                      fontSize: { xs: '0.75rem', sm: '0.875rem' }
+                    }}
+                  />
+                </Box>
               </Box>
             </Box>
           )}
 
            {/* Info Text */}
-           <Typography variant="body2" color="text.secondary" sx={{ mt: 2, fontStyle: 'italic' }}>
+           <Typography 
+             variant="body2" 
+             color="text.secondary" 
+             sx={{ 
+               mt: 2, 
+               fontStyle: 'italic',
+               fontSize: { xs: '0.8rem', sm: '0.875rem' }
+             }}
+           >
              {selectedCandidateId && selectedDate
               ? `Showing jobs applied/created by candidate on: ${selectedDate.toLocaleDateString('en-US', { 
                   weekday: 'short', 
@@ -2062,14 +2105,22 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
       </StyledCard>
 
       {/* Jobs Table */}
-      <StyledCard sx={{ p: 4, background: 'white' }}>
-        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
+      <StyledCard sx={{ p: { xs: 2, sm: 3, md: 4 }, background: 'white' }}>
+        <Box sx={{ 
+          display: 'flex', 
+          flexDirection: { xs: 'column', sm: 'row' },
+          justifyContent: 'space-between', 
+          alignItems: { xs: 'flex-start', sm: 'center' },
+          gap: { xs: 2, sm: 0 },
+          mb: { xs: 2, md: 3 } 
+        }}>
           <Typography 
             variant="h4"
             sx={{ 
               fontFamily: "Rotunda Regular, sans-serif",
               color: theme.palette.primary.main,
-              fontWeight: 700
+              fontWeight: 700,
+              fontSize: { xs: '1.5rem', sm: '2rem', md: '2.5rem' }
             }}
           >
             {selectedCandidateId 
@@ -2077,7 +2128,7 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
               : `Available Jobs (${filteredJobs.length})`
             }
           </Typography>
-          <Box sx={{ display: 'flex', gap: 2, alignItems: 'center' }}>
+          <Box sx={{ display: 'flex', gap: { xs: 1, sm: 2 }, alignItems: 'center', width: { xs: '100%', sm: 'auto' } }}>
             <Tooltip title="Refresh jobs data" arrow>
               <IconButton
                 onClick={() => {
@@ -2116,12 +2167,13 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
                       transform: 'translateY(-1px)',
                       boxShadow: '0 4px 12px rgba(0, 0, 0, 0.15)'
                     },
-                    px: 3,
-                    py: 1,
-                    fontSize: '0.875rem',
+                    px: { xs: 2, sm: 3 },
+                    py: { xs: 0.75, sm: 1 },
+                    fontSize: { xs: '0.8rem', sm: '0.875rem' },
                     fontWeight: 600,
                     borderRadius: 2,
-                    transition: 'all 0.2s ease-in-out'
+                    transition: 'all 0.2s ease-in-out',
+                    width: { xs: '100%', sm: 'auto' }
                   }}
                 >
                   Add Job
@@ -2133,7 +2185,13 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
         </Box>
 
         {/* Search and Filter Bar */}
-        <Box sx={{ mb: 3, display: 'flex', gap: 2, alignItems: 'center' }}>
+        <Box sx={{ 
+          mb: { xs: 2, md: 3 }, 
+          display: 'flex', 
+          flexDirection: { xs: 'column', sm: 'row' },
+          gap: { xs: 2, sm: 2 }, 
+          alignItems: { xs: 'stretch', sm: 'center' } 
+        }}>
           <TextField
             fullWidth
             placeholder="Search for job ID, title or company name"
@@ -2159,7 +2217,7 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
                 },
               },
               '& .MuiInputBase-input': {
-                fontSize: '1rem',
+                fontSize: { xs: '0.875rem', sm: '1rem' },
                 fontWeight: 500,
                 '&::placeholder': {
                   color: theme.palette.text.secondary,
@@ -2169,7 +2227,7 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
             }}
           />
           {selectedCandidateId && (
-            <FormControl sx={{ minWidth: 180 }}>
+            <FormControl sx={{ minWidth: { xs: '100%', sm: 180 } }}>
               <InputLabel>Filter by Status</InputLabel>
               <Select
                 value={savedFilter}
@@ -2255,29 +2313,92 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
               borderRadius: 2, 
               boxShadow: 'none', 
               border: `1px solid ${theme.palette.grey[200]}`,
-              maxHeight: '70vh', // Set maximum height for scrolling
-              overflow: 'auto' // Enable scrolling
+              maxHeight: { xs: '60vh', sm: '70vh' },
+              overflowX: 'auto',
+              overflowY: 'auto'
             }}
           >
-            <Table sx={{ minWidth: 650 }}>
+            <Table sx={{ minWidth: { xs: 800, sm: 650 } }}>
               <TableHead sx={{ position: 'sticky', top: 0, zIndex: 1, backgroundColor: theme.palette.grey[50] }}>
                 <TableRow sx={{ backgroundColor: theme.palette.grey[50] }}>
-                  <TableCell sx={{ fontWeight: 600, fontSize: '1rem', color: theme.palette.text.primary }}>Job ID</TableCell>
-                  <TableCell sx={{ fontWeight: 600, fontSize: '1rem', color: theme.palette.text.primary }}>Title</TableCell>
-                  <TableCell sx={{ fontWeight: 600, fontSize: '1rem', color: theme.palette.text.primary }}>Company</TableCell>
-                  <TableCell sx={{ fontWeight: 600, fontSize: '1rem', color: theme.palette.text.primary }} align="center">Category</TableCell>
-                  <TableCell sx={{ fontWeight: 600, fontSize: '1rem', color: theme.palette.text.primary }} align="center">Date</TableCell>
-                  <TableCell sx={{ fontWeight: 600, fontSize: '1rem', color: theme.palette.text.primary, pr: 2 }} align="center">Created By</TableCell>
+                  <TableCell sx={{ 
+                    fontWeight: 600, 
+                    fontSize: { xs: '0.8rem', sm: '0.875rem', md: '1rem' }, 
+                    color: theme.palette.text.primary,
+                    px: { xs: 1, sm: 2 }
+                  }}>Job ID</TableCell>
+                  <TableCell sx={{ 
+                    fontWeight: 600, 
+                    fontSize: { xs: '0.8rem', sm: '0.875rem', md: '1rem' }, 
+                    color: theme.palette.text.primary,
+                    px: { xs: 1, sm: 2 }
+                  }}>Title</TableCell>
+                  <TableCell sx={{ 
+                    fontWeight: 600, 
+                    fontSize: { xs: '0.8rem', sm: '0.875rem', md: '1rem' }, 
+                    color: theme.palette.text.primary,
+                    px: { xs: 1, sm: 2 }
+                  }}>Company</TableCell>
+                  <TableCell sx={{ 
+                    fontWeight: 600, 
+                    fontSize: { xs: '0.8rem', sm: '0.875rem', md: '1rem' }, 
+                    color: theme.palette.text.primary,
+                    px: { xs: 1, sm: 2 }
+                  }} align="center">Category</TableCell>
+                  <TableCell sx={{ 
+                    fontWeight: 600, 
+                    fontSize: { xs: '0.8rem', sm: '0.875rem', md: '1rem' }, 
+                    color: theme.palette.text.primary,
+                    px: { xs: 1, sm: 2 }
+                  }} align="center">Date</TableCell>
+                  <TableCell sx={{ 
+                    fontWeight: 600, 
+                    fontSize: { xs: '0.8rem', sm: '0.875rem', md: '1rem' }, 
+                    color: theme.palette.text.primary, 
+                    pr: { xs: 1, sm: 2 },
+                    px: { xs: 1, sm: 2 }
+                  }} align="center">Created By</TableCell>
                   {!selectedCandidateId && (
-                    <TableCell sx={{ fontWeight: 600, fontSize: '1rem', color: theme.palette.text.primary }} align="center">Applications</TableCell>
+                    <TableCell sx={{ 
+                      fontWeight: 600, 
+                      fontSize: { xs: '0.8rem', sm: '0.875rem', md: '1rem' }, 
+                      color: theme.palette.text.primary,
+                      px: { xs: 1, sm: 2 }
+                    }} align="center">Applications</TableCell>
                   )}
                   {selectedCandidateId && (
                     <>
-                      <TableCell sx={{ fontWeight: 600, fontSize: '1rem', color: theme.palette.text.primary }} align="center">Flag</TableCell>
-                      <TableCell sx={{ fontWeight: 600, fontSize: '1rem', color: theme.palette.text.primary }} align="center">Save Job</TableCell>
-                      <TableCell sx={{ fontWeight: 600, fontSize: '1rem', color: theme.palette.text.primary }} align="center">Add to dashboard</TableCell>
-                      <TableCell sx={{ fontWeight: 600, fontSize: '1rem', color: theme.palette.text.primary }} align="center">Create Resume</TableCell>
-                      <TableCell sx={{ fontWeight: 600, fontSize: '1rem', color: theme.palette.text.primary, pl: 4 }}>Job URL</TableCell>
+                      <TableCell sx={{ 
+                        fontWeight: 600, 
+                        fontSize: { xs: '0.8rem', sm: '0.875rem', md: '1rem' }, 
+                        color: theme.palette.text.primary,
+                        px: { xs: 1, sm: 2 }
+                      }} align="center">Flag</TableCell>
+                      <TableCell sx={{ 
+                        fontWeight: 600, 
+                        fontSize: { xs: '0.8rem', sm: '0.875rem', md: '1rem' }, 
+                        color: theme.palette.text.primary,
+                        px: { xs: 1, sm: 2 }
+                      }} align="center">Save</TableCell>
+                      <TableCell sx={{ 
+                        fontWeight: 600, 
+                        fontSize: { xs: '0.8rem', sm: '0.875rem', md: '1rem' }, 
+                        color: theme.palette.text.primary,
+                        px: { xs: 1, sm: 2 }
+                      }} align="center">Dashboard</TableCell>
+                      <TableCell sx={{ 
+                        fontWeight: 600, 
+                        fontSize: { xs: '0.8rem', sm: '0.875rem', md: '1rem' }, 
+                        color: theme.palette.text.primary,
+                        px: { xs: 1, sm: 2 }
+                      }} align="center">Resume</TableCell>
+                      <TableCell sx={{ 
+                        fontWeight: 600, 
+                        fontSize: { xs: '0.8rem', sm: '0.875rem', md: '1rem' }, 
+                        color: theme.palette.text.primary,
+                        pl: { xs: 2, sm: 4 },
+                        px: { xs: 1, sm: 2 }
+                      }}>Job URL</TableCell>
                     </>
                   )}
                 </TableRow>
@@ -2368,40 +2489,64 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
                     const rowKey = selectedCandidateId ? `${job.id}_${job.appliedAt || 'not_applied'}_${index}` : job.id;
                     return (
                     <TableRow key={rowKey} hover sx={{ '&:hover': { backgroundColor: theme.palette.grey[50] } }}>
-                      <TableCell sx={{ py: 2 }}>
+                      <TableCell sx={{ py: { xs: 1, sm: 2 }, px: { xs: 1, sm: 2 } }}>
                         <Chip 
                           label={job.id} 
                           size="small" 
                           variant="outlined"
                           sx={{ 
                             fontFamily: 'monospace',
-                            fontSize: '0.875rem',
-                            height: 28,
+                            fontSize: { xs: '0.7rem', sm: '0.875rem' },
+                            height: { xs: 24, sm: 28 },
                             fontWeight: 600
                           }}
                         />
                       </TableCell>
-                      <TableCell sx={{ py: 2 }}>
-                        <Typography variant="body1" sx={{ fontWeight: 700, color: theme.palette.text.primary, fontSize: '0.95rem' }}>
+                      <TableCell sx={{ py: { xs: 1, sm: 2 }, px: { xs: 1, sm: 2 } }}>
+                        <Typography 
+                          variant="body1" 
+                          sx={{ 
+                            fontWeight: 700, 
+                            color: theme.palette.text.primary, 
+                            fontSize: { xs: '0.8rem', sm: '0.95rem' },
+                            wordBreak: 'break-word'
+                          }}
+                        >
                           {job.title}
                         </Typography>
                       </TableCell>
-                      <TableCell sx={{ py: 2 }}>
-                        <Typography variant="body1" color="text.secondary" sx={{ fontWeight: 600, fontSize: '0.95rem' }}>
+                      <TableCell sx={{ py: { xs: 1, sm: 2 }, px: { xs: 1, sm: 2 } }}>
+                        <Typography 
+                          variant="body1" 
+                          color="text.secondary" 
+                          sx={{ 
+                            fontWeight: 600, 
+                            fontSize: { xs: '0.8rem', sm: '0.95rem' },
+                            wordBreak: 'break-word'
+                          }}
+                        >
                           {job.company}
                         </Typography>
                       </TableCell>
-                      <TableCell align="center" sx={{ py: 2 }}>
+                      <TableCell align="center" sx={{ py: { xs: 1, sm: 2 }, px: { xs: 1, sm: 2 } }}>
                         <Chip 
                           label={job.category} 
                           size="small" 
                           color="primary"
                           variant="outlined"
-                          sx={{ fontSize: '0.875rem', height: 28, fontWeight: 600 }}
+                          sx={{ 
+                            fontSize: { xs: '0.7rem', sm: '0.875rem' }, 
+                            height: { xs: 24, sm: 28 }, 
+                            fontWeight: 600 
+                          }}
                         />
                       </TableCell>
-                      <TableCell align="center" sx={{ py: 2 }}>
-                        <Typography variant="body2" color="text.secondary" sx={{ fontSize: '0.875rem' }}>
+                      <TableCell align="center" sx={{ py: { xs: 1, sm: 2 }, px: { xs: 1, sm: 2 } }}>
+                        <Typography 
+                          variant="body2" 
+                          color="text.secondary" 
+                          sx={{ fontSize: { xs: '0.7rem', sm: '0.875rem' } }}
+                        >
                           {job.date 
                               ? new Date(job.date).toLocaleDateString('en-US', { 
                                   month: 'short', 
@@ -2412,7 +2557,7 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
                           }
                         </Typography>
                       </TableCell>
-                      <TableCell align="center" sx={{ py: 2 }}>
+                      <TableCell align="center" sx={{ py: { xs: 1, sm: 2 }, px: { xs: 1, sm: 2 } }}>
                         <Chip 
                           label={job.job_creation_type === 'user' ? 'User' : 'Job Collector'}
                           size="small"
@@ -2424,41 +2569,42 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
                               ? theme.palette.success.dark 
                               : theme.palette.primary.dark,
                             fontWeight: 600,
-                            fontSize: '0.8rem',
-                            height: 26,
-                            minWidth: 100
+                            fontSize: { xs: '0.7rem', sm: '0.8rem' },
+                            height: { xs: 22, sm: 26 },
+                            minWidth: { xs: 70, sm: 100 }
                           }}
                         />
                       </TableCell>
                       {!selectedCandidateId && (
-                        <TableCell align="center" sx={{ py: 2 }}>
+                        <TableCell align="center" sx={{ py: { xs: 1, sm: 2 }, px: { xs: 1, sm: 2 } }}>
                           <Chip 
-                            label={`${job.applicationCount} ${job.applicationCount === 1 ? 'Application' : 'Applications'}`}
+                            label={`${job.applicationCount} ${job.applicationCount === 1 ? 'App' : 'Apps'}`}
                             size="small"
                             sx={{
                               backgroundColor: theme.palette.info.light,
                               color: theme.palette.info.dark,
                               fontWeight: 600,
-                              fontSize: '0.875rem'
+                              fontSize: { xs: '0.7rem', sm: '0.875rem' },
+                              height: { xs: 24, sm: 28 }
                             }}
                           />
                         </TableCell>
                       )}
                       {selectedCandidateId && (
                         <>
-                          <TableCell align="center" sx={{ py: 2 }}>
+                          <TableCell align="center" sx={{ py: { xs: 1, sm: 2 }, px: { xs: 0.5, sm: 2 } }}>
                             <Button
                               variant={flaggedJobs.has(`${job.id}_${job.appliedAt}`) ? "contained" : "outlined"}
                               size="small" 
                               onClick={() => handleToggleFlag(job)}
-                              startIcon={<Flag size={16} />}
+                              startIcon={<Flag size={14} />}
                               sx={{
                                 textTransform: 'none',
-                                fontSize: '0.875rem',
+                                fontSize: { xs: '0.7rem', sm: '0.875rem' },
                                 fontWeight: 600,
-                                px: 1.5,
-                                py: 0.5,
-                                minWidth: 80,
+                                px: { xs: 1, sm: 1.5 },
+                                py: { xs: 0.25, sm: 0.5 },
+                                minWidth: { xs: 60, sm: 80 },
                                 backgroundColor: flaggedJobs.has(`${job.id}_${job.appliedAt}`) ? theme.palette.error.main : 'transparent',
                                 color: flaggedJobs.has(`${job.id}_${job.appliedAt}`) ? 'white' : theme.palette.error.main,
                                 borderColor: theme.palette.error.main,
@@ -2471,7 +2617,7 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
                               {flaggedJobs.has(`${job.id}_${job.appliedAt}`) ? 'Flagged' : 'Flag'}
                             </Button>
                           </TableCell>
-                          <TableCell align="center" sx={{ py: 2 }}>
+                          <TableCell align="center" sx={{ py: { xs: 1, sm: 2 }, px: { xs: 0.5, sm: 2 } }}>
                             <Button
                               variant={savedJobs.has(`${job.id}_${job.appliedAt}`) ? "contained" : "outlined"}
                               size="small"
@@ -2487,18 +2633,18 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
                                   boxShadow: '0 4px 12px rgba(0, 0, 0, 0.15)'
                                 },
                                 minWidth: 'auto',
-                                px: 2,
-                                py: 0.5,
-                                fontSize: '0.875rem',
+                                px: { xs: 1, sm: 2 },
+                                py: { xs: 0.25, sm: 0.5 },
+                                fontSize: { xs: '0.7rem', sm: '0.875rem' },
                                 fontWeight: 600,
                                 borderRadius: 2,
                                 transition: 'all 0.2s ease-in-out'
                               }}
                             >
-                              {savedJobs.has(`${job.id}_${job.appliedAt}`) ? 'Saved' : 'Save Job'}
+                              {savedJobs.has(`${job.id}_${job.appliedAt}`) ? 'Saved' : 'Save'}
                             </Button>
                           </TableCell>
-                          <TableCell align="center" sx={{ py: 2 }}>
+                          <TableCell align="center" sx={{ py: { xs: 1, sm: 2 }, px: { xs: 0.5, sm: 2 } }}>
                             <Tooltip 
                               title={job.appliedAt === null 
                                 ? "Apply job and add to dashboard" 
@@ -2520,8 +2666,8 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
                                     transform: 'translateY(-1px)',
                                     boxShadow: '0 4px 12px rgba(0, 0, 0, 0.15)'
                                   },
-                                  width: 32,
-                                  height: 32,
+                                  width: { xs: 28, sm: 32 },
+                                  height: { xs: 28, sm: 32 },
                                   borderRadius: 2,
                                   transition: 'all 0.2s ease-in-out'
                                 }}
@@ -2533,7 +2679,7 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
                               </IconButton>
                             </Tooltip>
                           </TableCell>
-                          <TableCell align="center" sx={{ py: 2 }}>
+                          <TableCell align="center" sx={{ py: { xs: 1, sm: 2 }, px: { xs: 0.5, sm: 2 } }}>
                             <Button
                               variant="contained"
                               size="small"
@@ -2546,31 +2692,31 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
                                   boxShadow: '0 4px 12px rgba(0, 0, 0, 0.15)'
                                 },
                                 minWidth: 'auto',
-                                px: 2.5,
-                                py: 0.75,
-                                fontSize: '0.875rem',
+                                px: { xs: 1, sm: 2.5 },
+                                py: { xs: 0.25, sm: 0.75 },
+                                fontSize: { xs: '0.7rem', sm: '0.875rem' },
                                 fontWeight: 600,
                                 borderRadius: 2,
                                 transition: 'all 0.2s ease-in-out'
                               }}
                             >
-                              Create Resume
+                              Resume
                             </Button>
                           </TableCell>
-                          <TableCell sx={{ py: 2 }}>
+                          <TableCell sx={{ py: { xs: 1, sm: 2 }, px: { xs: 1, sm: 2 } }}>
                             <Button
                               size="small"
-                              startIcon={<ExternalLink size={16} />}
+                              startIcon={<ExternalLink size={14} />}
                               onClick={() => window.open(job.url, '_blank')}
                               sx={{ 
                                 textTransform: 'none',
-                                fontSize: '0.875rem',
+                                fontSize: { xs: '0.7rem', sm: '0.875rem' },
                                 fontWeight: 600,
-                                px: 1.5,
-                                py: 0.5
+                                px: { xs: 1, sm: 1.5 },
+                                py: { xs: 0.25, sm: 0.5 }
                               }}
                             >
-                              View Job
+                              View
                             </Button>
                           </TableCell>
                         </>
@@ -2594,7 +2740,9 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
         PaperProps={{
           sx: {
             borderRadius: 3,
-            boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)'
+            boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)',
+            m: { xs: 2, sm: 4 },
+            maxHeight: { xs: '90vh', sm: 'auto' }
           }
         }}
       >
@@ -2602,12 +2750,15 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
           fontFamily: "Rotunda Regular, sans-serif",
           fontWeight: 700,
           color: theme.palette.primary.main,
-          pb: 2
+          pb: 2,
+          fontSize: { xs: '1.1rem', sm: '1.25rem', md: '1.5rem' },
+          px: { xs: 2, sm: 3 },
+          pt: { xs: 2, sm: 3 }
         }}>
           Add New Job
         </DialogTitle>
-        <DialogContent>
-          <Box sx={{ mt: 2, display: 'flex', flexDirection: 'column', gap: 3 }}>
+        <DialogContent sx={{ px: { xs: 2, sm: 3 }, pb: { xs: 2, sm: 3 } }}>
+          <Box sx={{ mt: { xs: 1, sm: 2 }, display: 'flex', flexDirection: 'column', gap: { xs: 2, sm: 3 } }}>
             {/* Progress Display */}
             {jobCreationProgress.isProcessing && (
               <Box sx={{ 
@@ -2714,14 +2865,17 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
             </FormControl>
           </Box>
         </DialogContent>
-        <DialogActions sx={{ p: 3, pt: 1 }}>
+        <DialogActions sx={{ p: { xs: 2, sm: 3 }, pt: { xs: 1, sm: 1 }, gap: { xs: 1, sm: 2 } }}>
           <Button 
             onClick={handleCloseAddJobModal}
             disabled={isCreatingJob}
             sx={{ 
               color: theme.palette.text.secondary,
               fontWeight: 600,
-              borderRadius: 2
+              borderRadius: 2,
+              fontSize: { xs: '0.8rem', sm: '0.875rem' },
+              px: { xs: 2, sm: 3 },
+              py: { xs: 0.75, sm: 1 }
             }}
           >
             Cancel
@@ -2742,10 +2896,11 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
                 background: theme.palette.grey[300],
                 color: theme.palette.grey[500]
               },
-              px: 3,
-              py: 1,
+              px: { xs: 2, sm: 3 },
+              py: { xs: 0.75, sm: 1 },
               fontWeight: 600,
               borderRadius: 2,
+              fontSize: { xs: '0.8rem', sm: '0.875rem' },
               transition: 'all 0.2s ease-in-out'
             }}
           >
@@ -2764,7 +2919,9 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
           sx: {
             borderRadius: 3,
             boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)',
-            minHeight: '80vh'
+            minHeight: { xs: '90vh', sm: '80vh' },
+            m: { xs: 1, sm: 4 },
+            maxHeight: { xs: '95vh', sm: '90vh' }
           }
         }}
       >
@@ -2773,20 +2930,28 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
           fontWeight: 700,
           color: theme.palette.primary.main,
           pb: 2,
-          borderBottom: `1px solid ${theme.palette.grey[200]}`
+          borderBottom: `1px solid ${theme.palette.grey[200]}`,
+          fontSize: { xs: '1.1rem', sm: '1.25rem', md: '1.5rem' },
+          px: { xs: 2, sm: 3 },
+          pt: { xs: 2, sm: 3 }
         }}>
           Create Tailored Resume
         </DialogTitle>
         <DialogContent sx={{ p: 0 }}>
           {selectedJobForResume && selectedCandidateId && (
-            <Box sx={{ display: 'flex', minHeight: '60vh' }}>
+            <Box sx={{ 
+              display: 'flex', 
+              flexDirection: { xs: 'column', md: 'row' },
+              minHeight: { xs: 'auto', md: '60vh' } 
+            }}>
               {/* Left Side - All Inputs */}
               <Box sx={{ 
                 flex: 1, 
-                p: 3, 
-                borderRight: `1px solid ${theme.palette.grey[200]}`,
+                p: { xs: 2, sm: 3 }, 
+                borderRight: { xs: 'none', md: `1px solid ${theme.palette.grey[200]}` },
+                borderBottom: { xs: `1px solid ${theme.palette.grey[200]}`, md: 'none' },
                 backgroundColor: theme.palette.grey[50],
-                maxHeight: '70vh',
+                maxHeight: { xs: '50vh', md: '70vh' },
                 overflowY: 'auto'
               }}>
                 {/* Candidate Info */}
@@ -3072,7 +3237,12 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
               </Box>
 
               {/* Right Side - Job Description (before) or Generated Resume (after) */}
-              <Box sx={{ flex: 1, p: 3, maxHeight: '70vh', overflowY: 'auto' }}>
+              <Box sx={{ 
+                flex: 1, 
+                p: { xs: 2, sm: 3 }, 
+                maxHeight: { xs: '50vh', md: '70vh' }, 
+                overflowY: 'auto' 
+              }}>
                 {!generatedResume ? (
                   <>
                     <Typography variant="h6" sx={{ fontWeight: 600, mb: 2, color: theme.palette.primary.main }}>
@@ -3210,19 +3380,36 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
             </Box>
           )}
         </DialogContent>
-        <DialogActions sx={{ p: 3, pt: 2, borderTop: `1px solid ${theme.palette.grey[200]}`, display: 'flex', justifyContent: 'space-between' }}>
+        <DialogActions sx={{ 
+          p: { xs: 2, sm: 3 }, 
+          pt: { xs: 1, sm: 2 }, 
+          borderTop: `1px solid ${theme.palette.grey[200]}`, 
+          display: 'flex', 
+          flexDirection: { xs: 'column', sm: 'row' },
+          justifyContent: 'space-between',
+          gap: { xs: 2, sm: 0 }
+        }}>
           <Button 
             onClick={handleCloseResumeModal}
             sx={{ 
               color: theme.palette.text.secondary,
               fontWeight: 600,
-              borderRadius: 2
+              borderRadius: 2,
+              fontSize: { xs: '0.8rem', sm: '0.875rem' },
+              px: { xs: 2, sm: 3 },
+              py: { xs: 0.75, sm: 1 },
+              width: { xs: '100%', sm: 'auto' }
             }}
           >
             Cancel
           </Button>
           
-          <Box sx={{ display: 'flex', gap: 2 }}>
+          <Box sx={{ 
+            display: 'flex', 
+            flexDirection: { xs: 'column', sm: 'row' },
+            gap: { xs: 1, sm: 2 },
+            width: { xs: '100%', sm: 'auto' }
+          }}>
             {!generatedResume ? (
               <Button 
                 onClick={handleCreateResume}
@@ -3240,11 +3427,13 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
                     background: theme.palette.grey[400],
                     color: theme.palette.grey[600]
                   },
-                  px: 3,
-                  py: 1,
+                  px: { xs: 2, sm: 3 },
+                  py: { xs: 0.75, sm: 1 },
                   fontWeight: 600,
                   borderRadius: 2,
-                  transition: 'all 0.2s ease-in-out'
+                  fontSize: { xs: '0.8rem', sm: '0.875rem' },
+                  transition: 'all 0.2s ease-in-out',
+                  width: { xs: '100%', sm: 'auto' }
                 }}
               >
                 {isCreatingResume ? 'Creating Resume...' : 'Create Resume'}
@@ -3261,6 +3450,10 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
                     color: theme.palette.info.main,
                     fontWeight: 600,
                     borderRadius: 2,
+                    fontSize: { xs: '0.8rem', sm: '0.875rem' },
+                    px: { xs: 2, sm: 3 },
+                    py: { xs: 0.75, sm: 1 },
+                    width: { xs: '100%', sm: 'auto' },
                     '&:hover': {
                       borderColor: theme.palette.info.dark,
                       backgroundColor: theme.palette.info.main + '10'
@@ -3279,6 +3472,10 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
                     color: theme.palette.secondary.main,
                     fontWeight: 600,
                     borderRadius: 2,
+                    fontSize: { xs: '0.8rem', sm: '0.875rem' },
+                    px: { xs: 2, sm: 3 },
+                    py: { xs: 0.75, sm: 1 },
+                    width: { xs: '100%', sm: 'auto' },
                     '&:hover': {
                       borderColor: theme.palette.secondary.dark,
                       backgroundColor: theme.palette.secondary.main + '10'
@@ -3299,6 +3496,10 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
                     color: theme.palette.success.main,
                     fontWeight: 600,
                     borderRadius: 2,
+                    fontSize: { xs: '0.8rem', sm: '0.875rem' },
+                    px: { xs: 2, sm: 3 },
+                    py: { xs: 0.75, sm: 1 },
+                    width: { xs: '100%', sm: 'auto' },
                     '&:hover': {
                       borderColor: theme.palette.success.dark,
                       backgroundColor: theme.palette.success.main + '10'
@@ -3314,6 +3515,10 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
                     background: theme.palette.primary.main,
                     fontWeight: 600,
                     borderRadius: 2,
+                    fontSize: { xs: '0.8rem', sm: '0.875rem' },
+                    px: { xs: 2, sm: 3 },
+                    py: { xs: 0.75, sm: 1 },
+                    width: { xs: '100%', sm: 'auto' },
                     '&:hover': {
                       background: theme.palette.primary.dark,
                       transform: 'translateY(-1px)',
@@ -3339,7 +3544,8 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
           sx: {
             borderRadius: 3,
             boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)',
-            height: '90vh'
+            height: { xs: '95vh', sm: '90vh' },
+            m: { xs: 1, sm: 4 }
           }
         }}
       >
@@ -3350,19 +3556,40 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
           pb: 2,
           borderBottom: `1px solid ${theme.palette.grey[200]}`,
           display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between'
+          flexDirection: { xs: 'column', sm: 'row' },
+          alignItems: { xs: 'flex-start', sm: 'center' },
+          justifyContent: 'space-between',
+          px: { xs: 2, sm: 3 },
+          pt: { xs: 2, sm: 3 }
         }}>
             <Box>
-            <Typography variant="h5" sx={{ fontWeight: 700, mb: 0.5 }}>
+            <Typography 
+              variant="h5" 
+              sx={{ 
+                fontWeight: 700, 
+                mb: 0.5,
+                fontSize: { xs: '1.1rem', sm: '1.5rem' }
+              }}
+            >
               Professional Resume Editor <Book size={20} />
                 </Typography>
-            <Typography variant="body2" sx={{ color: theme.palette.text.secondary, fontWeight: 400 }}>
+            <Typography 
+              variant="body2" 
+              sx={{ 
+                color: theme.palette.text.secondary, 
+                fontWeight: 400,
+                fontSize: { xs: '0.8rem', sm: '0.875rem' }
+              }}
+            >
               Full-featured rich text editor with formatting capabilities
                 </Typography>
               </Box>
         </DialogTitle>
-        <DialogContent sx={{ p: 0, height: 'calc(90vh - 180px)', overflow: 'hidden' }}>
+        <DialogContent sx={{ 
+          p: 0, 
+          height: { xs: 'calc(95vh - 200px)', sm: 'calc(90vh - 180px)' }, 
+          overflow: 'hidden' 
+        }}>
           <Box sx={{ 
             height: '100%',
             '& .ql-container': {
@@ -3461,14 +3688,23 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
                   />
                 </Box>
         </DialogContent>
-        <DialogActions sx={{ p: 3, pt: 2, borderTop: `1px solid ${theme.palette.grey[200]}`, gap: 2 }}>
+        <DialogActions sx={{ 
+          p: { xs: 2, sm: 3 }, 
+          pt: { xs: 1, sm: 2 }, 
+          borderTop: `1px solid ${theme.palette.grey[200]}`, 
+          gap: { xs: 1, sm: 2 },
+          flexDirection: { xs: 'column', sm: 'row' }
+        }}>
           <Button 
             onClick={() => setIsEditorOpen(false)}
             sx={{ 
               color: theme.palette.text.secondary,
               fontWeight: 600,
               borderRadius: 2,
-              px: 3
+              px: { xs: 2, sm: 3 },
+              py: { xs: 0.75, sm: 1 },
+              fontSize: { xs: '0.8rem', sm: '0.875rem' },
+              width: { xs: '100%', sm: 'auto' }
             }}
           >
             Cancel
@@ -3513,7 +3749,10 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
               color: 'white',
               fontWeight: 600,
               borderRadius: 2,
-              px: 3,
+              px: { xs: 2, sm: 3 },
+              py: { xs: 0.75, sm: 1 },
+              fontSize: { xs: '0.8rem', sm: '0.875rem' },
+              width: { xs: '100%', sm: 'auto' },
               '&:hover': {
                 background: theme.palette.success.dark,
                 transform: 'translateY(-1px)',
@@ -3538,6 +3777,8 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
             borderRadius: 3,
             boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)',
             border: '1px solid rgba(226, 232, 240, 0.8)',
+            m: { xs: 2, sm: 4 },
+            maxHeight: { xs: '90vh', sm: 'auto' }
           }
         }}
       >
@@ -3545,18 +3786,18 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
           background: `linear-gradient(135deg, ${theme.palette.error.main}, ${theme.palette.error.dark})`,
           color: 'white',
           fontWeight: 700,
-          pb: 3,
-          pt: 3,
-          px: 3,
+          pb: { xs: 2, sm: 3 },
+          pt: { xs: 2, sm: 3 },
+          px: { xs: 2, sm: 3 },
           fontFamily: "Rotunda Regular, sans-serif",
-          fontSize: '1.25rem'
+          fontSize: { xs: '1rem', sm: '1.25rem' }
         }}>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
             <Flag size={20} />
             Flagged Job Details
           </Box>
         </DialogTitle>
-        <DialogContent sx={{ pt: 5, pb: 3, px: 3 }}>
+        <DialogContent sx={{ pt: { xs: 3, sm: 5 }, pb: { xs: 2, sm: 3 }, px: { xs: 2, sm: 3 } }}>
           <Typography 
             variant="h6" 
             sx={{ 
@@ -3625,19 +3866,25 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
             You can unflag this job if the issue has been resolved or if it was flagged by mistake.
           </Typography>
         </DialogContent>
-        <DialogActions sx={{ p: 3, pt: 1, gap: 2 }}>
+        <DialogActions sx={{ 
+          p: { xs: 2, sm: 3 }, 
+          pt: { xs: 1, sm: 1 }, 
+          gap: { xs: 1, sm: 2 },
+          flexDirection: { xs: 'column', sm: 'row' }
+        }}>
           <Button 
             onClick={handleCloseViewFlagDialog} 
             variant="outlined"
             sx={{
               borderColor: theme.palette.grey[400],
               color: theme.palette.text.secondary,
-              px: 3,
-              py: 1,
-              fontSize: '1rem',
+              px: { xs: 2, sm: 3 },
+              py: { xs: 0.75, sm: 1 },
+              fontSize: { xs: '0.8rem', sm: '1rem' },
               fontWeight: 600,
               borderRadius: 2,
               textTransform: 'none',
+              width: { xs: '100%', sm: 'auto' },
               '&:hover': {
                 borderColor: theme.palette.grey[600],
                 backgroundColor: theme.palette.grey[50]
@@ -3651,12 +3898,13 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
             variant="contained"
             sx={{
               background: `linear-gradient(135deg, ${theme.palette.success.main}, ${theme.palette.success.dark})`,
-              px: 3,
-              py: 1,
-              fontSize: '1rem',
+              px: { xs: 2, sm: 3 },
+              py: { xs: 0.75, sm: 1 },
+              fontSize: { xs: '0.8rem', sm: '1rem' },
               fontWeight: 600,
               borderRadius: 2,
               textTransform: 'none',
+              width: { xs: '100%', sm: 'auto' },
               '&:hover': {
                 background: `linear-gradient(135deg, ${theme.palette.success.dark}, ${theme.palette.success.main})`,
                 transform: 'translateY(-1px)',
@@ -3680,6 +3928,8 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
             borderRadius: 3,
             boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)',
             border: '1px solid rgba(226, 232, 240, 0.8)',
+            m: { xs: 2, sm: 4 },
+            maxHeight: { xs: '90vh', sm: 'auto' }
           }
         }}
       >
@@ -3687,18 +3937,18 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
           background: `linear-gradient(135deg, ${theme.palette.primary.main}, ${theme.palette.primary.dark})`,
           color: 'white',
           fontWeight: 700,
-          pb: 3,
-          pt: 3,
-          px: 3,
+          pb: { xs: 2, sm: 3 },
+          pt: { xs: 2, sm: 3 },
+          px: { xs: 2, sm: 3 },
           fontFamily: "Rotunda Regular, sans-serif",
-          fontSize: '1.25rem'
+          fontSize: { xs: '1rem', sm: '1.25rem' }
         }}>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
             <AlertTriangle size={20} />
             Flag Job
           </Box>
         </DialogTitle>
-        <DialogContent sx={{ pt: 5, pb: 3, px: 3 }}>
+        <DialogContent sx={{ pt: { xs: 3, sm: 5 }, pb: { xs: 2, sm: 3 }, px: { xs: 2, sm: 3 } }}>
           <Typography 
             variant="h6" 
             sx={{ 
@@ -3789,19 +4039,25 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
             />
           )}
         </DialogContent>
-        <DialogActions sx={{ p: 3, pt: 1, gap: 2 }}>
+        <DialogActions sx={{ 
+          p: { xs: 2, sm: 3 }, 
+          pt: { xs: 1, sm: 1 }, 
+          gap: { xs: 1, sm: 2 },
+          flexDirection: { xs: 'column', sm: 'row' }
+        }}>
           <Button 
             onClick={handleCloseFlagDialog} 
             variant="outlined"
             sx={{
               borderColor: theme.palette.grey[400],
               color: theme.palette.text.secondary,
-              px: 3,
-              py: 1,
-              fontSize: '1rem',
+              px: { xs: 2, sm: 3 },
+              py: { xs: 0.75, sm: 1 },
+              fontSize: { xs: '0.8rem', sm: '1rem' },
               fontWeight: 600,
               borderRadius: 2,
               textTransform: 'none',
+              width: { xs: '100%', sm: 'auto' },
               '&:hover': {
                 borderColor: theme.palette.grey[600],
                 backgroundColor: theme.palette.grey[50]
@@ -3817,12 +4073,13 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
             startIcon={<Flag size={20} />}
             sx={{
               background: `linear-gradient(135deg, ${theme.palette.primary.main}, ${theme.palette.primary.dark})`,
-              px: 3,
-              py: 1,
-              fontSize: '1rem',
+              px: { xs: 2, sm: 3 },
+              py: { xs: 0.75, sm: 1 },
+              fontSize: { xs: '0.8rem', sm: '1rem' },
               fontWeight: 600,
               borderRadius: 2,
               textTransform: 'none',
+              width: { xs: '100%', sm: 'auto' },
               '&:hover': {
                 background: `linear-gradient(135deg, ${theme.palette.primary.dark}, ${theme.palette.primary.main})`,
                 transform: 'translateY(-1px)',

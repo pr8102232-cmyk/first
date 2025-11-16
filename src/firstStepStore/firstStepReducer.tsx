@@ -590,12 +590,11 @@ const userInformation = createSlice({
         userRole: null, // User's role from metadata
         isAdmin: false, // Computed admin status
         stats: {
-            jobsApplied: 12,
-            timeSaved: '24 hours',
-            daysLeft: 15,
-            totalDays: 100,
-            successRate: 85,
-            activeApplications: 8
+            jobsApplied: 0,
+            timeSaved: '0 hours',
+            daysLeft: 0,
+            totalDays: 0,
+            activeApplications: 0
         },
         recentActivity: [
             { id: 1, action: 'Applied to Software Engineer at Tech Corp', time: '2 hours ago', type: 'application' },
@@ -964,7 +963,6 @@ const userInformation = createSlice({
                     timeSaved: '0 hours',
                     daysLeft: 0,
                     totalDays: 0,
-                    successRate: 0,
                     activeApplications: 0
                 },
                 recentActivity: [],

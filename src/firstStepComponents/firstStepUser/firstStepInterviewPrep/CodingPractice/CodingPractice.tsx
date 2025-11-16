@@ -23,6 +23,7 @@ import {
   DialogContent,
   DialogActions,
   CircularProgress,
+  useMediaQuery,
 } from '@mui/material';
 import { styled, keyframes } from '@mui/material/styles';
 import { 
@@ -105,6 +106,7 @@ interface CodingConfig {
 
 const CodingPractice: React.FC = () => {
   const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
   const navigate = useNavigate();
   
   // Get user from Redux store
@@ -359,15 +361,15 @@ const CodingPractice: React.FC = () => {
       <Box sx={{
         minHeight: 'calc(100vh - 80px)',
         background: '#ffffff',
-        p: { xs: 3, md: 6 }
+        p: { xs: 2, sm: 3, md: 6 }
       }}>
         <Box sx={{ maxWidth: '800px', mx: 'auto' }}>
           {/* Header */}
-          <Box sx={{ mb: 4, textAlign: 'center' }}>
+          <Box sx={{ mb: { xs: 3, md: 4 }, textAlign: 'center' }}>
             <Button
-              startIcon={<ArrowLeft size={20} />}
+              startIcon={<ArrowLeft size={18} />}
               onClick={() => navigate('/interview-prep')}
-              sx={{ mb: 3, alignSelf: 'flex-start' }}
+              sx={{ mb: { xs: 2, md: 3 }, alignSelf: 'flex-start', fontSize: { xs: '0.875rem', sm: '1rem' } }}
             >
               Back to Interview Prep
             </Button>
@@ -378,18 +380,19 @@ const CodingPractice: React.FC = () => {
                 fontFamily: "Rotunda Regular, sans-serif",
                 fontWeight: 700,
                 color: theme.palette.primary.main,
-                mb: 2
+                mb: 2,
+                fontSize: { xs: '1.75rem', sm: '2.25rem', md: '3rem' }
               }}
             >
               Coding Practice Setup
             </Typography>
-            <Typography variant="h6" color="text.secondary">
+            <Typography variant="h6" color="text.secondary" sx={{ fontSize: { xs: '0.875rem', sm: '1rem', md: '1.25rem' } }}>
               Configure your coding challenge to match your target role and skill level
             </Typography>
           </Box>
 
-          <StyledCard sx={{ p: 4 }}>
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+          <StyledCard sx={{ p: { xs: 2, sm: 3, md: 4 } }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 3, md: 4 } }}>
               
               {/* Target Role */}
               <FormControl fullWidth>
@@ -421,7 +424,7 @@ const CodingPractice: React.FC = () => {
 
               {/* Difficulty Level */}
               <Box>
-                <Typography variant="h6" sx={{ mb: 2, fontWeight: 600 }}>
+                <Typography variant="h6" sx={{ mb: 2, fontWeight: 600, fontSize: { xs: '1rem', sm: '1.25rem' } }}>
                   Difficulty Level: {config.difficulty}/5
                 </Typography>
                 <Slider
@@ -441,7 +444,7 @@ const CodingPractice: React.FC = () => {
 
               {/* Problem Count */}
               <Box>
-                <Typography variant="h6" sx={{ mb: 2, fontWeight: 600 }}>
+                <Typography variant="h6" sx={{ mb: 2, fontWeight: 600, fontSize: { xs: '1rem', sm: '1.25rem' } }}>
                   Number of Problems: {config.problemCount}
                 </Typography>
                 <Slider
@@ -474,14 +477,16 @@ const CodingPractice: React.FC = () => {
                 disabled={!config.targetRole || isGenerating}
                 sx={{
                   background: `linear-gradient(135deg, ${theme.palette.primary.main}, ${theme.palette.secondary.main})`,
-                  py: 2,
-                  fontSize: '1.1rem',
-                  fontWeight: 600
+                  py: { xs: 1.5, sm: 2 },
+                  fontSize: { xs: '0.875rem', sm: '1rem', md: '1.1rem' },
+                  fontWeight: 600,
+                  width: { xs: '100%', sm: 'auto' }
                 }}
+                fullWidth={isMobile}
               >
                 {isGenerating ? (
                   <>
-                    <CircularProgress size={20} sx={{ color: 'white', mr: 1 }} />
+                    <CircularProgress size={18} sx={{ color: 'white', mr: 1 }} />
                     {config.problemCount > 1 
                       ? `Generating Problems... (${generationProgress.current}/${generationProgress.total})`
                       : 'Generating Problem...'}
@@ -504,24 +509,24 @@ const CodingPractice: React.FC = () => {
       <Box sx={{
         minHeight: 'calc(100vh - 80px)',
         background: '#ffffff',
-        p: { xs: 2, md: 4 }
+        p: { xs: 1, sm: 2, md: 4 }
       }}>
         <Box sx={{ maxWidth: '1400px', mx: 'auto' }}>
           
           {/* Header */}
-          <Box sx={{ mb: 3 }}>
-            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
+          <Box sx={{ mb: { xs: 2, md: 3 } }}>
+            <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, justifyContent: 'space-between', alignItems: { xs: 'flex-start', sm: 'center' }, mb: 2, gap: { xs: 1, sm: 0 } }}>
               <Box sx={{ flex: 1 }}>
-                <Typography variant="h4" sx={{ fontWeight: 700, color: theme.palette.primary.main }}>
+                <Typography variant="h4" sx={{ fontWeight: 700, color: theme.palette.primary.main, fontSize: { xs: '1.25rem', sm: '1.75rem', md: '2.125rem' } }}>
                   {currentProblem.title}
                 </Typography>
                 {problemSet.length > 1 && (
-                  <Typography variant="body2" sx={{ color: 'text.secondary', mt: 0.5 }}>
+                  <Typography variant="body2" sx={{ color: 'text.secondary', mt: 0.5, fontSize: { xs: '0.75rem', sm: '0.875rem' } }}>
                     Problem {currentProblemIndex + 1} of {problemSet.length}
                   </Typography>
                 )}
               </Box>
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+              <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: { xs: 1, sm: 2 }, mt: { xs: 1, sm: 0 } }}>
                 {problemSet.length > 1 && (
                   <>
                     <Button
@@ -529,7 +534,7 @@ const CodingPractice: React.FC = () => {
                       size="small"
                       onClick={goToPreviousProblem}
                       disabled={currentProblemIndex === 0}
-                      sx={{ minWidth: '100px' }}
+                      sx={{ minWidth: { xs: 80, sm: 100 }, fontSize: { xs: '0.75rem', sm: '0.875rem' } }}
                     >
                       ← Previous
                     </Button>
@@ -538,7 +543,7 @@ const CodingPractice: React.FC = () => {
                       size="small"
                       onClick={goToNextProblem}
                       disabled={currentProblemIndex === problemSet.length - 1}
-                      sx={{ minWidth: '100px' }}
+                      sx={{ minWidth: { xs: 80, sm: 100 }, fontSize: { xs: '0.75rem', sm: '0.875rem' } }}
                     >
                       Next →
                     </Button>
@@ -546,20 +551,22 @@ const CodingPractice: React.FC = () => {
                 )}
                 <Chip
                   label={currentProblem.category}
-                  sx={{ background: theme.palette.secondary.main, color: 'white' }}
+                  sx={{ background: theme.palette.secondary.main, color: 'white', fontSize: { xs: '0.7rem', sm: '0.75rem' } }}
                 />
                 <Chip
                   label={`Difficulty: ${currentProblem.difficulty}/5`}
                   sx={{ 
                     background: getDifficultyColor(currentProblem.difficulty), 
-                    color: 'white' 
+                    color: 'white',
+                    fontSize: { xs: '0.7rem', sm: '0.75rem' }
                   }}
                 />
                 <Chip
                   label={formatTime(timeRemaining)}
                   sx={{ 
                     background: timeRemaining < 300 ? '#ef4444' : theme.palette.primary.main, 
-                    color: 'white' 
+                    color: 'white',
+                    fontSize: { xs: '0.7rem', sm: '0.75rem' }
                   }}
                 />
               </Box>
@@ -580,24 +587,24 @@ const CodingPractice: React.FC = () => {
             />
           </Box>
 
-          <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', lg: '1fr 1fr' }, gap: 3 }}>
+          <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', lg: '1fr 1fr' }, gap: { xs: 2, md: 3 } }}>
             
             {/* Problem Description */}
-            <StyledCard key={`problem-desc-${currentProblem?.id || currentProblemIndex}`} sx={{ p: 3 }}>
-              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
-                <Typography variant="h5" sx={{ fontWeight: 600 }}>
+            <StyledCard key={`problem-desc-${currentProblem?.id || currentProblemIndex}`} sx={{ p: { xs: 2, sm: 3 } }}>
+              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: { xs: 2, md: 3 } }}>
+                <Typography variant="h5" sx={{ fontWeight: 600, fontSize: { xs: '1.125rem', sm: '1.25rem', md: '1.5rem' } }}>
                   Problem Description
                 </Typography>
                 <Box sx={{ display: 'flex', gap: 1 }}>
                   <Tooltip title="Toggle Hints">
-                    <IconButton onClick={() => setShowHints(!showHints)}>
-                      {showHints ? <EyeOff size={20} /> : <Lightbulb size={20} />}
+                    <IconButton onClick={() => setShowHints(!showHints)} size="small">
+                      {showHints ? <EyeOff size={18} /> : <Lightbulb size={18} />}
                     </IconButton>
                   </Tooltip>
                 </Box>
               </Box>
               
-              <Typography variant="body1" sx={{ mb: 3, whiteSpace: 'pre-line', lineHeight: 1.6 }}>
+              <Typography variant="body1" sx={{ mb: { xs: 2, md: 3 }, whiteSpace: 'pre-line', lineHeight: 1.6, fontSize: { xs: '0.875rem', sm: '1rem' } }}>
                 {currentProblem.description}
               </Typography>
 
@@ -636,26 +643,26 @@ const CodingPractice: React.FC = () => {
             </StyledCard>
 
             {/* Code Editor */}
-            <StyledCard key={`code-section-${currentProblem?.id || currentProblemIndex}`} sx={{ p: 3 }}>
-              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
-                <Typography variant="h5" sx={{ fontWeight: 600 }}>
+            <StyledCard key={`code-section-${currentProblem?.id || currentProblemIndex}`} sx={{ p: { xs: 2, sm: 3 } }}>
+              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: { xs: 2, md: 3 } }}>
+                <Typography variant="h5" sx={{ fontWeight: 600, fontSize: { xs: '1.125rem', sm: '1.25rem', md: '1.5rem' } }}>
                   Code Editor
                 </Typography>
                 <Box sx={{ display: 'flex', gap: 1 }}>
                   <Tooltip title="Copy Code">
-                    <IconButton onClick={copyCode}>
-                      <Copy size={20} />
+                    <IconButton onClick={copyCode} size="small">
+                      <Copy size={18} />
                     </IconButton>
                   </Tooltip>
                   <Tooltip title="Reset Code">
-                    <IconButton onClick={resetProblem}>
-                      <RotateCcw size={20} />
+                    <IconButton onClick={resetProblem} size="small">
+                      <RotateCcw size={18} />
                     </IconButton>
                   </Tooltip>
                 </Box>
               </Box>
               
-              <CodeEditor sx={{ p: 0 }}>
+              <CodeEditor sx={{ p: 0, minHeight: { xs: '300px', sm: '400px' } }}>
                 <textarea
                   key={`code-editor-${currentProblem?.id || currentProblemIndex}`}
                   value={userCode}
@@ -663,14 +670,14 @@ const CodingPractice: React.FC = () => {
                   placeholder="Write your code here..."
                   style={{ 
                     width: '100%',
-                    minHeight: '400px',
+                    minHeight: 'inherit',
                     resize: 'vertical',
                     outline: 'none',
                     border: 'none',
                     background: 'transparent',
                     color: 'inherit',
                     fontFamily: 'inherit',
-                    fontSize: 'inherit',
+                    fontSize: '14px',
                     lineHeight: 'inherit',
                     padding: '16px'
                   }}
@@ -685,16 +692,19 @@ const CodingPractice: React.FC = () => {
               )}
 
               {/* Action Buttons */}
-              <Box sx={{ display: 'flex', gap: 2, mt: 3 }}>
+              <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, gap: 2, mt: 3 }}>
                 <Button
                   variant="contained"
-                  startIcon={isRunning ? <CircularProgress size={16} sx={{ color: 'white' }} /> : <Play size={20} />}
+                  startIcon={isRunning ? <CircularProgress size={14} sx={{ color: 'white' }} /> : <Play size={18} />}
                   onClick={runCode}
                   disabled={isRunning}
                   sx={{
                     background: theme.palette.secondary.main,
-                    '&:hover': { background: theme.palette.secondary.dark }
+                    '&:hover': { background: theme.palette.secondary.dark },
+                    fontSize: { xs: '0.875rem', sm: '1rem' },
+                    py: { xs: 1.5, sm: 1.5 }
                   }}
+                  fullWidth={isMobile}
                 >
                   {isRunning ? 'Running...' : 'Run Code'}
                 </Button>
@@ -702,6 +712,8 @@ const CodingPractice: React.FC = () => {
                   variant="outlined"
                   onClick={handleSubmitCode}
                   disabled={isRunning}
+                  sx={{ fontSize: { xs: '0.875rem', sm: '1rem' }, py: { xs: 1.5, sm: 1.5 } }}
+                  fullWidth={isMobile}
                 >
                   Submit Solution
                 </Button>

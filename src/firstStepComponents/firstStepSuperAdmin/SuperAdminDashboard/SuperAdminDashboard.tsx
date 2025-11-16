@@ -40,6 +40,7 @@ import {
   CircularProgress,
   Modal,
   Backdrop,
+  useMediaQuery,
 } from '@mui/material';
 import { styled, keyframes } from '@mui/material/styles';
 import { 
@@ -194,6 +195,7 @@ const getDatePickerStyles = () => ({
 
 const SuperAdminDashboard: React.FC = () => {
   const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
   const dispatch = useDispatch();
   const backendUser = useSelector((state: any) => state.userInformation?.user);
   const userName = backendUser?.name || backendUser?.given_name || 'Super Admin User';
@@ -1332,7 +1334,7 @@ const SuperAdminDashboard: React.FC = () => {
   };
 
   return (
-    <Box sx={{ p: 3, background: '#f8fafc', minHeight: 'calc(100vh - 80px)' }}>
+    <Box sx={{ p: { xs: 2, sm: 3 }, background: '#f8fafc', minHeight: 'calc(100vh - 80px)' }}>
       {/* Banner Overlay Modal - Blocks interaction with dashboard */}
       {!bannersLoading && visibleBanners.length > 0 && (
         <Modal
@@ -1361,11 +1363,11 @@ const SuperAdminDashboard: React.FC = () => {
             onClick={(e) => e.stopPropagation()} // Prevent closing when clicking inside banner
             sx={{
               position: 'relative',
-              width: { xs: '90%', sm: '80%', md: '70%' },
+              width: { xs: '95%', sm: '80%', md: '70%' },
               maxWidth: '900px',
-              height: '65vh',
-              minHeight: '400px',
-              maxHeight: '600px',
+              height: { xs: '75vh', sm: '65vh' },
+              minHeight: { xs: '300px', sm: '400px' },
+              maxHeight: { xs: '90vh', sm: '600px' },
               outline: 'none',
               display: 'flex',
               flexDirection: 'column',
@@ -1533,62 +1535,98 @@ const SuperAdminDashboard: React.FC = () => {
 
 
       {/* Header */}
-      <Box sx={{ mb: 4 }}>
-        <Typography variant="h4" sx={{ fontWeight: 700, color: theme.palette.text.primary, mb: 1 }}>
+      <Box sx={{ mb: { xs: 3, sm: 4 } }}>
+        <Typography 
+          variant="h4" 
+          sx={{ 
+            fontWeight: 700, 
+            color: theme.palette.text.primary, 
+            mb: 1,
+            fontSize: { xs: '1.5rem', sm: '2rem', md: '2.125rem' }
+          }}
+        >
           Super Admin Dashboard
         </Typography>
-        <Typography variant="body1" sx={{ color: theme.palette.text.secondary }}>
+        <Typography 
+          variant="body1" 
+          sx={{ 
+            color: theme.palette.text.secondary,
+            fontSize: { xs: '0.875rem', sm: '1rem' }
+          }}
+        >
           Welcome back, {userName}! You have full administrative access to the platform.
         </Typography>
       </Box>
 
       {/* User Profile Card */}
-      <StyledCard sx={{ p: 4, mb: 4, background: 'white' }}>
+      <StyledCard sx={{ p: { xs: 2, sm: 3, md: 4 }, mb: { xs: 3, sm: 4 }, background: 'white' }}>
         <Typography
           variant="h4"
           sx={{
             fontFamily: "Rotunda Regular, sans-serif",
             color: theme.palette.primary.main,
             fontWeight: 700,
-            mb: 3
+            mb: { xs: 2, sm: 3 },
+            fontSize: { xs: '1.25rem', sm: '1.5rem', md: '2.125rem' }
           }}
         >
           Your Profile
         </Typography>
         
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 4, mb: 4 }}>
+        <Box sx={{ 
+          display: 'flex', 
+          flexDirection: { xs: 'column', sm: 'row' },
+          alignItems: { xs: 'center', sm: 'flex-start' },
+          gap: { xs: 2, sm: 3, md: 4 }, 
+          mb: { xs: 3, sm: 4 } 
+        }}>
           <Avatar
             sx={{
-              width: 100,
-              height: 100,
+              width: { xs: 80, sm: 100 },
+              height: { xs: 80, sm: 100 },
               border: `4px solid ${theme.palette.primary.main}`,
             }}
             src={backendUser?.picture || backendUser?.avatar}
             alt={userName}
           />
-          <Box sx={{ flexGrow: 1 }}>
+          <Box sx={{ flexGrow: 1, width: { xs: '100%', sm: 'auto' }, textAlign: { xs: 'center', sm: 'left' } }}>
             <Typography
               variant="h4"
               sx={{
                 fontFamily: "Rotunda Regular, sans-serif",
                 color: theme.palette.text.primary,
                 fontWeight: 700,
-                mb: 1
+                mb: 1,
+                fontSize: { xs: '1.25rem', sm: '1.5rem', md: '2.125rem' }
               }}
             >
               {userName}
             </Typography>
-            <Typography variant="h6" color="text.secondary" sx={{ mb: 2 }}>
+            <Typography 
+              variant="h6" 
+              color="text.secondary" 
+              sx={{ 
+                mb: 2,
+                fontSize: { xs: '0.9rem', sm: '1.25rem' },
+                wordBreak: 'break-word'
+              }}
+            >
               {backendUser?.email || 'Super Admin User'}
             </Typography>
-            <Box sx={{ display: 'flex', gap: 2, alignItems: 'center', flexWrap: 'wrap' }}>
+            <Box sx={{ 
+              display: 'flex', 
+              gap: 2, 
+              alignItems: 'center', 
+              flexWrap: 'wrap',
+              justifyContent: { xs: 'center', sm: 'flex-start' }
+            }}>
               <Chip 
                 label="Super Admin" 
                 sx={{
                   background: theme.palette.primary.main,
                   color: 'white',
                   fontWeight: 600,
-                  fontSize: '0.9rem'
+                  fontSize: { xs: '0.8rem', sm: '0.9rem' }
                 }}
               />
             </Box>
@@ -1600,91 +1638,171 @@ const SuperAdminDashboard: React.FC = () => {
       <Box sx={{ 
         display: 'grid', 
         gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', md: 'repeat(3, 1fr)', lg: 'repeat(6, 1fr)' },
-        gap: 3,
-        mb: 4
+        gap: { xs: 2, sm: 2, md: 3 },
+        mb: { xs: 3, sm: 4 }
       }}>
-        <StyledCard sx={{ p: 3, textAlign: 'center' }}>
-          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', mb: 2 }}>
+        <StyledCard sx={{ p: { xs: 2, sm: 3 }, textAlign: 'center' }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', mb: { xs: 1.5, sm: 2 } }}>
             <Users size={24} color={theme.palette.primary.main} />
           </Box>
-          <Typography variant="h4" sx={{ fontWeight: 700, color: theme.palette.primary.main, mb: 1 }}>
+          <Typography 
+            variant="h4" 
+            sx={{ 
+              fontWeight: 700, 
+              color: theme.palette.primary.main, 
+              mb: 1,
+              fontSize: { xs: '1.5rem', sm: '2rem' }
+            }}
+          >
             {filteredAndSortedUsers.length}
           </Typography>
-          <Typography variant="body2" color="text.secondary">
+          <Typography 
+            variant="body2" 
+            color="text.secondary"
+            sx={{ fontSize: { xs: '0.8rem', sm: '0.875rem' } }}
+          >
             Total Users
           </Typography>
         </StyledCard>
 
-        <StyledCard sx={{ p: 3, textAlign: 'center' }}>
-          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', mb: 2 }}>
+        <StyledCard sx={{ p: { xs: 2, sm: 3 }, textAlign: 'center' }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', mb: { xs: 1.5, sm: 2 } }}>
             <Star size={24} color="#f59e0b" />
           </Box>
-          <Typography variant="h4" sx={{ fontWeight: 700, color: '#f59e0b', mb: 1 }}>
+          <Typography 
+            variant="h4" 
+            sx={{ 
+              fontWeight: 700, 
+              color: '#f59e0b', 
+              mb: 1,
+              fontSize: { xs: '1.5rem', sm: '2rem' }
+            }}
+          >
             {filteredAndSortedUsers.filter((u: any) => u.subscription === 'Premium Plan').length}
           </Typography>
-          <Typography variant="body2" color="text.secondary">
+          <Typography 
+            variant="body2" 
+            color="text.secondary"
+            sx={{ fontSize: { xs: '0.8rem', sm: '0.875rem' } }}
+          >
             Premium Users
           </Typography>
         </StyledCard>
 
-        <StyledCard sx={{ p: 3, textAlign: 'center' }}>
-          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', mb: 2 }}>
+        <StyledCard sx={{ p: { xs: 2, sm: 3 }, textAlign: 'center' }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', mb: { xs: 1.5, sm: 2 } }}>
             <Shield size={24} color="#3b82f6" />
           </Box>
-          <Typography variant="h4" sx={{ fontWeight: 700, color: '#3b82f6', mb: 1 }}>
+          <Typography 
+            variant="h4" 
+            sx={{ 
+              fontWeight: 700, 
+              color: '#3b82f6', 
+              mb: 1,
+              fontSize: { xs: '1.5rem', sm: '2rem' }
+            }}
+          >
             {filteredAndSortedUsers.filter((u: any) => u.subscription === 'Essentials').length}
           </Typography>
-          <Typography variant="body2" color="text.secondary">
+          <Typography 
+            variant="body2" 
+            color="text.secondary"
+            sx={{ fontSize: { xs: '0.8rem', sm: '0.875rem' } }}
+          >
             Essentials Users
           </Typography>
         </StyledCard>
 
-        <StyledCard sx={{ p: 3, textAlign: 'center' }}>
-          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', mb: 2 }}>
+        <StyledCard sx={{ p: { xs: 2, sm: 3 }, textAlign: 'center' }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', mb: { xs: 1.5, sm: 2 } }}>
             <Crown size={24} color="#0077b5" />
           </Box>
-          <Typography variant="h4" sx={{ fontWeight: 700, color: '#0077b5', mb: 1 }}>
+          <Typography 
+            variant="h4" 
+            sx={{ 
+              fontWeight: 700, 
+              color: '#0077b5', 
+              mb: 1,
+              fontSize: { xs: '1.5rem', sm: '2rem' }
+            }}
+          >
             {filteredAndSortedUsers.filter((u: any) => u.subscription === 'Elite').length}
           </Typography>
-          <Typography variant="body2" color="text.secondary">
+          <Typography 
+            variant="body2" 
+            color="text.secondary"
+            sx={{ fontSize: { xs: '0.8rem', sm: '0.875rem' } }}
+          >
             Elite Users
           </Typography>
         </StyledCard>
 
-        <StyledCard sx={{ p: 3, textAlign: 'center' }}>
-          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', mb: 2 }}>
+        <StyledCard sx={{ p: { xs: 2, sm: 3 }, textAlign: 'center' }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', mb: { xs: 1.5, sm: 2 } }}>
             <CheckCircle size={24} color="#10b981" />
           </Box>
-          <Typography variant="h4" sx={{ fontWeight: 700, color: '#10b981', mb: 1 }}>
+          <Typography 
+            variant="h4" 
+            sx={{ 
+              fontWeight: 700, 
+              color: '#10b981', 
+              mb: 1,
+              fontSize: { xs: '1.5rem', sm: '2rem' }
+            }}
+          >
             {filteredAndSortedUsers.filter((u: any) => u.status === 'active').length}
           </Typography>
-          <Typography variant="body2" color="text.secondary">
+          <Typography 
+            variant="body2" 
+            color="text.secondary"
+            sx={{ fontSize: { xs: '0.8rem', sm: '0.875rem' } }}
+          >
             Active Users
           </Typography>
         </StyledCard>
 
-        <StyledCard sx={{ p: 3, textAlign: 'center' }}>
-          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', mb: 2 }}>
+        <StyledCard sx={{ p: { xs: 2, sm: 3 }, textAlign: 'center' }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', mb: { xs: 1.5, sm: 2 } }}>
             <AlertTriangle size={24} color="#ef4444" />
           </Box>
-          <Typography variant="h4" sx={{ fontWeight: 700, color: '#ef4444', mb: 1 }}>
+          <Typography 
+            variant="h4" 
+            sx={{ 
+              fontWeight: 700, 
+              color: '#ef4444', 
+              mb: 1,
+              fontSize: { xs: '1.5rem', sm: '2rem' }
+            }}
+          >
             {filteredAndSortedUsers.filter((u: any) => u.paymentStatus === 'overdue').length}
           </Typography>
-          <Typography variant="body2" color="text.secondary">
+          <Typography 
+            variant="body2" 
+            color="text.secondary"
+            sx={{ fontSize: { xs: '0.8rem', sm: '0.875rem' } }}
+          >
             Overdue Payments
           </Typography>
         </StyledCard>
       </Box>
 
       {/* Users Table */}
-      <StyledCard sx={{ p: 4, mb: 4 }}>
-        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
+      <StyledCard sx={{ p: { xs: 2, sm: 3, md: 4 }, mb: { xs: 3, sm: 4 } }}>
+        <Box sx={{ 
+          display: 'flex', 
+          flexDirection: { xs: 'column', sm: 'row' },
+          justifyContent: 'space-between', 
+          alignItems: { xs: 'flex-start', sm: 'center' }, 
+          mb: { xs: 2, sm: 3 },
+          gap: { xs: 2, sm: 0 }
+        }}>
           <Typography
             variant="h4"
             sx={{
               fontFamily: "Rotunda Regular, sans-serif",
               color: theme.palette.primary.main,
-              fontWeight: 700
+              fontWeight: 700,
+              fontSize: { xs: '1.25rem', sm: '1.5rem', md: '2.125rem' }
             }}
           >
             User Management
@@ -1694,6 +1812,10 @@ const SuperAdminDashboard: React.FC = () => {
             startIcon={<UserPlus size={16} />}
             sx={{
               background: theme.palette.primary.main,
+              width: { xs: '100%', sm: 'auto' },
+              fontSize: { xs: '0.875rem', sm: '1rem' },
+              px: { xs: 2, sm: 3 },
+              py: { xs: 0.75, sm: 1 },
               '&:hover': { background: theme.palette.primary.dark }
             }}
           >
@@ -1702,14 +1824,22 @@ const SuperAdminDashboard: React.FC = () => {
         </Box>
 
         {/* Search and Filters */}
-        <Box sx={{ mb: 3, p: 3, background: '#f8fafc', borderRadius: 2 }}>
-          <Typography variant="h6" sx={{ mb: 2, fontWeight: 600, color: theme.palette.text.primary }}>
+        <Box sx={{ mb: { xs: 2, sm: 3 }, p: { xs: 2, sm: 3 }, background: '#f8fafc', borderRadius: 2 }}>
+          <Typography 
+            variant="h6" 
+            sx={{ 
+              mb: { xs: 1.5, sm: 2 }, 
+              fontWeight: 600, 
+              color: theme.palette.text.primary,
+              fontSize: { xs: '1rem', sm: '1.25rem' }
+            }}
+          >
             <Search size={20} style={{ marginRight: 8, verticalAlign: 'middle' }} />
             Search & Filters
           </Typography>
           
           {/* Search Bar for Name and Email */}
-          <Box sx={{ mb: 3 }}>
+          <Box sx={{ mb: { xs: 2, sm: 3 } }}>
             <TextField
               fullWidth
               size="small"
@@ -1726,53 +1856,66 @@ const SuperAdminDashboard: React.FC = () => {
               sx={{ 
                 '& .MuiOutlinedInput-root': { 
                   borderRadius: 2,
-                  backgroundColor: 'white'
-                } 
+                  backgroundColor: 'white',
+                  fontSize: { xs: '0.875rem', sm: '1rem' }
+                },
+                '& .MuiInputLabel-root': {
+                  fontSize: { xs: '0.875rem', sm: '1rem' }
+                }
               }}
             />
           </Box>
 
           {/* Filter Dropdowns */}
-          <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 2, mb: 2 }}>
+          <Box sx={{ 
+            display: 'grid', 
+            gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', 
+            gap: { xs: 1.5, sm: 2 }, 
+            mb: { xs: 1.5, sm: 2 } 
+          }}>
             <StyledFormControl fullWidth size="small">
-              <InputLabel>Subscription</InputLabel>
+              <InputLabel sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>Subscription</InputLabel>
               <StyledSelect
                 value={filters.subscription}
                 label="Subscription"
                 onChange={(e) => handleFilterChange('subscription', e.target.value as string)}
+                sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}
               >
-                <MenuItem value="">All Subscriptions</MenuItem>
-                <MenuItem value="Normal Plan">Normal</MenuItem>
-                <MenuItem value="Essentials">Essentials</MenuItem>
-                <MenuItem value="Elite">Elite</MenuItem>
-                <MenuItem value="Premium Plan">Premium</MenuItem>
-                <MenuItem value="N/A">FirstStep-Internal</MenuItem>
+                <MenuItem value="" sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>All Subscriptions</MenuItem>
+                <MenuItem value="Normal Plan" sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>Normal</MenuItem>
+                <MenuItem value="Essentials" sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>Essentials</MenuItem>
+                <MenuItem value="Elite" sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>Elite</MenuItem>
+                <MenuItem value="Premium Plan" sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>Premium</MenuItem>
+                <MenuItem value="N/A" sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>FirstStep-Internal</MenuItem>
               </StyledSelect>
             </StyledFormControl>
             <StyledFormControl fullWidth size="small">
-              <InputLabel>Status</InputLabel>
+              <InputLabel sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>Status</InputLabel>
               <StyledSelect
                 value={filters.status}
                 label="Status"
                 onChange={(e) => handleFilterChange('status', e.target.value as string)}
+                sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}
               >
-                <MenuItem value="">All Status</MenuItem>
-                <MenuItem value="active">Active</MenuItem>
-                <MenuItem value="inactive">Inactive</MenuItem>
+                <MenuItem value="" sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>All Status</MenuItem>
+                <MenuItem value="active" sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>Active</MenuItem>
+                <MenuItem value="inactive" sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>Inactive</MenuItem>
               </StyledSelect>
             </StyledFormControl>
           </Box>
 
           {/* Clear Buttons */}
-          <Box sx={{ display: 'flex', gap: 2, alignItems: 'center' }}>
+          <Box sx={{ display: 'flex', gap: { xs: 1.5, sm: 2 }, alignItems: 'center' }}>
             
             <Button
               variant="outlined"
               onClick={() => dispatch(clearFilters())}
               disabled={!filters.role && !filters.subscription && !filters.status}
               sx={{ 
-                height: '40px',
-                minWidth: '120px',
+                height: { xs: '36px', sm: '40px' },
+                minWidth: { xs: '100%', sm: '120px' },
+                fontSize: { xs: '0.875rem', sm: '1rem' },
+                px: { xs: 2, sm: 3 },
                 borderColor: theme.palette.grey[400],
                 color: theme.palette.text.primary,
                 '&:hover': { borderColor: theme.palette.primary.main },
@@ -1788,7 +1931,14 @@ const SuperAdminDashboard: React.FC = () => {
 
           {/* Results Summary */}
           {(searchTerm || filters.role || filters.subscription || filters.status) && (
-            <Typography variant="body2" sx={{ mt: 2, color: theme.palette.text.secondary }}>
+            <Typography 
+              variant="body2" 
+              sx={{ 
+                mt: { xs: 1.5, sm: 2 }, 
+                color: theme.palette.text.secondary,
+                fontSize: { xs: '0.875rem', sm: '1rem' }
+              }}
+            >
               Showing {filteredAndSortedUsers.length} of {users.length} users
               {searchTerm && ` matching "${searchTerm}"`}
               {(filters.role || filters.subscription || filters.status) && ' with selected filters'}
@@ -1798,27 +1948,41 @@ const SuperAdminDashboard: React.FC = () => {
 
         {/* Error State */}
         {!usersLoading && usersError && (
-          <Alert severity="error" sx={{ mb: 2 }}>
-            <AlertTitle>Error Loading Users</AlertTitle>
-            {usersError}
+          <Alert severity="error" sx={{ mb: { xs: 2, sm: 2 } }}>
+            <AlertTitle sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>Error Loading Users</AlertTitle>
+            <Typography sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>
+              {usersError}
+            </Typography>
           </Alert>
         )}
 
         {/* Loading State */}
         {(usersLoading || isLoadingSubscriptions) && (
-          <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', py: 8 }}>
+          <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', py: { xs: 6, sm: 8 } }}>
             <CircularProgress 
               size={60} 
               thickness={4}
               sx={{ 
                 color: theme.palette.primary.main,
-                mb: 3
+                mb: { xs: 2, sm: 3 }
               }} 
             />
-            <Typography variant="h6" sx={{ fontWeight: 600, color: theme.palette.text.primary, mb: 1 }}>
+            <Typography 
+              variant="h6" 
+              sx={{ 
+                fontWeight: 600, 
+                color: theme.palette.text.primary, 
+                mb: 1,
+                fontSize: { xs: '1rem', sm: '1.25rem' }
+              }}
+            >
               {usersLoading ? 'Loading users...' : 'Loading subscriptions...'}
             </Typography>
-            <Typography variant="body2" color="text.secondary">
+            <Typography 
+              variant="body2" 
+              color="text.secondary"
+              sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}
+            >
               {usersLoading ? 'Fetching user data from the server' : 'Fetching subscription details'}
             </Typography>
           </Box>
@@ -1826,25 +1990,36 @@ const SuperAdminDashboard: React.FC = () => {
 
         {/* Users Table */}
         {!usersLoading && !isLoadingSubscriptions && !usersError && (
-          <TableContainer component={Paper} sx={{ borderRadius: 2, overflow: 'hidden' }}>
+          <TableContainer 
+            component={Paper} 
+            sx={{ 
+              borderRadius: 2, 
+              overflow: 'auto',
+              maxHeight: { xs: '400px', sm: '500px', md: '600px' },
+              '& .MuiTable-root': {
+                minWidth: { xs: '1000px', sm: 650 }
+              }
+            }}
+          >
             <Table>
               <TableHead>
                 <TableRow sx={{ background: theme.palette.grey[50] }}>
-                  <TableCell sx={{ fontWeight: 600 }}>User</TableCell>
-                  <TableCell sx={{ fontWeight: 600 }}>Role</TableCell>
-                  <TableCell sx={{ fontWeight: 600 }}>Subscription</TableCell>
-                  <TableCell sx={{ fontWeight: 600 }}>Status</TableCell>
-                  <TableCell sx={{ fontWeight: 600 }}>Payment</TableCell>
-                  <TableCell sx={{ fontWeight: 600 }}>
+                  <TableCell sx={{ fontWeight: 600, fontSize: { xs: '0.875rem', sm: '1rem' } }}>User</TableCell>
+                  <TableCell sx={{ fontWeight: 600, fontSize: { xs: '0.875rem', sm: '1rem' } }}>Role</TableCell>
+                  <TableCell sx={{ fontWeight: 600, fontSize: { xs: '0.875rem', sm: '1rem' } }}>Subscription</TableCell>
+                  <TableCell sx={{ fontWeight: 600, fontSize: { xs: '0.875rem', sm: '1rem' } }}>Status</TableCell>
+                  <TableCell sx={{ fontWeight: 600, fontSize: { xs: '0.875rem', sm: '1rem' } }}>Payment</TableCell>
+                  <TableCell sx={{ fontWeight: 600, fontSize: { xs: '0.875rem', sm: '1rem' } }}>
                     <TableSortLabel
                       active={sortConfig?.key === 'lastLogin'}
                       direction={sortConfig?.key === 'lastLogin' ? sortConfig.direction : 'asc'}
                       onClick={() => handleSort('lastLogin')}
+                      sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}
                     >
                       Last Login
                     </TableSortLabel>
                   </TableCell>
-                  <TableCell sx={{ fontWeight: 600 }}>
+                  <TableCell sx={{ fontWeight: 600, fontSize: { xs: '0.875rem', sm: '1rem' } }}>
                     <TableSortLabel
                       active={sortConfig?.key === 'signupDate'}
                       direction={sortConfig?.key === 'signupDate' ? sortConfig.direction : 'asc'}
@@ -2009,7 +2184,8 @@ const SuperAdminDashboard: React.FC = () => {
           sx: {
             borderRadius: 3,
             boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)',
-            maxHeight: '90vh'
+            maxHeight: { xs: '95vh', sm: '90vh' },
+            m: { xs: 1, sm: 2 }
           }
         }}
       >
@@ -2017,27 +2193,29 @@ const SuperAdminDashboard: React.FC = () => {
           fontFamily: "Rotunda Regular, sans-serif",
           fontWeight: 700,
           color: theme.palette.primary.main,
-          pb: 2
+          pb: 2,
+          fontSize: { xs: '1.25rem', sm: '1.5rem' },
+          px: { xs: 2, sm: 3 }
         }}>
           Edit User: {selectedUser?.name}
         </DialogTitle>
-        <DialogContent sx={{ maxHeight: '70vh', overflow: 'auto' }}>
-          <Box sx={{ mt: 2, display: 'flex', flexDirection: 'column', gap: 3 }}>
+        <DialogContent sx={{ maxHeight: { xs: 'calc(95vh - 180px)', sm: '70vh' }, overflow: 'auto', px: { xs: 2, sm: 3 } }}>
+          <Box sx={{ mt: { xs: 1, sm: 2 }, display: 'flex', flexDirection: 'column', gap: { xs: 2, sm: 3 } }}>
             {editSuccess && (
-              <Alert severity="success" sx={{ mb: 2 }}>
-                <AlertTitle>Success!</AlertTitle>
+              <Alert severity="success" sx={{ mb: 2, fontSize: { xs: '0.875rem', sm: '1rem' } }}>
+                <AlertTitle sx={{ fontSize: { xs: '1rem', sm: '1.25rem' } }}>Success!</AlertTitle>
                 User {selectedUser?.name} updated successfully!
               </Alert>
             )}
             {/* User Information Section */}
             <Accordion defaultExpanded>
               <AccordionSummary expandIcon={<ChevronDown />}>
-                <Typography variant="h6" sx={{ fontWeight: 600 }}>
+                <Typography variant="h6" sx={{ fontWeight: 600, fontSize: { xs: '1rem', sm: '1.25rem' } }}>
                   User Information
                 </Typography>
               </AccordionSummary>
-              <AccordionDetails>
-                <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 3 }}>
+              <AccordionDetails sx={{ px: { xs: 1, sm: 2 } }}>
+                <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', md: 'repeat(auto-fit, minmax(300px, 1fr))' }, gap: { xs: 2, sm: 3 } }}>
                   <StyledTextField
                     fullWidth
                     label="Name"
@@ -2071,18 +2249,21 @@ const SuperAdminDashboard: React.FC = () => {
                     sx={getDisabledFieldStyles(theme)}
                   />
             <StyledFormControl fullWidth error={!!validationErrors.role}>
-              <InputLabel>Role *</InputLabel>
+              <InputLabel sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>Role *</InputLabel>
               <StyledSelect
                 value={editForm.role}
                 label="Role *"
                 onChange={createSelectFieldUpdater('role', setEditForm)}
                 disabled={editForm.status === 'inactive'}
-                sx={getConditionalDisabledStyles(theme, editForm.status === 'inactive')}
+                sx={{
+                  ...getConditionalDisabledStyles(theme, editForm.status === 'inactive'),
+                  fontSize: { xs: '0.875rem', sm: '1rem' }
+                }}
               >
-                      <MenuItem value="User">User</MenuItem>
-                      <MenuItem value="Job Collector">Job Collector</MenuItem>
-                      <MenuItem value="Application Incharge">Application Incharge</MenuItem>
-                      <MenuItem value="Super Admin">Super Admin</MenuItem>
+                      <MenuItem value="User" sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>User</MenuItem>
+                      <MenuItem value="Job Collector" sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>Job Collector</MenuItem>
+                      <MenuItem value="Application Incharge" sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>Application Incharge</MenuItem>
+                      <MenuItem value="Super Admin" sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>Super Admin</MenuItem>
               </StyledSelect>
               {validationErrors.role && (
                 <Typography variant="caption" color="error" sx={{ mt: 1, ml: 2 }}>
@@ -2093,18 +2274,21 @@ const SuperAdminDashboard: React.FC = () => {
             {editForm.role === 'User' ? (
               <>
                 <StyledFormControl fullWidth error={!!validationErrors.subscription}>
-                  <InputLabel>Subscription *</InputLabel>
+                  <InputLabel sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>Subscription *</InputLabel>
                   <StyledSelect
                     value={editForm.subscription}
                     label="Subscription *"
                     onChange={handleSubscriptionChange}
                     disabled={editForm.status === 'inactive'}
-                    sx={getConditionalDisabledStyles(theme, editForm.status === 'inactive')}
+                    sx={{
+                      ...getConditionalDisabledStyles(theme, editForm.status === 'inactive'),
+                      fontSize: { xs: '0.875rem', sm: '1rem' }
+                    }}
                   >
-                          <MenuItem value="Normal Plan">Normal</MenuItem>
-                          <MenuItem value="Essentials">Essentials</MenuItem>
-                          <MenuItem value="Elite">Elite</MenuItem>
-                          <MenuItem value="Premium Plan">Premium</MenuItem>
+                          <MenuItem value="Normal Plan" sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>Normal</MenuItem>
+                          <MenuItem value="Essentials" sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>Essentials</MenuItem>
+                          <MenuItem value="Elite" sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>Elite</MenuItem>
+                          <MenuItem value="Premium Plan" sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>Premium</MenuItem>
                   </StyledSelect>
                   {validationErrors.subscription && (
                     <Typography variant="caption" color="error" sx={{ mt: 1, ml: 2 }}>
@@ -2205,12 +2389,15 @@ const SuperAdminDashboard: React.FC = () => {
                       error={!!validationErrors.applicationRep}
                       required
                     >
-                      <InputLabel>Application Representative</InputLabel>
+                      <InputLabel sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>Application Representative</InputLabel>
                       <StyledSelect
                         value={editForm.applicationRep}
                         onChange={createSelectFieldUpdater('applicationRep', setEditForm)}
                         label="Application Representative"
-                        sx={getConditionalDisabledStyles(theme, editForm.status === 'inactive')}
+                        sx={{
+                          ...getConditionalDisabledStyles(theme, editForm.status === 'inactive'),
+                          fontSize: { xs: '0.875rem', sm: '1rem' }
+                        }}
                       >
                         {isLoadingApplicationIncharge ? (
                           <MenuItem disabled>
@@ -2219,7 +2406,7 @@ const SuperAdminDashboard: React.FC = () => {
                           </MenuItem>
                         ) : applicationInchargeUsers.length > 0 ? (
                           applicationInchargeUsers.map((user) => (
-                            <MenuItem key={user.id || user.user_id} value={user.user_id || user.id}>
+                            <MenuItem key={user.id || user.user_id} value={user.user_id || user.id} sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>
                               {user.name} ({user.email})
                             </MenuItem>
                           ))
@@ -2278,7 +2465,7 @@ const SuperAdminDashboard: React.FC = () => {
                   disabled={editForm.role !== 'User'}
                 />
               }
-              label="Account Active"
+              label={<Typography sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>Account Active</Typography>}
             />
                   </Box>
                 </Box>
@@ -2289,13 +2476,13 @@ const SuperAdminDashboard: React.FC = () => {
             {editForm.role === 'User' && (
               <Accordion>
                 <AccordionSummary expandIcon={<ChevronDown />}>
-                  <Typography variant="h6" sx={{ fontWeight: 600 }}>
+                  <Typography variant="h6" sx={{ fontWeight: 600, fontSize: { xs: '1rem', sm: '1.25rem' } }}>
                     Payments ({editForm.payments.length}/4)
                   </Typography>
                 </AccordionSummary>
-                <AccordionDetails>
+                <AccordionDetails sx={{ px: { xs: 1, sm: 2 } }}>
                   <Box sx={{ mb: 3 }}>
-                    <Typography variant="h6" sx={{ mb: 2, fontWeight: 600 }}>
+                    <Typography variant="h6" sx={{ mb: 2, fontWeight: 600, fontSize: { xs: '1rem', sm: '1.25rem' } }}>
                       Total: ${calculateTotalPayments()}
                     </Typography>
                     
@@ -2324,11 +2511,11 @@ const SuperAdminDashboard: React.FC = () => {
 
                     {/* Add Payment Form */}
                     {editForm.payments.length < 4 && (
-                      <Box sx={{ p: 2, border: '1px dashed #ccc', borderRadius: 2 }}>
-                        <Typography variant="subtitle1" sx={{ mb: 2, fontWeight: 600 }}>
+                      <Box sx={{ p: { xs: 1.5, sm: 2 }, border: '1px dashed #ccc', borderRadius: 2 }}>
+                        <Typography variant="subtitle1" sx={{ mb: 2, fontWeight: 600, fontSize: { xs: '0.875rem', sm: '1rem' } }}>
                           Add Payment
                         </Typography>
-                        <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 2 }}>
+                        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', md: 'repeat(auto-fit, minmax(200px, 1fr))' }, gap: { xs: 1.5, sm: 2 } }}>
                           <LocalizationProvider dateAdapter={AdapterDateFns}>
                             <DatePicker
                               label="Date"
@@ -2347,18 +2534,21 @@ const SuperAdminDashboard: React.FC = () => {
                             />
                           </LocalizationProvider>
                           <FormControl fullWidth size="small">
-                            <InputLabel>Payment Type</InputLabel>
+                            <InputLabel sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>Payment Type</InputLabel>
                             <Select
                               value={newPayment.type}
                               label="Payment Type"
                               onChange={(e) => setNewPayment(prev => ({ ...prev, type: e.target.value }))}
-                              sx={getDatePickerStyles()}
+                              sx={{
+                                ...getDatePickerStyles(),
+                                fontSize: { xs: '0.875rem', sm: '1rem' }
+                              }}
                             >
-                              <MenuItem value="UPI">UPI</MenuItem>
-                              <MenuItem value="Credit Card">Credit Card</MenuItem>
-                              <MenuItem value="Net Banking">Net Banking</MenuItem>
-                              <MenuItem value="Digital Wallet">Digital Wallet</MenuItem>
-                              <MenuItem value="Cash">Cash</MenuItem>
+                              <MenuItem value="UPI" sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>UPI</MenuItem>
+                              <MenuItem value="Credit Card" sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>Credit Card</MenuItem>
+                              <MenuItem value="Net Banking" sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>Net Banking</MenuItem>
+                              <MenuItem value="Digital Wallet" sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>Digital Wallet</MenuItem>
+                              <MenuItem value="Cash" sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>Cash</MenuItem>
               </Select>
             </FormControl>
                           <TextField
@@ -2370,7 +2560,7 @@ const SuperAdminDashboard: React.FC = () => {
                             onChange={(e) => setNewPayment(prev => ({ ...prev, amount: e.target.value }))}
                             sx={getDatePickerStyles()}
                           />
-                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                          <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 0.5, sm: 1 }, flexWrap: 'wrap' }}>
                             <input
                               type="file"
                               accept=".pdf,.png,.jpg,.jpeg"
@@ -2386,8 +2576,12 @@ const SuperAdminDashboard: React.FC = () => {
                                 variant="outlined"
                                 component="span"
                                 size="small"
-                                startIcon={<Upload size={16} />}
-                                sx={{ borderRadius: 2 }}
+                                startIcon={<Upload size={14} />}
+                                sx={{ 
+                                  borderRadius: 2,
+                                  fontSize: { xs: '0.75rem', sm: '0.875rem' },
+                                  px: { xs: 1, sm: 1.5 }
+                                }}
                               >
                                 Attachment
                               </Button>
@@ -2397,9 +2591,13 @@ const SuperAdminDashboard: React.FC = () => {
                               size="small"
                               onClick={handleAddPayment}
                               disabled={!newPayment.date || !newPayment.type || !newPayment.amount}
-                              sx={{ borderRadius: 2 }}
+                              sx={{ 
+                                borderRadius: 2,
+                                fontSize: { xs: '0.75rem', sm: '0.875rem' },
+                                minWidth: { xs: 'auto', sm: 40 }
+                              }}
                             >
-                              <Plus size={16} />
+                              <Plus size={14} />
                             </Button>
                           </Box>
                         </Box>
@@ -2414,33 +2612,33 @@ const SuperAdminDashboard: React.FC = () => {
             {editForm.role === 'User' && (
             <Accordion>
               <AccordionSummary expandIcon={<ChevronDown />}>
-                <Typography variant="h6" sx={{ fontWeight: 600 }}>
+                <Typography variant="h6" sx={{ fontWeight: 600, fontSize: { xs: '1rem', sm: '1.25rem' } }}>
                   Attachments
                 </Typography>
               </AccordionSummary>
-              <AccordionDetails>
+              <AccordionDetails sx={{ px: { xs: 1, sm: 2 } }}>
                 <Box sx={{ mb: 3 }}>
                   {/* Upload Status Summary */}
-                  <Box sx={{ mb: 3, p: 2, backgroundColor: '#f0f9ff', borderRadius: 2, border: '1px solid #0ea5e9' }}>
-                    <Typography variant="h6" sx={{ mb: 2, fontWeight: 600, color: '#0369a1' }}>
+                  <Box sx={{ mb: 3, p: { xs: 1.5, sm: 2 }, backgroundColor: '#f0f9ff', borderRadius: 2, border: '1px solid #0ea5e9' }}>
+                    <Typography variant="h6" sx={{ mb: 2, fontWeight: 600, color: '#0369a1', fontSize: { xs: '1rem', sm: '1.25rem' } }}>
                       📊 Upload Status Summary
                     </Typography>
-                    <Box sx={{ display: 'flex', gap: 3, flexWrap: 'wrap' }}>
+                    <Box sx={{ display: 'flex', gap: { xs: 1.5, sm: 3 }, flexWrap: 'wrap' }}>
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                        <Box sx={{ width: 12, height: 12, backgroundColor: '#10b981', borderRadius: '50%' }}></Box>
-                        <Typography variant="body2" sx={{ color: '#065f46' }}>
+                        <Box sx={{ width: { xs: 10, sm: 12 }, height: { xs: 10, sm: 12 }, backgroundColor: '#10b981', borderRadius: '50%' }}></Box>
+                        <Typography variant="body2" sx={{ color: '#065f46', fontSize: { xs: '0.75rem', sm: '0.875rem' } }}>
                           <strong>{editForm.attachments.defaultAttachments.filter(a => a.isUploaded).length}</strong> Uploaded
                         </Typography>
                       </Box>
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                        <Box sx={{ width: 12, height: 12, backgroundColor: '#f59e0b', borderRadius: '50%' }}></Box>
-                        <Typography variant="body2" sx={{ color: '#92400e' }}>
+                        <Box sx={{ width: { xs: 10, sm: 12 }, height: { xs: 10, sm: 12 }, backgroundColor: '#f59e0b', borderRadius: '50%' }}></Box>
+                        <Typography variant="body2" sx={{ color: '#92400e', fontSize: { xs: '0.75rem', sm: '0.875rem' } }}>
                           <strong>{editForm.attachments.defaultAttachments.filter(a => !a.isUploaded).length}</strong> Pending
                         </Typography>
                       </Box>
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                        <Box sx={{ width: 12, height: 12, backgroundColor: '#3b82f6', borderRadius: '50%' }}></Box>
-                        <Typography variant="body2" sx={{ color: '#1e40af' }}>
+                        <Box sx={{ width: { xs: 10, sm: 12 }, height: { xs: 10, sm: 12 }, backgroundColor: '#3b82f6', borderRadius: '50%' }}></Box>
+                        <Typography variant="body2" sx={{ color: '#1e40af', fontSize: { xs: '0.75rem', sm: '0.875rem' } }}>
                           <strong>{editForm.attachments.additionalDocuments.length}</strong> Additional Documents
                         </Typography>
                       </Box>
@@ -2448,15 +2646,15 @@ const SuperAdminDashboard: React.FC = () => {
                   </Box>
 
                   {/* Default Attachments */}
-                  <Typography variant="h6" sx={{ mb: 2, fontWeight: 600, color: theme.palette.primary.main }}>
+                  <Typography variant="h6" sx={{ mb: 2, fontWeight: 600, color: theme.palette.primary.main, fontSize: { xs: '1rem', sm: '1.25rem' } }}>
                     Default Attachments (Required)
                   </Typography>
                   
                   {/* Individual Attachment Fields */}
-                  <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 3, mb: 3 }}>
+                  <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', md: 'repeat(auto-fit, minmax(300px, 1fr))' }, gap: { xs: 2, sm: 3 }, mb: 3 }}>
                     {/* Initial Resume */}
-                    <Box sx={{ p: 3, border: '1px solid #e0e0e0', borderRadius: 2, backgroundColor: '#fafafa' }}>
-                      <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 2, color: theme.palette.primary.main }}>
+                    <Box sx={{ p: { xs: 2, sm: 3 }, border: '1px solid #e0e0e0', borderRadius: 2, backgroundColor: '#fafafa' }}>
+                      <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 2, color: theme.palette.primary.main, fontSize: { xs: '0.875rem', sm: '1rem' } }}>
                         📄 Initial Resume
                       </Typography>
                       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
@@ -2926,14 +3124,23 @@ const SuperAdminDashboard: React.FC = () => {
         
           </Box>
         </DialogContent>
-        <DialogActions sx={{ p: 3, pt: 1 }}>
+        <DialogActions sx={{ 
+          p: { xs: 2, sm: 3 }, 
+          pt: 1,
+          flexDirection: { xs: 'column', sm: 'row' },
+          gap: { xs: 1, sm: 2 }
+        }}>
           <Button
             onClick={handleCloseEditModal}
             sx={{
               color: theme.palette.text.secondary,
               fontWeight: 600,
-              borderRadius: 2
+              borderRadius: 2,
+              width: { xs: '100%', sm: 'auto' },
+              fontSize: { xs: '0.875rem', sm: '1rem' },
+              py: { xs: 1, sm: 1 }
             }}
+            fullWidth={isMobile}
           >
             Cancel
           </Button>
@@ -2943,11 +3150,14 @@ const SuperAdminDashboard: React.FC = () => {
             sx={{
               background: theme.palette.primary.main,
               '&:hover': { background: theme.palette.primary.dark },
-              px: 3,
-              py: 1,
+              px: { xs: 2, sm: 3 },
+              py: { xs: 1, sm: 1 },
               fontWeight: 600,
-              borderRadius: 2
+              borderRadius: 2,
+              width: { xs: '100%', sm: 'auto' },
+              fontSize: { xs: '0.875rem', sm: '1rem' }
             }}
+            fullWidth={isMobile}
           >
             Save Changes
           </Button>

@@ -89,18 +89,20 @@ const ContentDisplay: React.FC<{
   theme
 }) => {
      return (
-     <Card elevation={3} sx={{ borderRadius: 3, overflow: 'hidden', minHeight: '1000px' }}>
-       <CardContent sx={{ p: 3, minHeight: '980px' }}>
+     <Card elevation={3} sx={{ borderRadius: 3, overflow: 'hidden', minHeight: { xs: 'auto', sm: '1000px' } }}>
+       <CardContent sx={{ p: { xs: 2, sm: 3 }, minHeight: { xs: 'auto', sm: '980px' } }}>
         <Typography
           variant="h6"
           sx={{
             fontFamily: "Rotunda Regular, sans-serif",
             fontWeight: 600,
-            mb: 3,
+            mb: { xs: 2, sm: 3 },
             color: theme.palette.primary.main,
             display: 'flex',
             alignItems: 'center',
-            gap: 1
+            gap: 1,
+            fontSize: { xs: '1rem', sm: '1.25rem' },
+            flexWrap: 'wrap'
           }}
         >
           {contentConfig.contentIcon}
@@ -108,8 +110,11 @@ const ContentDisplay: React.FC<{
         </Typography>
 
         {selectedDate && !isDateSelectable(selectedDate) && (
-          <Alert severity="warning" sx={{ mb: 3, borderRadius: 2 }}>
-            <Typography variant="body2">
+          <Alert severity="warning" sx={{ mb: { xs: 2, sm: 3 }, borderRadius: 2 }}>
+            <Typography 
+              variant="body2"
+              sx={{ fontSize: { xs: '0.8rem', sm: '0.875rem' } }}
+            >
               This date is not available for selection. Please choose a date on or after {premiumStartDate?.format('MMM DD, YYYY')}.
             </Typography>
           </Alert>
@@ -121,7 +126,7 @@ const ContentDisplay: React.FC<{
             ref={scrollContainerRef}
             onScroll={handleScroll}
             sx={{
-              maxHeight: '880px',
+              maxHeight: { xs: '60vh', sm: '880px' },
               overflowY: 'auto',
               pr: 1,
               '&::-webkit-scrollbar': {
@@ -138,13 +143,13 @@ const ContentDisplay: React.FC<{
               msOverflowStyle: 'none', // IE and Edge
             }}
           >
-            <Stack spacing={2}>
+            <Stack spacing={{ xs: 1.5, sm: 2 }}>
               {currentItems.map((item: any) => (
                 <Paper
                   key={item.id}
                   elevation={1}
                   sx={{
-                    p: 2,
+                    p: { xs: 1.5, sm: 2 },
                     borderRadius: 2,
                     border: '1px solid',
                     borderColor: 'divider',
@@ -162,10 +167,13 @@ const ContentDisplay: React.FC<{
               {hasMoreItems && (
                 <Box sx={{ 
                   textAlign: 'center', 
-                  py: 2,
+                  py: { xs: 1.5, sm: 2 },
                   color: 'text.secondary'
                 }}>
-                  <Typography variant="body2">
+                  <Typography 
+                    variant="body2"
+                    sx={{ fontSize: { xs: '0.8rem', sm: '0.875rem' } }}
+                  >
                     Scroll down to load more...
                   </Typography>
                 </Box>
@@ -175,14 +183,23 @@ const ContentDisplay: React.FC<{
         ) : (
           <Box sx={{ 
             textAlign: 'center', 
-            py: 8,
+            py: { xs: 4, sm: 8 },
             color: 'text.secondary'
           }}>
             {contentConfig.emptyStateIcon}
-            <Typography variant="h6" sx={{ mb: 1 }}>
+            <Typography 
+              variant="h6" 
+              sx={{ 
+                mb: 1,
+                fontSize: { xs: '1rem', sm: '1.25rem' }
+              }}
+            >
               {contentConfig.emptyStateTitle}
             </Typography>
-            <Typography variant="body2">
+            <Typography 
+              variant="body2"
+              sx={{ fontSize: { xs: '0.8rem', sm: '0.875rem' } }}
+            >
               {contentConfig.emptyStateMessage}
             </Typography>
           </Box>
@@ -210,17 +227,17 @@ const SupportSection: React.FC<{
 }) => {
      return (
      <Box>
-       <Card elevation={3} sx={{ borderRadius: 3, overflow: 'hidden', minHeight: '120px', width: '100%' }}>
-         <CardContent sx={{ p: 2, minHeight: '100px' }}>
+       <Card elevation={3} sx={{ borderRadius: 3, overflow: 'hidden', minHeight: { xs: 'auto', sm: '120px' }, width: '100%' }}>
+         <CardContent sx={{ p: { xs: 1.5, sm: 2 }, minHeight: { xs: 'auto', sm: '100px' } }}>
                                 <Typography
              variant="h6"
              sx={{
                fontFamily: "Rotunda Regular, sans-serif",
                fontWeight: 600,
-               mb: 1.5,
+               mb: { xs: 1, sm: 1.5 },
                color: 'primary.main',
                textAlign: 'center',
-               fontSize: '1.1rem'
+               fontSize: { xs: '0.95rem', sm: '1.1rem' }
              }}
            >
              Need Help?
@@ -229,10 +246,10 @@ const SupportSection: React.FC<{
                      <Box sx={{ 
              display: 'flex',
              flexDirection: { xs: 'column', md: 'row' },
-             gap: 1,
+             gap: { xs: 1, sm: 1 },
              alignItems: 'center',
              justifyContent: 'center',
-             minHeight: '60px'
+             minHeight: { xs: 'auto', sm: '60px' }
            }}>
              {/* Contact Button */}
                             <Button
@@ -241,12 +258,12 @@ const SupportSection: React.FC<{
                  size="large"
                  onClick={handleContactClick}
                  sx={{
-                   minWidth: '160px',
-                   py: 1.5,
-                   px: 3,
+                   minWidth: { xs: '100%', sm: '160px' },
+                   py: { xs: 1.25, sm: 1.5 },
+                   px: { xs: 2, sm: 3 },
                    borderRadius: 3,
                    textTransform: 'none',
-                   fontSize: '1rem',
+                   fontSize: { xs: '0.9rem', sm: '1rem' },
                    fontWeight: 600
                  }}
                >
@@ -262,7 +279,9 @@ const SupportSection: React.FC<{
                 PaperProps={{
                   sx: {
                     borderRadius: 3,
-                    p: 1
+                    p: 1,
+                    m: { xs: 2, sm: 4 },
+                    maxHeight: { xs: '90vh', sm: 'auto' }
                   }
                 }}
               >
@@ -271,23 +290,26 @@ const SupportSection: React.FC<{
                   fontFamily: "Rotunda Regular, sans-serif",
                   fontWeight: 600,
                   color: 'primary.main',
-                  pb: 1
+                  pb: 1,
+                  fontSize: { xs: '1rem', sm: '1.25rem' },
+                  px: { xs: 2, sm: 3 },
+                  pt: { xs: 2, sm: 3 }
                 }}>
                   Choose Contact Method
                 </DialogTitle>
-                                 <DialogContent sx={{ pt: 2 }}>
-                   <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+                                 <DialogContent sx={{ pt: { xs: 1.5, sm: 2 }, px: { xs: 2, sm: 3 } }}>
+                   <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 2, sm: 3 } }}>
                                            <Button
                         variant="contained"
                         size="large"
                         onClick={handleSupportChannel}
                         startIcon={<MessageCircle size={24} />}
                         sx={{
-                          py: 3,
-                          px: 4,
+                          py: { xs: 2, sm: 3 },
+                          px: { xs: 3, sm: 4 },
                           borderRadius: 3,
                           textTransform: 'none',
-                          fontSize: '1.1rem',
+                          fontSize: { xs: '0.95rem', sm: '1.1rem' },
                           fontWeight: 700,
                           boxShadow: '0 4px 12px rgba(0, 0, 0, 0.15)',
                           '&:hover': {
@@ -305,11 +327,11 @@ const SupportSection: React.FC<{
                         onClick={handleWhatsAppGroup}
                         startIcon={<MessageCircle size={24} />}
                         sx={{
-                          py: 3,
-                          px: 4,
+                          py: { xs: 2, sm: 3 },
+                          px: { xs: 3, sm: 4 },
                           borderRadius: 3,
                           textTransform: 'none',
-                          fontSize: '1.1rem',
+                          fontSize: { xs: '0.95rem', sm: '1.1rem' },
                           fontWeight: 700,
                           boxShadow: '0 4px 12px rgba(0, 0, 0, 0.15)',
                           '&:hover': {
@@ -323,14 +345,18 @@ const SupportSection: React.FC<{
                       </Button>
                    </Box>
                  </DialogContent>
-                <DialogActions sx={{ p: 2, pt: 0 }}>
+                <DialogActions sx={{ p: { xs: 2, sm: 2 }, pt: 0, gap: { xs: 1, sm: 2 } }}>
                   <Button 
                     onClick={handleCloseDialog}
                     variant="outlined"
                     sx={{
                       borderRadius: 2,
                       textTransform: 'none',
-                      fontWeight: 600
+                      fontWeight: 600,
+                      fontSize: { xs: '0.8rem', sm: '0.875rem' },
+                      px: { xs: 2, sm: 3 },
+                      py: { xs: 0.75, sm: 1 },
+                      width: { xs: '100%', sm: 'auto' }
                     }}
                   >
                     Cancel
@@ -345,12 +371,12 @@ const SupportSection: React.FC<{
                  size="large"
                  onClick={handleReportBug}
                  sx={{
-                   minWidth: '160px',
-                   py: 1.5,
-                   px: 3,
+                   minWidth: { xs: '100%', sm: '160px' },
+                   py: { xs: 1.25, sm: 1.5 },
+                   px: { xs: 2, sm: 3 },
                    borderRadius: 3,
                    textTransform: 'none',
-                   fontSize: '1rem',
+                   fontSize: { xs: '0.9rem', sm: '1rem' },
                    fontWeight: 600,
                    borderWidth: 2,
                    '&:hover': {
@@ -1092,7 +1118,10 @@ const FirstStepUnifiedLayout: React.FC<PageLayoutProps> = ({
                 <Button
                   startIcon={<ArrowLeft size={20} />}
                   onClick={handleBackToDashboard}
-                  sx={{ mb: 2 }}
+                  sx={{ 
+                    mb: 2,
+                    fontSize: { xs: '0.875rem', sm: '1rem' }
+                  }}
                 >
                   {backButtonText}
                 </Button>
@@ -1106,7 +1135,9 @@ const FirstStepUnifiedLayout: React.FC<PageLayoutProps> = ({
                     color: theme.palette.primary.main,
                     display: 'flex',
                     alignItems: 'center',
-                    gap: 2
+                    gap: { xs: 1, sm: 2 },
+                    fontSize: { xs: '1.5rem', sm: '2rem', md: '2.125rem' },
+                    flexWrap: 'wrap'
                   }}
                 >
                   {icon}
@@ -1114,7 +1145,14 @@ const FirstStepUnifiedLayout: React.FC<PageLayoutProps> = ({
                 </Typography>
               )}
               {subtitle && (
-                <Typography variant="body1" color="text.secondary" sx={{ mt: 1 }}>
+                <Typography 
+                  variant="body1" 
+                  color="text.secondary" 
+                  sx={{ 
+                    mt: 1,
+                    fontSize: { xs: '0.875rem', sm: '1rem' }
+                  }}
+                >
                   {subtitle}
                 </Typography>
               )}
@@ -1126,37 +1164,53 @@ const FirstStepUnifiedLayout: React.FC<PageLayoutProps> = ({
             <Box sx={{ 
               display: 'grid',
               gridTemplateColumns: { xs: '1fr', md: '1fr 2fr' },
-              gap: 4,
+              gap: { xs: 2, sm: 3, md: 4 },
               alignItems: 'start'
             }}>
               <Box>
                 <Card elevation={3} sx={{ borderRadius: 3, overflow: 'hidden' }}>
-                  <CardContent sx={{ p: 3 }}>
+                  <CardContent sx={{ p: { xs: 2, sm: 3 } }}>
                     <Typography
                       variant="h6"
                       sx={{
                         fontFamily: "Rotunda Regular, sans-serif",
                         fontWeight: 600,
-                        mb: 3,
+                        mb: { xs: 2, sm: 3 },
                         color: theme.palette.primary.main,
                         display: 'flex',
                         alignItems: 'center',
-                        gap: 1
+                        gap: 1,
+                        fontSize: { xs: '1rem', sm: '1.25rem' }
                       }}
                     >
-                      <Calendar size={24} />
+                      <Calendar size={20} style={{ width: '20px', height: '20px' }} />
                       Select Date
                     </Typography>
 
                     <Alert 
                       severity="info" 
                       icon={<Crown size={20} />}
-                      sx={{ mb: 3, borderRadius: 2 }}
+                      sx={{ 
+                        mb: { xs: 2, sm: 3 }, 
+                        borderRadius: 2,
+                        fontSize: { xs: '0.875rem', sm: '1rem' }
+                      }}
                     >
-                      <Typography variant="body2" sx={{ fontWeight: 600, mb: 0.5 }}>
+                      <Typography 
+                        variant="body2" 
+                        sx={{ 
+                          fontWeight: 600, 
+                          mb: 0.5,
+                          fontSize: { xs: '0.8rem', sm: '0.875rem' }
+                        }}
+                      >
                         Premium Subscription Active
                       </Typography>
-                      <Typography variant="caption" color="text.secondary">
+                      <Typography 
+                        variant="caption" 
+                        color="text.secondary"
+                        sx={{ fontSize: { xs: '0.7rem', sm: '0.75rem' } }}
+                      >
                         Valid from {premiumStartDate?.format('MMM DD, YYYY')} to {premiumEndDate?.format('MMM DD, YYYY')}
                       </Typography>
                     </Alert>
@@ -1186,29 +1240,79 @@ const FirstStepUnifiedLayout: React.FC<PageLayoutProps> = ({
                     </LocalizationProvider>
 
                     {selectedDate && (
-                      <Box sx={{ mt: 3, p: 2, bgcolor: 'grey.50', borderRadius: 2 }}>
-                        <Typography variant="body2" color="text.secondary">
+                      <Box sx={{ 
+                        mt: { xs: 2, sm: 3 }, 
+                        p: { xs: 1.5, sm: 2 }, 
+                        bgcolor: 'grey.50', 
+                        borderRadius: 2 
+                      }}>
+                        <Typography 
+                          variant="body2" 
+                          color="text.secondary"
+                          sx={{ fontSize: { xs: '0.8rem', sm: '0.875rem' } }}
+                        >
                           Selected: {selectedDate.format('MMMM DD, YYYY')}
                         </Typography>
-                        <Typography variant="body2" color="text.secondary">
+                        <Typography 
+                          variant="body2" 
+                          color="text.secondary"
+                          sx={{ fontSize: { xs: '0.8rem', sm: '0.875rem' } }}
+                        >
                           Resumes: {selectedDateItems.length}
                         </Typography>
                         {!isDateSelectable(selectedDate) && (
-                          <Typography variant="caption" color="error" sx={{ mt: 1, display: 'block' }}>
+                          <Typography 
+                            variant="caption" 
+                            color="error" 
+                            sx={{ 
+                              mt: 1, 
+                              display: 'block',
+                              fontSize: { xs: '0.7rem', sm: '0.75rem' }
+                            }}
+                          >
                             ⚠️ Date not available (before premium start date)
                           </Typography>
                         )}
                       </Box>
                     )}
 
-                    <Box sx={{ mt: 3, p: 2, bgcolor: 'warning.50', borderRadius: 2, border: `1px solid ${theme.palette.warning.light}` }}>
-                      <Typography variant="body2" color="warning.dark" sx={{ fontWeight: 600, mb: 1 }}>
+                    <Box sx={{ 
+                      mt: { xs: 2, sm: 3 }, 
+                      p: { xs: 1.5, sm: 2 }, 
+                      bgcolor: 'warning.50', 
+                      borderRadius: 2, 
+                      border: `1px solid ${theme.palette.warning.light}` 
+                    }}>
+                      <Typography 
+                        variant="body2" 
+                        color="warning.dark" 
+                        sx={{ 
+                          fontWeight: 600, 
+                          mb: 1,
+                          fontSize: { xs: '0.8rem', sm: '0.875rem' }
+                        }}
+                      >
                         Date Selection Rules:
                       </Typography>
-                      <Typography variant="caption" color="warning.dark" sx={{ display: 'block', mb: 0.5 }}>
+                      <Typography 
+                        variant="caption" 
+                        color="warning.dark" 
+                        sx={{ 
+                          display: 'block', 
+                          mb: 0.5,
+                          fontSize: { xs: '0.7rem', sm: '0.75rem' }
+                        }}
+                      >
                         • Cannot select dates before premium start ({premiumStartDate?.format('MMM DD, YYYY')})
                       </Typography>
-                      <Typography variant="caption" color="warning.dark" sx={{ display: 'block' }}>
+                      <Typography 
+                        variant="caption" 
+                        color="warning.dark" 
+                        sx={{ 
+                          display: 'block',
+                          fontSize: { xs: '0.7rem', sm: '0.75rem' }
+                        }}
+                      >
                         • Can select any date from premium start onwards (including past dates)
                       </Typography>
                     </Box>

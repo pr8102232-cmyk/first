@@ -35,6 +35,11 @@ import {
   FileText,
   Plus,
   X,
+  FileEdit,
+  CreditCard,
+  Lock,
+  Settings,
+  FileText as FileTextIcon,
 } from 'lucide-react';
 import { useSelector } from 'react-redux';
 import { useNavigate, useLocation } from 'react-router-dom';
@@ -66,11 +71,15 @@ const navItems = [
 ];
 
 // Auth buttons (Login/Signup)
-const AuthButtons: React.FC = () => {
+const AuthButtons: React.FC<{ ignoreLoading?: boolean }> = ({ ignoreLoading = false }) => {
   const { loginWithRedirect, isAuthenticated, isLoading } = useAuth0();
 
-  // Don't show buttons while loading or if authenticated
-  if (isLoading || isAuthenticated) return null;
+  // Don't show buttons if authenticated
+  // For mobile menu, ignore loading state to show buttons immediately
+  if (isAuthenticated) return null;
+  
+  // If not ignoring loading and still loading, show a placeholder or return null
+  if (!ignoreLoading && isLoading) return null;
 
   const handleSignUp = () => {
     loginWithRedirect({
@@ -88,7 +97,7 @@ const AuthButtons: React.FC = () => {
   };
 
   return (
-    <Box sx={{ display: 'flex', gap: 1 }}>
+    <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, gap: { xs: 1.5, sm: 1 }, width: { xs: '100%', sm: 'auto' }, alignItems: 'stretch' }}>
       <Button
         onClick={handleSignIn}
         variant="outlined"
@@ -97,8 +106,14 @@ const AuthButtons: React.FC = () => {
           textTransform: "none", 
           fontWeight: 600, 
           borderRadius: 2,
-          borderColor: theme => theme.palette.primary.main,
-          color: theme => theme.palette.primary.main,
+          borderColor: (theme: any) => theme.palette.primary.main,
+          color: (theme: any) => `${theme.palette.primary.main} !important`,
+          width: { xs: '100%', sm: 'auto' },
+          fontSize: { xs: '0.875rem', sm: '1rem' },
+          py: { xs: 1.25, sm: 0.75 },
+          px: { xs: 3, sm: 2 },
+          display: 'block',
+          minWidth: { xs: '100%', sm: 'auto' },
           '&:hover': {
             borderColor: theme => theme.palette.primary.dark,
             backgroundColor: 'rgba(2, 51, 69, 0.04)',
@@ -116,6 +131,12 @@ const AuthButtons: React.FC = () => {
           fontWeight: 600, 
           borderRadius: 2,
           boxShadow: '0 4px 12px rgba(2, 51, 69, 0.3)',
+          width: { xs: '100%', sm: 'auto' },
+          fontSize: { xs: '0.875rem', sm: '1rem' },
+          py: { xs: 1.25, sm: 0.75 },
+          px: { xs: 3, sm: 2 },
+          display: 'block',
+          minWidth: { xs: '100%', sm: 'auto' },
           '&:hover': {
             boxShadow: '0 6px 20px rgba(2, 51, 69, 0.4)',
             transform: 'translateY(-1px)',
@@ -138,23 +159,25 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
   const { user: mockUser } = userInformation || {};
   const directPremiumSubscription = useSelector((state: any) => state.userInformation?.premiumSubscription);
 
-  const { logout, isAuthenticated, user: auth0User, isLoading: auth0Loading } = useAuth0();
+  const { logout, isAuthenticated, user: auth0User, isLoading: auth0Loading, loginWithRedirect } = useAuth0();
   
   // Use Auth0 user if authenticated, otherwise mock data
   const user = isAuthenticated && auth0User ? auth0User : mockUser;
 
-  // Check if user has premium subscription
-  const isPremiumUser = directPremiumSubscription?.type === 'Premium Plan';
+  // Check if user has paid subscription (Essentials, Elite, or Premium Plan)
+  const isPaidUser = ['Premium Plan', 'Elite', 'Essentials', 'Premium'].includes(directPremiumSubscription?.type);
 
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [faqModalOpen, setFaqModalOpen] = useState(false);
   const [notificationAnchor, setNotificationAnchor] = useState<null | HTMLElement>(null);
+  const [moreMenuAnchor, setMoreMenuAnchor] = useState<null | HTMLElement>(null);
   const [hasCompletedInitialAuthCheck, setHasCompletedInitialAuthCheck] = useState(false);
   const isFirstRender = useRef(true);
   const open = Boolean(anchorEl);
   const notificationOpen = Boolean(notificationAnchor);
+  const moreMenuOpen = Boolean(moreMenuAnchor);
 
   // Get user ID for notifications
   const userId = user?.sub || user?.user_id || user?.id;
@@ -182,11 +205,8 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
           setHasCompletedInitialAuthCheck(true);
         }
       } else {
-        // If not authenticated, wait a bit to ensure session restoration had a chance
-        const timer = setTimeout(() => {
-          setHasCompletedInitialAuthCheck(true);
-        }, 1000);
-        return () => clearTimeout(timer);
+        // If not authenticated, set immediately to show navbar for landing page
+        setHasCompletedInitialAuthCheck(true);
       }
     }
   }, [auth0Loading, isAuthenticated, userInformation?.user, userInformation?.userRole]);
@@ -202,8 +222,9 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
   
   // Comprehensive loading check - check if we're still determining authentication status
   // Wait for both Auth0 AND Redux user information to be ready
+  // For non-authenticated users, don't wait - show navbar immediately
   const isUserInfoLoading = isAuthenticated && (!userInformation?.user || userInformation?.userRole === undefined);
-  const isLoadingAuth = isFirstRender.current || auth0Loading || isUserInfoLoading || !hasCompletedInitialAuthCheck;
+  const isLoadingAuth = isAuthenticated ? (isFirstRender.current || auth0Loading || isUserInfoLoading || !hasCompletedInitialAuthCheck) : false;
   
   // Debug logging
   console.log('🔍 Navbar Loading State:', {
@@ -254,7 +275,7 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
           { label: 'Communications', icon: MessageSquare, path: '/super-admin/communications', segment: 'communications' }
         ]
       : navItems
-    : isPremiumUser
+    : isPaidUser
     ? [
         { label: 'Dashboard', icon: Home, path: '/dashboard', segment: 'dashboard' },
         { label: 'Add Job', icon: Plus, path: '/add-job', segment: 'add-job' },
@@ -274,8 +295,48 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
   };
 
   // Navigation handler
-  const handleNavigation = (path: string) => {
-    navigate(path);
+  const handleNavigation = (path: string, event?: React.MouseEvent<HTMLElement>) => {
+    // If it's "More", show menu instead of navigating
+    if (path === '/more' && event) {
+      setMoreMenuAnchor(event.currentTarget);
+    } else {
+      navigate(path);
+    }
+  };
+
+  // Handle More menu close
+  const handleMoreMenuClose = () => {
+    setMoreMenuAnchor(null);
+  };
+
+  // Handle More menu item click
+  const handleMoreMenuItemClick = (action: string) => {
+    handleMoreMenuClose();
+    // Handle different actions
+    switch (action) {
+      case 'intake-form':
+        console.log('Navigate to Intake Form');
+        // Add navigation logic here
+        break;
+      case 'payment-details':
+        console.log('Navigate to Payment Details');
+        // Add navigation logic here
+        break;
+      case 'change-password':
+        console.log('Navigate to Change Password');
+        // Add navigation logic here
+        break;
+      case 'notification-settings':
+        console.log('Navigate to Notification Settings');
+        // Add navigation logic here
+        break;
+      case 'terms-and-conditions':
+        console.log('Navigate to Terms and Conditions');
+        // Add navigation logic here
+        break;
+      default:
+        break;
+    }
   };
 
   const handleNotificationClick = async (event: React.MouseEvent<HTMLElement>) => {
@@ -297,6 +358,21 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
   };
 
   // Direct logout - Auth0 handles state clearing and redirect
+  const handleSignIn = () => {
+    loginWithRedirect({
+      appState: { returnTo: window.location.pathname }
+    });
+  };
+
+  const handleSignUp = () => {
+    loginWithRedirect({
+      appState: { returnTo: window.location.pathname },
+      authorizationParams: {
+        screen_hint: 'signup'
+      }
+    });
+  };
+
   const handleBookACallClick = (e?: React.MouseEvent) => {
     if (e) {
       e.preventDefault();
@@ -387,12 +463,12 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
           ) : (
             filteredNavItems.map((item) => {
             const IconComponent = item.icon;
-            const isActive = location.pathname === item.path;
+            const isActive = location.pathname === item.path || (item.path === '/more' && moreMenuOpen);
             return (
               <ListItem key={item.label} disablePadding sx={{ mb: 1 }}>
                 <Tooltip title={item.label} placement="right">
                   <ListItemButton
-                    onClick={() => handleNavigation(item.path)}
+                    onClick={(e) => handleNavigation(item.path, e)}
                     sx={{
                       borderRadius: 2,
                       backgroundColor: isActive ? theme.palette.primary.main : 'transparent',
@@ -451,37 +527,33 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
       >
         <Toolbar sx={{ 
           minHeight: { xs: '64px !important', md: '96px !important' },
-          px: { xs: 3, md: '5rem' },
+          px: { xs: isAuthenticated ? 3 : { xs: 2, sm: 3 }, md: '5rem' },
           justifyContent: 'space-between',
           position: 'relative',
         }}>
-          {/* Mobile Menu Button */}
-          {!isLoadingAuth && (
+          {/* Mobile Menu Button - Only for authenticated users */}
+          {isAuthenticated && (
             <IconButton
               color="inherit"
               aria-label="toggle menu"
               edge="start"
-              onClick={() => {
-                if (isAuthenticated) {
-                  handleDrawerToggle();
-                } else {
-                  setMobileMenuOpen(!mobileMenuOpen);
-                }
-              }}
+              onClick={handleDrawerToggle}
               sx={{
                 mr: 2,
                 display: { md: 'none' },
                 color: '#023345',
+                zIndex: 51,
+                position: 'relative',
               }}
             >
-              {mobileMenuOpen ? <X size={24} /> : <MenuIcon size={24} />}
+              {mobileOpen ? <X size={24} /> : <MenuIcon size={24} />}
             </IconButton>
           )}
 
           {/* Logo */}
           <Typography
             component="div"
-            
+            onClick={() => navigate('/')}
             sx={{
               fontSize: { xs: '2rem', md: '2.25rem' },
               fontWeight: 470,
@@ -491,6 +563,10 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
               display: 'flex',
               alignItems: 'center',
               fontFamily: "'Geologica', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif",
+              ml: { xs: isAuthenticated ? 0 : -2, md: 0 },
+              mr: { xs: isAuthenticated ? 0 : 'auto', md: 0 },
+              flexGrow: { xs: isAuthenticated ? 1 : 0, md: 1 },
+              justifyContent: { xs: isAuthenticated ? 'center' : 'flex-start', md: 'flex-start' },
             }}
           >
             FirstStep
@@ -500,13 +576,13 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
           {!isLoadingAuth && !isAuthenticated && (
             <Box sx={{
               display: { xs: 'none', md: 'flex' },
-              gap: '4.5rem',
+              gap: { md: '3rem', lg: '4.5rem' },
               alignItems: 'center',
               position: 'absolute',
               left: '50%',
               transform: 'translateX(-50%)',
               fontWeight: 300,
-              fontSize: '1rem',
+              fontSize: { md: '0.9rem', lg: '1rem' },
             }}>
               <Button
                 onClick={() => {
@@ -602,10 +678,12 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
           {!isLoadingAuth && isAuthenticated && (
             <Box sx={{
               display: { xs: 'none', md: 'flex' },
-              gap: 1,
+              gap: { md: 0.5, lg: 1 },
               alignItems: 'center',
               flexGrow: 1,
-              ml: 2
+              ml: { md: 1, lg: 2 },
+              flexWrap: 'wrap',
+              justifyContent: 'center'
             }}>
               {isDeterminingRole ? (
                 <Typography variant="body2" color="text.secondary">
@@ -614,20 +692,20 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
               ) : (
                 filteredNavItems.map((item) => {
                 const IconComponent = item.icon;
-                const isActive = location.pathname === item.path;
+                const isActive = location.pathname === item.path || (item.path === '/more' && moreMenuOpen);
                 return (
                   <Tooltip key={item.label} title={item.label}>
                     <Button
-                      onClick={() => handleNavigation(item.path)}
+                      onClick={(e) => handleNavigation(item.path, e)}
                       startIcon={IconComponent ? <IconComponent size={18} /> : undefined}
                       sx={{
                         fontFamily: "'Geologica', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif",
                         color: isActive ? theme.palette.primary.main : theme.palette.text.secondary,
                         fontWeight: isActive ? 600 : 500,
-                        fontSize: "0.95rem",
+                        fontSize: { md: "0.85rem", lg: "0.95rem" },
                         textTransform: "none",
-                        px: 2,
-                        py: 1,
+                        px: { md: 1.5, lg: 2 },
+                        py: { md: 0.75, lg: 1 },
                         borderRadius: 2,
                         position: "relative",
                         backgroundColor: isActive ? 'rgba(2, 51, 69, 0.08)' : 'transparent',
@@ -648,8 +726,150 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
             </Box>
           )}
 
+          {/* Right Side Actions - Mobile (Notification & Profile Icons) */}
+          {!isLoadingAuth && isAuthenticated && (
+            <Box sx={{ 
+              display: { xs: "flex", md: 'none' }, 
+              gap: 1, 
+              alignItems: "center", 
+              ml: "auto"
+            }}>
+              {/* Notifications - Mobile */}
+              <Tooltip title="Notifications">
+                <IconButton
+                  onClick={handleNotificationClick}
+                  sx={{
+                    color: theme.palette.text.secondary,
+                    '&:hover': {
+                      backgroundColor: 'rgba(2, 51, 69, 0.08)',
+                      color: theme.palette.primary.main,
+                    }
+                  }}
+                >
+                  <Badge 
+                    badgeContent={countLoading ? '...' : unreadCount} 
+                    color="error"
+                    max={99}
+                  >
+                    <Bell size={20} />
+                  </Badge>
+                </IconButton>
+              </Tooltip>
+
+              {/* User Avatar - Mobile */}
+              <Tooltip title="Profile">
+                <Avatar
+                  alt={user.name || user.email}
+                  src={user.picture || user.avatar}
+                  sx={{
+                    width: 36,
+                    height: 36,
+                    cursor: "pointer",
+                    border: `2px solid ${theme.palette.primary.main}`,
+                    transition: "all 0.3s cubic-bezier(0.4, 0, 0.2, 1)",
+                    "&:hover": {
+                      transform: "scale(1.05)",
+                      boxShadow: `0 4px 20px ${theme.palette.primary.main}40`,
+                    },
+                  }}
+                  onClick={handleClick}
+                />
+              </Tooltip>
+            </Box>
+          )}
+
+          {/* Right Side Actions - Mobile (for non-authenticated users) */}
+          {!isLoadingAuth && !isAuthenticated && (
+            <Box sx={{ 
+              display: { xs: 'flex', md: 'none' }, 
+              gap: 1, 
+              alignItems: "center", 
+              ml: "auto",
+              flexWrap: 'nowrap'
+            }}>
+              <Button
+                onClick={handleSignIn}
+                variant="outlined"
+                size="small"
+                sx={{
+                  borderColor: '#023345',
+                  color: '#023345',
+                  borderRadius: '0.75rem',
+                  px: 1.5,
+                  py: 0.5,
+                  fontSize: '0.75rem',
+                  fontWeight: 600,
+                  textTransform: 'none',
+                  whiteSpace: 'nowrap',
+                  minWidth: 'auto',
+                  borderWidth: 1.5,
+                  '&:hover': {
+                    borderColor: '#023345',
+                    backgroundColor: 'rgba(2, 51, 69, 0.04)',
+                    borderWidth: 1.5,
+                  },
+                }}
+              >
+                Sign In
+              </Button>
+              <Button
+                onClick={handleSignUp}
+                variant="contained"
+                size="small"
+                sx={{
+                  backgroundColor: '#023345',
+                  color: 'white',
+                  borderRadius: '0.75rem',
+                  px: 1.5,
+                  py: 0.5,
+                  fontSize: '0.75rem',
+                  fontWeight: 600,
+                  textTransform: 'none',
+                  whiteSpace: 'nowrap',
+                  minWidth: 'auto',
+                  boxShadow: '0 2px 8px rgba(2, 51, 69, 0.3)',
+                  '&:hover': {
+                    backgroundColor: 'rgba(2, 51, 69, 0.9)',
+                    boxShadow: '0 4px 12px rgba(2, 51, 69, 0.4)',
+                  },
+                }}
+              >
+                Sign Up
+              </Button>
+              <Button
+                onClick={handleBookACallClick}
+                variant="contained"
+                size="small"
+                sx={{
+                  backgroundColor: '#2a8e9e',
+                  color: 'white',
+                  borderRadius: '0.75rem',
+                  px: 1.5,
+                  py: 0.5,
+                  fontSize: '0.75rem',
+                  fontWeight: 400,
+                  letterSpacing: '-0.025em',
+                  textTransform: 'none',
+                  whiteSpace: 'nowrap',
+                  minWidth: 'auto',
+                  '&:hover': {
+                    backgroundColor: 'rgba(42, 142, 158, 0.9)',
+                  },
+                }}
+              >
+                Book a Call
+              </Button>
+            </Box>
+          )}
+
           {/* Right Side Actions - Desktop */}
-          <Box sx={{ display: { xs: 'none', md: "flex" }, gap: 2, alignItems: "center", ml: "auto" }}>
+          <Box sx={{ 
+            display: { xs: 'none', md: "flex" }, 
+            gap: { md: 1.5, lg: 2 }, 
+            alignItems: "center", 
+            ml: "auto",
+            flexWrap: 'nowrap'
+          }}>
             {(() => {
               if (isLoadingAuth) {
                 console.log('🔄 SHOWING LOADER - still loading authentication state');
@@ -703,8 +923,8 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
                     alt={user.name || user.email}
                     src={user.picture || user.avatar}
                     sx={{
-                      width: 40,
-                      height: 40,
+                      width: { md: 36, lg: 40 },
+                      height: { md: 36, lg: 40 },
                       cursor: "pointer",
                       border: `2px solid ${theme.palette.primary.main}`,
                       transition: "all 0.3s cubic-bezier(0.4, 0, 0.2, 1)",
@@ -730,13 +950,14 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
                         backgroundColor: '#2a8e9e',
                         color: 'white',
                         borderRadius: '1rem',
-                        px: 3,
-                        py: 1,
-                        fontSize: '1.05rem',
+                        px: { md: 2, lg: 3 },
+                        py: { md: 0.75, lg: 1 },
+                        fontSize: { md: '0.9rem', lg: '1.05rem' },
                         fontWeight: 400,
                         letterSpacing: '-0.025em',
                         textTransform: 'none',
                         border: '1px solid transparent',
+                        whiteSpace: 'nowrap',
                         '&:hover': {
                           backgroundColor: 'rgba(42, 142, 158, 0.9)',
                         },
@@ -751,29 +972,36 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
           </Box>
 
           {/* Mobile Menu Overlay for Unauthenticated Users */}
-          {!isLoadingAuth && !isAuthenticated && mobileMenuOpen && (
-            <Box
-              sx={{
-                display: { md: 'none' },
-                position: 'fixed',
-                top: { xs: '64px', md: '96px' },
-                left: 0,
-                right: 0,
-                bottom: 0,
-                backgroundColor: 'rgba(245, 249, 250, 0.95)',
-                zIndex: 40,
-                overflowY: 'auto',
-              }}
-            >
+          {(() => {
+            const shouldShow = !isAuthenticated && mobileMenuOpen;
+            console.log('Mobile menu render check:', { isAuthenticated, mobileMenuOpen, shouldShow });
+            return shouldShow && (
+              <Box
+                sx={{
+                  display: { md: 'none' },
+                  position: 'fixed',
+                  top: { xs: '64px', md: '96px' },
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  backgroundColor: 'rgba(245, 249, 250, 0.98)',
+                  backdropFilter: 'blur(10px)',
+                  zIndex: 9999,
+                  overflowY: 'auto',
+                  WebkitOverflowScrolling: 'touch',
+                }}
+              >
               <Box
                 sx={{
                   display: 'flex',
                   flexDirection: 'column',
                   alignItems: 'center',
-                  justifyContent: 'center',
+                  justifyContent: { xs: 'flex-start', sm: 'center' },
                   minHeight: '100%',
-                  gap: 4,
-                  py: 8,
+                  gap: { xs: 2.5, sm: 4 },
+                  py: { xs: 4, sm: 8 },
+                  px: { xs: 2, sm: 4 },
+                  width: '100%',
                 }}
               >
                 <Button
@@ -785,11 +1013,16 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
                     setMobileMenuOpen(false);
                   }}
                   sx={{
-                    color: '#023345',
-                    fontSize: '1.5rem',
+                    color: '#023345 !important',
+                    fontSize: { xs: '1.25rem', sm: '1.5rem' },
                     fontWeight: 300,
                     textTransform: 'none',
                     letterSpacing: '-0.025em',
+                    py: { xs: 1, sm: 1.5 },
+                    px: { xs: 2, sm: 3 },
+                    width: { xs: '100%', sm: 'auto' },
+                    minWidth: { xs: '200px', sm: 'auto' },
+                    display: 'block',
                     '&:hover': {
                       textDecoration: 'underline',
                       backgroundColor: 'transparent',
@@ -807,11 +1040,16 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
                     setMobileMenuOpen(false);
                   }}
                   sx={{
-                    color: '#023345',
-                    fontSize: '1.5rem',
+                    color: '#023345 !important',
+                    fontSize: { xs: '1.25rem', sm: '1.5rem' },
                     fontWeight: 300,
                     textTransform: 'none',
                     letterSpacing: '-0.025em',
+                    py: { xs: 1, sm: 1.5 },
+                    px: { xs: 2, sm: 3 },
+                    width: { xs: '100%', sm: 'auto' },
+                    minWidth: { xs: '200px', sm: 'auto' },
+                    display: 'block',
                     '&:hover': {
                       textDecoration: 'underline',
                       backgroundColor: 'transparent',
@@ -829,11 +1067,16 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
                     setMobileMenuOpen(false);
                   }}
                   sx={{
-                    color: '#023345',
-                    fontSize: '1.5rem',
+                    color: '#023345 !important',
+                    fontSize: { xs: '1.25rem', sm: '1.5rem' },
                     fontWeight: 300,
                     textTransform: 'none',
                     letterSpacing: '-0.025em',
+                    py: { xs: 1, sm: 1.5 },
+                    px: { xs: 2, sm: 3 },
+                    width: { xs: '100%', sm: 'auto' },
+                    minWidth: { xs: '200px', sm: 'auto' },
+                    display: 'block',
                     '&:hover': {
                       textDecoration: 'underline',
                       backgroundColor: 'transparent',
@@ -848,11 +1091,16 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
                     setMobileMenuOpen(false);
                   }}
                   sx={{
-                    color: '#023345',
-                    fontSize: '1.5rem',
+                    color: '#023345 !important',
+                    fontSize: { xs: '1.25rem', sm: '1.5rem' },
                     fontWeight: 300,
                     textTransform: 'none',
                     letterSpacing: '-0.025em',
+                    py: { xs: 1, sm: 1.5 },
+                    px: { xs: 2, sm: 3 },
+                    width: { xs: '100%', sm: 'auto' },
+                    minWidth: { xs: '200px', sm: 'auto' },
+                    display: 'block',
                     '&:hover': {
                       textDecoration: 'underline',
                       backgroundColor: 'transparent',
@@ -861,7 +1109,10 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
                 >
                   FAQ
                 </Button>
-                <Box sx={{ mt: 4 }}>
+                <Box sx={{ mt: { xs: 3, sm: 4 }, display: 'flex', flexDirection: 'column', gap: 2, width: '100%', px: { xs: 2, sm: 4 }, maxWidth: '400px', alignItems: 'stretch' }}>
+                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, width: '100%' }}>
+                    <AuthButtons ignoreLoading={true} />
+                  </Box>
                   <Button
                     onClick={(e) => {
                       handleBookACallClick(e);
@@ -870,14 +1121,16 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
                     variant="contained"
                     sx={{
                       backgroundColor: '#2a8e9e',
-                      color: 'white',
+                      color: 'white !important',
                       borderRadius: '1rem',
                       px: 4,
-                      py: 1.5,
-                      fontSize: '1rem',
+                      py: { xs: 1.25, sm: 1.5 },
+                      fontSize: { xs: '0.875rem', sm: '1rem' },
                       fontWeight: 400,
                       letterSpacing: '-0.025em',
                       textTransform: 'none',
+                      width: '100%',
+                      display: 'block',
                       '&:hover': {
                         backgroundColor: 'rgba(42, 142, 158, 0.9)',
                       },
@@ -888,7 +1141,8 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
                 </Box>
               </Box>
             </Box>
-          )}
+            );
+          })()}
         </Toolbar>
       </AppBar>
 
@@ -896,7 +1150,7 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
       <FAQModal open={faqModalOpen} onClose={() => setFaqModalOpen(false)} />
 
       {/* User Menu */}
-      <Menu
+            <Menu
               anchorEl={anchorEl}
               open={open}
               onClose={handleClose}
@@ -904,15 +1158,24 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
                 elevation: 8,
                 sx: {
                   borderRadius: 3,
-                  minWidth: 280,
+                  minWidth: { xs: 260, sm: 280 },
                   mt: 1,
                   overflow: 'hidden',
-                  border: '1px solid #e2e8f0'
+                  border: '1px solid #e2e8f0',
+                  maxWidth: { xs: '90vw', sm: 'none' }
                 },
               }}
             >
-              <Box sx={{ px: 4, py: 3, borderBottom: '1px solid #e2e8f0', textAlign: 'center' }}>
-                <Typography variant="h6" sx={{ fontWeight: 700, color: theme.palette.text.primary, mb: 1 }}>
+              <Box sx={{ px: { xs: 3, sm: 4 }, py: { xs: 2, sm: 3 }, borderBottom: '1px solid #e2e8f0', textAlign: 'center' }}>
+                <Typography 
+                  variant="h6" 
+                  sx={{ 
+                    fontWeight: 700, 
+                    color: theme.palette.text.primary, 
+                    mb: 1,
+                    fontSize: { xs: '1rem', sm: '1.25rem' }
+                  }}
+                >
                   {user.username || user.name || user.email?.split('@')[0] || 'User'}
                 </Typography>
                 <Typography
@@ -920,11 +1183,12 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
                   sx={{
                     color: theme.palette.primary.main,
                     fontWeight: 500,
-                    fontSize: '1rem',
+                    fontSize: { xs: '0.875rem', sm: '1rem' },
                     background: `linear-gradient(135deg, ${theme.palette.primary.main}, ${theme.palette.secondary.main})`,
                     backgroundClip: 'text',
                     WebkitBackgroundClip: 'text',
                     WebkitTextFillColor: 'transparent',
+                    wordBreak: 'break-word'
                   }}
                 >
                   {user.email}
@@ -934,8 +1198,8 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
               <MenuItem
                 onClick={handleSignOut}
                 sx={{
-                  px: 4,
-                  py: 2,
+                  px: { xs: 3, sm: 4 },
+                  py: { xs: 1.5, sm: 2 },
                   gap: 2,
                   color: theme.palette.error.main,
                   justifyContent: 'center',
@@ -945,8 +1209,136 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
                 }}
               >
                 <LogOut size={20} />
-                <Typography variant="body1" sx={{ fontWeight: 600 }}>
+                <Typography variant="body1" sx={{ fontWeight: 600, fontSize: { xs: '0.9rem', sm: '1rem' } }}>
                   Sign Out
+                </Typography>
+              </MenuItem>
+            </Menu>
+
+            {/* More Menu */}
+            <Menu
+              anchorEl={moreMenuAnchor}
+              open={moreMenuOpen}
+              onClose={handleMoreMenuClose}
+              PaperProps={{
+                elevation: 8,
+                sx: {
+                  borderRadius: 3,
+                  minWidth: { xs: 260, sm: 280 },
+                  mt: 1,
+                  border: '1px solid #e2e8f0',
+                  maxWidth: { xs: '90vw', sm: 'none' }
+                },
+              }}
+            >
+              <Box sx={{ px: { xs: 2, sm: 2 }, py: { xs: 1.25, sm: 1.5 }, borderBottom: '1px solid #e2e8f0' }}>
+                <Typography 
+                  variant="h6" 
+                  sx={{ 
+                    fontWeight: 600, 
+                    color: theme.palette.primary.main,
+                    fontSize: { xs: '1rem', sm: '1.25rem' }
+                  }}
+                >
+                  More Options
+                </Typography>
+              </Box>
+              
+              {/* Intake Form - ONLY for Paid Users (Essentials/Elite/Premium Plans) */}
+              {isPaidUser && (
+                <MenuItem
+                  onClick={() => handleMoreMenuItemClick('intake-form')}
+                  sx={{
+                    px: { xs: 2, sm: 3 },
+                    py: { xs: 1.5, sm: 2 },
+                    gap: { xs: 1.5, sm: 2 },
+                    '&:hover': {
+                      backgroundColor: 'rgba(2, 51, 69, 0.08)',
+                    },
+                  }}
+                >
+                  <FileEdit size={20} color={theme.palette.text.secondary} />
+                  <Typography variant="body1" sx={{ fontWeight: 500, fontSize: { xs: '0.9rem', sm: '1rem' } }}>
+                    Intake Form
+                  </Typography>
+                </MenuItem>
+              )}
+
+              {/* Payment Details - ONLY for Paid Users (Essentials/Elite/Premium Plans) */}
+              {isPaidUser && (
+                <MenuItem
+                  onClick={() => handleMoreMenuItemClick('payment-details')}
+                  sx={{
+                    px: { xs: 2, sm: 3 },
+                    py: { xs: 1.5, sm: 2 },
+                    gap: { xs: 1.5, sm: 2 },
+                    '&:hover': {
+                      backgroundColor: 'rgba(2, 51, 69, 0.08)',
+                    },
+                  }}
+                >
+                  <CreditCard size={20} color={theme.palette.text.secondary} />
+                  <Typography variant="body1" sx={{ fontWeight: 500, fontSize: { xs: '0.9rem', sm: '1rem' } }}>
+                    Payment Details
+                  </Typography>
+                </MenuItem>
+              )}
+
+              {/* Change Password - Available to Everyone */}
+              <MenuItem
+                onClick={() => handleMoreMenuItemClick('change-password')}
+                sx={{
+                  px: { xs: 2, sm: 3 },
+                  py: { xs: 1.5, sm: 2 },
+                  gap: { xs: 1.5, sm: 2 },
+                  '&:hover': {
+                    backgroundColor: 'rgba(2, 51, 69, 0.08)',
+                  },
+                }}
+              >
+                <Lock size={20} color={theme.palette.text.secondary} />
+                <Typography variant="body1" sx={{ fontWeight: 500, fontSize: { xs: '0.9rem', sm: '1rem' } }}>
+                  Change Password
+                </Typography>
+              </MenuItem>
+
+              {/* Notification Settings - ONLY for Paid Users (Essentials/Elite/Premium Plans) */}
+              {isPaidUser && (
+                <MenuItem
+                  onClick={() => handleMoreMenuItemClick('notification-settings')}
+                  sx={{
+                    px: { xs: 2, sm: 3 },
+                    py: { xs: 1.5, sm: 2 },
+                    gap: { xs: 1.5, sm: 2 },
+                    '&:hover': {
+                      backgroundColor: 'rgba(2, 51, 69, 0.08)',
+                    },
+                  }}
+                >
+                  <Settings size={20} color={theme.palette.text.secondary} />
+                  <Typography variant="body1" sx={{ fontWeight: 500, fontSize: { xs: '0.9rem', sm: '1rem' } }}>
+                    Notification Settings
+                  </Typography>
+                </MenuItem>
+              )}
+
+              <Divider />
+
+              {/* Terms and Conditions - Available to Everyone */}
+              <MenuItem
+                onClick={() => handleMoreMenuItemClick('terms-and-conditions')}
+                sx={{
+                  px: { xs: 2, sm: 3 },
+                  py: { xs: 1.5, sm: 2 },
+                  gap: { xs: 1.5, sm: 2 },
+                  '&:hover': {
+                    backgroundColor: 'rgba(2, 51, 69, 0.08)',
+                  },
+                }}
+              >
+                <FileTextIcon size={20} color={theme.palette.text.secondary} />
+                <Typography variant="body1" sx={{ fontWeight: 500, fontSize: { xs: '0.9rem', sm: '1rem' } }}>
+                  Terms and Conditions
                 </Typography>
               </MenuItem>
             </Menu>
@@ -960,29 +1352,36 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
                 elevation: 8,
                 sx: {
                   borderRadius: 3,
-                  minWidth: 380,
+                  minWidth: { xs: 300, sm: 380 },
+                  maxWidth: { xs: '90vw', sm: 'none' },
                   mt: 1,
-                  maxHeight: 500,
+                  maxHeight: { xs: '70vh', sm: 500 },
                   border: '1px solid #e2e8f0'
                 },
               }}
             >
-              <Box sx={{ px: 3, py: 2, borderBottom: '1px solid #e2e8f0' }}>
-                <Typography variant="h6" sx={{ fontWeight: 600 }}>
+              <Box sx={{ px: { xs: 2, sm: 3 }, py: { xs: 1.5, sm: 2 }, borderBottom: '1px solid #e2e8f0' }}>
+                <Typography 
+                  variant="h6" 
+                  sx={{ 
+                    fontWeight: 600,
+                    fontSize: { xs: '1rem', sm: '1.25rem' }
+                  }}
+                >
                   Notifications
                 </Typography>
               </Box>
 
-              <Box sx={{ maxHeight: 350, overflow: 'auto' }}>
+              <Box sx={{ maxHeight: { xs: '50vh', sm: 350 }, overflow: 'auto' }}>
                 {notificationsLoading ? (
-                  <Box sx={{ px: 3, py: 4, textAlign: 'center' }}>
-                    <Typography variant="body2" color="text.secondary">
+                  <Box sx={{ px: { xs: 2, sm: 3 }, py: { xs: 3, sm: 4 }, textAlign: 'center' }}>
+                    <Typography variant="body2" color="text.secondary" sx={{ fontSize: { xs: '0.875rem', sm: '0.875rem' } }}>
                       Loading notifications...
                     </Typography>
                   </Box>
                 ) : notifications.length === 0 ? (
-                  <Box sx={{ px: 3, py: 4, textAlign: 'center' }}>
-                    <Typography variant="body2" color="text.secondary">
+                  <Box sx={{ px: { xs: 2, sm: 3 }, py: { xs: 3, sm: 4 }, textAlign: 'center' }}>
+                    <Typography variant="body2" color="text.secondary" sx={{ fontSize: { xs: '0.875rem', sm: '0.875rem' } }}>
                       No notifications yet
                     </Typography>
                   </Box>
@@ -991,31 +1390,41 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
                     <MenuItem 
                       key={notification._id}
                       sx={{ 
-                        px: 3, 
-                        py: 2, 
+                        px: { xs: 2, sm: 3 }, 
+                        py: { xs: 1.5, sm: 2 }, 
                         alignItems: 'flex-start',
                         '&:hover': {
                           backgroundColor: 'rgba(0, 0, 0, 0.04)',
                         }
                       }}
                     >
-                      <ListItemIcon sx={{ minWidth: 40, mt: 0.5 }}>
-                        <Typography variant="h6">
+                      <ListItemIcon sx={{ minWidth: { xs: 32, sm: 40 }, mt: 0.5 }}>
+                        <Typography variant="h6" sx={{ fontSize: { xs: '1rem', sm: '1.25rem' } }}>
                           {getNotificationIcon(notification.actionType)}
                         </Typography>
                       </ListItemIcon>
-                      <Box sx={{ flexGrow: 1 }}>
+                      <Box sx={{ flexGrow: 1, minWidth: 0 }}>
                         <Typography 
                           variant="body2" 
                           sx={{ 
                             fontWeight: 500, 
                             mb: 0.5,
-                            color: 'text.primary'
+                            color: 'text.primary',
+                            fontSize: { xs: '0.8rem', sm: '0.875rem' },
+                            wordBreak: 'break-word'
                           }}
                         >
                           {formatNotificationMessage(notification)}
                         </Typography>
-                        <Typography variant="caption" color="text.secondary" sx={{ mb: 1, display: 'block' }}>
+                        <Typography 
+                          variant="caption" 
+                          color="text.secondary" 
+                          sx={{ 
+                            mb: 1, 
+                            display: 'block',
+                            fontSize: { xs: '0.7rem', sm: '0.75rem' }
+                          }}
+                        >
                           {formatRelativeTime(notification.createdAt)}
                         </Typography>
                         {notification.metadata && (
@@ -1025,7 +1434,7 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
                                 label={notification.metadata.jobTitle} 
                                 size="small" 
                                 variant="outlined"
-                                sx={{ fontSize: '0.65rem', height: 20 }}
+                                sx={{ fontSize: { xs: '0.6rem', sm: '0.65rem' }, height: { xs: 18, sm: 20 } }}
                               />
                             )}
                             {notification.metadata.companyName && (
@@ -1033,7 +1442,7 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
                                 label={notification.metadata.companyName} 
                                 size="small" 
                                 variant="outlined"
-                                sx={{ fontSize: '0.65rem', height: 20 }}
+                                sx={{ fontSize: { xs: '0.6rem', sm: '0.65rem' }, height: { xs: 18, sm: 20 } }}
                               />
                             )}
                           </Box>
@@ -1047,13 +1456,13 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
               {notifications.length > 0 && (
                 <>
                   <Divider />
-                  <Box sx={{ px: 3, py: 2, textAlign: 'center' }}>
+                  <Box sx={{ px: { xs: 2, sm: 3 }, py: { xs: 1.5, sm: 2 }, textAlign: 'center' }}>
                     <Button
                       size="small"
                       sx={{ 
                         textTransform: 'none',
                         color: theme.palette.primary.main,
-                        fontSize: '0.8rem'
+                        fontSize: { xs: '0.75rem', sm: '0.8rem' }
                       }}
                     >
                       View all notifications
@@ -1075,7 +1484,8 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
         sx={{
           display: { xs: 'block', md: 'none' },
           '& .MuiDrawer-paper': {
-            width: drawerWidth,
+            width: { xs: '85vw', sm: drawerWidth },
+            maxWidth: drawerWidth,
             boxShadow: '0 8px 40px rgba(0, 0, 0, 0.12)',
           },
         }}
