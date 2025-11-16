@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
-  Box, Typography, Card, CardContent, useTheme, Button, Alert, Stack, Paper, Chip, CircularProgress
+  Box, Typography, Card, CardContent, useTheme, Button, Alert, Stack, Paper, Chip, CircularProgress, useMediaQuery
 } from '@mui/material';
 import { DateCalendar } from '@mui/x-date-pickers/DateCalendar';
 import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
@@ -18,6 +18,7 @@ dayjs.extend(isSameOrAfter);
 
 const AppliedJobs: React.FC = () => {
   const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
   const dispatch = useDispatch<AppDispatch>();
   const { user } = useAuth0();
   const scrollContainerRef = useRef<HTMLDivElement>(null);
@@ -172,7 +173,7 @@ const AppliedJobs: React.FC = () => {
         key={job.id}
         elevation={1}
         sx={{
-          p: 2,
+          p: { xs: 1.5, sm: 2 },
           borderRadius: 2,
           border: '1px solid',
           borderColor: 'divider',
@@ -182,27 +183,27 @@ const AppliedJobs: React.FC = () => {
           }
         }}
       >
-        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 2 }}>
-          <Box sx={{ flex: 1 }}>
-            <Typography variant="h6" sx={{ fontWeight: 600, mb: 1 }}>
+        <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, justifyContent: 'space-between', alignItems: { xs: 'flex-start', sm: 'flex-start' }, mb: 2, gap: { xs: 1, sm: 0 } }}>
+          <Box sx={{ flex: 1, width: '100%' }}>
+            <Typography variant="h6" sx={{ fontWeight: 600, mb: 1, fontSize: { xs: '1rem', sm: '1.25rem' } }}>
               {job.position || job.name || job.title || job.jobTitle}
             </Typography>
-            <Stack direction="row" spacing={2} sx={{ mb: 1, flexWrap: 'wrap', gap: 1 }}>
+            <Stack direction="row" spacing={2} sx={{ mb: 1, flexWrap: 'wrap', gap: { xs: 0.5, sm: 1 } }}>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                <Building size={16} />
-                <Typography variant="body2" color="text.secondary">
+                <Building size={14} />
+                <Typography variant="body2" color="text.secondary" sx={{ fontSize: { xs: '0.75rem', sm: '0.875rem' } }}>
                   {job.companyName || job.company || 'N/A'}
                 </Typography>
               </Box>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                <MapPin size={16} />
-                <Typography variant="body2" color="text.secondary">
+                <MapPin size={14} />
+                <Typography variant="body2" color="text.secondary" sx={{ fontSize: { xs: '0.75rem', sm: '0.875rem' } }}>
                   {job.location || 'Remote'}
                 </Typography>
               </Box>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                <Clock size={16} />
-                <Typography variant="body2" color="text.secondary">
+                <Clock size={14} />
+                <Typography variant="body2" color="text.secondary" sx={{ fontSize: { xs: '0.75rem', sm: '0.875rem' } }}>
                   {dayjs(job.applicationDate).format('MMM DD, YYYY')}
                 </Typography>
               </Box>
@@ -228,9 +229,16 @@ const AppliedJobs: React.FC = () => {
           <Button
             variant="outlined"
             size="small"
-            startIcon={<Eye size={16} />}
+            startIcon={<Eye size={14} />}
             onClick={() => handleViewJob(job)}
-            sx={{ minWidth: 'auto', ml: 2 }}
+            sx={{ 
+              minWidth: 'auto', 
+              ml: { xs: 0, sm: 2 },
+              mt: { xs: 1, sm: 0 },
+              fontSize: { xs: '0.75rem', sm: '0.875rem' },
+              width: { xs: '100%', sm: 'auto' }
+            }}
+            fullWidth={isMobile}
             title={`View job post for ${job.position || job.title}`}
           >
             Job Post
@@ -276,9 +284,10 @@ const AppliedJobs: React.FC = () => {
       maxWidth: '1400px', 
       mx: 'auto', 
       width: '100%',
+      p: { xs: 2, sm: 3 }
     }}>
           {/* Page Header */}
-          <Box sx={{ mb: 4 }}>
+          <Box sx={{ mb: { xs: 3, md: 4 } }}>
             <Typography
               variant="h4"
               sx={{
@@ -287,13 +296,14 @@ const AppliedJobs: React.FC = () => {
                 color: theme.palette.primary.main,
                 display: 'flex',
                 alignItems: 'center',
-                gap: 2
+                gap: { xs: 1, sm: 2 },
+                fontSize: { xs: '1.5rem', sm: '2rem', md: '2.125rem' }
               }}
             >
-              <Briefcase size={32} />
+              <Briefcase size={28} style={{ minWidth: 28 }} />
               Applied Jobs
             </Typography>
-            <Typography variant="body1" color="text.secondary" sx={{ mt: 1 }}>
+            <Typography variant="body1" color="text.secondary" sx={{ mt: 1, fontSize: { xs: '0.875rem', sm: '1rem' } }}>
               Select a date to view jobs you applied to on that day
             </Typography>
           </Box>
@@ -302,25 +312,26 @@ const AppliedJobs: React.FC = () => {
           <Box sx={{ 
             display: 'grid',
             gridTemplateColumns: { xs: '1fr', md: '1fr 2fr' },
-            gap: 4
+            gap: { xs: 2, md: 4 }
           }}>
             {/* Calendar Section */}
             <Box>
               <Card elevation={3} sx={{ borderRadius: 3, overflow: 'hidden' }}>
-                <CardContent sx={{ p: 3 }}>
+                <CardContent sx={{ p: { xs: 2, sm: 3 } }}>
                   <Typography
                     variant="h6"
                     sx={{
                       fontFamily: "Rotunda Regular, sans-serif",
                       fontWeight: 600,
-                      mb: 3,
+                      mb: { xs: 2, md: 3 },
                       color: theme.palette.primary.main,
                       display: 'flex',
                       alignItems: 'center',
-                      gap: 1
+                      gap: 1,
+                      fontSize: { xs: '1rem', sm: '1.25rem' }
                     }}
                   >
-                    <Calendar size={24} />
+                    <Calendar size={20} style={{ minWidth: 20 }} />
                     Select Date
                   </Typography>
 
@@ -394,21 +405,23 @@ const AppliedJobs: React.FC = () => {
 
             {/* Jobs Content Section */}
             <Box>
-              <Card elevation={3} sx={{ borderRadius: 3, overflow: 'hidden', minHeight: '1000px' }}>
-                <CardContent sx={{ p: 3, minHeight: '980px' }}>
+              <Card elevation={3} sx={{ borderRadius: 3, overflow: 'hidden', minHeight: { xs: 'auto', md: '1000px' } }}>
+                <CardContent sx={{ p: { xs: 2, sm: 3 }, minHeight: { xs: 'auto', md: '980px' } }}>
                   <Typography
                     variant="h6"
                     sx={{
                       fontFamily: "Rotunda Regular, sans-serif",
                       fontWeight: 600,
-                      mb: 3,
+                      mb: { xs: 2, md: 3 },
                       color: theme.palette.primary.main,
                       display: 'flex',
                       alignItems: 'center',
-                      gap: 1
+                      gap: 1,
+                      fontSize: { xs: '1rem', sm: '1.25rem' },
+                      flexWrap: 'wrap'
                     }}
                   >
-                    <Briefcase size={24} />
+                    <Briefcase size={20} style={{ minWidth: 20 }} />
                     {selectedDate ? `Jobs Applied on ${selectedDate.format('MMMM DD, YYYY')}` : 'Select a date to view applied jobs'}
                   </Typography>
 
@@ -459,7 +472,7 @@ const AppliedJobs: React.FC = () => {
                       ref={scrollContainerRef}
                       onScroll={handleScroll}
                       sx={{
-                        maxHeight: '880px',
+                        maxHeight: { xs: '600px', md: '880px' },
                         overflowY: 'auto',
                         pr: 1,
                         '&::-webkit-scrollbar': {

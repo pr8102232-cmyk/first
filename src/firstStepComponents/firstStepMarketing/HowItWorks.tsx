@@ -1,12 +1,12 @@
 import React from 'react';
 
 const StepCard = ({ number, title, description }: { number: string; title: string; description: string }) => (
-  <div className="flex flex-col items-start space-y-4">
-    <div className="flex items-center space-x-4">
-      <div className="text-5xl font-bold text-primary/40">{number}</div>
-      <h3 className="text-2xl font-bold">{title}</h3>
+  <div className="flex flex-col items-start space-y-3 sm:space-y-4">
+    <div className="flex items-center space-x-3 sm:space-x-4">
+      <div className="text-4xl sm:text-5xl font-bold text-primary/40">{number}</div>
+      <h3 className="text-xl sm:text-2xl font-bold">{title}</h3>
     </div>
-    <p className="text-white/70">{description}</p>
+    <p className="text-sm sm:text-base text-white/70">{description}</p>
   </div>
 );
 
@@ -35,19 +35,18 @@ const HowItWorks: React.FC = () => {
   ];
 
   return (
-    <section id="howitworks" className="w-full py-12 md:py-24 lg:py-32 bg-primary-dark text-white">
-      <div className="container mx-auto px-6 md:px-8">
-        <div className="flex flex-col items-center justify-center space-y-4 text-center mb-12">
-          <h2 className="text-3xl font-bold tracking-tighter sm:text-5xl">How It Works</h2>
-          <p className="max-w-[900px] text-white/70 md:text-xl/relaxed lg:text-base/relaxed xl:text-xl/relaxed">
+    <section id="howitworks" className="w-full py-12 sm:py-16 md:py-24 lg:py-32 bg-primary-dark text-white">
+      <div className="container mx-auto px-4 sm:px-6 md:px-8">
+        <div className="flex flex-col items-center justify-center space-y-3 sm:space-y-4 text-center mb-8 sm:mb-12">
+          <h2 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-bold tracking-tighter">How It Works</h2>
+          <p className="max-w-[900px] text-sm sm:text-base md:text-lg lg:text-xl text-white/70 px-4 sm:px-0">
             A clear path from where you are to where you want to be.
-            <br />
           </p>
-          <p className="max-w-[900px] text-primary text-2xl md:text-2xl/relaxed lg:text-2xl/relaxed xl:text-2xl/relaxed font-bold">
+          <p className="max-w-[900px] text-primary text-xl sm:text-2xl md:text-2xl lg:text-2xl xl:text-2xl font-bold px-4 sm:px-0">
             Talk ➞ Plan ➞ Apply ➞ Succeed
           </p>
         </div>
-        <div className="mx-auto grid max-w-7xl items-start gap-12 lg:grid-cols-4 text-left">
+        <div className="mx-auto grid max-w-7xl items-start gap-8 sm:gap-10 md:gap-12 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 text-left">
           {steps.map((step) => (
             <StepCard key={step.number} number={step.number} title={step.title} description={step.description} />
           ))}

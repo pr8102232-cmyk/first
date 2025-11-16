@@ -38,7 +38,7 @@ import dayjs from 'dayjs';
 interface Response {
   _id: string;
   companyName: string;
-  responseType: 'Interview' | 'Phone Call' | 'Rejected' | 'Assessment' | 'Offer' | 'Other';
+  responseType: 'assessment' | 'phone screening' | 'interview';
   dateAdded: string;
   attachmentUrl?: string;
   attachmentName?: string;
@@ -58,17 +58,13 @@ const Responses: React.FC<{ open: boolean; onClose: () => void }> = ({ open, onC
 
   // Get response type icon
   const getResponseTypeIcon = (type: string) => {
-    switch (type) {
-      case 'Interview':
+    switch (type.toLowerCase()) {
+      case 'interview':
         return <MessageSquare size={20} />;
-      case 'Phone Call':
+      case 'phone screening':
         return <Phone size={20} />;
-      case 'Rejected':
-        return <XCircle size={20} />;
-      case 'Assessment':
+      case 'assessment':
         return <FileText size={20} />;
-      case 'Offer':
-        return <CheckCircle size={20} />;
       default:
         return <Clock size={20} />;
     }
@@ -76,103 +72,32 @@ const Responses: React.FC<{ open: boolean; onClose: () => void }> = ({ open, onC
 
   // Get response type color
   const getResponseTypeColor = (type: string): 'success' | 'error' | 'warning' | 'info' | 'default' => {
-    switch (type) {
-      case 'Interview':
+    switch (type.toLowerCase()) {
+      case 'interview':
         return 'success';
-      case 'Phone Call':
+      case 'phone screening':
         return 'info';
-      case 'Rejected':
-        return 'error';
-      case 'Assessment':
+      case 'assessment':
         return 'warning';
-      case 'Offer':
-        return 'success';
       default:
         return 'default';
     }
   };
 
-  // Dummy data for demonstration
-  const getDummyResponses = (): Response[] => {
-    return [
-      {
-        _id: '1',
-        companyName: 'Google',
-        responseType: 'Interview',
-        dateAdded: dayjs().subtract(2, 'days').toISOString(),
-        attachmentUrl: 'https://example.com/interview-invite.pdf',
-        attachmentName: 'Interview Invitation.pdf',
-        notes: 'Technical interview scheduled for next week. Please prepare for coding questions.',
-        jobTitle: 'Software Engineer'
-      },
-      {
-        _id: '2',
-        companyName: 'Microsoft',
-        responseType: 'Phone Call',
-        dateAdded: dayjs().subtract(5, 'days').toISOString(),
-        attachmentUrl: 'https://example.com/phone-call-notes.pdf',
-        attachmentName: 'Phone Call Notes.pdf',
-        notes: 'Initial phone screening completed. Recruiter will follow up with next steps.',
-        jobTitle: 'Product Manager'
-      },
-      {
-        _id: '3',
-        companyName: 'Amazon',
-        responseType: 'Assessment',
-        dateAdded: dayjs().subtract(7, 'days').toISOString(),
-        attachmentUrl: 'https://example.com/assessment-link.pdf',
-        attachmentName: 'Online Assessment Link.pdf',
-        notes: 'Please complete the online assessment within 48 hours.',
-        jobTitle: 'Data Scientist'
-      },
-      {
-        _id: '4',
-        companyName: 'Apple',
-        responseType: 'Interview',
-        dateAdded: dayjs().subtract(10, 'days').toISOString(),
-        attachmentUrl: 'https://example.com/interview-details.pdf',
-        attachmentName: 'Interview Details.pdf',
-        notes: 'Panel interview scheduled with the engineering team.',
-        jobTitle: 'iOS Developer'
-      },
-      {
-        _id: '5',
-        companyName: 'Meta',
-        responseType: 'Rejected',
-        dateAdded: dayjs().subtract(12, 'days').toISOString(),
-        notes: 'Thank you for your interest. We have decided to move forward with other candidates.',
-        jobTitle: 'Frontend Engineer'
-      },
-      {
-        _id: '6',
-        companyName: 'Netflix',
-        responseType: 'Offer',
-        dateAdded: dayjs().subtract(1, 'day').toISOString(),
-        attachmentUrl: 'https://example.com/offer-letter.pdf',
-        attachmentName: 'Offer Letter.pdf',
-        notes: 'Congratulations! We are pleased to extend an offer. Please review the attached offer letter.',
-        jobTitle: 'Senior Software Engineer'
-      },
-      {
-        _id: '7',
-        companyName: 'Tesla',
-        responseType: 'Phone Call',
-        dateAdded: dayjs().subtract(3, 'days').toISOString(),
-        notes: 'Brief phone call to discuss the role and answer any questions you may have.',
-        jobTitle: 'Mechanical Engineer'
-      },
-      {
-        _id: '8',
-        companyName: 'Salesforce',
-        responseType: 'Interview',
-        dateAdded: dayjs().subtract(6, 'days').toISOString(),
-        attachmentUrl: 'https://example.com/interview-prep.pdf',
-        attachmentName: 'Interview Preparation Guide.pdf',
-        notes: 'Behavioral and technical interview scheduled. Please review the preparation guide.',
-        jobTitle: 'Salesforce Developer'
-      }
-    ];
+  // Format response type for display
+  const formatResponseType = (type: string): string => {
+    switch (type.toLowerCase()) {
+      case 'interview':
+        return 'Interview';
+      case 'phone screening':
+        return 'Phone Screening';
+      case 'assessment':
+        return 'Assessment';
+      default:
+        return type;
+    }
   };
+
 
   // Fetch responses from backend
   useEffect(() => {
@@ -204,33 +129,21 @@ const Responses: React.FC<{ open: boolean; onClose: () => void }> = ({ open, onC
         });
 
         if (!response.ok) {
-          // If endpoint doesn't exist yet, use dummy data
-          if (response.status === 404) {
-            setResponses(getDummyResponses());
-            setIsLoading(false);
-            return;
-          }
           const errorData = await response.json().catch(() => ({}));
-          throw new Error(errorData.error || errorData.message || 'Failed to fetch responses');
+          throw new Error(errorData.message || errorData.error || 'Failed to fetch responses');
         }
 
         const result = await response.json();
         
-        if (result.success && result.data && result.data.length > 0) {
+        if (result.success && result.data) {
           setResponses(result.data);
         } else {
-          // If no data from API, use dummy data
-          setResponses(getDummyResponses());
+          setResponses([]);
         }
       } catch (error: any) {
         console.error('Error fetching responses:', error);
-        // If API doesn't exist or fails, show dummy data instead of error
-        if (error.message?.includes('404') || error.message?.includes('Failed to fetch')) {
-          setResponses(getDummyResponses());
-          setError(null);
-        } else {
-          setError(error.message || 'Failed to load responses');
-        }
+        setError(error.message || 'Failed to load responses');
+        setResponses([]);
       } finally {
         setIsLoading(false);
       }
@@ -239,9 +152,17 @@ const Responses: React.FC<{ open: boolean; onClose: () => void }> = ({ open, onC
     fetchResponses();
   }, [open, backendUser?.user_id, backendUser?.id, backendUser?.sub, auth0User?.sub, userInformation?.user?.user_id]);
 
-  const handleViewAttachment = (response: Response) => {
+  const handleDownloadAttachment = (response: Response) => {
     if (response.attachmentUrl) {
-      window.open(response.attachmentUrl, '_blank');
+      // Create a temporary anchor element to trigger download
+      const link = document.createElement('a');
+      link.href = response.attachmentUrl;
+      link.download = response.attachmentName || 'attachment';
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
     }
   };
 
@@ -256,8 +177,9 @@ const Responses: React.FC<{ open: boolean; onClose: () => void }> = ({ open, onC
           borderRadius: 3,
           background: '#ffffff',
           boxShadow: '0 20px 60px rgba(0, 0, 0, 0.3)',
-          height: '90vh',
-          maxHeight: '900px',
+          height: { xs: '95vh', sm: '90vh' },
+          maxHeight: { xs: '95vh', sm: '900px' },
+          m: { xs: 1, sm: 2 }
         }
       }}
       BackdropProps={{
@@ -275,18 +197,22 @@ const Responses: React.FC<{ open: boolean; onClose: () => void }> = ({ open, onC
           pb: 2,
           borderBottom: `1px solid ${theme.palette.grey[200]}`,
           display: 'flex',
-          alignItems: 'center',
+          flexDirection: { xs: 'column', sm: 'row' },
+          alignItems: { xs: 'flex-start', sm: 'center' },
           justifyContent: 'space-between',
+          gap: { xs: 1, sm: 0 },
+          px: { xs: 2, sm: 3 }
         }}
       >
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-          <MessageSquare size={28} />
-          <Typography variant="h5" sx={{ fontFamily: "Rotunda Regular, sans-serif", fontWeight: 700 }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 1, sm: 2 }, flex: 1 }}>
+          <MessageSquare size={24} style={{ minWidth: 24 }} />
+          <Typography variant="h5" sx={{ fontFamily: "Rotunda Regular, sans-serif", fontWeight: 700, fontSize: { xs: '1.25rem', sm: '1.5rem' } }}>
             Access Responses
           </Typography>
         </Box>
         <IconButton
           onClick={onClose}
+          size="small"
           sx={{
             background: 'rgba(0, 0, 0, 0.05)',
             '&:hover': { 
@@ -296,11 +222,11 @@ const Responses: React.FC<{ open: boolean; onClose: () => void }> = ({ open, onC
             transition: 'all 0.2s ease-in-out',
           }}
         >
-          <X size={24} />
+          <X size={20} />
         </IconButton>
       </DialogTitle>
 
-      <DialogContent sx={{ p: 3, position: 'relative' }}>
+      <DialogContent sx={{ p: { xs: 2, sm: 3 }, position: 'relative', overflowY: 'auto' }}>
         {isLoading ? (
           <Box sx={{ 
             textAlign: 'center', 
@@ -337,8 +263,9 @@ const Responses: React.FC<{ open: boolean; onClose: () => void }> = ({ open, onC
             component={Paper}
             elevation={0}
             sx={{
-              maxHeight: 'calc(90vh - 200px)',
+              maxHeight: { xs: 'calc(95vh - 250px)', sm: 'calc(90vh - 200px)' },
               overflowY: 'auto',
+              overflowX: 'auto',
               border: `1px solid ${theme.palette.divider}`,
               borderRadius: 2,
               '&::-webkit-scrollbar': {
@@ -357,7 +284,7 @@ const Responses: React.FC<{ open: boolean; onClose: () => void }> = ({ open, onC
               },
             }}
           >
-            <Table stickyHeader>
+            <Table stickyHeader sx={{ minWidth: { xs: 600, sm: 650 } }}>
               <TableHead>
                 <TableRow>
                   <TableCell
@@ -366,6 +293,8 @@ const Responses: React.FC<{ open: boolean; onClose: () => void }> = ({ open, onC
                       backgroundColor: theme.palette.grey[50],
                       borderBottom: `2px solid ${theme.palette.divider}`,
                       fontFamily: "Rotunda Regular, sans-serif",
+                      fontSize: { xs: '0.75rem', sm: '0.875rem', md: '1rem' },
+                      py: { xs: 1, md: 1.5 }
                     }}
                   >
                     Company
@@ -376,6 +305,8 @@ const Responses: React.FC<{ open: boolean; onClose: () => void }> = ({ open, onC
                       backgroundColor: theme.palette.grey[50],
                       borderBottom: `2px solid ${theme.palette.divider}`,
                       fontFamily: "Rotunda Regular, sans-serif",
+                      fontSize: { xs: '0.75rem', sm: '0.875rem', md: '1rem' },
+                      py: { xs: 1, md: 1.5 }
                     }}
                   >
                     Response Type
@@ -386,6 +317,9 @@ const Responses: React.FC<{ open: boolean; onClose: () => void }> = ({ open, onC
                       backgroundColor: theme.palette.grey[50],
                       borderBottom: `2px solid ${theme.palette.divider}`,
                       fontFamily: "Rotunda Regular, sans-serif",
+                      fontSize: { xs: '0.75rem', sm: '0.875rem', md: '1rem' },
+                      py: { xs: 1, md: 1.5 },
+                      display: { xs: 'none', sm: 'table-cell' }
                     }}
                   >
                     Date
@@ -396,6 +330,8 @@ const Responses: React.FC<{ open: boolean; onClose: () => void }> = ({ open, onC
                       backgroundColor: theme.palette.grey[50],
                       borderBottom: `2px solid ${theme.palette.divider}`,
                       fontFamily: "Rotunda Regular, sans-serif",
+                      fontSize: { xs: '0.75rem', sm: '0.875rem', md: '1rem' },
+                      py: { xs: 1, md: 1.5 }
                     }}
                   >
                     View Attachment
@@ -415,47 +351,48 @@ const Responses: React.FC<{ open: boolean; onClose: () => void }> = ({ open, onC
                       },
                     }}
                   >
-                    <TableCell>
+                    <TableCell sx={{ py: { xs: 1, md: 1.5 } }}>
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                        <Building size={18} color={theme.palette.text.secondary} />
-                        <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                        <Building size={16} color={theme.palette.text.secondary} />
+                        <Typography variant="body2" sx={{ fontWeight: 600, fontSize: { xs: '0.75rem', sm: '0.875rem' } }}>
                           {response.companyName}
                         </Typography>
                       </Box>
                     </TableCell>
-                    <TableCell>
+                    <TableCell sx={{ py: { xs: 1, md: 1.5 } }}>
                       <Chip
                         icon={getResponseTypeIcon(response.responseType)}
-                        label={response.responseType}
+                        label={formatResponseType(response.responseType)}
                         color={getResponseTypeColor(response.responseType)}
                         size="small"
-                        sx={{ fontWeight: 600 }}
+                        sx={{ fontWeight: 600, fontSize: { xs: '0.7rem', sm: '0.75rem' } }}
                       />
                     </TableCell>
-                    <TableCell>
+                    <TableCell sx={{ py: { xs: 1, md: 1.5 }, display: { xs: 'none', sm: 'table-cell' } }}>
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                        <Calendar size={16} color={theme.palette.text.secondary} />
-                        <Typography variant="body2" color="text.secondary">
+                        <Calendar size={14} color={theme.palette.text.secondary} />
+                        <Typography variant="body2" color="text.secondary" sx={{ fontSize: { xs: '0.75rem', sm: '0.875rem' } }}>
                           {dayjs(response.dateAdded).format('MMM DD, YYYY')}
                         </Typography>
                       </Box>
                     </TableCell>
-                    <TableCell>
+                    <TableCell sx={{ py: { xs: 1, md: 1.5 } }}>
                       {response.attachmentUrl ? (
                         <Button
                           variant="outlined"
                           size="small"
-                          startIcon={<Download size={16} />}
-                          onClick={() => handleViewAttachment(response)}
+                          startIcon={<Download size={14} />}
+                          onClick={() => handleDownloadAttachment(response)}
                           sx={{
                             textTransform: 'none',
                             fontWeight: 600,
+                            fontSize: { xs: '0.75rem', sm: '0.875rem' }
                           }}
                         >
-                          {response.attachmentName || 'View Attachment'}
+                          Download
                         </Button>
                       ) : (
-                        <Typography variant="body2" color="text.disabled">
+                        <Typography variant="body2" color="text.disabled" sx={{ fontSize: { xs: '0.75rem', sm: '0.875rem' } }}>
                           No attachment
                         </Typography>
                       )}

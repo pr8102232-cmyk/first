@@ -71,37 +71,37 @@ const Hero: React.FC = () => {
   };
 
   return (
-    <section className="w-full pt-16 md:pt-12 lg:pt-14 pb-12 md:pb-16 lg:pb-20">
-      <div className="container mx-auto px-4 md:px-6">
-        <div className="flex flex-col md:flex-row items-center justify-between gap-12">
-          <div className="md:w-1/2 text-center md:text-left">
-            <h1 className="text-4xl md:text-6xl font-bold text-primary-dark">Your JobSearch Wingman</h1>
-            <h2 className="text-3xl md:text-4xl font-medium text-primary-dark mt-2">from resume to results</h2>
-            <p className="text-lg md:text-xl text-primary-dark/60 mt-4">
+    <section className="w-full pt-12 sm:pt-16 md:pt-12 lg:pt-14 pb-8 sm:pb-12 md:pb-16 lg:pb-20">
+      <div className="container mx-auto px-4 sm:px-6 md:px-6">
+        <div className="flex flex-col md:flex-row items-center justify-between gap-8 sm:gap-12">
+          <div className="w-full md:w-1/2 text-center md:text-left">
+            <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold text-primary-dark leading-tight">Your JobSearch Wingman</h1>
+            <h2 className="text-2xl sm:text-3xl md:text-3xl lg:text-4xl font-medium text-primary-dark mt-2 leading-tight">from resume to results</h2>
+            <p className="text-base sm:text-lg md:text-xl text-primary-dark/60 mt-4 px-4 sm:px-0">
               say goodbye to auto rejections and ghosted applications
             </p>
           </div>
-          <div className="md:w-1/2 flex justify-center">
-            <div id="consultation-form-card" className="w-full max-w-md bg-primary/90 md:p-8 rounded-[2rem] shadow-lg">
+          <div className="w-full md:w-1/2 flex justify-center px-4 sm:px-0">
+            <div id="consultation-form-card" className="w-full max-w-md bg-primary/90 p-6 sm:p-8 md:p-8 rounded-2xl sm:rounded-[2rem] shadow-lg">
               <div
-                className="p-8 md:p-0 cursor-pointer md:cursor-auto text-center"
+                className="p-4 sm:p-8 md:p-0 cursor-pointer md:cursor-auto text-center"
                 onClick={() => setIsExpanded(!isExpanded)}
               >
-                <h3 className="text-xl md:text-2xl font-bold text-center text-white md:mb-6">
+                <h3 className="text-lg sm:text-xl md:text-2xl font-bold text-center text-white md:mb-6">
                   Need a Free Career Consultation?
                 </h3>
-                <p className="text-sm underline text-white md:hidden mt-2">
+                <p className="text-xs sm:text-sm underline text-white md:hidden mt-2">
                   {isExpanded ? 'click here to collapse' : 'click here to book a Call'}
                 </p>
               </div>
-              <div className={`${isExpanded ? 'px-8 pb-8' : 'hidden'} md:block md:p-0`}>
+              <div className={`${isExpanded ? 'px-4 sm:px-8 pb-6 sm:pb-8' : 'hidden'} md:block md:p-0`}>
                 {submissionStatus === 'success' ? (
                   <div className="p-8 text-center text-white">
                     <h3 className="text-2xl font-bold mb-4">Thank You!</h3>
                     <p>Your details have been submitted. We will contact you shortly.</p>
                   </div>
                 ) : (
-                  <form onSubmit={handleSubmit} className="flex flex-col gap-6">
+                  <form onSubmit={handleSubmit} className="flex flex-col gap-4 sm:gap-6">
                     <div>
                       <label htmlFor="name" className="sr-only">
                         Name
@@ -113,7 +113,7 @@ const Hero: React.FC = () => {
                         value={formState.name}
                         onChange={handleChange}
                         required
-                        className="w-full rounded-2xl bg-[#f5f9fa] border-2 border-transparent focus:border-primary-dark focus:outline-none px-4 py-3 text-base placeholder:text-black/60"
+                        className="w-full rounded-xl sm:rounded-2xl bg-[#f5f9fa] border-2 border-transparent focus:border-primary-dark focus:outline-none px-3 sm:px-4 py-2 sm:py-3 text-sm sm:text-base placeholder:text-black/60"
                       />
                     </div>
                     <div>
@@ -127,24 +127,24 @@ const Hero: React.FC = () => {
                         value={formState.email}
                         onChange={handleChange}
                         required
-                        className="w-full rounded-2xl bg-[#f5f9fa] border-2 border-transparent focus:border-primary-dark focus:outline-none px-4 py-3 text-base placeholder:text-black/60"
+                        className="w-full rounded-xl sm:rounded-2xl bg-[#f5f9fa] border-2 border-transparent focus:border-primary-dark focus:outline-none px-3 sm:px-4 py-2 sm:py-3 text-sm sm:text-base placeholder:text-black/60"
                       />
-                      {errors.email && <p className="text-red-500 text-base mt-1">{errors.email}</p>}
+                      {errors.email && <p className="text-red-500 text-xs sm:text-sm mt-1">{errors.email}</p>}
                     </div>
                     <div className="relative">
-                      <span className="absolute inset-y-0 left-0 flex items-center pl-3 text-primary-dark text-base">
+                      <span className="absolute inset-y-0 left-0 flex items-center pl-3 text-primary-dark text-sm sm:text-base">
                         +1
                       </span>
                       <input
                         id="phone"
                         type="tel"
                         placeholder="Phone number"
-                        className="w-full rounded-2xl bg-[#f5f9fa] border-2 border-transparent focus:border-primary-dark focus:outline-none pl-8 pr-4 py-3 text-base placeholder:text-black/60"
+                        className="w-full rounded-xl sm:rounded-2xl bg-[#f5f9fa] border-2 border-transparent focus:border-primary-dark focus:outline-none pl-8 pr-3 sm:pr-4 py-2 sm:py-3 text-sm sm:text-base placeholder:text-black/60"
                         value={formState.phone}
                         onChange={handleChange}
                         required
                       />
-                      {errors.phone && <p className="text-red-500 text-base mt-1">{errors.phone}</p>}
+                      {errors.phone && <p className="text-red-500 text-xs sm:text-sm mt-1">{errors.phone}</p>}
                     </div>
                     <div>
                       <label htmlFor="comments" className="sr-only">
@@ -156,18 +156,18 @@ const Hero: React.FC = () => {
                         value={formState.comments}
                         onChange={handleChange}
                         rows={4}
-                        className="w-full rounded-2xl bg-[#f5f9fa] border-2 border-transparent focus:border-primary-dark focus:outline-none px-4 py-3 text-base placeholder:text-black/60 min-h-[100px] resize-none"
+                        className="w-full rounded-xl sm:rounded-2xl bg-[#f5f9fa] border-2 border-transparent focus:border-primary-dark focus:outline-none px-3 sm:px-4 py-2 sm:py-3 text-sm sm:text-base placeholder:text-black/60 min-h-[80px] sm:min-h-[100px] resize-none"
                       />
                     </div>
                     <button
                       type="submit"
-                      className="w-full bg-white text-primary rounded-2xl py-3 px-6 text-base font-normal tracking-tight border border-transparent hover:bg-primary-dark hover:text-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                      className="w-full bg-white text-primary rounded-xl sm:rounded-2xl py-2 sm:py-3 px-4 sm:px-6 text-sm sm:text-base font-normal tracking-tight border border-transparent hover:bg-primary-dark hover:text-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                       disabled={submissionStatus === 'submitting'}
                     >
                       {submissionStatus === 'submitting' ? 'Submitting...' : 'Submit'}
                     </button>
                     {submissionStatus === 'error' && (
-                      <p className="text-red-500 text-center">
+                      <p className="text-red-500 text-center text-xs sm:text-sm">
                         There was an error submitting the form. Please try again.
                       </p>
                     )}

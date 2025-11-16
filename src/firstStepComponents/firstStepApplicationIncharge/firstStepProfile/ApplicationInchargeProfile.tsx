@@ -306,13 +306,13 @@ const ApplicationInchargeProfile: React.FC = () => {
   const maxProfiles = 7;
 
   return (
-    <Box sx={{ p: 3, background: '#f8fafc', minHeight: 'calc(100vh - 80px)' }}>
+    <Box sx={{ p: { xs: 2, sm: 3 }, background: '#f8fafc', minHeight: 'calc(100vh - 80px)' }}>
       {/* Header */}
-      <Box sx={{ mb: 4 }}>
+      <Box sx={{ mb: { xs: 3, sm: 4 } }}>
         <Button
           startIcon={<ArrowLeft size={20} />}
           onClick={handleBackToDashboard}
-          sx={{ mb: 2 }}
+          sx={{ mb: 2, fontSize: { xs: '0.875rem', sm: '1rem' } }}
         >
           Back to Dashboard
         </Button>
@@ -322,25 +322,40 @@ const ApplicationInchargeProfile: React.FC = () => {
             fontFamily: "Rotunda Regular, sans-serif",
             fontWeight: 700, 
             color: theme.palette.primary.main, 
-            mb: 1 
+            mb: 1,
+            fontSize: { xs: '1.5rem', sm: '2rem', md: '2.125rem' }
           }}
         >
           Candidate Profile Management
         </Typography>
-        <Typography variant="body1" sx={{ color: theme.palette.text.secondary }}>
+        <Typography 
+          variant="body1" 
+          sx={{ 
+            color: theme.palette.text.secondary,
+            fontSize: { xs: '0.875rem', sm: '1rem' }
+          }}
+        >
           Update candidate profiles and professional information. Create multiple profiles for different job types.
         </Typography>
       </Box>
 
       {/* Candidate Selection */}
-      <StyledCard sx={{ p: 4, mb: 4, background: 'white' }}>
-        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
+      <StyledCard sx={{ p: { xs: 2, sm: 3, md: 4 }, mb: { xs: 3, sm: 4 }, background: 'white' }}>
+        <Box sx={{ 
+          display: 'flex', 
+          flexDirection: { xs: 'column', sm: 'row' },
+          justifyContent: 'space-between', 
+          alignItems: { xs: 'flex-start', sm: 'center' }, 
+          mb: 3,
+          gap: { xs: 2, sm: 0 }
+        }}>
           <Typography
             variant="h5"
             sx={{
               fontFamily: "Rotunda Regular, sans-serif",
               color: theme.palette.primary.main,
               fontWeight: 600,
+              fontSize: { xs: '1.25rem', sm: '1.5rem' }
             }}
           >
             Select Candidate
@@ -353,6 +368,10 @@ const ApplicationInchargeProfile: React.FC = () => {
             sx={{
               borderColor: theme.palette.primary.main,
               color: theme.palette.primary.main,
+              fontSize: { xs: '0.8rem', sm: '0.875rem' },
+              px: { xs: 2, sm: 3 },
+              py: { xs: 0.75, sm: 1 },
+              width: { xs: '100%', sm: 'auto' },
               '&:hover': {
                 borderColor: theme.palette.primary.dark,
                 backgroundColor: theme.palette.primary.light + '10'
@@ -434,14 +453,39 @@ const ApplicationInchargeProfile: React.FC = () => {
         
         {/* Selected Candidate Info */}
         {selectedCandidate && (
-          <Box sx={{ mt: 3, p: 3, borderRadius: 2, background: 'linear-gradient(135deg, #e0f2fe 0%, #f0f9ff 100%)', border: `1px solid ${theme.palette.info.light}` }}>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-              <Avatar src={selectedCandidate.avatar} sx={{ width: 50, height: 50 }} />
-              <Box sx={{ flexGrow: 1 }}>
-                <Typography variant="h6" sx={{ fontWeight: 600, color: theme.palette.info.dark }}>
+          <Box sx={{ 
+            mt: 3, 
+            p: { xs: 2, sm: 3 }, 
+            borderRadius: 2, 
+            background: 'linear-gradient(135deg, #e0f2fe 0%, #f0f9ff 100%)', 
+            border: `1px solid ${theme.palette.info.light}` 
+          }}>
+            <Box sx={{ 
+              display: 'flex', 
+              flexDirection: { xs: 'column', sm: 'row' },
+              alignItems: { xs: 'flex-start', sm: 'center' }, 
+              gap: 2 
+            }}>
+              <Avatar src={selectedCandidate.avatar} sx={{ width: { xs: 40, sm: 50 }, height: { xs: 40, sm: 50 } }} />
+              <Box sx={{ flexGrow: 1, width: { xs: '100%', sm: 'auto' } }}>
+                <Typography 
+                  variant="h6" 
+                  sx={{ 
+                    fontWeight: 600, 
+                    color: theme.palette.info.dark,
+                    fontSize: { xs: '1rem', sm: '1.25rem' }
+                  }}
+                >
                   {selectedCandidate.name}
                 </Typography>
-                <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+                <Typography 
+                  variant="body2" 
+                  color="text.secondary" 
+                  sx={{ 
+                    mb: 1,
+                    fontSize: { xs: '0.8rem', sm: '0.875rem' }
+                  }}
+                >
                   {selectedCandidate.email}
                 </Typography>
                 <Chip 
@@ -453,7 +497,13 @@ const ApplicationInchargeProfile: React.FC = () => {
               <Chip 
                 label={`${profiles.length} / ${maxProfiles} Profiles`} 
                 color={profiles.length >= maxProfiles ? 'error' : 'primary'}
-                sx={{ fontSize: '0.9rem', px: 2, py: 2.5 }}
+                sx={{ 
+                  fontSize: { xs: '0.8rem', sm: '0.9rem' }, 
+                  px: { xs: 1.5, sm: 2 }, 
+                  py: { xs: 2, sm: 2.5 },
+                  width: { xs: '100%', sm: 'auto' },
+                  justifyContent: 'center'
+                }}
               />
             </Box>
           </Box>
@@ -462,21 +512,22 @@ const ApplicationInchargeProfile: React.FC = () => {
 
       {/* Existing Profiles List */}
       {selectedCandidateId && (
-        <StyledCard sx={{ p: 4, mb: 4, background: 'white' }}>
+        <StyledCard sx={{ p: { xs: 2, sm: 3, md: 4 }, mb: { xs: 3, sm: 4 }, background: 'white' }}>
           <Typography
             variant="h5"
             sx={{
               fontFamily: "Rotunda Regular, sans-serif",
               color: theme.palette.primary.main,
               fontWeight: 600,
-              mb: 3
+              mb: 3,
+              fontSize: { xs: '1.25rem', sm: '1.5rem' }
             }}
           >
             Existing Profiles
           </Typography>
           
           {isLoadingProfiles ? (
-            <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', py: 8 }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', py: { xs: 4, sm: 8 } }}>
               <CircularProgress 
                 size={60} 
                 thickness={4}
@@ -485,17 +536,29 @@ const ApplicationInchargeProfile: React.FC = () => {
                   mb: 3
                 }} 
               />
-              <Typography variant="h6" sx={{ fontWeight: 600, color: theme.palette.text.primary, mb: 1 }}>
+              <Typography 
+                variant="h6" 
+                sx={{ 
+                  fontWeight: 600, 
+                  color: theme.palette.text.primary, 
+                  mb: 1,
+                  fontSize: { xs: '1rem', sm: '1.25rem' }
+                }}
+              >
                 Loading profiles...
               </Typography>
-              <Typography variant="body2" color="text.secondary">
+              <Typography 
+                variant="body2" 
+                color="text.secondary"
+                sx={{ fontSize: { xs: '0.8rem', sm: '0.875rem' } }}
+              >
                 Fetching profile data
               </Typography>
             </Box>
           ) : profilesError ? (
-            <Alert severity="error">{profilesError}</Alert>
+            <Alert severity="error" sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>{profilesError}</Alert>
           ) : profiles.length === 0 ? (
-            <Alert severity="info">No profiles created yet. Create your first profile below.</Alert>
+            <Alert severity="info" sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>No profiles created yet. Create your first profile below.</Alert>
           ) : (
             <List sx={{ bgcolor: theme.palette.grey[50], borderRadius: 2 }}>
               {profiles.map((profile: any) => (
@@ -507,6 +570,8 @@ const ApplicationInchargeProfile: React.FC = () => {
                     mb: 1,
                     bgcolor: 'white',
                     cursor: 'pointer',
+                    px: { xs: 1.5, sm: 2 },
+                    py: { xs: 1, sm: 1.5 },
                     '&:hover': {
                       bgcolor: theme.palette.grey[100],
                     }
@@ -515,12 +580,23 @@ const ApplicationInchargeProfile: React.FC = () => {
                 >
                   <ListItemText
                     primary={
-                      <Typography variant="subtitle1" sx={{ fontWeight: 600, color: theme.palette.primary.main }}>
+                      <Typography 
+                        variant="subtitle1" 
+                        sx={{ 
+                          fontWeight: 600, 
+                          color: theme.palette.primary.main,
+                          fontSize: { xs: '0.9rem', sm: '1rem' }
+                        }}
+                      >
                         {profile.profileType}
                       </Typography>
                     }
                     secondary={
-                      <Typography variant="caption" color="text.secondary">
+                      <Typography 
+                        variant="caption" 
+                        color="text.secondary"
+                        sx={{ fontSize: { xs: '0.7rem', sm: '0.75rem' } }}
+                      >
                         Updated: {new Date(profile.updatedAt || profile.createdAt || '').toLocaleString()}
                       </Typography>
                     }
@@ -533,6 +609,7 @@ const ApplicationInchargeProfile: React.FC = () => {
                         handleDeleteClick(profile);
                       }}
                       sx={{ color: theme.palette.error.main }}
+                      size="small"
                     >
                       <Trash2 size={18} />
                     </IconButton>
@@ -546,20 +623,21 @@ const ApplicationInchargeProfile: React.FC = () => {
 
       {/* Profile Form */}
       {selectedCandidateId && (
-        <StyledCard sx={{ p: 4, mb: 4, background: 'white' }}>
+        <StyledCard sx={{ p: { xs: 2, sm: 3, md: 4 }, mb: { xs: 3, sm: 4 }, background: 'white' }}>
           <Typography
             variant="h5"
             sx={{
               fontFamily: "Rotunda Regular, sans-serif",
               color: theme.palette.primary.main,
               fontWeight: 600,
-              mb: 3
+              mb: 3,
+              fontSize: { xs: '1.25rem', sm: '1.5rem' }
             }}
           >
             {selectedProfileId ? 'Edit Profile' : 'Create New Profile'}
           </Typography>
           
-          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 2, sm: 3 } }}>
             {/* Profile Type */}
             <TextField
               label="Profile Type"
@@ -635,7 +713,13 @@ const ApplicationInchargeProfile: React.FC = () => {
             />
 
             {/* Save Button */}
-            <Box sx={{ display: 'flex', justifyContent: 'center', gap: 2, mt: 3 }}>
+            <Box sx={{ 
+              display: 'flex', 
+              flexDirection: { xs: 'column', sm: 'row' },
+              justifyContent: 'center', 
+              gap: 2, 
+              mt: 3 
+            }}>
               {selectedProfileId && (
                 <Button
                   variant="outlined"
@@ -643,11 +727,12 @@ const ApplicationInchargeProfile: React.FC = () => {
                   onClick={resetForm}
                   disabled={isSaving}
                   sx={{
-                    px: 4,
-                    py: 1.5,
-                    fontSize: '1.1rem',
+                    px: { xs: 3, sm: 4 },
+                    py: { xs: 1, sm: 1.5 },
+                    fontSize: { xs: '0.9rem', sm: '1.1rem' },
                     fontWeight: 600,
                     borderRadius: 3,
+                    width: { xs: '100%', sm: 'auto' }
                   }}
                 >
                   Cancel
@@ -661,11 +746,12 @@ const ApplicationInchargeProfile: React.FC = () => {
                 disabled={isSaving || !selectedCandidateId || (!profileType.trim() && !summary.trim() && !skills.trim() && !professionalExperience.trim())}
                 sx={{
                   background: theme.palette.primary.main,
-                  px: 4,
-                  py: 1.5,
-                  fontSize: '1.1rem',
+                  px: { xs: 3, sm: 4 },
+                  py: { xs: 1, sm: 1.5 },
+                  fontSize: { xs: '0.9rem', sm: '1.1rem' },
                   fontWeight: 600,
                   borderRadius: 3,
+                  width: { xs: '100%', sm: 'auto' },
                   boxShadow: '0 4px 20px rgba(0, 0, 0, 0.15)',
                   '&:hover': {
                     background: theme.palette.primary.dark,
@@ -683,19 +769,27 @@ const ApplicationInchargeProfile: React.FC = () => {
 
       {/* Instructions */}
       {!selectedCandidateId && (
-        <StyledCard sx={{ p: 4, background: 'white' }}>
+        <StyledCard sx={{ p: { xs: 2, sm: 3, md: 4 }, background: 'white' }}>
           <Typography
             variant="h6"
             sx={{
               fontWeight: 600,
               mb: 2,
               color: theme.palette.text.primary,
-              textAlign: 'center'
+              textAlign: 'center',
+              fontSize: { xs: '1rem', sm: '1.25rem' }
             }}
           >
             Select a candidate to manage their profiles
           </Typography>
-          <Typography variant="body2" color="text.secondary" sx={{ textAlign: 'center' }}>
+          <Typography 
+            variant="body2" 
+            color="text.secondary" 
+            sx={{ 
+              textAlign: 'center',
+              fontSize: { xs: '0.8rem', sm: '0.875rem' }
+            }}
+          >
             Choose a candidate from the dropdown above to create and manage multiple profiles (up to 7) for different job types.
           </Typography>
         </StyledCard>
@@ -707,22 +801,48 @@ const ApplicationInchargeProfile: React.FC = () => {
         onClose={() => setIsDeleteDialogOpen(false)}
         maxWidth="sm"
         fullWidth
+        PaperProps={{
+          sx: {
+            m: { xs: 2, sm: 4 },
+            maxHeight: { xs: '90vh', sm: 'auto' }
+          }
+        }}
       >
-        <DialogTitle>
-          <Typography variant="h6" sx={{ fontWeight: 600, color: theme.palette.error.main }}>
+        <DialogTitle sx={{ px: { xs: 2, sm: 3 }, pt: { xs: 2, sm: 3 } }}>
+          <Typography 
+            variant="h6" 
+            sx={{ 
+              fontWeight: 600, 
+              color: theme.palette.error.main,
+              fontSize: { xs: '1.1rem', sm: '1.25rem' }
+            }}
+          >
             Delete Profile?
           </Typography>
         </DialogTitle>
-        <DialogContent>
-          <Typography variant="body1">
+        <DialogContent sx={{ px: { xs: 2, sm: 3 }, pb: { xs: 2, sm: 3 } }}>
+          <Typography 
+            variant="body1"
+            sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}
+          >
             Are you sure you want to delete the profile "<strong>{profileToDelete?.profileType}</strong>"? 
             This action cannot be undone.
           </Typography>
         </DialogContent>
-        <DialogActions sx={{ p: 3, gap: 2 }}>
+        <DialogActions sx={{ 
+          p: { xs: 2, sm: 3 }, 
+          gap: { xs: 1, sm: 2 },
+          flexDirection: { xs: 'column', sm: 'row' }
+        }}>
           <Button 
             onClick={() => setIsDeleteDialogOpen(false)}
             variant="outlined"
+            sx={{
+              width: { xs: '100%', sm: 'auto' },
+              fontSize: { xs: '0.8rem', sm: '0.875rem' },
+              px: { xs: 2, sm: 3 },
+              py: { xs: 0.75, sm: 1 }
+            }}
           >
             Cancel
           </Button>
@@ -731,6 +851,12 @@ const ApplicationInchargeProfile: React.FC = () => {
             variant="contained"
             color="error"
             startIcon={<Trash2 size={20} />}
+            sx={{
+              width: { xs: '100%', sm: 'auto' },
+              fontSize: { xs: '0.8rem', sm: '0.875rem' },
+              px: { xs: 2, sm: 3 },
+              py: { xs: 0.75, sm: 1 }
+            }}
           >
             Delete Profile
           </Button>

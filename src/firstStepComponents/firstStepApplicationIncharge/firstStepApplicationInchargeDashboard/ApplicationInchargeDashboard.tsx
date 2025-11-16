@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { uploadResumeComplete } from '../../../firstStepServices/firstStepResumeService';
+import { addUserResponse } from '../../../firstStepServices/firstStepResponseService';
 import {
   Box,
   Typography,
@@ -157,6 +158,7 @@ const AdminDashboard: React.FC = () => {
   const [isAddResponseModalOpen, setIsAddResponseModalOpen] = useState(false);
   const [newResponse, setNewResponse] = useState({
     responseType: '',
+    companyName: '',
     date: getValidInitialDate(),
     file: null as File | null
   });
@@ -478,6 +480,7 @@ const AdminDashboard: React.FC = () => {
     // Reset form
     setNewResponse({
       responseType: '',
+      companyName: '',
       date: getValidInitialDate(), // Valid date (Monday if today is Sunday)
       file: null
     });
@@ -488,6 +491,7 @@ const AdminDashboard: React.FC = () => {
     setIsAddResponseModalOpen(false);
     setNewResponse({
       responseType: '',
+      companyName: '',
       date: getValidInitialDate(),
       file: null
     });
@@ -498,6 +502,13 @@ const AdminDashboard: React.FC = () => {
     setNewResponse(prev => ({
       ...prev,
       responseType
+    }));
+  };
+
+  const handleCompanyNameChange = (companyName: string) => {
+    setNewResponse(prev => ({
+      ...prev,
+      companyName
     }));
   };
 
@@ -572,9 +583,9 @@ const AdminDashboard: React.FC = () => {
     }
   };
 
-  const handleAddResponseSubmit = () => {
+  const handleAddResponseSubmit = async () => {
     // Validate form
-    if (!newResponse.responseType || !newResponse.file) {
+    if (!newResponse.responseType || !newResponse.companyName || !newResponse.file) {
       setNotification({
         open: true,
         message: 'Please fill in all fields and upload a file',
@@ -583,20 +594,61 @@ const AdminDashboard: React.FC = () => {
       return;
     }
 
-    // Simulate file upload progress
-    setUploadProgress(0);
-    const interval = setInterval(() => {
-      setUploadProgress(prev => {
-        if (prev >= 100) {
-          clearInterval(interval);
-          // Here you would typically send the data to your backend
-          console.log('Adding new response:', newResponse);
-          handleCloseAddResponseModal();
-          return 100;
-        }
-        return prev + 10;
+    // Get the current user ID (Application Incharge)
+    const currentUserId = backendUser?.user_id || backendUser?.id || 'auth0|68bb21fe7636702154e68483';
+    
+    if (!selectedCandidateId) {
+      setNotification({
+        open: true,
+        message: 'Please select a candidate',
+        severity: 'error'
       });
-    }, 200);
+      return;
+    }
+
+    try {
+      // Start upload progress
+      setUploadProgress(0);
+      
+      // Upload response to backend
+      const result = await addUserResponse(
+        newResponse.file,
+        selectedCandidateId.toString(),
+        newResponse.companyName,
+        newResponse.responseType as 'assessment' | 'phone screening' | 'interview',
+        newResponse.date,
+        currentUserId
+      );
+
+      if (result.success) {
+        setUploadProgress(100);
+        setNotification({
+          open: true,
+          message: 'Response added successfully!',
+          severity: 'success'
+        });
+        
+        // Close modal after a short delay
+        setTimeout(() => {
+          handleCloseAddResponseModal();
+        }, 500);
+      } else {
+        setNotification({
+          open: true,
+          message: result.error || 'Failed to add response',
+          severity: 'error'
+        });
+        setUploadProgress(0);
+      }
+    } catch (error: any) {
+      console.error('Error adding response:', error);
+      setNotification({
+        open: true,
+        message: error.message || 'Failed to add response. Please try again.',
+        severity: 'error'
+      });
+      setUploadProgress(0);
+    }
   };
 
   const handleCloseAddJobIdsModal = () => {
@@ -748,7 +800,7 @@ const AdminDashboard: React.FC = () => {
 
 
   return (
-    <Box sx={{ p: 3, background: '#f8fafc', minHeight: 'calc(100vh - 80px)' }}>
+    <Box sx={{ p: { xs: 2, sm: 3, md: 4 }, background: '#f8fafc', minHeight: 'calc(100vh - 80px)' }}>
       {/* Banner Overlay Modal - Blocks interaction with dashboard */}
       {!bannersLoading && visibleBanners.length > 0 && (
         <Modal
@@ -777,11 +829,11 @@ const AdminDashboard: React.FC = () => {
             onClick={(e) => e.stopPropagation()} // Prevent closing when clicking inside banner
             sx={{
               position: 'relative',
-              width: { xs: '90%', sm: '80%', md: '70%' },
+              width: { xs: '95%', sm: '85%', md: '70%' },
               maxWidth: '900px',
-              height: '65vh',
-              minHeight: '400px',
-              maxHeight: '600px',
+              height: { xs: '70vh', sm: '65vh' },
+              minHeight: { xs: '300px', sm: '400px' },
+              maxHeight: { xs: '80vh', sm: '600px' },
               outline: 'none',
               display: 'flex',
               flexDirection: 'column',
@@ -844,62 +896,97 @@ const AdminDashboard: React.FC = () => {
       )}
 
       {/* Header */}
-      <Box sx={{ mb: 4 }}>
-            <Typography variant="h4" sx={{ fontWeight: 700, color: theme.palette.text.primary, mb: 1 }}>
+      <Box sx={{ mb: { xs: 3, md: 4 } }}>
+            <Typography 
+              variant="h4" 
+              sx={{ 
+                fontWeight: 700, 
+                color: theme.palette.text.primary, 
+                mb: 1,
+                fontSize: { xs: '1.5rem', sm: '2rem', md: '2.5rem' }
+              }}
+            >
                 Application Incharge Dashboard
               </Typography>
-        <Typography variant="body1" sx={{ color: theme.palette.text.secondary }}>
+        <Typography 
+          variant="body1" 
+          sx={{ 
+            color: theme.palette.text.secondary,
+            fontSize: { xs: '0.875rem', sm: '1rem' }
+          }}
+        >
           Welcome back, {userName}! Here's what's happening with your platform.
         </Typography>
       </Box>
 
       {/* User Profile Card */}
-      <StyledCard sx={{ p: 4, mb: 4, background: 'white' }}>
+      <StyledCard sx={{ p: { xs: 2, sm: 3, md: 4 }, mb: { xs: 3, md: 4 }, background: 'white' }}>
         <Typography
           variant="h4"
           sx={{
             fontFamily: "Rotunda Regular, sans-serif",
             color: theme.palette.primary.main,
             fontWeight: 700,
-            mb: 3
+            mb: { xs: 2, md: 3 },
+            fontSize: { xs: '1.5rem', sm: '2rem', md: '2.5rem' }
           }}
         >
           Your Profile
         </Typography>
         
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 4, mb: 4 }}>
+        <Box sx={{ 
+          display: 'flex', 
+          flexDirection: { xs: 'column', sm: 'row' },
+          alignItems: { xs: 'center', sm: 'flex-start' },
+          gap: { xs: 2, sm: 4 }, 
+          mb: { xs: 3, md: 4 } 
+        }}>
           <Avatar
             sx={{
-              width: 100,
-              height: 100,
+              width: { xs: 80, sm: 100 },
+              height: { xs: 80, sm: 100 },
               border: `4px solid ${theme.palette.secondary.main}`,
             }}
             src={backendUser?.picture || backendUser?.avatar}
             alt={userName}
           />
-          <Box sx={{ flexGrow: 1 }}>
+          <Box sx={{ flexGrow: 1, textAlign: { xs: 'center', sm: 'left' }, width: '100%' }}>
             <Typography
               variant="h4"
               sx={{
                 fontFamily: "Rotunda Regular, sans-serif",
                 color: theme.palette.text.primary,
                 fontWeight: 700,
-                mb: 1
+                mb: 1,
+                fontSize: { xs: '1.5rem', sm: '2rem' }
               }}
             >
               {userName}
             </Typography>
-            <Typography variant="h6" color="text.secondary" sx={{ mb: 2 }}>
+            <Typography 
+              variant="h6" 
+              color="text.secondary" 
+              sx={{ 
+                mb: 2,
+                fontSize: { xs: '0.9rem', sm: '1.25rem' }
+              }}
+            >
               {backendUser?.email || 'Admin User'}
             </Typography>
-            <Box sx={{ display: 'flex', gap: 2, alignItems: 'center', flexWrap: 'wrap' }}>
+            <Box sx={{ 
+              display: 'flex', 
+              gap: 2, 
+              alignItems: 'center', 
+              flexWrap: 'wrap',
+              justifyContent: { xs: 'center', sm: 'flex-start' }
+            }}>
               <Chip 
                 label="Application Incharge" 
                 sx={{
                   background: theme.palette.secondary.main,
                   color: 'white',
                   fontWeight: 600,
-                  fontSize: '0.9rem'
+                  fontSize: { xs: '0.8rem', sm: '0.9rem' }
                 }}
               />
               <Button 
@@ -907,6 +994,9 @@ const AdminDashboard: React.FC = () => {
                 startIcon={<Activity size={16} />}
                 sx={{
                   background: theme.palette.secondary.main,
+                  fontSize: { xs: '0.8rem', sm: '0.875rem' },
+                  px: { xs: 2, sm: 3 },
+                  py: { xs: 0.75, sm: 1 },
                   '&:hover': { background: theme.palette.secondary.dark }
                 }}
               >
@@ -918,6 +1008,9 @@ const AdminDashboard: React.FC = () => {
                 sx={{
                   borderColor: theme.palette.secondary.main,
                   color: theme.palette.secondary.main,
+                  fontSize: { xs: '0.8rem', sm: '0.875rem' },
+                  px: { xs: 2, sm: 3 },
+                  py: { xs: 0.75, sm: 1 },
                   '&:hover': { 
                     borderColor: theme.palette.secondary.dark,
                     background: `${theme.palette.secondary.main}10`
@@ -1011,14 +1104,22 @@ const AdminDashboard: React.FC = () => {
 
 
       {/* Candidate Management */}
-      <StyledCard sx={{ p: 4, mb: 4, background: 'white' }}>
-        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
+      <StyledCard sx={{ p: { xs: 2, sm: 3, md: 4 }, mb: { xs: 3, md: 4 }, background: 'white' }}>
+        <Box sx={{ 
+          display: 'flex', 
+          flexDirection: { xs: 'column', sm: 'row' },
+          justifyContent: 'space-between', 
+          alignItems: { xs: 'flex-start', sm: 'center' },
+          gap: { xs: 2, sm: 0 },
+          mb: { xs: 2, md: 3 } 
+        }}>
           <Typography 
             variant="h4"
             sx={{ 
               fontFamily: "Rotunda Regular, sans-serif",
               color: theme.palette.primary.main,
               fontWeight: 700,
+              fontSize: { xs: '1.5rem', sm: '2rem', md: '2.5rem' }
             }}
           >
             Candidate Management
@@ -1031,6 +1132,9 @@ const AdminDashboard: React.FC = () => {
             sx={{
               borderColor: theme.palette.primary.main,
               color: theme.palette.primary.main,
+              fontSize: { xs: '0.8rem', sm: '0.875rem' },
+              px: { xs: 2, sm: 3 },
+              py: { xs: 0.75, sm: 1 },
               '&:hover': {
                 borderColor: theme.palette.primary.dark,
                 backgroundColor: theme.palette.primary.light + '10'
@@ -1045,13 +1149,14 @@ const AdminDashboard: React.FC = () => {
         {usersError && (
           <Alert 
             severity="error" 
-            sx={{ mb: 3 }}
+            sx={{ mb: { xs: 2, md: 3 } }}
             action={
               <Button 
                 color="inherit" 
                 size="small" 
                 onClick={() => dispatch(fetchApplicationInchargeUsers({ limit: 100, skip: 0, roleFilter: 'user' }))}
                 disabled={isLoadingUsers}
+                sx={{ fontSize: { xs: '0.75rem', sm: '0.875rem' } }}
               >
                 Retry
               </Button>
@@ -1061,8 +1166,8 @@ const AdminDashboard: React.FC = () => {
           </Alert>
         )}
         
-        <FormControl fullWidth sx={{ mb: 4 }}>
-          <InputLabel>Select Candidate</InputLabel>
+        <FormControl fullWidth sx={{ mb: { xs: 3, md: 4 } }}>
+          <InputLabel sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>Select Candidate</InputLabel>
           <Select
             value={selectedCandidateId}
             label="Select Candidate"
@@ -1157,31 +1262,53 @@ const AdminDashboard: React.FC = () => {
         {/* Selected Candidate Display */}
         {selectedCandidateId && selectedCandidate && (
           <Box sx={{ 
-            mb: 4, 
-            p: 3, 
+            mb: { xs: 3, md: 4 }, 
+            p: { xs: 2, sm: 3 }, 
             borderRadius: 2, 
             background: 'linear-gradient(135deg, #e0f2fe 0%, #f0f9ff 100%)', 
             border: `1px solid ${theme.palette.info.light}`,
             display: 'flex',
-            alignItems: 'center',
-            gap: 3
+            flexDirection: { xs: 'column', sm: 'row' },
+            alignItems: { xs: 'center', sm: 'flex-start' },
+            gap: { xs: 2, sm: 3 }
           }}>
             <Avatar 
               src={selectedCandidate.avatar} 
               sx={{ 
-                width: 60, 
-                height: 60,
+                width: { xs: 50, sm: 60 },
+                height: { xs: 50, sm: 60 },
                 border: `3px solid ${theme.palette.info.main}`
               }} 
             />
-            <Box sx={{ flexGrow: 1 }}>
-              <Typography variant="h6" sx={{ fontWeight: 600, color: theme.palette.info.dark, mb: 0.5 }}>
+            <Box sx={{ flexGrow: 1, textAlign: { xs: 'center', sm: 'left' }, width: '100%' }}>
+              <Typography 
+                variant="h6" 
+                sx={{ 
+                  fontWeight: 600, 
+                  color: theme.palette.info.dark, 
+                  mb: 0.5,
+                  fontSize: { xs: '1rem', sm: '1.25rem' }
+                }}
+              >
                 {selectedCandidate.name}
               </Typography>
-              <Typography variant="body2" color="text.secondary" sx={{ mb: 0.5 }}>
+              <Typography 
+                variant="body2" 
+                color="text.secondary" 
+                sx={{ 
+                  mb: 0.5,
+                  fontSize: { xs: '0.8rem', sm: '0.875rem' }
+                }}
+              >
                 {selectedCandidate.email}
               </Typography>
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+              <Box sx={{ 
+                display: 'flex', 
+                alignItems: 'center', 
+                gap: 2,
+                justifyContent: { xs: 'center', sm: 'flex-start' },
+                flexWrap: 'wrap'
+              }}>
                 <Chip 
                   label={selectedCandidate.role || 'User'} 
                   size="small" 
@@ -1204,13 +1331,13 @@ const AdminDashboard: React.FC = () => {
         {/* Three Action Tiles */}
         <Box sx={{ 
           display: 'grid', 
-          gridTemplateColumns: { xs: '1fr', md: 'repeat(3, 1fr)' },
-          gap: 4 
+          gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', md: 'repeat(3, 1fr)' },
+          gap: { xs: 3, sm: 3, md: 4 } 
         }}>
           {/* Add Resume Tile */}
           <StyledCard 
             sx={{ 
-              p: 4, 
+              p: { xs: 2, sm: 3, md: 4 }, 
               textAlign: 'center', 
               cursor: 'pointer',
               background: 'linear-gradient(135deg, #ffffff 0%, #f8fafc 100%)',
@@ -1226,31 +1353,39 @@ const AdminDashboard: React.FC = () => {
           >
             <Box sx={{ position: 'relative', zIndex: 2 }}>
               <Box sx={{ 
-                width: 80, 
-                height: 80, 
+                width: { xs: 60, sm: 70, md: 80 }, 
+                height: { xs: 60, sm: 70, md: 80 }, 
                 borderRadius: '50%', 
                 background: `linear-gradient(135deg, ${theme.palette.primary.main}, ${theme.palette.primary.dark})`,
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
                 mx: 'auto',
-                mb: 3,
+                mb: { xs: 2, md: 3 },
                 boxShadow: '0 8px 30px rgba(0, 0, 0, 0.12)'
               }}>
-                <FileText size={32} color="white" />
+                <FileText size={24} style={{ width: 24, height: 24 }} color="white" />
               </Box>
               <Typography 
                 variant="h5" 
                 sx={{ 
                   fontFamily: "Rotunda Regular, sans-serif",
                   fontWeight: 700, 
-                  mb: 2,
-                  color: theme.palette.primary.main
+                  mb: { xs: 1, md: 2 },
+                  color: theme.palette.primary.main,
+                  fontSize: { xs: '1.1rem', sm: '1.25rem', md: '1.5rem' }
                 }}
               >
                 Add Resume
               </Typography>
-              <Typography variant="body1" color="text.secondary" sx={{ fontWeight: 500 }}>
+              <Typography 
+                variant="body1" 
+                color="text.secondary" 
+                sx={{ 
+                  fontWeight: 500,
+                  fontSize: { xs: '0.875rem', sm: '1rem' }
+                }}
+              >
                 Upload and manage candidate resumes
               </Typography>
             </Box>
@@ -1259,7 +1394,7 @@ const AdminDashboard: React.FC = () => {
           {/* Add URLs Tile */}
           <StyledCard 
             sx={{ 
-              p: 4, 
+              p: { xs: 2, sm: 3, md: 4 }, 
               textAlign: 'center', 
               cursor: 'pointer',
               background: 'linear-gradient(135deg, #ffffff 0%, #f8fafc 100%)',
@@ -1275,31 +1410,39 @@ const AdminDashboard: React.FC = () => {
           >
             <Box sx={{ position: 'relative', zIndex: 2 }}>
               <Box sx={{ 
-                width: 80, 
-                height: 80, 
+                width: { xs: 60, sm: 70, md: 80 }, 
+                height: { xs: 60, sm: 70, md: 80 }, 
                 borderRadius: '50%', 
                 background: `linear-gradient(135deg, ${theme.palette.secondary.main}, ${theme.palette.secondary.dark})`,
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
                 mx: 'auto',
-                mb: 3,
+                mb: { xs: 2, md: 3 },
                 boxShadow: '0 8px 30px rgba(0, 0, 0, 0.12)'
               }}>
-                <Link size={32} color="white" />
+                <Link size={24} style={{ width: 24, height: 24 }} color="white" />
               </Box>
               <Typography 
                 variant="h5" 
                 sx={{ 
                   fontFamily: "Rotunda Regular, sans-serif",
                   fontWeight: 700, 
-                  mb: 2,
-                  color: theme.palette.secondary.main
+                  mb: { xs: 1, md: 2 },
+                  color: theme.palette.secondary.main,
+                  fontSize: { xs: '1.1rem', sm: '1.25rem', md: '1.5rem' }
                 }}
               >
                 Add Job IDs
               </Typography>
-              <Typography variant="body1" color="text.secondary" sx={{ fontWeight: 500 }}>
+              <Typography 
+                variant="body1" 
+                color="text.secondary" 
+                sx={{ 
+                  fontWeight: 500,
+                  fontSize: { xs: '0.875rem', sm: '1rem' }
+                }}
+              >
                 Apply candidate to job postings
               </Typography>
             </Box>
@@ -1308,7 +1451,7 @@ const AdminDashboard: React.FC = () => {
           {/* Add Responses Tile */}
           <StyledCard 
             sx={{ 
-              p: 4, 
+              p: { xs: 2, sm: 3, md: 4 }, 
               textAlign: 'center', 
               cursor: 'pointer',
               background: 'linear-gradient(135deg, #ffffff 0%, #f8fafc 100%)',
@@ -1324,31 +1467,39 @@ const AdminDashboard: React.FC = () => {
           >
             <Box sx={{ position: 'relative', zIndex: 2 }}>
               <Box sx={{ 
-                width: 80, 
-                height: 80, 
+                width: { xs: 60, sm: 70, md: 80 }, 
+                height: { xs: 60, sm: 70, md: 80 }, 
                 borderRadius: '50%', 
                 background: 'linear-gradient(135deg, #10b981, #059669)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
                 mx: 'auto',
-                mb: 3,
+                mb: { xs: 2, md: 3 },
                 boxShadow: '0 8px 30px rgba(0, 0, 0, 0.12)'
               }}>
-                <MessageSquare size={32} color="white" />
+                <MessageSquare size={24} style={{ width: 24, height: 24 }} color="white" />
               </Box>
               <Typography 
                 variant="h5" 
-                        sx={{
+                sx={{
                   fontFamily: "Rotunda Regular, sans-serif",
                   fontWeight: 700, 
-                  mb: 2,
-                  color: '#10b981'
+                  mb: { xs: 1, md: 2 },
+                  color: '#10b981',
+                  fontSize: { xs: '1.1rem', sm: '1.25rem', md: '1.5rem' }
                 }}
               >
                 Add Responses
               </Typography>
-              <Typography variant="body1" color="text.secondary" sx={{ fontWeight: 500 }}>
+              <Typography 
+                variant="body1" 
+                color="text.secondary" 
+                sx={{ 
+                  fontWeight: 500,
+                  fontSize: { xs: '0.875rem', sm: '1rem' }
+                }}
+              >
                 Track application responses and feedback
               </Typography>
             </Box>
@@ -1365,7 +1516,9 @@ const AdminDashboard: React.FC = () => {
         PaperProps={{
           sx: {
             borderRadius: 3,
-            boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)'
+            boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)',
+            m: { xs: 2, sm: 4 },
+            maxHeight: { xs: '90vh', sm: 'auto' }
           }
         }}
       >
@@ -1373,14 +1526,17 @@ const AdminDashboard: React.FC = () => {
           fontFamily: "Rotunda Regular, sans-serif",
           fontWeight: 700,
           color: theme.palette.primary.main,
-          pb: 2
+          pb: 2,
+          fontSize: { xs: '1.1rem', sm: '1.25rem', md: '1.5rem' },
+          px: { xs: 2, sm: 3 },
+          pt: { xs: 2, sm: 3 }
         }}>
           Add new response for {selectedCandidate?.name}
         </DialogTitle>
-        <DialogContent>
-          <Box sx={{ mt: 2, display: 'flex', flexDirection: 'column', gap: 3 }}>
+        <DialogContent sx={{ px: { xs: 2, sm: 3 }, pb: { xs: 2, sm: 3 } }}>
+          <Box sx={{ mt: { xs: 1, sm: 2 }, display: 'flex', flexDirection: 'column', gap: { xs: 2, sm: 3 } }}>
             <FormControl fullWidth>
-              <InputLabel>Response Type</InputLabel>
+              <InputLabel sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>Response Type</InputLabel>
               <Select
                 value={newResponse.responseType}
                 label="Response Type"
@@ -1396,6 +1552,27 @@ const AdminDashboard: React.FC = () => {
                 <MenuItem value="interview">Interview</MenuItem>
               </Select>
             </FormControl>
+
+            {/* Company Name */}
+            <TextField
+              fullWidth
+              label="Company Name"
+              placeholder="Enter company name"
+              value={newResponse.companyName}
+              onChange={(e) => handleCompanyNameChange(e.target.value)}
+              required
+              sx={{
+                '& .MuiOutlinedInput-root': {
+                  borderRadius: 2,
+                },
+                '& .MuiInputLabel-root': {
+                  fontSize: { xs: '0.875rem', sm: '1rem' }
+                },
+                '& .MuiInputBase-input': {
+                  fontSize: { xs: '0.875rem', sm: '1rem' }
+                }
+              }}
+            />
 
             {/* Date Selection */}
             <LocalizationProvider dateAdapter={AdapterDateFns}>
@@ -1416,6 +1593,12 @@ const AdminDashboard: React.FC = () => {
                     sx: {
                       '& .MuiOutlinedInput-root': {
                         borderRadius: 2
+                      },
+                      '& .MuiInputLabel-root': {
+                        fontSize: { xs: '0.875rem', sm: '1rem' }
+                      },
+                      '& .MuiInputBase-input': {
+                        fontSize: { xs: '0.875rem', sm: '1rem' }
                       }
                     }
                   }
@@ -1424,7 +1607,15 @@ const AdminDashboard: React.FC = () => {
             </LocalizationProvider>
             
             <Box>
-              <Typography variant="body2" sx={{ mb: 1, fontWeight: 600, color: theme.palette.text.primary }}>
+              <Typography 
+                variant="body2" 
+                sx={{ 
+                  mb: 1, 
+                  fontWeight: 600, 
+                  color: theme.palette.text.primary,
+                  fontSize: { xs: '0.875rem', sm: '1rem' }
+                }}
+              >
                 File Upload (PDF/DOC/Screenshot) *
               </Typography>
               <input
@@ -1434,7 +1625,7 @@ const AdminDashboard: React.FC = () => {
                 style={{ display: 'none' }}
                 id="file-upload"
               />
-              <label htmlFor="file-upload">
+              <label htmlFor="file-upload" style={{ width: '100%', display: 'block' }}>
                 <Button
                   variant="outlined"
                   component="span"
@@ -1447,23 +1638,37 @@ const AdminDashboard: React.FC = () => {
                       backgroundColor: theme.palette.primary.light + '10'
                     },
                     borderRadius: 2,
-                    px: 3,
-                    py: 1,
-                    fontSize: '0.875rem',
+                    px: { xs: 2, sm: 3 },
+                    py: { xs: 0.75, sm: 1 },
+                    fontSize: { xs: '0.8rem', sm: '0.875rem' },
                     fontWeight: 600,
-                    transition: 'all 0.2s ease-in-out'
+                    transition: 'all 0.2s ease-in-out',
+                    width: { xs: '100%', sm: 'auto' }
                   }}
                 >
                   Choose File
                 </Button>
               </label>
               {newResponse.file && (
-                <Box sx={{ mt: 2, p: 2, backgroundColor: theme.palette.grey[50], borderRadius: 2 }}>
-                  <Typography variant="body2" sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <Box sx={{ mt: 2, p: { xs: 1.5, sm: 2 }, backgroundColor: theme.palette.grey[50], borderRadius: 2 }}>
+                  <Typography 
+                    variant="body2" 
+                    sx={{ 
+                      display: 'flex', 
+                      alignItems: 'center', 
+                      gap: 1,
+                      fontSize: { xs: '0.8rem', sm: '0.875rem' },
+                      wordBreak: 'break-word'
+                    }}
+                  >
                     <FileText size={16} />
                     {newResponse.file.name}
                   </Typography>
-                  <Typography variant="caption" color="text.secondary">
+                  <Typography 
+                    variant="caption" 
+                    color="text.secondary"
+                    sx={{ fontSize: { xs: '0.7rem', sm: '0.75rem' } }}
+                  >
                     {(newResponse.file.size / 1024 / 1024).toFixed(2)} MB
                   </Typography>
                 </Box>
@@ -1480,13 +1685,22 @@ const AdminDashboard: React.FC = () => {
             )}
           </Box>
         </DialogContent>
-        <DialogActions sx={{ p: 3, pt: 1 }}>
+        <DialogActions sx={{ 
+          p: { xs: 2, sm: 3 }, 
+          pt: { xs: 1, sm: 1 }, 
+          gap: { xs: 1, sm: 2 },
+          flexDirection: { xs: 'column', sm: 'row' }
+        }}>
           <Button 
             onClick={handleCloseAddResponseModal}
             sx={{ 
               color: theme.palette.text.secondary,
               fontWeight: 600,
-              borderRadius: 2
+              borderRadius: 2,
+              fontSize: { xs: '0.8rem', sm: '0.875rem' },
+              px: { xs: 2, sm: 3 },
+              py: { xs: 0.75, sm: 1 },
+              width: { xs: '100%', sm: 'auto' }
             }}
           >
             Cancel
@@ -1502,11 +1716,13 @@ const AdminDashboard: React.FC = () => {
                 transform: 'translateY(-1px)',
                 boxShadow: '0 4px 12px rgba(0, 0, 0, 0.15)'
               },
-              px: 3,
-              py: 1,
+              px: { xs: 2, sm: 3 },
+              py: { xs: 0.75, sm: 1 },
               fontWeight: 600,
               borderRadius: 2,
-              transition: 'all 0.2s ease-in-out'
+              fontSize: { xs: '0.8rem', sm: '0.875rem' },
+              transition: 'all 0.2s ease-in-out',
+              width: { xs: '100%', sm: 'auto' }
             }}
           >
             Add Response
@@ -1523,7 +1739,9 @@ const AdminDashboard: React.FC = () => {
         PaperProps={{
           sx: {
             borderRadius: 3,
-            boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)'
+            boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)',
+            m: { xs: 2, sm: 4 },
+            maxHeight: { xs: '90vh', sm: 'auto' }
           }
         }}
       >
@@ -1531,15 +1749,18 @@ const AdminDashboard: React.FC = () => {
           fontFamily: "Rotunda Regular, sans-serif",
           fontWeight: 700,
           color: theme.palette.primary.main,
-          pb: 2
+          pb: 2,
+          fontSize: { xs: '1.1rem', sm: '1.25rem', md: '1.5rem' },
+          px: { xs: 2, sm: 3 },
+          pt: { xs: 2, sm: 3 }
         }}>
             Resume Upload
         </DialogTitle>
-        <DialogContent>
-          <Box sx={{ mt: 2, display: 'flex', flexDirection: 'column', gap: 3 }}>
+        <DialogContent sx={{ px: { xs: 2, sm: 3 }, pb: { xs: 2, sm: 3 } }}>
+          <Box sx={{ mt: { xs: 1, sm: 2 }, display: 'flex', flexDirection: 'column', gap: { xs: 2, sm: 3 } }}>
             {/* Candidate Selection */}
             <FormControl fullWidth>
-              <InputLabel>Select Candidate</InputLabel>
+              <InputLabel sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>Select Candidate</InputLabel>
               <Select
                 value={newResume.candidateId}
                 label="Select Candidate"
@@ -1596,10 +1817,26 @@ const AdminDashboard: React.FC = () => {
             
             {/* Multiple File Upload */}
             <Box>
-              <Typography variant="body2" sx={{ mb: 1, fontWeight: 600, color: theme.palette.text.primary }}>
+              <Typography 
+                variant="body2" 
+                sx={{ 
+                  mb: 1, 
+                  fontWeight: 600, 
+                  color: theme.palette.text.primary,
+                  fontSize: { xs: '0.875rem', sm: '1rem' }
+                }}
+              >
                 Upload Resumes (20-25 files) *
               </Typography>
-              <Typography variant="caption" color="text.secondary" sx={{ mb: 2, display: 'block' }}>
+              <Typography 
+                variant="caption" 
+                color="text.secondary" 
+                sx={{ 
+                  mb: 2, 
+                  display: 'block',
+                  fontSize: { xs: '0.7rem', sm: '0.75rem' }
+                }}
+              >
                 Supported formats: PDF, DOC, DOCX. Minimum 20 files, maximum 25 files.
               </Typography>
               <input
@@ -1623,11 +1860,12 @@ const AdminDashboard: React.FC = () => {
                       backgroundColor: theme.palette.primary.light + '10'
                     },
                     borderRadius: 2,
-                    px: 3,
-                    py: 1,
-                    fontSize: '0.875rem',
+                    px: { xs: 2, sm: 3 },
+                    py: { xs: 0.75, sm: 1 },
+                    fontSize: { xs: '0.8rem', sm: '0.875rem' },
                     fontWeight: 600,
-                    transition: 'all 0.2s ease-in-out'
+                    transition: 'all 0.2s ease-in-out',
+                    width: { xs: '100%', sm: 'auto' }
                   }}
                 >
                   Choose Files ({newResume.files.length}/25)
@@ -1636,13 +1874,20 @@ const AdminDashboard: React.FC = () => {
               
               {/* File List */}
               {newResume.files.length > 0 && (
-                <Box sx={{ mt: 2, maxHeight: 200, overflowY: 'auto' }}>
-                  <Typography variant="body2" sx={{ mb: 1, fontWeight: 600 }}>
+                <Box sx={{ mt: 2, maxHeight: { xs: 150, sm: 200 }, overflowY: 'auto' }}>
+                  <Typography 
+                    variant="body2" 
+                    sx={{ 
+                      mb: 1, 
+                      fontWeight: 600,
+                      fontSize: { xs: '0.875rem', sm: '1rem' }
+                    }}
+                  >
                     Selected Files ({newResume.files.length}):
                   </Typography>
                   {newResume.files.map((file, index) => (
                     <Box key={index} sx={{ 
-                      p: 1.5, 
+                      p: { xs: 1, sm: 1.5 }, 
                       mb: 1, 
                       backgroundColor: theme.palette.grey[50], 
                       borderRadius: 2,
@@ -1651,11 +1896,22 @@ const AdminDashboard: React.FC = () => {
                       gap: 1
                     }}>
                       <FileText size={16} color={theme.palette.primary.main} />
-                      <Box sx={{ flexGrow: 1 }}>
-                        <Typography variant="body2" sx={{ fontWeight: 500 }}>
+                      <Box sx={{ flexGrow: 1, minWidth: 0 }}>
+                        <Typography 
+                          variant="body2" 
+                          sx={{ 
+                            fontWeight: 500,
+                            fontSize: { xs: '0.8rem', sm: '0.875rem' },
+                            wordBreak: 'break-word'
+                          }}
+                        >
                           {file.name}
                         </Typography>
-                        <Typography variant="caption" color="text.secondary">
+                        <Typography 
+                          variant="caption" 
+                          color="text.secondary"
+                          sx={{ fontSize: { xs: '0.7rem', sm: '0.75rem' } }}
+                        >
                           {(file.size / 1024 / 1024).toFixed(2)} MB
                         </Typography>
                       </Box>
@@ -1686,13 +1942,22 @@ const AdminDashboard: React.FC = () => {
             )}
           </Box>
         </DialogContent>
-        <DialogActions sx={{ p: 3, pt: 1 }}>
+        <DialogActions sx={{ 
+          p: { xs: 2, sm: 3 }, 
+          pt: { xs: 1, sm: 1 }, 
+          gap: { xs: 1, sm: 2 },
+          flexDirection: { xs: 'column', sm: 'row' }
+        }}>
           <Button 
             onClick={handleCloseAddResumeModal}
             sx={{ 
               color: theme.palette.text.secondary,
               fontWeight: 600,
-              borderRadius: 2
+              borderRadius: 2,
+              fontSize: { xs: '0.8rem', sm: '0.875rem' },
+              px: { xs: 2, sm: 3 },
+              py: { xs: 0.75, sm: 1 },
+              width: { xs: '100%', sm: 'auto' }
             }}
           >
             Cancel
@@ -1713,11 +1978,13 @@ const AdminDashboard: React.FC = () => {
                 background: theme.palette.grey[300],
                 color: theme.palette.grey[500]
               },
-              px: 3,
-              py: 1,
+              px: { xs: 2, sm: 3 },
+              py: { xs: 0.75, sm: 1 },
               fontWeight: 600,
               borderRadius: 2,
-              transition: 'all 0.2s ease-in-out'
+              fontSize: { xs: '0.8rem', sm: '0.875rem' },
+              transition: 'all 0.2s ease-in-out',
+              width: { xs: '100%', sm: 'auto' }
             }}
           >
             {isUploading ? 'Uploading...' : 'Upload Resumes'}
@@ -1734,7 +2001,9 @@ const AdminDashboard: React.FC = () => {
         PaperProps={{
           sx: {
             borderRadius: 3,
-            boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)'
+            boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)',
+            m: { xs: 2, sm: 4 },
+            maxHeight: { xs: '90vh', sm: 'auto' }
           }
         }}
       >
@@ -1742,15 +2011,18 @@ const AdminDashboard: React.FC = () => {
           fontFamily: "Rotunda Regular, sans-serif",
           fontWeight: 700,
           color: theme.palette.primary.main,
-          pb: 2
+          pb: 2,
+          fontSize: { xs: '1.1rem', sm: '1.25rem', md: '1.5rem' },
+          px: { xs: 2, sm: 3 },
+          pt: { xs: 2, sm: 3 }
         }}>
           Add Job IDs for {selectedCandidate?.name}
         </DialogTitle>
-        <DialogContent>
-          <Box sx={{ mt: 2, display: 'flex', flexDirection: 'column', gap: 3 }}>
+        <DialogContent sx={{ px: { xs: 2, sm: 3 }, pb: { xs: 2, sm: 3 } }}>
+          <Box sx={{ mt: { xs: 1, sm: 2 }, display: 'flex', flexDirection: 'column', gap: { xs: 2, sm: 3 } }}>
             {/* Candidate Selection */}
             <FormControl fullWidth>
-              <InputLabel>Select Candidate</InputLabel>
+              <InputLabel sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>Select Candidate</InputLabel>
               <Select
                 value={newJobIds.candidateId}
                 label="Select Candidate"
@@ -1820,23 +2092,38 @@ const AdminDashboard: React.FC = () => {
                   borderRadius: 2,
                 },
                 '& .MuiInputBase-input': {
-                  fontSize: '0.95rem',
+                  fontSize: { xs: '0.875rem', sm: '0.95rem' },
                   '&::placeholder': {
                     color: theme.palette.text.secondary,
                     opacity: 0.8,
                   },
                 },
+                '& .MuiInputLabel-root': {
+                  fontSize: { xs: '0.875rem', sm: '1rem' }
+                },
+                '& .MuiFormHelperText-root': {
+                  fontSize: { xs: '0.7rem', sm: '0.75rem' }
+                }
               }}
             />
           </Box>
         </DialogContent>
-        <DialogActions sx={{ p: 3, pt: 1 }}>
+        <DialogActions sx={{ 
+          p: { xs: 2, sm: 3 }, 
+          pt: { xs: 1, sm: 1 }, 
+          gap: { xs: 1, sm: 2 },
+          flexDirection: { xs: 'column', sm: 'row' }
+        }}>
           <Button 
             onClick={handleCloseAddJobIdsModal}
             sx={{ 
               color: theme.palette.text.secondary,
               fontWeight: 600,
-              borderRadius: 2
+              borderRadius: 2,
+              fontSize: { xs: '0.8rem', sm: '0.875rem' },
+              px: { xs: 2, sm: 3 },
+              py: { xs: 0.75, sm: 1 },
+              width: { xs: '100%', sm: 'auto' }
             }}
           >
             Cancel
@@ -1851,11 +2138,13 @@ const AdminDashboard: React.FC = () => {
                 transform: 'translateY(-1px)',
                 boxShadow: '0 4px 12px rgba(0, 0, 0, 0.15)'
               },
-              px: 3,
-              py: 1,
+              px: { xs: 2, sm: 3 },
+              py: { xs: 0.75, sm: 1 },
               fontWeight: 600,
               borderRadius: 2,
-              transition: 'all 0.2s ease-in-out'
+              fontSize: { xs: '0.8rem', sm: '0.875rem' },
+              transition: 'all 0.2s ease-in-out',
+              width: { xs: '100%', sm: 'auto' }
             }}
           >
             Add Job IDs
@@ -1869,11 +2158,21 @@ const AdminDashboard: React.FC = () => {
         autoHideDuration={6000}
         onClose={handleCloseNotification}
         anchorOrigin={{ vertical: 'top', horizontal: 'right' }}
+        sx={{
+          [theme.breakpoints.down('sm')]: {
+            left: '50%',
+            right: 'auto',
+            transform: 'translateX(-50%)'
+          }
+        }}
       >
         <Alert
           onClose={handleCloseNotification}
           severity={notification.severity}
-          sx={{ width: '100%' }}
+          sx={{ 
+            width: '100%',
+            fontSize: { xs: '0.875rem', sm: '1rem' }
+          }}
         >
           {notification.message}
         </Alert>

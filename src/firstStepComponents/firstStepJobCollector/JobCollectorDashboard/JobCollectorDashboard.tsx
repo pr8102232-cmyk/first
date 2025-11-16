@@ -40,9 +40,7 @@ import {
   User,
   Power,
   PowerOff,
-  RefreshCw,
-  X,
-  CheckCircle
+  RefreshCw
 } from 'lucide-react';
 import { useTheme } from '@mui/material/styles';
 import { connect } from 'react-redux';
@@ -371,7 +369,7 @@ const JobCollectorDashboard: React.FC = () => {
 
 
   return (
-    <Box sx={{ p: 3 }}>
+    <Box sx={{ p: { xs: 2, sm: 3 } }}>
       {/* Banner Overlay Modal - Blocks interaction with dashboard */}
       {!bannersLoading && visibleBanners.length > 0 && (
         <Modal
@@ -400,11 +398,11 @@ const JobCollectorDashboard: React.FC = () => {
             onClick={(e) => e.stopPropagation()} // Prevent closing when clicking inside banner
             sx={{
               position: 'relative',
-              width: { xs: '90%', sm: '80%', md: '70%' },
+              width: { xs: '95%', sm: '85%', md: '70%' },
               maxWidth: '900px',
-              height: '65vh',
-              minHeight: '400px',
-              maxHeight: '600px',
+              height: { xs: '80vh', sm: '70vh', md: '65vh' },
+              minHeight: { xs: '300px', sm: '400px' },
+              maxHeight: { xs: '90vh', sm: '600px' },
               outline: 'none',
               display: 'flex',
               flexDirection: 'column',
@@ -468,69 +466,96 @@ const JobCollectorDashboard: React.FC = () => {
 
 
         {/* Header */}
-        <Box sx={{ mb: 4 }}>
+        <Box sx={{ mb: { xs: 3, sm: 4 } }}>
           <Typography variant="h4" sx={{ 
             fontWeight: 700, 
             color: theme.palette.primary.main,
-            mb: 1
+            mb: 1,
+            fontSize: { xs: '1.5rem', sm: '2rem', md: '2.125rem' }
           }}>
             Job Collector Dashboard
           </Typography>
           <Typography variant="h6" sx={{ 
             color: 'text.secondary',
-            fontWeight: 500
+            fontWeight: 500,
+            fontSize: { xs: '0.95rem', sm: '1.25rem' }
           }}>
             Welcome back, {userName}! Manage job postings and collections.
           </Typography>
         </Box>
 
         {/* User Profile Card */}
-        <StyledCard sx={{ p: 4, mb: 4, background: 'white' }}>
+        <StyledCard sx={{ p: { xs: 2, sm: 3, md: 4 }, mb: { xs: 3, sm: 4 }, background: 'white' }}>
           <Typography
             variant="h4"
             sx={{
               fontFamily: "Rotunda Regular, sans-serif",
               color: theme.palette.primary.main,
               fontWeight: 700,
-              mb: 3
+              mb: { xs: 2, sm: 3 },
+              fontSize: { xs: '1.25rem', sm: '1.5rem', md: '2.125rem' }
             }}
           >
             Your Profile
           </Typography>
           
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 4, mb: 4 }}>
+          <Box sx={{ 
+            display: 'flex', 
+            flexDirection: { xs: 'column', sm: 'row' },
+            alignItems: { xs: 'center', sm: 'flex-start' },
+            gap: { xs: 2, sm: 3, md: 4 }, 
+            mb: { xs: 3, sm: 4 } 
+          }}>
             <Avatar
               sx={{
-                width: 100,
-                height: 100,
+                width: { xs: 80, sm: 100 },
+                height: { xs: 80, sm: 100 },
                 border: `4px solid ${theme.palette.secondary.main}`,
               }}
               src={backendUser?.picture || backendUser?.avatar}
               alt={userName}
             />
-            <Box sx={{ flexGrow: 1 }}>
+            <Box sx={{ flexGrow: 1, width: { xs: '100%', sm: 'auto' }, textAlign: { xs: 'center', sm: 'left' } }}>
               <Typography
                 variant="h4"
                 sx={{
                   fontFamily: "Rotunda Regular, sans-serif",
                   color: theme.palette.text.primary,
                   fontWeight: 700,
-                  mb: 1
+                  mb: 1,
+                  fontSize: { xs: '1.25rem', sm: '1.5rem', md: '2.125rem' }
                 }}
               >
                 {userName}
               </Typography>
-              <Typography variant="h6" color="text.secondary" sx={{ mb: 2 }}>
+              <Typography 
+                variant="h6" 
+                color="text.secondary" 
+                sx={{ 
+                  mb: 2,
+                  fontSize: { xs: '0.9rem', sm: '1.25rem' },
+                  wordBreak: 'break-word'
+                }}
+              >
                 {backendUser?.email || 'Job Collector User'}
               </Typography>
-              <Box sx={{ display: 'flex', gap: 2, alignItems: 'center', flexWrap: 'wrap' }}>
+              <Box sx={{ 
+                display: 'flex', 
+                flexDirection: { xs: 'column', sm: 'row' },
+                gap: { xs: 1.5, sm: 2 }, 
+                alignItems: { xs: 'stretch', sm: 'center' }, 
+                flexWrap: 'wrap',
+                justifyContent: { xs: 'center', sm: 'flex-start' }
+              }}>
                 <Chip 
                   label="Job Collector" 
                   sx={{
                     background: theme.palette.secondary.main,
                     color: 'white',
                     fontWeight: 600,
-                    fontSize: '0.9rem'
+                    fontSize: { xs: '0.8rem', sm: '0.9rem' },
+                    width: { xs: '100%', sm: 'auto' },
+                    justifyContent: 'center'
                   }}
                 />
                 <Button 
@@ -538,6 +563,10 @@ const JobCollectorDashboard: React.FC = () => {
                   startIcon={<Activity size={16} />}
                   sx={{
                     background: theme.palette.secondary.main,
+                    width: { xs: '100%', sm: 'auto' },
+                    fontSize: { xs: '0.875rem', sm: '1rem' },
+                    px: { xs: 2, sm: 3 },
+                    py: { xs: 0.75, sm: 1 },
                     '&:hover': { background: theme.palette.secondary.dark }
                   }}
                 >
@@ -549,6 +578,10 @@ const JobCollectorDashboard: React.FC = () => {
                   sx={{
                     borderColor: theme.palette.secondary.main,
                     color: theme.palette.secondary.main,
+                    width: { xs: '100%', sm: 'auto' },
+                    fontSize: { xs: '0.875rem', sm: '1rem' },
+                    px: { xs: 2, sm: 3 },
+                    py: { xs: 0.75, sm: 1 },
                     '&:hover': { 
                       borderColor: theme.palette.secondary.dark,
                       background: `${theme.palette.secondary.main}10`
@@ -564,14 +597,15 @@ const JobCollectorDashboard: React.FC = () => {
         </StyledCard>
 
         {/* Admin-specific sections showing "Not Applicable" */}
-        <StyledCard sx={{ p: 4, mb: 4, background: 'white' }}>
+        <StyledCard sx={{ p: { xs: 2, sm: 3, md: 4 }, mb: { xs: 3, sm: 4 }, background: 'white' }}>
           <Typography
             variant="h4"
             sx={{
               fontFamily: "Rotunda Regular, sans-serif",
               color: theme.palette.primary.main,
               fontWeight: 700,
-              mb: 3
+              mb: { xs: 2, sm: 3 },
+              fontSize: { xs: '1.25rem', sm: '1.5rem', md: '2.125rem' }
             }}
           >
             User Features
@@ -579,62 +613,120 @@ const JobCollectorDashboard: React.FC = () => {
           
           <Box sx={{ 
             display: 'grid', 
-            gridTemplateColumns: { xs: '1fr', md: 'repeat(3, 1fr)' },
-            gap: 3
+            gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', md: 'repeat(3, 1fr)' },
+            gap: { xs: 2, sm: 2, md: 3 }
           }}>
             {/* Subscription Status */}
             <Box sx={{
-              p: 3,
+              p: { xs: 2, sm: 3 },
               borderRadius: 2,
               background: 'linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%)',
               border: `1px solid ${theme.palette.grey[300]}`,
               textAlign: 'center'
             }}>
-              <Typography variant="h6" sx={{ fontWeight: 600, color: theme.palette.text.secondary, mb: 2 }}>
+              <Typography 
+                variant="h6" 
+                sx={{ 
+                  fontWeight: 600, 
+                  color: theme.palette.text.secondary, 
+                  mb: 2,
+                  fontSize: { xs: '1rem', sm: '1.25rem' }
+                }}
+              >
                 📊 Subscription
               </Typography>
-              <Typography variant="body2" color="text.disabled" sx={{ mb: 2 }}>
+              <Typography 
+                variant="body2" 
+                color="text.disabled" 
+                sx={{ 
+                  mb: 2,
+                  fontSize: { xs: '0.875rem', sm: '1rem' }
+                }}
+              >
                 Not Applicable
               </Typography>
-              <Typography variant="caption" color="text.disabled">
+              <Typography 
+                variant="caption" 
+                color="text.disabled"
+                sx={{ fontSize: { xs: '0.75rem', sm: '0.875rem' } }}
+              >
                 Admin users don't have subscriptions
               </Typography>
             </Box>
 
             {/* Payment Status */}
             <Box sx={{
-              p: 3,
+              p: { xs: 2, sm: 3 },
               borderRadius: 2,
               background: 'linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%)',
               border: `1px solid ${theme.palette.grey[300]}`,
               textAlign: 'center'
             }}>
-              <Typography variant="h6" sx={{ fontWeight: 600, color: theme.palette.text.secondary, mb: 2 }}>
+              <Typography 
+                variant="h6" 
+                sx={{ 
+                  fontWeight: 600, 
+                  color: theme.palette.text.secondary, 
+                  mb: 2,
+                  fontSize: { xs: '1rem', sm: '1.25rem' }
+                }}
+              >
                 💳 Payment
               </Typography>
-              <Typography variant="body2" color="text.disabled" sx={{ mb: 2 }}>
+              <Typography 
+                variant="body2" 
+                color="text.disabled" 
+                sx={{ 
+                  mb: 2,
+                  fontSize: { xs: '0.875rem', sm: '1rem' }
+                }}
+              >
                 Not Applicable
               </Typography>
-              <Typography variant="caption" color="text.disabled">
+              <Typography 
+                variant="caption" 
+                color="text.disabled"
+                sx={{ fontSize: { xs: '0.75rem', sm: '0.875rem' } }}
+              >
                 Admin users don't make payments
               </Typography>
             </Box>
 
             {/* Assigned Tasks */}
             <Box sx={{
-              p: 3,
+              p: { xs: 2, sm: 3 },
               borderRadius: 2,
               background: 'linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%)',
               border: `1px solid ${theme.palette.grey[300]}`,
-              textAlign: 'center'
+              textAlign: 'center',
+              gridColumn: { xs: '1', sm: 'span 2', md: 'auto' }
             }}>
-              <Typography variant="h6" sx={{ fontWeight: 600, color: theme.palette.text.secondary, mb: 2 }}>
+              <Typography 
+                variant="h6" 
+                sx={{ 
+                  fontWeight: 600, 
+                  color: theme.palette.text.secondary, 
+                  mb: 2,
+                  fontSize: { xs: '1rem', sm: '1.25rem' }
+                }}
+              >
                 📋 Assigned Tasks
               </Typography>
-              <Typography variant="body2" color="text.disabled" sx={{ mb: 2 }}>
+              <Typography 
+                variant="body2" 
+                color="text.disabled" 
+                sx={{ 
+                  mb: 2,
+                  fontSize: { xs: '0.875rem', sm: '1rem' }
+                }}
+              >
                 Not Applicable
               </Typography>
-              <Typography variant="caption" color="text.disabled">
+              <Typography 
+                variant="caption" 
+                color="text.disabled"
+                sx={{ fontSize: { xs: '0.75rem', sm: '0.875rem' } }}
+              >
                 Admin users manage tasks, not complete them
               </Typography>
             </Box>
@@ -642,14 +734,22 @@ const JobCollectorDashboard: React.FC = () => {
         </StyledCard>
 
         {/* Added Jobs Section */}
-        <StyledCard sx={{ p: 4, mb: 4, background: 'white' }}>
-          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
+        <StyledCard sx={{ p: { xs: 2, sm: 3, md: 4 }, mb: { xs: 3, sm: 4 }, background: 'white' }}>
+          <Box sx={{ 
+            display: 'flex', 
+            flexDirection: { xs: 'column', sm: 'row' },
+            justifyContent: 'space-between', 
+            alignItems: { xs: 'flex-start', sm: 'center' }, 
+            mb: { xs: 2, sm: 3 },
+            gap: { xs: 2, sm: 0 }
+          }}>
             <Typography
               variant="h4"
               sx={{
                 fontFamily: "Rotunda Regular, sans-serif",
                 color: theme.palette.primary.main,
-                fontWeight: 700
+                fontWeight: 700,
+                fontSize: { xs: '1.25rem', sm: '1.5rem', md: '2.125rem' }
               }}
             >
               Added Jobs ({addedJobs.length})
@@ -669,6 +769,10 @@ const JobCollectorDashboard: React.FC = () => {
               sx={{
                 borderColor: theme.palette.primary.main,
                 color: theme.palette.primary.main,
+                width: { xs: '100%', sm: 'auto' },
+                fontSize: { xs: '0.875rem', sm: '1rem' },
+                px: { xs: 2, sm: 3 },
+                py: { xs: 0.75, sm: 1 },
                 '&:hover': {
                   borderColor: theme.palette.primary.dark,
                   backgroundColor: theme.palette.primary.main + '10'
@@ -687,8 +791,8 @@ const JobCollectorDashboard: React.FC = () => {
             variant="body1"
             sx={{
               color: 'text.secondary',
-              mb: 3,
-              fontSize: '1.1rem'
+              mb: { xs: 2, sm: 3 },
+              fontSize: { xs: '0.9rem', sm: '1.1rem' }
             }}
           >
             View and manage all the jobs you've added to your collection.
@@ -698,10 +802,11 @@ const JobCollectorDashboard: React.FC = () => {
           {/* Filters */}
           <Box sx={{ 
             display: 'flex', 
-            gap: 2, 
-            mb: 3, 
+            flexDirection: { xs: 'column', sm: 'row' },
+            gap: { xs: 1.5, sm: 2 }, 
+            mb: { xs: 2, sm: 3 }, 
             flexWrap: 'wrap',
-            alignItems: 'center'
+            alignItems: { xs: 'stretch', sm: 'center' }
           }}>
             <TextField
               size="small"
@@ -711,10 +816,19 @@ const JobCollectorDashboard: React.FC = () => {
               InputProps={{
                 startAdornment: <Search size={20} style={{ marginRight: 8, color: theme.palette.grey[500] }} />
               }}
-              sx={{ minWidth: 200 }}
+              sx={{ 
+                minWidth: { xs: '100%', sm: 200 },
+                flex: { xs: '1 1 100%', sm: '1 1 auto' }
+              }}
             />
             
-            <FormControl size="small" sx={{ minWidth: 150 }}>
+            <FormControl 
+              size="small" 
+              sx={{ 
+                minWidth: { xs: '100%', sm: 150 },
+                flex: { xs: '1 1 100%', sm: '0 1 auto' }
+              }}
+            >
               <InputLabel>Created By</InputLabel>
               <Select
                 value={createdByFilter}
@@ -730,29 +844,56 @@ const JobCollectorDashboard: React.FC = () => {
 
           {/* Loading State */}
           {jobsLoading ? (
-            <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', py: 8 }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', py: { xs: 6, sm: 8 } }}>
               <CircularProgress 
                 size={60} 
                 thickness={4}
                 sx={{ 
                   color: theme.palette.primary.main,
-                  mb: 3
+                  mb: { xs: 2, sm: 3 }
                 }} 
               />
-              <Typography variant="h6" sx={{ fontWeight: 600, color: theme.palette.text.primary, mb: 1 }}>
+              <Typography 
+                variant="h6" 
+                sx={{ 
+                  fontWeight: 600, 
+                  color: theme.palette.text.primary, 
+                  mb: 1,
+                  fontSize: { xs: '1rem', sm: '1.25rem' }
+                }}
+              >
                 Loading jobs...
               </Typography>
-              <Typography variant="body2" color="text.secondary">
+              <Typography 
+                variant="body2" 
+                color="text.secondary"
+                sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}
+              >
                 Fetching your job data from the server
               </Typography>
             </Box>
           ) : jobsError ? (
             /* Error State */
-            <Box sx={{ textAlign: 'center', py: 4 }}>
-              <Typography variant="h6" color="error" sx={{ mb: 2 }}>
+            <Box sx={{ textAlign: 'center', py: { xs: 3, sm: 4 } }}>
+              <Typography 
+                variant="h6" 
+                color="error" 
+                sx={{ 
+                  mb: 2,
+                  fontSize: { xs: '1rem', sm: '1.25rem' }
+                }}
+              >
                 Error Loading Jobs
               </Typography>
-              <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
+              <Typography 
+                variant="body2" 
+                color="text.secondary" 
+                sx={{ 
+                  mb: { xs: 2, sm: 3 },
+                  fontSize: { xs: '0.875rem', sm: '1rem' },
+                  px: { xs: 2, sm: 0 }
+                }}
+              >
                 {jobsError}
               </Typography>
               <Button
@@ -767,6 +908,9 @@ const JobCollectorDashboard: React.FC = () => {
                 }}
                 sx={{
                   background: theme.palette.primary.main,
+                  fontSize: { xs: '0.875rem', sm: '1rem' },
+                  px: { xs: 2, sm: 3 },
+                  py: { xs: 0.75, sm: 1 },
                   '&:hover': { background: theme.palette.primary.dark }
                 }}
               >
@@ -838,12 +982,15 @@ const JobCollectorDashboard: React.FC = () => {
                 borderRadius: 2, 
                 boxShadow: 'none', 
                 border: `1px solid ${theme.palette.grey[200]}`,
-                maxHeight: '600px', // Set max height for scrolling
-                overflow: 'auto'
+                maxHeight: { xs: '400px', sm: '500px', md: '600px' },
+                overflow: 'auto',
+                '& .MuiTable-root': {
+                  minWidth: { xs: '800px', sm: 650 }
+                }
               }}
               onScroll={handleScroll}
             >
-              <Table sx={{ minWidth: 650 }}>
+              <Table sx={{ minWidth: { xs: 800, sm: 650 } }}>
                 <TableHead>
                   <TableRow sx={{ backgroundColor: theme.palette.grey[50] }}>
                     <TableCell sx={{ fontWeight: 600, fontSize: '1rem', color: theme.palette.text.primary }}>Status</TableCell>
@@ -1081,11 +1228,26 @@ const JobCollectorDashboard: React.FC = () => {
               </Table>
             </TableContainer>
           ) : (
-            <Box sx={{ textAlign: 'center', py: 4 }}>
-              <Typography variant="h6" color="text.secondary" sx={{ mb: 2 }}>
+            <Box sx={{ textAlign: 'center', py: { xs: 3, sm: 4 } }}>
+              <Typography 
+                variant="h6" 
+                color="text.secondary" 
+                sx={{ 
+                  mb: 2,
+                  fontSize: { xs: '1rem', sm: '1.25rem' }
+                }}
+              >
                 No jobs found
               </Typography>
-              <Typography variant="body2" color="text.disabled" sx={{ mb: 3 }}>
+              <Typography 
+                variant="body2" 
+                color="text.disabled" 
+                sx={{ 
+                  mb: { xs: 2, sm: 3 },
+                  fontSize: { xs: '0.875rem', sm: '1rem' },
+                  px: { xs: 2, sm: 0 }
+                }}
+              >
                 {addedJobs.length === 0 
                   ? "You haven't added any jobs yet. Start by adding jobs using the 'Add Jobs' page."
                   : "No jobs match your current filters. Try adjusting your search or filter criteria."
@@ -1134,7 +1296,11 @@ const JobCollectorDashboard: React.FC = () => {
                     thickness={4}
                     sx={{ color: theme.palette.primary.main }} 
                   />
-                  <Typography variant="body2" color="text.secondary">
+                  <Typography 
+                    variant="body2" 
+                    color="text.secondary"
+                    sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}
+                  >
                     Loading more jobs...
                   </Typography>
                 </Box>
@@ -1145,6 +1311,9 @@ const JobCollectorDashboard: React.FC = () => {
                   sx={{
                     borderColor: theme.palette.primary.main,
                     color: theme.palette.primary.main,
+                    fontSize: { xs: '0.875rem', sm: '1rem' },
+                    px: { xs: 2, sm: 3 },
+                    py: { xs: 0.75, sm: 1 },
                     '&:hover': {
                       borderColor: theme.palette.primary.dark,
                       backgroundColor: theme.palette.primary.main + '10'
@@ -1163,12 +1332,18 @@ const JobCollectorDashboard: React.FC = () => {
               display: 'flex', 
               justifyContent: 'space-between', 
               alignItems: 'center',
-              py: 2,
-              px: 3,
+              py: { xs: 1.5, sm: 2 },
+              px: { xs: 2, sm: 3 },
               borderTop: `1px solid ${theme.palette.grey[200]}`,
-              backgroundColor: theme.palette.grey[50]
+              backgroundColor: theme.palette.grey[50],
+              flexWrap: 'wrap',
+              gap: 1
             }}>
-              <Typography variant="body2" color="text.secondary">
+              <Typography 
+                variant="body2" 
+                color="text.secondary"
+                sx={{ fontSize: { xs: '0.8rem', sm: '0.875rem' } }}
+              >
                 Showing {Math.min(displayedJobs, (() => {
                   let filteredJobs = addedJobs;
                   if (searchQuery) {
@@ -1222,6 +1397,8 @@ const JobCollectorDashboard: React.FC = () => {
               borderRadius: 3,
               boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)',
               border: '1px solid rgba(226, 232, 240, 0.8)',
+              m: { xs: 2, sm: 4 },
+              maxHeight: { xs: '90vh', sm: 'auto' }
             }
           }}
         >
@@ -1229,26 +1406,27 @@ const JobCollectorDashboard: React.FC = () => {
             background: `linear-gradient(135deg, ${theme.palette.error.main}, ${theme.palette.error.dark})`,
             color: 'white',
             fontWeight: 700,
-            pb: 3,
-            pt: 3,
-            px: 3,
+            pb: { xs: 2, sm: 3 },
+            pt: { xs: 2, sm: 3 },
+            px: { xs: 2, sm: 3 },
             fontFamily: "Rotunda Regular, sans-serif",
-            fontSize: '1.25rem'
+            fontSize: { xs: '1.1rem', sm: '1.25rem' }
           }}>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
               <Flag size={20} />
               Flagged Job Details
             </Box>
           </DialogTitle>
-          <DialogContent sx={{ pt: 5, pb: 3, px: 3 }}>
+          <DialogContent sx={{ pt: { xs: 3, sm: 5 }, pb: { xs: 2, sm: 3 }, px: { xs: 2, sm: 3 } }}>
             <Typography 
               variant="h6" 
               sx={{ 
-                mb: 2, 
-                mt: 3,
+                mb: { xs: 1.5, sm: 2 }, 
+                mt: { xs: 1, sm: 3 },
                 fontWeight: 600,
                 color: theme.palette.text.primary,
-                fontFamily: "Rotunda Regular, sans-serif"
+                fontFamily: "Rotunda Regular, sans-serif",
+                fontSize: { xs: '1rem', sm: '1.25rem' }
               }}
             >
               Job: <strong style={{ color: theme.palette.primary.main }}>{viewFlagDialog.jobTitle}</strong>
@@ -1257,8 +1435,8 @@ const JobCollectorDashboard: React.FC = () => {
               variant="body1" 
               color="text.secondary" 
               sx={{ 
-                mb: 3,
-                fontSize: '0.95rem',
+                mb: { xs: 2, sm: 3 },
+                fontSize: { xs: '0.875rem', sm: '0.95rem' },
                 lineHeight: 1.6
               }}
             >
@@ -1266,19 +1444,19 @@ const JobCollectorDashboard: React.FC = () => {
             </Typography>
             
             <Box sx={{
-              p: 3,
+              p: { xs: 2, sm: 3 },
               borderRadius: 2,
               backgroundColor: theme.palette.error.light + '15',
               border: `2px solid ${theme.palette.error.light}`,
-              mb: 3
+              mb: { xs: 2, sm: 3 }
             }}>
               <Typography 
                 variant="subtitle2" 
                 sx={{ 
-                  mb: 1.5,
+                  mb: { xs: 1, sm: 1.5 },
                   fontWeight: 700,
                   color: theme.palette.error.dark,
-                  fontSize: '0.95rem',
+                  fontSize: { xs: '0.85rem', sm: '0.95rem' },
                   textTransform: 'uppercase',
                   letterSpacing: 0.5
                 }}
@@ -1289,7 +1467,7 @@ const JobCollectorDashboard: React.FC = () => {
                 variant="body1" 
                 sx={{ 
                   color: theme.palette.text.primary,
-                  fontSize: '1rem',
+                  fontSize: { xs: '0.9rem', sm: '1rem' },
                   fontWeight: 500,
                   lineHeight: 1.6
                 }}
@@ -1302,26 +1480,32 @@ const JobCollectorDashboard: React.FC = () => {
               variant="body2" 
               color="text.secondary" 
               sx={{ 
-                fontSize: '0.875rem',
+                fontSize: { xs: '0.8rem', sm: '0.875rem' },
                 fontStyle: 'italic'
               }}
             >
               You can unflag this job if the issue has been resolved or if it was flagged by mistake.
             </Typography>
           </DialogContent>
-          <DialogActions sx={{ p: 3, pt: 1, gap: 2 }}>
+          <DialogActions sx={{ 
+            p: { xs: 2, sm: 3 }, 
+            pt: { xs: 1, sm: 1 }, 
+            gap: { xs: 1, sm: 2 },
+            flexDirection: { xs: 'column', sm: 'row' }
+          }}>
             <Button 
               onClick={handleCloseViewFlagDialog} 
               variant="outlined"
               sx={{
                 borderColor: theme.palette.grey[400],
                 color: theme.palette.text.secondary,
-                px: 3,
-                py: 1,
-                fontSize: '1rem',
+                px: { xs: 2, sm: 3 },
+                py: { xs: 0.75, sm: 1 },
+                fontSize: { xs: '0.875rem', sm: '1rem' },
                 fontWeight: 600,
                 borderRadius: 2,
                 textTransform: 'none',
+                width: { xs: '100%', sm: 'auto' },
                 '&:hover': {
                   borderColor: theme.palette.grey[600],
                   backgroundColor: theme.palette.grey[50]
@@ -1335,12 +1519,13 @@ const JobCollectorDashboard: React.FC = () => {
               variant="contained"
               sx={{
                 background: `linear-gradient(135deg, ${theme.palette.success.main}, ${theme.palette.success.dark})`,
-                px: 3,
-                py: 1,
-                fontSize: '1rem',
+                px: { xs: 2, sm: 3 },
+                py: { xs: 0.75, sm: 1 },
+                fontSize: { xs: '0.875rem', sm: '1rem' },
                 fontWeight: 600,
                 borderRadius: 2,
                 textTransform: 'none',
+                width: { xs: '100%', sm: 'auto' },
                 '&:hover': {
                   background: `linear-gradient(135deg, ${theme.palette.success.dark}, ${theme.palette.success.main})`,
                   transform: 'translateY(-1px)',
@@ -1364,6 +1549,8 @@ const JobCollectorDashboard: React.FC = () => {
               borderRadius: 3,
               boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)',
               border: '1px solid rgba(226, 232, 240, 0.8)',
+              m: { xs: 2, sm: 4 },
+              maxHeight: { xs: '90vh', sm: 'auto' }
             }
           }}
         >
@@ -1371,26 +1558,27 @@ const JobCollectorDashboard: React.FC = () => {
             background: `linear-gradient(135deg, ${theme.palette.primary.main}, ${theme.palette.primary.dark})`,
             color: 'white',
             fontWeight: 700,
-            pb: 3,
-            pt: 3,
-            px: 3,
+            pb: { xs: 2, sm: 3 },
+            pt: { xs: 2, sm: 3 },
+            px: { xs: 2, sm: 3 },
             fontFamily: "Rotunda Regular, sans-serif",
-            fontSize: '1.25rem'
+            fontSize: { xs: '1.1rem', sm: '1.25rem' }
           }}>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
               <AlertTriangle size={20} />
               Flag Job
             </Box>
           </DialogTitle>
-          <DialogContent sx={{ pt: 5, pb: 3, px: 3 }}>
+          <DialogContent sx={{ pt: { xs: 3, sm: 5 }, pb: { xs: 2, sm: 3 }, px: { xs: 2, sm: 3 } }}>
             <Typography 
               variant="h6" 
               sx={{ 
-                mb: 3, 
-                mt: 3,
+                mb: { xs: 2, sm: 3 }, 
+                mt: { xs: 1, sm: 3 },
                 fontWeight: 600,
                 color: theme.palette.text.primary,
-                fontFamily: "Rotunda Regular, sans-serif"
+                fontFamily: "Rotunda Regular, sans-serif",
+                fontSize: { xs: '1rem', sm: '1.25rem' }
               }}
             >
               Flagging job: <strong style={{ color: theme.palette.primary.main }}>{flagDialog.jobTitle}</strong>
@@ -1399,17 +1587,17 @@ const JobCollectorDashboard: React.FC = () => {
               variant="body1" 
               color="text.secondary" 
               sx={{ 
-                mb: 4,
-                fontSize: '1rem',
+                mb: { xs: 3, sm: 4 },
+                fontSize: { xs: '0.875rem', sm: '1rem' },
                 lineHeight: 1.6
               }}
             >
               Please provide a reason for flagging this job. This will help identify issues with the job posting.
             </Typography>
             
-            <FormControl fullWidth sx={{ mb: 3 }}>
+            <FormControl fullWidth sx={{ mb: { xs: 2, sm: 3 } }}>
               <InputLabel sx={{ 
-                fontSize: '1rem',
+                fontSize: { xs: '0.875rem', sm: '1rem' },
                 fontWeight: 600,
                 '&.Mui-focused': {
                   color: theme.palette.primary.main
@@ -1423,7 +1611,7 @@ const JobCollectorDashboard: React.FC = () => {
                 label="Reason for Flagging"
                 sx={{
                   borderRadius: 2,
-                  fontSize: '1rem',
+                  fontSize: { xs: '0.875rem', sm: '1rem' },
                   '&:hover .MuiOutlinedInput-notchedOutline': {
                     borderColor: theme.palette.primary.main,
                   },
@@ -1433,12 +1621,12 @@ const JobCollectorDashboard: React.FC = () => {
                   }
                 }}
               >
-                <MenuItem value="Broken URL" sx={{ fontSize: '1rem' }}>Broken URL</MenuItem>
-                <MenuItem value="Expired Job" sx={{ fontSize: '1rem' }}>Expired Job</MenuItem>
-                <MenuItem value="Incorrect Information" sx={{ fontSize: '1rem' }}>Incorrect Information</MenuItem>
-                <MenuItem value="Duplicate Posting" sx={{ fontSize: '1rem' }}>Duplicate Posting</MenuItem>
-                <MenuItem value="Spam/Fake Job" sx={{ fontSize: '1rem' }}>Spam/Fake Job</MenuItem>
-                <MenuItem value="Other" sx={{ fontSize: '1rem' }}>Other</MenuItem>
+                <MenuItem value="Broken URL" sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>Broken URL</MenuItem>
+                <MenuItem value="Expired Job" sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>Expired Job</MenuItem>
+                <MenuItem value="Incorrect Information" sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>Incorrect Information</MenuItem>
+                <MenuItem value="Duplicate Posting" sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>Duplicate Posting</MenuItem>
+                <MenuItem value="Spam/Fake Job" sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>Spam/Fake Job</MenuItem>
+                <MenuItem value="Other" sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>Other</MenuItem>
               </Select>
             </FormControl>
 
@@ -1452,7 +1640,7 @@ const JobCollectorDashboard: React.FC = () => {
                 sx={{
                   '& .MuiOutlinedInput-root': {
                     borderRadius: 2,
-                    fontSize: '1rem',
+                    fontSize: { xs: '0.875rem', sm: '1rem' },
                     '&:hover .MuiOutlinedInput-notchedOutline': {
                       borderColor: theme.palette.primary.main,
                     },
@@ -1462,7 +1650,7 @@ const JobCollectorDashboard: React.FC = () => {
                     }
                   },
                   '& .MuiInputLabel-root': {
-                    fontSize: '1rem',
+                    fontSize: { xs: '0.875rem', sm: '1rem' },
                     fontWeight: 600,
                     '&.Mui-focused': {
                       color: theme.palette.primary.main
@@ -1473,19 +1661,25 @@ const JobCollectorDashboard: React.FC = () => {
               />
             )}
           </DialogContent>
-          <DialogActions sx={{ p: 3, pt: 1, gap: 2 }}>
+          <DialogActions sx={{ 
+            p: { xs: 2, sm: 3 }, 
+            pt: { xs: 1, sm: 1 }, 
+            gap: { xs: 1, sm: 2 },
+            flexDirection: { xs: 'column', sm: 'row' }
+          }}>
             <Button 
               onClick={handleCloseFlagDialog} 
               variant="outlined"
               sx={{
                 borderColor: theme.palette.grey[400],
                 color: theme.palette.text.secondary,
-                px: 3,
-                py: 1,
-                fontSize: '1rem',
+                px: { xs: 2, sm: 3 },
+                py: { xs: 0.75, sm: 1 },
+                fontSize: { xs: '0.875rem', sm: '1rem' },
                 fontWeight: 600,
                 borderRadius: 2,
                 textTransform: 'none',
+                width: { xs: '100%', sm: 'auto' },
                 '&:hover': {
                   borderColor: theme.palette.grey[600],
                   backgroundColor: theme.palette.grey[50]
@@ -1501,12 +1695,13 @@ const JobCollectorDashboard: React.FC = () => {
               startIcon={<Flag size={20} />}
               sx={{
                 background: `linear-gradient(135deg, ${theme.palette.primary.main}, ${theme.palette.primary.dark})`,
-                px: 3,
-                py: 1,
-                fontSize: '1rem',
+                px: { xs: 2, sm: 3 },
+                py: { xs: 0.75, sm: 1 },
+                fontSize: { xs: '0.875rem', sm: '1rem' },
                 fontWeight: 600,
                 borderRadius: 2,
                 textTransform: 'none',
+                width: { xs: '100%', sm: 'auto' },
                 '&:hover': {
                   background: `linear-gradient(135deg, ${theme.palette.primary.dark}, ${theme.palette.primary.main})`,
                   transform: 'translateY(-1px)',

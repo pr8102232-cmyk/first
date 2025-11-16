@@ -456,13 +456,27 @@ const UserDashboardAutomations: React.FC = () => {
 
 
   return (
-    <Box sx={{ p: 3, background: '#f8fafc', minHeight: 'calc(100vh - 80px)' }}>
+    <Box sx={{ p: { xs: 2, sm: 3 }, background: '#f8fafc', minHeight: 'calc(100vh - 80px)' }}>
       {/* Header */}
-      <Box sx={{ mb: 4 }}>
-        <Typography variant="h4" sx={{ fontWeight: 700, color: theme.palette.text.primary, mb: 1 }}>
+      <Box sx={{ mb: { xs: 3, sm: 4 } }}>
+        <Typography 
+          variant="h4" 
+          sx={{ 
+            fontWeight: 700, 
+            color: theme.palette.text.primary, 
+            mb: 1,
+            fontSize: { xs: '1.5rem', sm: '2rem', md: '2.125rem' }
+          }}
+        >
           User Dashboard Automations
         </Typography>
-        <Typography variant="body1" sx={{ color: theme.palette.text.secondary }}>
+        <Typography 
+          variant="body1" 
+          sx={{ 
+            color: theme.palette.text.secondary,
+            fontSize: { xs: '0.875rem', sm: '1rem' }
+          }}
+        >
           Manage user documents, tasks, and automated workflows across the platform.
         </Typography>
       </Box>
@@ -470,81 +484,145 @@ const UserDashboardAutomations: React.FC = () => {
       {/* Stats Cards */}
       <Box sx={{ 
         display: 'grid', 
-        gridTemplateColumns: { xs: '1fr', md: 'repeat(4, 1fr)' },
-        gap: 3,
-        mb: 4
+        gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', md: 'repeat(4, 1fr)' },
+        gap: { xs: 2, sm: 2, md: 3 },
+        mb: { xs: 3, sm: 4 }
       }}>
-        <StyledCard sx={{ p: 3, textAlign: 'center' }}>
-          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', mb: 2 }}>
+        <StyledCard sx={{ p: { xs: 2, sm: 3 }, textAlign: 'center' }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', mb: { xs: 1.5, sm: 2 } }}>
             <FileText size={24} color={theme.palette.primary.main} />
           </Box>
-          <Typography variant="h4" sx={{ fontWeight: 700, color: theme.palette.primary.main, mb: 1 }}>
+          <Typography 
+            variant="h4" 
+            sx={{ 
+              fontWeight: 700, 
+              color: theme.palette.primary.main, 
+              mb: 1,
+              fontSize: { xs: '1.5rem', sm: '2rem' }
+            }}
+          >
             {users.reduce((total, user) => total + (user.documents?.length || 0), 0)}
           </Typography>
-          <Typography variant="body2" color="text.secondary">
+          <Typography 
+            variant="body2" 
+            color="text.secondary"
+            sx={{ fontSize: { xs: '0.8rem', sm: '0.875rem' } }}
+          >
             Total Documents
           </Typography>
         </StyledCard>
 
-        <StyledCard sx={{ p: 3, textAlign: 'center' }}>
-          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', mb: 2 }}>
+        <StyledCard sx={{ p: { xs: 2, sm: 3 }, textAlign: 'center' }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', mb: { xs: 1.5, sm: 2 } }}>
             <CheckCircle size={24} color="#10b981" />
           </Box>
-          <Typography variant="h4" sx={{ fontWeight: 700, color: '#10b981', mb: 1 }}>
+          <Typography 
+            variant="h4" 
+            sx={{ 
+              fontWeight: 700, 
+              color: '#10b981', 
+              mb: 1,
+              fontSize: { xs: '1.5rem', sm: '2rem' }
+            }}
+          >
             {tasksLoading ? (
               <CircularProgress size={24} sx={{ color: '#10b981' }} />
             ) : (
               allTasks.filter((task: any) => task.task_status === 'COMPLETED').length
             )}
           </Typography>
-          <Typography variant="body2" color="text.secondary">
+          <Typography 
+            variant="body2" 
+            color="text.secondary"
+            sx={{ fontSize: { xs: '0.8rem', sm: '0.875rem' } }}
+          >
             Completed Tasks
           </Typography>
         </StyledCard>
 
-        <StyledCard sx={{ p: 3, textAlign: 'center' }}>
-          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', mb: 2 }}>
+        <StyledCard sx={{ p: { xs: 2, sm: 3 }, textAlign: 'center' }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', mb: { xs: 1.5, sm: 2 } }}>
             <Clock size={24} color="#f59e0b" />
           </Box>
-          <Typography variant="h4" sx={{ fontWeight: 700, color: '#f59e0b', mb: 1 }}>
+          <Typography 
+            variant="h4" 
+            sx={{ 
+              fontWeight: 700, 
+              color: '#f59e0b', 
+              mb: 1,
+              fontSize: { xs: '1.5rem', sm: '2rem' }
+            }}
+          >
             {tasksLoading ? (
               <CircularProgress size={24} sx={{ color: '#f59e0b' }} />
             ) : (
               allTasks.filter((task: any) => task.task_status === 'TODO').length
             )}
           </Typography>
-          <Typography variant="body2" color="text.secondary">
+          <Typography 
+            variant="body2" 
+            color="text.secondary"
+            sx={{ fontSize: { xs: '0.8rem', sm: '0.875rem' } }}
+          >
             Pending Tasks
           </Typography>
         </StyledCard>
 
-        <StyledCard sx={{ p: 3, textAlign: 'center' }}>
-          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', mb: 2 }}>
+        <StyledCard sx={{ p: { xs: 2, sm: 3 }, textAlign: 'center' }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', mb: { xs: 1.5, sm: 2 } }}>
             <Users size={24} color="#8b5cf6" />
           </Box>
-          <Typography variant="h4" sx={{ fontWeight: 700, color: '#8b5cf6', mb: 1 }}>
+          <Typography 
+            variant="h4" 
+            sx={{ 
+              fontWeight: 700, 
+              color: '#8b5cf6', 
+              mb: 1,
+              fontSize: { xs: '1.5rem', sm: '2rem' }
+            }}
+          >
             {users.length}
           </Typography>
-          <Typography variant="body2" color="text.secondary">
+          <Typography 
+            variant="body2" 
+            color="text.secondary"
+            sx={{ fontSize: { xs: '0.8rem', sm: '0.875rem' } }}
+          >
             Active Users
           </Typography>
         </StyledCard>
       </Box>
 
       {/* Users Overview */}
-      <StyledCard sx={{ p: 4, mb: 4 }}>
+      <StyledCard sx={{ p: { xs: 2, sm: 3, md: 4 }, mb: { xs: 3, sm: 4 } }}>
         {/* Bulk Actions */}
-        <Box sx={{ p: 2, background: theme.palette.primary.light + '20', borderRadius: 2 }}>
-          <Typography variant="h6" sx={{ mb: 2, color: theme.palette.primary.main }}>
+        <Box sx={{ p: { xs: 1.5, sm: 2 }, background: theme.palette.primary.light + '20', borderRadius: 2 }}>
+          <Typography 
+            variant="h6" 
+            sx={{ 
+              mb: { xs: 1.5, sm: 2 }, 
+              color: theme.palette.primary.main,
+              fontSize: { xs: '1rem', sm: '1.25rem' }
+            }}
+          >
             Bulk Actions {selectedUsers.length > 0 ? `for ${selectedUsers.length} selected user(s)` : ''}
           </Typography>
-          <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
+          <Box sx={{ 
+            display: 'flex', 
+            flexDirection: { xs: 'column', sm: 'row' },
+            gap: { xs: 1.5, sm: 2 }, 
+            flexWrap: 'wrap' 
+          }}>
             <Button
               variant="contained"
               startIcon={<Upload size={16} />}
               onClick={handleUploadDocument}
               sx={{
                 background: theme.palette.primary.main,
+                width: { xs: '100%', sm: 'auto' },
+                fontSize: { xs: '0.875rem', sm: '1rem' },
+                px: { xs: 2, sm: 3 },
+                py: { xs: 0.75, sm: 1 },
                 '&:hover': { background: theme.palette.primary.dark }
               }}
             >
@@ -556,6 +634,10 @@ const UserDashboardAutomations: React.FC = () => {
               onClick={handleCreateTask}
               sx={{
                 background: '#10b981',
+                width: { xs: '100%', sm: 'auto' },
+                fontSize: { xs: '0.875rem', sm: '1rem' },
+                px: { xs: 2, sm: 3 },
+                py: { xs: 0.75, sm: 1 },
                 '&:hover': { background: '#059669' }
               }}
             >
@@ -567,6 +649,10 @@ const UserDashboardAutomations: React.FC = () => {
               onClick={handleCreateCustomDocument}
               sx={{
                 background: '#8b5cf6',
+                width: { xs: '100%', sm: 'auto' },
+                fontSize: { xs: '0.875rem', sm: '1rem' },
+                px: { xs: 2, sm: 3 },
+                py: { xs: 0.75, sm: 1 },
                 '&:hover': { background: '#7c3aed' }
               }}
             >
@@ -643,7 +729,9 @@ const UserDashboardAutomations: React.FC = () => {
         PaperProps={{
           sx: {
             borderRadius: 3,
-            boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)'
+            boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)',
+            m: { xs: 2, sm: 4 },
+            maxHeight: { xs: '90vh', sm: 'auto' }
           }
         }}
       >
@@ -651,12 +739,15 @@ const UserDashboardAutomations: React.FC = () => {
           fontFamily: "Rotunda Regular, sans-serif",
           fontWeight: 700,
           color: theme.palette.primary.main,
-          pb: 2
+          pb: { xs: 2, sm: 2 },
+          fontSize: { xs: '1.1rem', sm: '1.25rem' },
+          px: { xs: 2, sm: 3 },
+          pt: { xs: 2, sm: 3 }
         }}>
           Upload Document {selectedUsersForUpload.length > 0 ? `for ${selectedUsersForUpload.length} user(s)` : ''}
         </DialogTitle>
-        <DialogContent>
-          <Box sx={{ mt: 2, display: 'flex', flexDirection: 'column', gap: 3 }}>
+        <DialogContent sx={{ px: { xs: 2, sm: 3 }, pb: { xs: 2, sm: 3 } }}>
+          <Box sx={{ mt: { xs: 1, sm: 2 }, display: 'flex', flexDirection: 'column', gap: { xs: 2, sm: 3 } }}>
             <FormControl fullWidth>
               <InputLabel>Select Users</InputLabel>
               <Select
@@ -774,13 +865,22 @@ const UserDashboardAutomations: React.FC = () => {
             />
           </Box>
         </DialogContent>
-        <DialogActions sx={{ p: 3, pt: 1 }}>
+        <DialogActions sx={{ 
+          p: { xs: 2, sm: 3 }, 
+          pt: { xs: 1, sm: 1 },
+          gap: { xs: 1, sm: 2 },
+          flexDirection: { xs: 'column', sm: 'row' }
+        }}>
           <Button
             onClick={handleCloseUploadModal}
             sx={{
               color: theme.palette.text.secondary,
               fontWeight: 600,
-              borderRadius: 2
+              borderRadius: 2,
+              width: { xs: '100%', sm: 'auto' },
+              fontSize: { xs: '0.875rem', sm: '1rem' },
+              px: { xs: 2, sm: 3 },
+              py: { xs: 0.75, sm: 1 }
             }}
           >
             Cancel
@@ -790,11 +890,13 @@ const UserDashboardAutomations: React.FC = () => {
             variant="contained"
             sx={{
               background: theme.palette.primary.main,
-              '&:hover': { background: theme.palette.primary.dark },
-              px: 3,
-              py: 1,
+              width: { xs: '100%', sm: 'auto' },
+              fontSize: { xs: '0.875rem', sm: '1rem' },
+              px: { xs: 2, sm: 3 },
+              py: { xs: 0.75, sm: 1 },
               fontWeight: 600,
-              borderRadius: 2
+              borderRadius: 2,
+              '&:hover': { background: theme.palette.primary.dark }
             }}
           >
             Upload Document
@@ -811,7 +913,9 @@ const UserDashboardAutomations: React.FC = () => {
         PaperProps={{
           sx: {
             borderRadius: 3,
-            boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)'
+            boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)',
+            m: { xs: 2, sm: 4 },
+            maxHeight: { xs: '90vh', sm: 'auto' }
           }
         }}
       >
@@ -819,12 +923,15 @@ const UserDashboardAutomations: React.FC = () => {
           fontFamily: "Rotunda Regular, sans-serif",
           fontWeight: 700,
           color: theme.palette.primary.main,
-          pb: 2
+          pb: { xs: 2, sm: 2 },
+          fontSize: { xs: '1.1rem', sm: '1.25rem' },
+          px: { xs: 2, sm: 3 },
+          pt: { xs: 2, sm: 3 }
         }}>
           Create Task {selectedUsersForTask.length > 0 ? `for ${selectedUsersForTask.length} user(s)` : ''}
         </DialogTitle>
-        <DialogContent>
-          <Box sx={{ mt: 2, display: 'flex', flexDirection: 'column', gap: 3 }}>
+        <DialogContent sx={{ px: { xs: 2, sm: 3 }, pb: { xs: 2, sm: 3 } }}>
+          <Box sx={{ mt: { xs: 1, sm: 2 }, display: 'flex', flexDirection: 'column', gap: { xs: 2, sm: 3 } }}>
             <FormControl fullWidth>
               <InputLabel>Select Users</InputLabel>
               <Select
@@ -928,13 +1035,22 @@ const UserDashboardAutomations: React.FC = () => {
             />
           </Box>
         </DialogContent>
-        <DialogActions sx={{ p: 3, pt: 1 }}>
+        <DialogActions sx={{ 
+          p: { xs: 2, sm: 3 }, 
+          pt: { xs: 1, sm: 1 },
+          gap: { xs: 1, sm: 2 },
+          flexDirection: { xs: 'column', sm: 'row' }
+        }}>
           <Button
             onClick={handleCloseTaskModal}
             sx={{
               color: theme.palette.text.secondary,
               fontWeight: 600,
-              borderRadius: 2
+              borderRadius: 2,
+              width: { xs: '100%', sm: 'auto' },
+              fontSize: { xs: '0.875rem', sm: '1rem' },
+              px: { xs: 2, sm: 3 },
+              py: { xs: 0.75, sm: 1 }
             }}
           >
             Cancel
@@ -944,12 +1060,14 @@ const UserDashboardAutomations: React.FC = () => {
             variant="contained"
             disabled={taskLoading}
             sx={{
+              width: { xs: '100%', sm: 'auto' },
+              fontSize: { xs: '0.875rem', sm: '1rem' },
+              px: { xs: 2, sm: 3 },
+              py: { xs: 0.75, sm: 1 },
               background: theme.palette.primary.main,
-              '&:hover': { background: theme.palette.primary.dark },
-              px: 3,
-              py: 1,
               fontWeight: 600,
-              borderRadius: 2
+              borderRadius: 2,
+              '&:hover': { background: theme.palette.primary.dark }
             }}
           >
             {taskLoading ? 'Creating...' : 'Create Task'}
@@ -966,7 +1084,9 @@ const UserDashboardAutomations: React.FC = () => {
         PaperProps={{
           sx: {
             borderRadius: 3,
-            boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)'
+            boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)',
+            m: { xs: 2, sm: 4 },
+            maxHeight: { xs: '90vh', sm: 'auto' }
           }
         }}
       >
@@ -974,12 +1094,15 @@ const UserDashboardAutomations: React.FC = () => {
           fontFamily: "Rotunda Regular, sans-serif",
           fontWeight: 700,
           color: theme.palette.primary.main,
-          pb: 2
+          pb: { xs: 2, sm: 2 },
+          fontSize: { xs: '1.1rem', sm: '1.25rem' },
+          px: { xs: 2, sm: 3 },
+          pt: { xs: 2, sm: 3 }
         }}>
           Create Custom Document {selectedUsersForCustomDoc.length > 0 ? `for ${selectedUsersForCustomDoc.length} user(s)` : ''}
         </DialogTitle>
-        <DialogContent>
-          <Box sx={{ mt: 2, display: 'flex', flexDirection: 'column', gap: 3 }}>
+        <DialogContent sx={{ px: { xs: 2, sm: 3 }, pb: { xs: 2, sm: 3 } }}>
+          <Box sx={{ mt: { xs: 1, sm: 2 }, display: 'flex', flexDirection: 'column', gap: { xs: 2, sm: 3 } }}>
             <FormControl fullWidth>
               <InputLabel>Select Users</InputLabel>
               <Select
@@ -1089,13 +1212,22 @@ const UserDashboardAutomations: React.FC = () => {
             />
           </Box>
         </DialogContent>
-        <DialogActions sx={{ p: 3, pt: 1 }}>
+        <DialogActions sx={{ 
+          p: { xs: 2, sm: 3 }, 
+          pt: { xs: 1, sm: 1 },
+          gap: { xs: 1, sm: 2 },
+          flexDirection: { xs: 'column', sm: 'row' }
+        }}>
           <Button
             onClick={handleCloseCustomDocumentModal}
             sx={{
               color: theme.palette.text.secondary,
               fontWeight: 600,
-              borderRadius: 2
+              borderRadius: 2,
+              width: { xs: '100%', sm: 'auto' },
+              fontSize: { xs: '0.875rem', sm: '1rem' },
+              px: { xs: 2, sm: 3 },
+              py: { xs: 0.75, sm: 1 }
             }}
           >
             Cancel
@@ -1105,11 +1237,13 @@ const UserDashboardAutomations: React.FC = () => {
             variant="contained"
             sx={{
               background: '#8b5cf6',
-              '&:hover': { background: '#7c3aed' },
-              px: 3,
-              py: 1,
+              width: { xs: '100%', sm: 'auto' },
+              fontSize: { xs: '0.875rem', sm: '1rem' },
+              px: { xs: 2, sm: 3 },
+              py: { xs: 0.75, sm: 1 },
               fontWeight: 600,
-              borderRadius: 2
+              borderRadius: 2,
+              '&:hover': { background: '#7c3aed' }
             }}
           >
             Create Custom Document
@@ -1123,6 +1257,16 @@ const UserDashboardAutomations: React.FC = () => {
         autoHideDuration={4000}
         onClose={handleCloseSnackbar}
         anchorOrigin={{ vertical: 'top', horizontal: 'right' }}
+        sx={{
+          '& .MuiSnackbarContent-root': {
+            fontSize: { xs: '0.875rem', sm: '1rem' }
+          },
+          [theme.breakpoints.down('sm')]: {
+            left: '50%',
+            right: 'auto',
+            transform: 'translateX(-50%)'
+          }
+        }}
       >
         <Alert
           onClose={handleCloseSnackbar}
@@ -1133,7 +1277,8 @@ const UserDashboardAutomations: React.FC = () => {
             fontFamily: "Rotunda Regular, sans-serif",
             fontWeight: 600,
             borderRadius: 2,
-            boxShadow: '0 4px 12px rgba(0, 0, 0, 0.15)'
+            boxShadow: '0 4px 12px rgba(0, 0, 0, 0.15)',
+            fontSize: { xs: '0.875rem', sm: '1rem' }
           }}
         >
           {snackbar.message}

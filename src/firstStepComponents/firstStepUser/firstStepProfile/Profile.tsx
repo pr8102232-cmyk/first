@@ -398,9 +398,9 @@ const Profile: React.FC = () => {
   };
 
   return (
-    <Box sx={{ maxWidth: '1200px', mx: 'auto', mt: 4, px: { xs: 2, md: 4 } }}>
+    <Box sx={{ maxWidth: '1200px', mx: 'auto', mt: { xs: 2, md: 4 }, px: { xs: 2, sm: 3, md: 4 } }}>
         {/* Page Header */}
-        <Box sx={{ mb: 4 }}>
+        <Box sx={{ mb: { xs: 3, md: 4 } }}>
           <Typography
             variant="h4"
             sx={{
@@ -410,56 +410,89 @@ const Profile: React.FC = () => {
               mb: 1,
               display: 'flex',
               alignItems: 'center',
-              gap: 2
+              gap: 2,
+              fontSize: { xs: '1.5rem', sm: '2rem', md: '2.5rem' }
             }}
           >
             <User size={28} />
             Profile
           </Typography>
-          <Typography variant="body1" color="text.secondary">
+          <Typography 
+            variant="body1" 
+            color="text.secondary"
+            sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}
+          >
             Manage your profile information
           </Typography>
         </Box>
 
         {/* Profile Header */}
-        <StyledCard sx={{ p: 4, mb: 4 }}>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 4, mb: 3 }}>
+        <StyledCard sx={{ p: { xs: 2, sm: 3, md: 4 }, mb: { xs: 3, md: 4 } }}>
+          <Box sx={{ 
+            display: 'flex', 
+            flexDirection: { xs: 'column', sm: 'row' },
+            alignItems: { xs: 'center', sm: 'flex-start' },
+            gap: { xs: 2, sm: 4 }, 
+            mb: { xs: 2, sm: 3 }
+          }}>
             <Avatar
               sx={{
-                width: 100,
-                height: 100,
+                width: { xs: 80, sm: 100 },
+                height: { xs: 80, sm: 100 },
                 border: `4px solid ${theme.palette.secondary.main}`,
               }}
               src={userPicture}
               alt={userName}
             />
-            <Box sx={{ flexGrow: 1 }}>
+            <Box sx={{ flexGrow: 1, width: { xs: '100%', sm: 'auto' }, textAlign: { xs: 'center', sm: 'left' } }}>
               <Typography
                 variant="h4"
                 sx={{
                   fontFamily: "Rotunda Regular, sans-serif",
                   color: theme.palette.text.primary,
                   fontWeight: 700,
-                  mb: 1
+                  mb: 1,
+                  fontSize: { xs: '1.25rem', sm: '1.5rem', md: '2.125rem' }
                 }}
               >
                 {userName}
               </Typography>
-              <Typography variant="h6" color="text.secondary" sx={{ mb: 2 }}>
+              <Typography 
+                variant="h6" 
+                color="text.secondary" 
+                sx={{ 
+                  mb: { xs: 1.5, sm: 2 },
+                  fontSize: { xs: '0.9rem', sm: '1.25rem' },
+                  wordBreak: 'break-word'
+                }}
+              >
                 {userEmail}
               </Typography>
-              <Box sx={{ display: 'flex', gap: 2, alignItems: 'center', flexWrap: 'wrap' }}>
+              <Box sx={{ 
+                display: 'flex', 
+                gap: { xs: 1.5, sm: 2 }, 
+                alignItems: 'center', 
+                flexWrap: 'wrap',
+                justifyContent: { xs: 'center', sm: 'flex-start' }
+              }}>
                 <Chip 
                   label={directPremiumSubscription?.type || 'Standard User'} 
                   sx={{
                     background: isPremiumUser ? theme.palette.secondary.main : theme.palette.grey[500],
                     color: 'white',
                     fontWeight: 600,
-                    fontSize: '0.9rem'
+                    fontSize: { xs: '0.8rem', sm: '0.9rem' }
                   }}
                 />
                 {directPremiumSubscription?.startDate && directPremiumSubscription?.endDate && (
-                  <Typography variant="caption" color="text.secondary" sx={{ fontStyle: 'italic' }}>
+                  <Typography 
+                    variant="caption" 
+                    color="text.secondary" 
+                    sx={{ 
+                      fontStyle: 'italic',
+                      fontSize: { xs: '0.75rem', sm: '0.875rem' }
+                    }}
+                  >
                     Plan valid until {new Date(directPremiumSubscription.endDate).toLocaleDateString()}
                   </Typography>
                 )}
@@ -475,13 +508,16 @@ const Profile: React.FC = () => {
               value={tabValue}
               onChange={handleTabChange}
               aria-label="profile tabs"
+              variant="scrollable"
+              scrollButtons="auto"
               sx={{
                 '& .MuiTab-root': {
                   fontFamily: "Rotunda Regular, sans-serif",
                   fontWeight: 600,
-                  fontSize: '1rem',
+                  fontSize: { xs: '0.875rem', sm: '1rem' },
                   textTransform: 'none',
-                  minHeight: 64,
+                  minHeight: { xs: 48, sm: 64 },
+                  px: { xs: 1.5, sm: 3 }
                 }
               }}
             >
@@ -502,20 +538,21 @@ const Profile: React.FC = () => {
             </Tabs>
           </Box>
 
-          <CardContent sx={{ p: 4, position: 'relative' }}>
+          <CardContent sx={{ p: { xs: 2, sm: 3, md: 4 }, position: 'relative' }}>
             {/* Profile Tab */}
             <TabPanel value={tabValue} index={0}>
-              <Box sx={{ mb: 4 }}>
+              <Box sx={{ mb: { xs: 3, sm: 4 } }}>
                 <Typography
                   variant="h5"
                   sx={{
                     fontFamily: "Rotunda Regular, sans-serif",
                     color: theme.palette.primary.main,
                     fontWeight: 700,
-                    mb: 3,
+                    mb: { xs: 2, sm: 3 },
                     display: 'flex',
                     alignItems: 'center',
-                    gap: 1
+                    gap: { xs: 0.5, sm: 1 },
+                    fontSize: { xs: '1.25rem', sm: '1.5rem', md: '1.75rem' }
                   }}
                 >
                   <User size={24} />
@@ -523,19 +560,25 @@ const Profile: React.FC = () => {
                 </Typography>
 
                 {saveSuccess && (
-                  <Alert severity="success" sx={{ mb: 3 }}>
+                  <Alert 
+                    severity="success" 
+                    sx={{ 
+                      mb: { xs: 2, sm: 3 },
+                      fontSize: { xs: '0.875rem', sm: '1rem' }
+                    }}
+                  >
                     Profile saved successfully! Your changes have been updated.
                   </Alert>
                 )}
 
                 {isLoading && (
-                  <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
+                  <Box sx={{ display: 'flex', justifyContent: 'center', py: { xs: 3, sm: 4 } }}>
                     <CircularProgress size={40} sx={{ color: theme.palette.secondary.main }} />
                   </Box>
                 )}
 
                 {!isLoading && (
-                  <Grid container spacing={3}>
+                  <Grid container spacing={{ xs: 2, sm: 3 }}>
                     {/* Full Name */}
                     {/* @ts-expect-error - Grid item prop works at runtime in MUI v7 */}
                     <Grid item xs={12} md={6}>
@@ -556,6 +599,10 @@ const Profile: React.FC = () => {
                         sx={{
                           '& .MuiOutlinedInput-root': {
                             borderRadius: 2,
+                            fontSize: { xs: '0.875rem', sm: '1rem' }
+                          },
+                          '& .MuiInputLabel-root': {
+                            fontSize: { xs: '0.875rem', sm: '1rem' }
                           }
                         }}
                       />
@@ -581,6 +628,10 @@ const Profile: React.FC = () => {
                         sx={{
                           '& .MuiOutlinedInput-root': {
                             borderRadius: 2,
+                            fontSize: { xs: '0.875rem', sm: '1rem' }
+                          },
+                          '& .MuiInputLabel-root': {
+                            fontSize: { xs: '0.875rem', sm: '1rem' }
                           }
                         }}
                       />
@@ -606,6 +657,10 @@ const Profile: React.FC = () => {
                         sx={{
                           '& .MuiOutlinedInput-root': {
                             borderRadius: 2,
+                            fontSize: { xs: '0.875rem', sm: '1rem' }
+                          },
+                          '& .MuiInputLabel-root': {
+                            fontSize: { xs: '0.875rem', sm: '1rem' }
                           }
                         }}
                       />
@@ -631,6 +686,10 @@ const Profile: React.FC = () => {
                         sx={{
                           '& .MuiOutlinedInput-root': {
                             borderRadius: 2,
+                            fontSize: { xs: '0.875rem', sm: '1rem' }
+                          },
+                          '& .MuiInputLabel-root': {
+                            fontSize: { xs: '0.875rem', sm: '1rem' }
                           }
                         }}
                       />
@@ -656,6 +715,10 @@ const Profile: React.FC = () => {
                       sx={{
                         '& .MuiOutlinedInput-root': {
                           borderRadius: 2,
+                          fontSize: { xs: '0.875rem', sm: '1rem' }
+                        },
+                        '& .MuiInputLabel-root': {
+                          fontSize: { xs: '0.875rem', sm: '1rem' }
                         }
                       }}
                     />
@@ -681,6 +744,10 @@ const Profile: React.FC = () => {
                       sx={{
                         '& .MuiOutlinedInput-root': {
                           borderRadius: 2,
+                          fontSize: { xs: '0.875rem', sm: '1rem' }
+                        },
+                        '& .MuiInputLabel-root': {
+                          fontSize: { xs: '0.875rem', sm: '1rem' }
                         }
                       }}
                     />
@@ -690,17 +757,18 @@ const Profile: React.FC = () => {
 
                 {/* Job Experience Section - Available for all users */}
                 {!isLoading && (
-                  <Box sx={{ mt: 6 }}>
+                  <Box sx={{ mt: { xs: 4, sm: 6 } }}>
                     <Typography
                       variant="h5"
                       sx={{
                         fontFamily: "Rotunda Regular, sans-serif",
                         color: theme.palette.primary.main,
                         fontWeight: 700,
-                        mb: 3,
+                        mb: { xs: 2, sm: 3 },
                         display: 'flex',
                         alignItems: 'center',
-                        gap: 1
+                        gap: { xs: 0.5, sm: 1 },
+                        fontSize: { xs: '1.25rem', sm: '1.5rem', md: '1.75rem' }
                       }}
                     >
                       <Briefcase size={24} />
@@ -711,15 +779,26 @@ const Profile: React.FC = () => {
                       <Card
                         key={job.id}
                         sx={{
-                          mb: 3,
-                          p: 3,
+                          mb: { xs: 2, sm: 3 },
+                          p: { xs: 2, sm: 3 },
                           border: '1px solid',
                           borderColor: 'divider',
                           borderRadius: 2,
                         }}
                       >
-                        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
-                          <Typography variant="h6" sx={{ fontWeight: 600 }}>
+                        <Box sx={{ 
+                          display: 'flex', 
+                          justifyContent: 'space-between', 
+                          alignItems: 'center', 
+                          mb: { xs: 2, sm: 3 } 
+                        }}>
+                          <Typography 
+                            variant="h6" 
+                            sx={{ 
+                              fontWeight: 600,
+                              fontSize: { xs: '1rem', sm: '1.25rem' }
+                            }}
+                          >
                             Experience {index + 1}
                           </Typography>
                           {profileData.jobExperience.length > 1 && isEditing && (
@@ -738,7 +817,7 @@ const Profile: React.FC = () => {
                           )}
                         </Box>
 
-                        <Grid container spacing={3}>
+                        <Grid container spacing={{ xs: 2, sm: 3 }}>
                           {/* Company Name */}
                           {/* @ts-expect-error - Grid item prop works at runtime in MUI v7 */}
                           <Grid item xs={12}>
@@ -759,6 +838,10 @@ const Profile: React.FC = () => {
                               sx={{
                                 '& .MuiOutlinedInput-root': {
                                   borderRadius: 2,
+                                  fontSize: { xs: '0.875rem', sm: '1rem' }
+                                },
+                                '& .MuiInputLabel-root': {
+                                  fontSize: { xs: '0.875rem', sm: '1rem' }
                                 }
                               }}
                             />
@@ -784,6 +867,10 @@ const Profile: React.FC = () => {
                               sx={{
                                 '& .MuiOutlinedInput-root': {
                                   borderRadius: 2,
+                                  fontSize: { xs: '0.875rem', sm: '1rem' }
+                                },
+                                '& .MuiInputLabel-root': {
+                                  fontSize: { xs: '0.875rem', sm: '1rem' }
                                 }
                               }}
                             />
@@ -809,6 +896,10 @@ const Profile: React.FC = () => {
                               sx={{
                                 '& .MuiOutlinedInput-root': {
                                   borderRadius: 2,
+                                  fontSize: { xs: '0.875rem', sm: '1rem' }
+                                },
+                                '& .MuiInputLabel-root': {
+                                  fontSize: { xs: '0.875rem', sm: '1rem' }
                                 }
                               }}
                             />
@@ -830,7 +921,7 @@ const Profile: React.FC = () => {
                                 startAdornment: (
                                   <Box 
                                     sx={{ 
-                                      mr: 100, 
+                                      mr: { xs: 1, sm: 100 }, 
                                       mt: 1.5, 
                                       display: 'flex', 
                                       alignItems: 'flex-start',
@@ -845,12 +936,16 @@ const Profile: React.FC = () => {
                                 '& .MuiOutlinedInput-root': {
                                   borderRadius: 2,
                                   alignItems: 'flex-start',
+                                  fontSize: { xs: '0.875rem', sm: '1rem' },
                                   '& textarea': {
                                     paddingTop: '14px',
                                   }
                                 },
                                 '& .MuiInputBase-inputMultiline': {
                                   paddingTop: '14px',
+                                },
+                                '& .MuiInputLabel-root': {
+                                  fontSize: { xs: '0.875rem', sm: '1rem' }
                                 }
                               }}
                             />
@@ -868,7 +963,11 @@ const Profile: React.FC = () => {
                           borderRadius: 2,
                           textTransform: 'none',
                           fontWeight: 600,
-                          mb: 4,
+                          mb: { xs: 3, sm: 4 },
+                          width: { xs: '100%', sm: 'auto' },
+                          fontSize: { xs: '0.875rem', sm: '1rem' },
+                          px: { xs: 2, sm: 4 },
+                          py: { xs: 1, sm: 1.5 }
                         }}
                       >
                         Add Another Experience
@@ -879,7 +978,11 @@ const Profile: React.FC = () => {
 
                 {/* Edit/Save Button */}
                 {!isLoading && (
-                  <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: 4 }}>
+                  <Box sx={{ 
+                    display: 'flex', 
+                    justifyContent: { xs: 'stretch', sm: 'flex-end' }, 
+                    mt: { xs: 3, sm: 4 } 
+                  }}>
                     {!isEditing ? (
                       <Button
                         variant="contained"
@@ -889,8 +992,10 @@ const Profile: React.FC = () => {
                           borderRadius: 2,
                           textTransform: 'none',
                           fontWeight: 600,
-                          px: 4,
-                          py: 1.5,
+                          width: { xs: '100%', sm: 'auto' },
+                          fontSize: { xs: '0.875rem', sm: '1rem' },
+                          px: { xs: 2, sm: 4 },
+                          py: { xs: 1, sm: 1.5 },
                           background: theme.palette.primary.main,
                           '&:hover': {
                             background: theme.palette.primary.dark,
@@ -909,8 +1014,10 @@ const Profile: React.FC = () => {
                           borderRadius: 2,
                           textTransform: 'none',
                           fontWeight: 600,
-                          px: 4,
-                          py: 1.5,
+                          width: { xs: '100%', sm: 'auto' },
+                          fontSize: { xs: '0.875rem', sm: '1rem' },
+                          px: { xs: 2, sm: 4 },
+                          py: { xs: 1, sm: 1.5 },
                           background: theme.palette.secondary.main,
                           '&:hover': {
                             background: theme.palette.secondary.dark,
@@ -933,20 +1040,21 @@ const Profile: React.FC = () => {
                   flexDirection: 'column', 
                   alignItems: 'center', 
                   justifyContent: 'center',
-                  minHeight: '400px',
+                  minHeight: { xs: '300px', sm: '400px' },
                   textAlign: 'center',
-                  py: 6
+                  py: { xs: 4, sm: 6 },
+                  px: { xs: 2, sm: 0 }
                 }}>
                   <Box sx={{
-                    width: 80,
-                    height: 80,
+                    width: { xs: 60, sm: 80 },
+                    height: { xs: 60, sm: 80 },
                     borderRadius: '50%',
                     background: `linear-gradient(135deg, ${theme.palette.primary.main}, ${theme.palette.primary.dark})`,
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
                     boxShadow: '0 4px 12px rgba(0, 0, 0, 0.15)',
-                    mb: 3
+                    mb: { xs: 2, sm: 3 }
                   }}>
                     <Crown size={36} color="white" />
                   </Box>
@@ -956,7 +1064,8 @@ const Profile: React.FC = () => {
                       fontFamily: "Rotunda Regular, sans-serif",
                       color: theme.palette.primary.main,
                       fontWeight: 700,
-                      mb: 2
+                      mb: { xs: 1.5, sm: 2 },
+                      fontSize: { xs: '1.25rem', sm: '1.5rem', md: '1.75rem' }
                     }}
                   >
                     Upgrade to Premium
@@ -965,9 +1074,11 @@ const Profile: React.FC = () => {
                     variant="body1" 
                     sx={{ 
                       color: theme.palette.text.secondary,
-                      mb: 4,
+                      mb: { xs: 3, sm: 4 },
                       maxWidth: '500px',
-                      lineHeight: 1.6
+                      lineHeight: 1.6,
+                      fontSize: { xs: '0.875rem', sm: '1rem' },
+                      px: { xs: 2, sm: 0 }
                     }}
                   >
                     Please upgrade to Premium Plan to access Resume Engine Profile features and manage your job experience details.
@@ -983,8 +1094,10 @@ const Profile: React.FC = () => {
                       borderRadius: 2,
                       textTransform: 'none',
                       fontWeight: 600,
-                      px: 4,
-                      py: 1.5,
+                      width: { xs: '100%', sm: 'auto' },
+                      fontSize: { xs: '0.875rem', sm: '1rem' },
+                      px: { xs: 2, sm: 4 },
+                      py: { xs: 1, sm: 1.5 },
                       background: `linear-gradient(135deg, ${theme.palette.secondary.main}, ${theme.palette.secondary.dark})`,
                       '&:hover': {
                         background: `linear-gradient(135deg, ${theme.palette.secondary.dark}, ${theme.palette.secondary.main})`,
@@ -997,17 +1110,18 @@ const Profile: React.FC = () => {
               )}
 
               {isPremiumUser && (
-                <Box sx={{ mb: 4 }}>
+                <Box sx={{ mb: { xs: 3, sm: 4 } }}>
                   <Typography
                     variant="h5"
                     sx={{
                       fontFamily: "Rotunda Regular, sans-serif",
                       color: theme.palette.primary.main,
                       fontWeight: 700,
-                      mb: 3,
+                      mb: { xs: 2, sm: 3 },
                       display: 'flex',
                       alignItems: 'center',
-                      gap: 1
+                      gap: { xs: 0.5, sm: 1 },
+                      fontSize: { xs: '1.25rem', sm: '1.5rem', md: '1.75rem' }
                     }}
                   >
                     <Crown size={24} />
@@ -1017,8 +1131,9 @@ const Profile: React.FC = () => {
                     variant="body2" 
                     sx={{ 
                       color: theme.palette.text.secondary,
-                      mb: 4,
-                      lineHeight: 1.6
+                      mb: { xs: 3, sm: 4 },
+                      lineHeight: 1.6,
+                      fontSize: { xs: '0.875rem', sm: '1rem' }
                     }}
                   >
                     Profiles created by your Application Incharge for different job types. These profiles are optimized for ATS (Applicant Tracking System) compatibility.
@@ -1026,19 +1141,31 @@ const Profile: React.FC = () => {
 
                   {/* Loading State */}
                   {isLoadingProfiles && (
-                  <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', py: 8 }}>
+                  <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', py: { xs: 6, sm: 8 } }}>
                     <CircularProgress 
                       size={60} 
                       thickness={4}
                       sx={{ 
                         color: theme.palette.primary.main,
-                        mb: 3
+                        mb: { xs: 2, sm: 3 }
                       }} 
                     />
-                    <Typography variant="h6" sx={{ fontWeight: 600, color: theme.palette.text.primary, mb: 1 }}>
+                    <Typography 
+                      variant="h6" 
+                      sx={{ 
+                        fontWeight: 600, 
+                        color: theme.palette.text.primary, 
+                        mb: 1,
+                        fontSize: { xs: '1rem', sm: '1.25rem' }
+                      }}
+                    >
                       Loading profiles...
                     </Typography>
-                    <Typography variant="body2" color="text.secondary">
+                    <Typography 
+                      variant="body2" 
+                      color="text.secondary"
+                      sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}
+                    >
                       Fetching your resume profiles
                     </Typography>
                   </Box>
@@ -1046,7 +1173,13 @@ const Profile: React.FC = () => {
 
                 {/* Error State */}
                 {profilesError && !isLoadingProfiles && (
-                  <Alert severity="error" sx={{ mb: 3 }}>
+                  <Alert 
+                    severity="error" 
+                    sx={{ 
+                      mb: { xs: 2, sm: 3 },
+                      fontSize: { xs: '0.875rem', sm: '1rem' }
+                    }}
+                  >
                     {profilesError}
                   </Alert>
                 )}
@@ -1058,24 +1191,24 @@ const Profile: React.FC = () => {
                     flexDirection: 'column', 
                     alignItems: 'center', 
                     justifyContent: 'center',
-                    minHeight: '300px',
+                    minHeight: { xs: '250px', sm: '300px' },
                     textAlign: 'center',
-                    py: 6,
-                    p: 4,
+                    py: { xs: 4, sm: 6 },
+                    p: { xs: 2, sm: 4 },
                     borderRadius: 2,
                     background: '#f8fafc',
                     border: '1px solid #e2e8f0'
                   }}>
                     <Box sx={{
-                      width: 80,
-                      height: 80,
+                      width: { xs: 60, sm: 80 },
+                      height: { xs: 60, sm: 80 },
                       borderRadius: '50%',
                       background: `linear-gradient(135deg, ${theme.palette.primary.main}, ${theme.palette.primary.dark})`,
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
                       boxShadow: '0 4px 12px rgba(0, 0, 0, 0.15)',
-                      mb: 3
+                      mb: { xs: 2, sm: 3 }
                     }}>
                       <Crown size={36} color="white" />
                     </Box>
@@ -1085,7 +1218,8 @@ const Profile: React.FC = () => {
                         fontFamily: "Rotunda Regular, sans-serif",
                         color: theme.palette.text.primary,
                         fontWeight: 600,
-                        mb: 2
+                        mb: { xs: 1.5, sm: 2 },
+                        fontSize: { xs: '1rem', sm: '1.25rem' }
                       }}
                     >
                       No Profiles Yet
@@ -1095,7 +1229,9 @@ const Profile: React.FC = () => {
                       sx={{ 
                         color: theme.palette.text.secondary,
                         maxWidth: '500px',
-                        lineHeight: 1.6
+                        lineHeight: 1.6,
+                        fontSize: { xs: '0.875rem', sm: '1rem' },
+                        px: { xs: 2, sm: 0 }
                       }}
                     >
                       Your Application Incharge will create optimized profiles for different job types. These profiles will appear here once created.
@@ -1105,12 +1241,12 @@ const Profile: React.FC = () => {
 
                 {/* Profiles List */}
                 {!isLoadingProfiles && !profilesError && resumeProfiles.length > 0 && (
-                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 2, sm: 3 } }}>
                     {resumeProfiles.map((profile: ProfileData) => (
                       <Card
                         key={profile._id}
                         sx={{
-                          p: 4,
+                          p: { xs: 2, sm: 3, md: 4 },
                           border: '1px solid',
                           borderColor: 'divider',
                           borderRadius: 3,
@@ -1123,7 +1259,14 @@ const Profile: React.FC = () => {
                         }}
                       >
                         {/* Profile Header */}
-                        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 3 }}>
+                        <Box sx={{ 
+                          display: 'flex', 
+                          flexDirection: { xs: 'column', sm: 'row' },
+                          justifyContent: 'space-between', 
+                          alignItems: { xs: 'flex-start', sm: 'flex-start' }, 
+                          mb: { xs: 2, sm: 3 },
+                          gap: { xs: 1.5, sm: 0 }
+                        }}>
                           <Box>
                             <Chip 
                               label={profile.profileType}
@@ -1131,14 +1274,22 @@ const Profile: React.FC = () => {
                                 background: `linear-gradient(135deg, ${theme.palette.primary.main}, ${theme.palette.primary.dark})`,
                                 color: 'white',
                                 fontWeight: 600,
-                                fontSize: '1rem',
-                                px: 2,
-                                py: 2.5,
-                                mb: 2
+                                fontSize: { xs: '0.875rem', sm: '1rem' },
+                                px: { xs: 1.5, sm: 2 },
+                                py: { xs: 2, sm: 2.5 },
+                                mb: { xs: 1.5, sm: 2 }
                               }}
                             />
                             {profile.updatedAt && (
-                              <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1 }}>
+                              <Typography 
+                                variant="caption" 
+                                color="text.secondary" 
+                                sx={{ 
+                                  display: 'block', 
+                                  mt: { xs: 0.5, sm: 1 },
+                                  fontSize: { xs: '0.75rem', sm: '0.875rem' }
+                                }}
+                              >
                                 Last updated: {new Date(profile.updatedAt).toLocaleDateString('en-US', { 
                                   year: 'numeric', 
                                   month: 'long', 
@@ -1151,14 +1302,15 @@ const Profile: React.FC = () => {
 
                         {/* Summary Section */}
                         {profile.summary && (
-                          <Box sx={{ mb: 3 }}>
+                          <Box sx={{ mb: { xs: 2, sm: 3 } }}>
                             <Typography
                               variant="subtitle2"
                               sx={{
                                 fontFamily: "Rotunda Regular, sans-serif",
                                 color: theme.palette.primary.main,
                                 fontWeight: 600,
-                                mb: 1
+                                mb: { xs: 0.5, sm: 1 },
+                                fontSize: { xs: '0.875rem', sm: '1rem' }
                               }}
                             >
                               Summary
@@ -1168,7 +1320,8 @@ const Profile: React.FC = () => {
                               sx={{
                                 color: theme.palette.text.primary,
                                 lineHeight: 1.7,
-                                whiteSpace: 'pre-wrap'
+                                whiteSpace: 'pre-wrap',
+                                fontSize: { xs: '0.875rem', sm: '1rem' }
                               }}
                             >
                               {profile.summary}
@@ -1178,14 +1331,15 @@ const Profile: React.FC = () => {
 
                         {/* Skills Section */}
                         {profile.skills && (
-                          <Box sx={{ mb: 3 }}>
+                          <Box sx={{ mb: { xs: 2, sm: 3 } }}>
                             <Typography
                               variant="subtitle2"
                               sx={{
                                 fontFamily: "Rotunda Regular, sans-serif",
                                 color: theme.palette.primary.main,
                                 fontWeight: 600,
-                                mb: 1
+                                mb: { xs: 0.5, sm: 1 },
+                                fontSize: { xs: '0.875rem', sm: '1rem' }
                               }}
                             >
                               Skills
@@ -1195,7 +1349,8 @@ const Profile: React.FC = () => {
                               sx={{
                                 color: theme.palette.text.primary,
                                 lineHeight: 1.7,
-                                whiteSpace: 'pre-wrap'
+                                whiteSpace: 'pre-wrap',
+                                fontSize: { xs: '0.875rem', sm: '1rem' }
                               }}
                             >
                               {profile.skills}
@@ -1205,14 +1360,15 @@ const Profile: React.FC = () => {
 
                         {/* Experience Section */}
                         {profile.experience && (
-                          <Box sx={{ mb: 3 }}>
+                          <Box sx={{ mb: { xs: 2, sm: 3 } }}>
                             <Typography
                               variant="subtitle2"
                               sx={{
                                 fontFamily: "Rotunda Regular, sans-serif",
                                 color: theme.palette.primary.main,
                                 fontWeight: 600,
-                                mb: 1
+                                mb: { xs: 0.5, sm: 1 },
+                                fontSize: { xs: '0.875rem', sm: '1rem' }
                               }}
                             >
                               Professional Experience
@@ -1222,7 +1378,8 @@ const Profile: React.FC = () => {
                               sx={{
                                 color: theme.palette.text.primary,
                                 lineHeight: 1.7,
-                                whiteSpace: 'pre-wrap'
+                                whiteSpace: 'pre-wrap',
+                                fontSize: { xs: '0.875rem', sm: '1rem' }
                               }}
                             >
                               {profile.experience}
@@ -1231,7 +1388,14 @@ const Profile: React.FC = () => {
                         )}
 
                         {/* Request Edit Button */}
-                        <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: 3, pt: 3, borderTop: '1px solid', borderColor: 'divider' }}>
+                        <Box sx={{ 
+                          display: 'flex', 
+                          justifyContent: { xs: 'stretch', sm: 'flex-end' }, 
+                          mt: { xs: 2, sm: 3 }, 
+                          pt: { xs: 2, sm: 3 }, 
+                          borderTop: '1px solid', 
+                          borderColor: 'divider' 
+                        }}>
                           <Button
                             variant="outlined"
                             startIcon={<Edit size={18} />}
@@ -1244,6 +1408,10 @@ const Profile: React.FC = () => {
                               borderRadius: 2,
                               textTransform: 'none',
                               fontWeight: 600,
+                              width: { xs: '100%', sm: 'auto' },
+                              fontSize: { xs: '0.875rem', sm: '1rem' },
+                              px: { xs: 2, sm: 3 },
+                              py: { xs: 1, sm: 1.5 },
                               borderColor: theme.palette.secondary.main,
                               color: theme.palette.secondary.main,
                               '&:hover': {

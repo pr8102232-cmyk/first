@@ -6,6 +6,7 @@ import {
   useTheme,
   Container,
   Card,
+  useMediaQuery,
 } from '@mui/material';
 import { styled, keyframes } from '@mui/material/styles';
 import { 
@@ -213,6 +214,7 @@ const BlobShape = styled(Box)(({ theme }) => ({
 
 const LearningCenter: React.FC = () => {
   const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
   const learningTracksRef = React.useRef<HTMLDivElement>(null);
 
   const handleExploreCourses = () => {
@@ -297,15 +299,15 @@ const LearningCenter: React.FC = () => {
           sx={{ 
             position: 'relative', 
             zIndex: 1,
-            px: { xs: 3, md: 0 },
-            pl: { xs: 3, md: 0, lg: 0 },
+            px: { xs: 2, sm: 3, md: 0 },
+            pl: { xs: 2, sm: 3, md: 0, lg: 0 },
             pr: { md: 0 },
           }}
         >
           <Box sx={{ 
             display: 'flex', 
             flexDirection: { xs: 'column', md: 'row' },
-            gap: { xs: 4, md: 4 },
+            gap: { xs: 3, md: 4 },
             alignItems: 'center',
             justifyContent: 'flex-start',
           }}>
@@ -324,7 +326,7 @@ const LearningCenter: React.FC = () => {
                 sx={{
                   fontFamily: "Rotunda Regular, sans-serif",
                   fontWeight: 700,
-                  fontSize: { xs: '2.25rem', md: '2.75rem', lg: '3.25rem' },
+                  fontSize: { xs: '1.75rem', sm: '2.25rem', md: '2.75rem', lg: '3.25rem' },
                   lineHeight: 1.2,
                   color: theme.palette.text.primary,
                   mb: 2.5,
@@ -333,10 +335,10 @@ const LearningCenter: React.FC = () => {
                   alignItems: 'flex-start',
                 }}
               >
-                <Box component="span" sx={{ whiteSpace: 'nowrap' }}>
+                <Box component="span" sx={{ whiteSpace: { xs: 'normal', sm: 'nowrap' } }}>
                   Learn. Build. Grow.
                 </Box>
-                <Box component="span" sx={{ color: theme.palette.primary.main, whiteSpace: 'nowrap' }}>
+                <Box component="span" sx={{ color: theme.palette.primary.main, whiteSpace: { xs: 'normal', sm: 'nowrap' } }}>
                   Get Job-Ready.
                 </Box>
               </Typography>
@@ -345,9 +347,9 @@ const LearningCenter: React.FC = () => {
                 variant="h6"
                 sx={{
                   color: theme.palette.text.secondary,
-                  fontSize: { xs: '1rem', md: '1.125rem' },
+                  fontSize: { xs: '0.875rem', sm: '1rem', md: '1.125rem' },
                   lineHeight: 1.6,
-                  mb: 3.5,
+                  mb: { xs: 2.5, md: 3.5 },
                   fontWeight: 400,
                 }}
               >
@@ -358,8 +360,10 @@ const LearningCenter: React.FC = () => {
                 <PrimaryButton
                   variant="contained"
                   size="large"
-                  endIcon={<ArrowRight size={20} />}
+                  endIcon={<ArrowRight size={18} />}
                   onClick={handleExploreCourses}
+                  sx={{ fontSize: { xs: '0.875rem', sm: '1rem' }, py: { xs: 1.5, sm: 1.5 } }}
+                  fullWidth={isMobile}
                 >
                   Explore Courses
                 </PrimaryButton>
@@ -375,8 +379,9 @@ const LearningCenter: React.FC = () => {
               ml: { md: '30%' },
               pl: { md: 4 },
               pr: { md: 0 },
+              mt: { xs: 2, md: 0 }
             }}>
-              <VisualCard>
+              <VisualCard sx={{ minHeight: { xs: '300px', sm: '400px' } }}>
                 <BlobShape />
                 <BlobShape />
                 <BlobShape />
@@ -395,8 +400,8 @@ const LearningCenter: React.FC = () => {
                 >
                   <Box
                     sx={{
-                      width: 120,
-                      height: 120,
+                      width: { xs: 80, sm: 100, md: 120 },
+                      height: { xs: 80, sm: 100, md: 120 },
                       borderRadius: '50%',
                       background: 'rgba(255, 255, 255, 0.2)',
                       backdropFilter: 'blur(10px)',
@@ -406,7 +411,7 @@ const LearningCenter: React.FC = () => {
                       border: '2px solid rgba(255, 255, 255, 0.3)',
                     }}
                   >
-                    <GraduationCap size={60} color="white" />
+                    <GraduationCap size={40} color="white" style={{ width: '40px', height: '40px' }} />
                   </Box>
                 </Box>
               </VisualCard>
@@ -419,20 +424,20 @@ const LearningCenter: React.FC = () => {
       <Box
         ref={learningTracksRef}
         sx={{
-          py: 6,
+          py: { xs: 4, md: 6 },
           background: '#ffffff',
           position: 'relative',
           scrollMarginTop: '80px',
         }}
       >
         <Container maxWidth="lg">
-          <Box sx={{ mb: 6, textAlign: 'center' }}>
+          <Box sx={{ mb: { xs: 4, md: 6 }, textAlign: 'center' }}>
             <Typography
               variant="h2"
               sx={{
                 fontFamily: "Rotunda Regular, sans-serif",
                 fontWeight: 700,
-                fontSize: { xs: '1.875rem', md: '2.25rem', lg: '2.5rem' },
+                fontSize: { xs: '1.5rem', sm: '1.875rem', md: '2.25rem', lg: '2.5rem' },
                 color: theme.palette.text.primary,
                 mb: 1,
               }}
@@ -443,7 +448,7 @@ const LearningCenter: React.FC = () => {
               variant="h6"
               sx={{
                 color: theme.palette.text.secondary,
-                fontSize: '1.125rem',
+                fontSize: { xs: '0.875rem', sm: '1rem', md: '1.125rem' },
                 mt: 1,
               }}
             >
@@ -458,7 +463,7 @@ const LearningCenter: React.FC = () => {
               sm: 'repeat(2, 1fr)',
               md: 'repeat(3, 1fr)',
             },
-            gap: 4,
+            gap: { xs: 2, sm: 3, md: 4 },
           }}>
             {learningTracks.map((track) => (
               <TrackCard key={track.id}>
@@ -505,18 +510,18 @@ const LearningCenter: React.FC = () => {
       {/* Learn by Technology Section */}
       <Box
         sx={{
-          py: 6,
+          py: { xs: 4, md: 6 },
           background: 'linear-gradient(135deg, #ffffff 0%, #f8fafc 100%)',
         }}
       >
         <Container maxWidth="lg">
-          <Box sx={{ mb: 6, textAlign: 'center' }}>
+          <Box sx={{ mb: { xs: 4, md: 6 }, textAlign: 'center' }}>
             <Typography
               variant="h2"
               sx={{
                 fontFamily: "Rotunda Regular, sans-serif",
                 fontWeight: 700,
-                fontSize: { xs: '1.875rem', md: '2.25rem', lg: '2.5rem' },
+                fontSize: { xs: '1.5rem', sm: '1.875rem', md: '2.25rem', lg: '2.5rem' },
                 color: theme.palette.text.primary,
                 mb: 1,
               }}
@@ -527,7 +532,7 @@ const LearningCenter: React.FC = () => {
               variant="h6"
               sx={{
                 color: theme.palette.text.secondary,
-                fontSize: '1.125rem',
+                fontSize: { xs: '0.875rem', sm: '1rem', md: '1.125rem' },
                 mt: 1,
               }}
             >
@@ -553,18 +558,18 @@ const LearningCenter: React.FC = () => {
       {/* Fast-Track Your Learning Section */}
       <Box
         sx={{
-          py: 6,
+          py: { xs: 4, md: 6 },
           background: '#ffffff',
         }}
       >
         <Container maxWidth="lg">
-          <Box sx={{ mb: 6, textAlign: 'center' }}>
+          <Box sx={{ mb: { xs: 4, md: 6 }, textAlign: 'center' }}>
             <Typography
               variant="h2"
               sx={{
                 fontFamily: "Rotunda Regular, sans-serif",
                 fontWeight: 700,
-                fontSize: { xs: '1.875rem', md: '2.25rem', lg: '2.5rem' },
+                fontSize: { xs: '1.5rem', sm: '1.875rem', md: '2.25rem', lg: '2.5rem' },
                 color: theme.palette.text.primary,
                 mb: 1,
               }}
@@ -575,7 +580,7 @@ const LearningCenter: React.FC = () => {
               variant="h6"
               sx={{
                 color: theme.palette.text.secondary,
-                fontSize: '1.125rem',
+                fontSize: { xs: '0.875rem', sm: '1rem', md: '1.125rem' },
                 mt: 1,
               }}
             >
@@ -589,7 +594,7 @@ const LearningCenter: React.FC = () => {
               xs: '1fr',
               md: 'repeat(3, 1fr)',
             },
-            gap: 4,
+            gap: { xs: 2, sm: 3, md: 4 },
           }}>
             {fastTrackOptions.map((option) => (
               <FastTrackCard key={option.duration}>

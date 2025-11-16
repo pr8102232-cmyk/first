@@ -1469,7 +1469,7 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
                 fontFamily: "Rotunda Regular, sans-serif",
                 fontWeight: 700,
                 mb: 2,
-                fontSize: { xs: '2rem', md: '3rem' }
+                fontSize: { xs: '1.75rem', sm: '2.25rem', md: '3rem' }
               }}
             >
               Welcome back, {userName.split(' ')[0]}!
@@ -1480,7 +1480,8 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
                 color: 'rgba(255, 255, 255, 0.9)',
                 fontWeight: 400,
                 mb: 4,
-                maxWidth: '600px'
+                maxWidth: '600px',
+                fontSize: { xs: '1rem', sm: '1.25rem', md: '1.5rem' }
               }}
             >
               Your personalized dashboard to track your job search progress,          
@@ -1497,45 +1498,66 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
         <Box sx={{ maxWidth: '1200px', mx: 'auto' }}>
 
           {/* Profile Section - Moved to Top */}
-          <StyledCard sx={{ p: 4, mb: 6, background: 'white' }}>
+          <StyledCard sx={{ p: { xs: 2, sm: 3, md: 4 }, mb: { xs: 4, md: 6 }, background: 'white' }}>
             <Typography
               variant="h4"
               sx={{
                 fontFamily: "Rotunda Regular, sans-serif",
                 color: theme.palette.primary.main,
                 fontWeight: 700,
-                mb: 3
+                mb: 3,
+                fontSize: { xs: '1.5rem', sm: '2rem', md: '2.5rem' }
               }}
             >
               Your Profile
             </Typography>
             
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 4, mb: 4 }}>
+            <Box sx={{ 
+              display: 'flex', 
+              flexDirection: { xs: 'column', sm: 'row' },
+              alignItems: { xs: 'center', sm: 'flex-start' },
+              gap: { xs: 2, sm: 4 }, 
+              mb: 4 
+            }}>
               <Avatar
                 sx={{
-                  width: 100,
-                  height: 100,
+                  width: { xs: 80, sm: 100 },
+                  height: { xs: 80, sm: 100 },
                   border: `4px solid ${theme.palette.secondary.main}`,
                 }}
                 src={userPicture}
                 alt={userName}
               />
-              <Box sx={{ flexGrow: 1 }}>
+              <Box sx={{ flexGrow: 1, textAlign: { xs: 'center', sm: 'left' }, width: '100%' }}>
                 <Typography
                   variant="h4"
                   sx={{
                     fontFamily: "Rotunda Regular, sans-serif",
                     color: theme.palette.text.primary,
                     fontWeight: 700,
-                    mb: 1
+                    mb: 1,
+                    fontSize: { xs: '1.5rem', sm: '2rem' }
                   }}
                 >
                   {userName}
                 </Typography>
-                <Typography variant="h6" color="text.secondary" sx={{ mb: 2 }}>
+                <Typography 
+                  variant="h6" 
+                  color="text.secondary" 
+                  sx={{ 
+                    mb: 2,
+                    fontSize: { xs: '0.9rem', sm: '1.25rem' }
+                  }}
+                >
                   {userEmail}
                 </Typography>
-                <Box sx={{ display: 'flex', gap: 2, alignItems: 'center', flexWrap: 'wrap' }}>
+                <Box sx={{ 
+                  display: 'flex', 
+                  gap: 2, 
+                  alignItems: 'center', 
+                  flexWrap: 'wrap',
+                  justifyContent: { xs: 'center', sm: 'flex-start' }
+                }}>
                   <Chip 
                     label={
                       directPremiumSubscription?.type === 'Normal Plan' 
@@ -1599,14 +1621,14 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
                   <StyledCard sx={{
                     background: `linear-gradient(135deg, ${theme.palette.primary.main}, ${theme.palette.primary.dark})`,
                     color: 'white',
-                    p: 4,
+                    p: { xs: 2, sm: 3, md: 4 },
                     textAlign: 'center',
                     position: 'relative'
                   }}>
-                    <Typography variant="h3" sx={{ fontWeight: 700, mb: 2, fontSize: '3rem' }}>
+                    <Typography variant="h3" sx={{ fontWeight: 700, mb: 2, fontSize: { xs: '2rem', sm: '2.5rem', md: '3rem' } }}>
                       {displayStats.jobsApplied}
                     </Typography>
-                    <Typography variant="h5" sx={{ fontWeight: 600, mb: 1 }}>
+                    <Typography variant="h5" sx={{ fontWeight: 600, mb: 1, fontSize: { xs: '1rem', sm: '1.25rem', md: '1.5rem' } }}>
                       Total Jobs Applied
                     </Typography>
                    
@@ -1638,14 +1660,14 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
                   <StyledCard sx={{
                     background: `linear-gradient(135deg, ${theme.palette.secondary.main}, ${theme.palette.secondary.dark})`,
                     color: 'white',
-                    p: 4,
+                    p: { xs: 2, sm: 3, md: 4 },
                     textAlign: 'center',
                     position: 'relative'
                   }}>
-                    <Typography variant="h3" sx={{ fontWeight: 700, mb: 2, fontSize: '3rem' }}>
+                    <Typography variant="h3" sx={{ fontWeight: 700, mb: 2, fontSize: { xs: '2rem', sm: '2.5rem', md: '3rem' } }}>
                       {displayStats.timeSaved}
                     </Typography>
-                    <Typography variant="h5" sx={{ fontWeight: 600, mb: 1 }}>
+                    <Typography variant="h5" sx={{ fontWeight: 600, mb: 1, fontSize: { xs: '1rem', sm: '1.25rem', md: '1.5rem' } }}>
                       Time Saved
                     </Typography>
                     
@@ -1677,14 +1699,14 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
                   <StyledCard sx={{
                     background: 'linear-gradient(135deg, #10b981, #059669)',
                     color: 'white',
-                    p: 4,
+                    p: { xs: 2, sm: 3, md: 4 },
                     textAlign: 'center',
                     position: 'relative'
                   }}>
-                    <Typography variant="h3" sx={{ fontWeight: 700, mb: 2, fontSize: '3rem' }}>
+                    <Typography variant="h3" sx={{ fontWeight: 700, mb: 2, fontSize: { xs: '2rem', sm: '2.5rem', md: '3rem' } }}>
                       {displayStats.responsesCount || 0}
                     </Typography>
-                    <Typography variant="h5" sx={{ fontWeight: 600, mb: 1 }}>
+                    <Typography variant="h5" sx={{ fontWeight: 600, mb: 1, fontSize: { xs: '1rem', sm: '1.25rem', md: '1.5rem' } }}>
                       Responses Revieved
                     </Typography>
                
@@ -1699,7 +1721,7 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
             <Box sx={{ 
               display: 'grid', 
               gridTemplateColumns: { xs: '1fr', lg: '2fr 1fr' },
-              gap: 6 
+              gap: { xs: 3, md: 4, lg: 6 } 
             }}>
               {/* Left Column - Progress - Premium Feature */}
               <Box sx={{ position: 'relative' }}>
@@ -1707,8 +1729,8 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
                   onClick={() => handleInfoClick('Subscription Progress', 'View subscription details and assigned Application In-Charge for job application support.')}
                   sx={{
                     position: 'absolute',
-                    top: 16,
-                    right: 16,
+                    top: { xs: 8, sm: 16 },
+                    right: { xs: 8, sm: 16 },
                     color: theme.palette.primary.main,
                     opacity: 0.7,
                     zIndex: 30,
@@ -1722,28 +1744,30 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
                   <Info size={20} />
                 </IconButton>
                 <PremiumLock>
-                  <StyledCard sx={{ p: 4, background: 'white', position: 'relative' }}>
-                    <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 3 }}>
+                  <StyledCard sx={{ p: { xs: 2, sm: 3, md: 4 }, background: 'white', position: 'relative' }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: { xs: 2, md: 3 } }}>
                       <Typography
                         variant="h4"
                         sx={{
                           fontFamily: "Rotunda Regular, sans-serif",
                           color: theme.palette.primary.main,
-                          fontWeight: 700
+                          fontWeight: 700,
+                          fontSize: { xs: '1.25rem', sm: '1.5rem', md: '2rem' }
                         }}
                       >
                         Subscription Progress
                       </Typography>
                     </Box>
                   
-                  <Box sx={{ mb: 4 }}>
+                  <Box sx={{ mb: { xs: 3, md: 4 } }}>
                     <Typography
                       variant="h6"
                       sx={{
                         fontFamily: "Rotunda Regular, sans-serif",
                         color: theme.palette.text.primary,
                         fontWeight: 600,
-                        mb: 2
+                        mb: { xs: 1.5, md: 2 },
+                        fontSize: { xs: '1rem', sm: '1.25rem', md: '1.5rem' }
                       }}
                     >
                       Progress Tracking
@@ -1751,30 +1775,44 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
                     
                     {subscriptionProgress.startDate && subscriptionProgress.endDate ? (
                       <>
-                        <Box sx={{ mb: 2 }}>
+                        <Box sx={{ mb: { xs: 1.5, md: 2 } }}>
                           <StyledProgressBar
                             variant="determinate"
                             value={subscriptionProgress.percentage}
                           />
-                          <Typography variant="caption" sx={{ mt: 1, color: theme.palette.text.secondary }}>
+                          <Typography 
+                            variant="caption" 
+                            sx={{ 
+                              mt: 1, 
+                              color: theme.palette.text.secondary,
+                              fontSize: { xs: '0.7rem', sm: '0.75rem' }
+                            }}
+                          >
                             Progress: {subscriptionProgress.percentage.toFixed(1)}%
                           </Typography>
                         </Box>
 
                         <Box sx={{
                           display: 'flex',
+                          flexDirection: { xs: 'column', sm: 'row' },
                           justifyContent: 'space-between',
-                          alignItems: 'center',
+                          alignItems: { xs: 'flex-start', sm: 'center' },
+                          gap: { xs: 1, sm: 0 },
                           mb: 2
                         }}>
-                          <Typography variant="body1" color="text.secondary">
+                          <Typography 
+                            variant="body1" 
+                            color="text.secondary"
+                            sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}
+                          >
                             {subscriptionProgress.daysElapsed} of {subscriptionProgress.totalDays} days completed
                           </Typography>
                           <Typography
                             variant="h5"
                             sx={{
                               fontWeight: 700,
-                              color: theme.palette.secondary.main
+                              color: theme.palette.secondary.main,
+                              fontSize: { xs: '1.5rem', sm: '1.75rem', md: '2rem' }
                             }}
                           >
                             {Math.round(subscriptionProgress.percentage)}%
@@ -1783,19 +1821,34 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
 
                         <Box sx={{
                           display: 'flex',
+                          flexDirection: { xs: 'column', sm: 'row' },
                           justifyContent: 'space-between',
-                          gap: 2,
-                          mt: 3,
-                          p: 2,
+                          gap: { xs: 2, sm: 1, md: 2 },
+                          mt: { xs: 2, md: 3 },
+                          p: { xs: 1.5, sm: 2 },
                           borderRadius: 2,
                           background: '#f8fafc',
                           border: '1px solid #e2e8f0'
                         }}>
-                          <Box sx={{ flex: 1 }}>
-                            <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 0.5 }}>
+                          <Box sx={{ flex: 1, width: { xs: '100%', sm: 'auto' } }}>
+                            <Typography 
+                              variant="caption" 
+                              color="text.secondary" 
+                              sx={{ 
+                                display: 'block', 
+                                mb: 0.5,
+                                fontSize: { xs: '0.7rem', sm: '0.75rem' }
+                              }}
+                            >
                               Start Date
                             </Typography>
-                            <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                            <Typography 
+                              variant="body2" 
+                              sx={{ 
+                                fontWeight: 600,
+                                fontSize: { xs: '0.8rem', sm: '0.875rem' }
+                              }}
+                            >
                               {subscriptionProgress.startDate.toLocaleDateString('en-US', { 
                                 year: 'numeric', 
                                 month: 'short', 
@@ -1803,11 +1856,25 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
                               })}
                             </Typography>
                           </Box>
-                          <Box sx={{ flex: 1 }}>
-                            <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 0.5 }}>
+                          <Box sx={{ flex: 1, width: { xs: '100%', sm: 'auto' } }}>
+                            <Typography 
+                              variant="caption" 
+                              color="text.secondary" 
+                              sx={{ 
+                                display: 'block', 
+                                mb: 0.5,
+                                fontSize: { xs: '0.7rem', sm: '0.75rem' }
+                              }}
+                            >
                               End Date
                             </Typography>
-                            <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                            <Typography 
+                              variant="body2" 
+                              sx={{ 
+                                fontWeight: 600,
+                                fontSize: { xs: '0.8rem', sm: '0.875rem' }
+                              }}
+                            >
                               {subscriptionProgress.endDate.toLocaleDateString('en-US', { 
                                 year: 'numeric', 
                                 month: 'short', 
@@ -1815,15 +1882,24 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
                               })}
                             </Typography>
                           </Box>
-                          <Box sx={{ flex: 1 }}>
-                            <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 0.5 }}>
+                          <Box sx={{ flex: 1, width: { xs: '100%', sm: 'auto' } }}>
+                            <Typography 
+                              variant="caption" 
+                              color="text.secondary" 
+                              sx={{ 
+                                display: 'block', 
+                                mb: 0.5,
+                                fontSize: { xs: '0.7rem', sm: '0.75rem' }
+                              }}
+                            >
                               Days Remaining
                             </Typography>
                             <Typography 
                               variant="body2" 
                               sx={{ 
                                 fontWeight: 600,
-                                color: subscriptionProgress.daysRemaining <= 30 ? theme.palette.error.main : theme.palette.text.primary
+                                color: subscriptionProgress.daysRemaining <= 30 ? theme.palette.error.main : theme.palette.text.primary,
+                                fontSize: { xs: '0.8rem', sm: '0.875rem' }
                               }}
                             >
                               {subscriptionProgress.daysRemaining} days
@@ -1847,14 +1923,21 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
                   </Box>
 
                   {/* Application Manager Card */}
-                  <Box sx={{ mt: 4, p: 3, borderRadius: 3, background: 'linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%)', border: '1px solid #e2e8f0' }}>
+                  <Box sx={{ 
+                    mt: { xs: 3, md: 4 }, 
+                    p: { xs: 2, sm: 2.5, md: 3 }, 
+                    borderRadius: 3, 
+                    background: 'linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%)', 
+                    border: '1px solid #e2e8f0' 
+                  }}>
                     <Typography
                       variant="h6"
                       sx={{
                         fontFamily: "Rotunda Regular, sans-serif",
                         color: theme.palette.primary.main,
                         fontWeight: 600,
-                        mb: 2
+                        mb: { xs: 1.5, md: 2 },
+                        fontSize: { xs: '1rem', sm: '1.25rem', md: '1.5rem' }
                       }}
                     >
                       Application Incharge
@@ -1884,29 +1967,39 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
                     
                     {/* Success State - Application Manager Data */}
                     {!applicationManagerLoading && applicationManager && (
-                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+                      <Box sx={{ 
+                        display: 'flex', 
+                        flexDirection: { xs: 'column', sm: 'row' },
+                        alignItems: { xs: 'flex-start', sm: 'center' },
+                        gap: { xs: 1.5, sm: 2 } 
+                      }}>
                         <Avatar
                           sx={{
-                            width: 50,
-                            height: 50,
+                            width: { xs: 45, sm: 50 },
+                            height: { xs: 45, sm: 50 },
                             border: `2px solid ${theme.palette.secondary.main}`,
                           }}
                           src={applicationManager.avatar}
                           alt={applicationManager.name}
                         />
-                        <Box sx={{ flexGrow: 1 }}>
+                        <Box sx={{ flexGrow: 1, width: { xs: '100%', sm: 'auto' } }}>
                           <Typography
                             variant="subtitle1"
                             sx={{
                               fontFamily: "Rotunda Regular, sans-serif",
                               color: theme.palette.text.primary,
                               fontWeight: 600,
-                              mb: 0.5
+                              mb: 0.5,
+                              fontSize: { xs: '0.9rem', sm: '1rem' }
                             }}
                           >
                             {applicationManager.name}
                           </Typography>
-                          <Typography variant="body2" color="text.secondary">
+                          <Typography 
+                            variant="body2" 
+                            color="text.secondary"
+                            sx={{ fontSize: { xs: '0.8rem', sm: '0.875rem' } }}
+                          >
                             {applicationManager.email !== 'N/A' ? (
                               <a 
                                 href={`mailto:${applicationManager.email}`}
@@ -1931,7 +2024,12 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
                             )}
                           </Typography>
                         </Box>
-                        <Box sx={{ display: 'flex', gap: 1 }}>
+                        <Box sx={{ 
+                          display: 'flex', 
+                          gap: 1,
+                          width: { xs: '100%', sm: 'auto' },
+                          justifyContent: { xs: 'flex-start', sm: 'flex-end' }
+                        }}>
                           <Tooltip title={isPremiumUser ? `WhatsApp ${applicationManager.name}` : (applicationManager.email !== 'N/A' ? `Email ${applicationManager.name}` : 'No email available')}>
                             <Button 
                               variant="outlined" 
@@ -2005,8 +2103,8 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
                   onClick={() => handleInfoClick('Recent Activity', 'View real-time updates for job applications submitted on your behalf and other account activity.')}
                   sx={{
                     position: 'absolute',
-                    top: 16,
-                    right: 16,
+                    top: { xs: 8, sm: 16 },
+                    right: { xs: 8, sm: 16 },
                     color: theme.palette.primary.main,
                     opacity: 0.7,
                     zIndex: 30,
@@ -2020,8 +2118,8 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
                   <Info size={20} />
                 </IconButton>
                 <PremiumLock>
-                  <StyledCard sx={{ p: 4, height: 'fit-content', background: 'white' }}>
-                    <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 3 }}>
+                  <StyledCard sx={{ p: { xs: 2, sm: 3, md: 4 }, height: 'fit-content', background: 'white' }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: { xs: 2, md: 3 } }}>
                       <Typography
                         variant="h5"
                         sx={{
@@ -2030,10 +2128,11 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
                           color: theme.palette.primary.main,
                           display: 'flex',
                           alignItems: 'center',
-                          gap: 2
+                          gap: { xs: 1, sm: 2 },
+                          fontSize: { xs: '1.1rem', sm: '1.25rem', md: '1.5rem' }
                         }}
                       >
-                        <Activity size={24} />
+                        <Activity size={20} style={{ width: 20, height: 20 }} />
                         Recent Activity
                       </Typography>
                     </Box>
@@ -2053,13 +2152,13 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
                       </Typography>
                     </Box>
                   ) : (
-                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 1, sm: 1.5 } }}>
                       {Array.isArray(recentActivity) && recentActivity.length > 0 ? (
                         recentActivity.slice(0, INITIAL_ACTIVITY_LIMIT).map((activity: any) => (
                           <Box key={activity.id || Math.random()} sx={{ 
                             display: 'flex', 
-                            gap: 1.5, 
-                            p: 1.5, 
+                            gap: { xs: 1, sm: 1.5 }, 
+                            p: { xs: 1, sm: 1.5 }, 
                             borderRadius: 1.5,
                             background: '#f8fafc',
                             border: '1px solid #e2e8f0',
@@ -2071,19 +2170,31 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
                           }}>
                             <Box
                               sx={{
-                                width: 8,
-                                height: 8,
+                                width: { xs: 6, sm: 8 },
+                                height: { xs: 6, sm: 8 },
                                 borderRadius: '50%',
                                 backgroundColor: theme.palette.secondary.main,
-                                mt: 0.75,
+                                mt: { xs: 0.5, sm: 0.75 },
                                 flexShrink: 0
                               }}
                             />
-                            <Box sx={{ flex: 1 }}>
-                              <Typography variant="body2" sx={{ fontWeight: 600, mb: 0.25, fontSize: '0.875rem' }}>
+                            <Box sx={{ flex: 1, minWidth: 0 }}>
+                              <Typography 
+                                variant="body2" 
+                                sx={{ 
+                                  fontWeight: 600, 
+                                  mb: 0.25, 
+                                  fontSize: { xs: '0.8rem', sm: '0.875rem' },
+                                  wordBreak: 'break-word'
+                                }}
+                              >
                                 {activity.action || 'Activity'}
                               </Typography>
-                              <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.75rem' }}>
+                              <Typography 
+                                variant="caption" 
+                                color="text.secondary" 
+                                sx={{ fontSize: { xs: '0.7rem', sm: '0.75rem' } }}
+                              >
                                 {activity.time || 'Recently'}
                               </Typography>
                             </Box>
@@ -2110,9 +2221,11 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
                         endIcon={<ArrowRight size={16} />}
                         onClick={() => setViewAllActivityOpen(true)}
                         sx={{ 
-                          mt: 4, 
+                          mt: { xs: 2, sm: 3, md: 4 }, 
                           width: '100%',
                           background: theme.palette.primary.main,
+                          fontSize: { xs: '0.8rem', sm: '0.875rem' },
+                          py: { xs: 1, sm: 1.5 },
                           '&:hover': { background: theme.palette.primary.dark }
                         }}
                       >
@@ -2127,9 +2240,11 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
                         endIcon={<ArrowRight size={16} />}
                         onClick={() => setViewAllActivityOpen(true)}
                         sx={{ 
-                          mt: 4, 
+                          mt: { xs: 2, sm: 3, md: 4 }, 
                           width: '100%',
                           background: theme.palette.primary.main,
+                          fontSize: { xs: '0.8rem', sm: '0.875rem' },
+                          py: { xs: 1, sm: 1.5 },
                           '&:hover': { background: theme.palette.primary.dark }
                         }}
                       >
@@ -2423,7 +2538,8 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
         PaperProps={{
           sx: {
             borderRadius: 3,
-            maxHeight: '80vh'
+            maxHeight: { xs: '90vh', sm: '80vh' },
+            m: { xs: 2, sm: 4 }
           }
         }}
       >
@@ -2434,10 +2550,13 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-          gap: 1
+          gap: 1,
+          fontSize: { xs: '1.1rem', sm: '1.25rem', md: '1.5rem' },
+          px: { xs: 2, sm: 3 },
+          py: { xs: 1.5, sm: 2 }
         }}>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-            <Activity size={24} />
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 0.5, sm: 1 } }}>
+            <Activity size={20} />
             All Recent Activity
           </Box>
           <IconButton
@@ -2453,7 +2572,7 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
             <X size={20} />
           </IconButton>
         </DialogTitle>
-        <DialogContent sx={{ p: 3 }}>
+        <DialogContent sx={{ p: { xs: 2, sm: 3 } }}>
           {recentActivityLoading ? (
             <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
               <CircularProgress size={40} sx={{ color: theme.palette.secondary.main }} />
@@ -2472,12 +2591,12 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
             <Box sx={{ 
               display: 'flex', 
               flexDirection: 'column', 
-              gap: 1.5,
-              maxHeight: '60vh',
+              gap: { xs: 1, sm: 1.5 },
+              maxHeight: { xs: '50vh', sm: '60vh' },
               overflowY: 'auto',
-              pr: 1,
+              pr: { xs: 0.5, sm: 1 },
               '&::-webkit-scrollbar': {
-                width: '8px',
+                width: { xs: '4px', sm: '8px' },
               },
               '&::-webkit-scrollbar-track': {
                 background: '#f1f1f1',
@@ -2495,8 +2614,8 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
                 recentActivity.map((activity: any) => (
                   <Box key={activity.id || Math.random()} sx={{ 
                     display: 'flex', 
-                    gap: 1.5, 
-                    p: 1.5, 
+                    gap: { xs: 1, sm: 1.5 }, 
+                    p: { xs: 1, sm: 1.5 }, 
                     borderRadius: 1.5,
                     background: '#f8fafc',
                     border: '1px solid #e2e8f0',
@@ -2509,19 +2628,31 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
                   }}>
                     <Box
                       sx={{
-                        width: 8,
-                        height: 8,
+                        width: { xs: 6, sm: 8 },
+                        height: { xs: 6, sm: 8 },
                         borderRadius: '50%',
                         backgroundColor: theme.palette.secondary.main,
-                        mt: 0.75,
+                        mt: { xs: 0.5, sm: 0.75 },
                         flexShrink: 0
                       }}
                     />
-                    <Box sx={{ flex: 1 }}>
-                      <Typography variant="body2" sx={{ fontWeight: 600, mb: 0.25, fontSize: '0.875rem' }}>
+                    <Box sx={{ flex: 1, minWidth: 0 }}>
+                      <Typography 
+                        variant="body2" 
+                        sx={{ 
+                          fontWeight: 600, 
+                          mb: 0.25, 
+                          fontSize: { xs: '0.8rem', sm: '0.875rem' },
+                          wordBreak: 'break-word'
+                        }}
+                      >
                         {activity.action || 'Activity'}
                       </Typography>
-                      <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.75rem' }}>
+                      <Typography 
+                        variant="caption" 
+                        color="text.secondary" 
+                        sx={{ fontSize: { xs: '0.7rem', sm: '0.75rem' } }}
+                      >
                         {activity.time || 'Recently'}
                       </Typography>
                     </Box>
@@ -2541,15 +2672,17 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
             </Box>
           )}
         </DialogContent>
-        <DialogActions sx={{ p: 3, pt: 2 }}>
+        <DialogActions sx={{ p: { xs: 2, sm: 3 }, pt: { xs: 1, sm: 2 } }}>
           <Button 
             onClick={() => setViewAllActivityOpen(false)}
             variant="contained"
             sx={{
               borderRadius: 2,
+              fontSize: { xs: '0.8rem', sm: '0.875rem' },
+              px: { xs: 2, sm: 4 },
+              py: { xs: 0.75, sm: 1 },
               textTransform: 'none',
               fontWeight: 600,
-              px: 4,
               background: theme.palette.primary.main,
               '&:hover': {
                 background: theme.palette.primary.dark

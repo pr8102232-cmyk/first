@@ -190,18 +190,19 @@ const CommunicationNotifications: React.FC = () => {
           
           // Set year to current year if available, otherwise use the most recent year
           const currentYear = new Date().getFullYear().toString();
-          const availableYearsFromBanners = Array.from(new Set(
+          const availableYearsFromBanners: string[] = Array.from(new Set(
             result.banners
-              .filter(b => b.created_at)
-              .map(b => new Date(b.created_at).getFullYear().toString())
-          )).sort((a, b) => parseInt(b) - parseInt(a));
+              .filter((b: any) => b.created_at)
+              .map((b: any) => new Date(b.created_at as string).getFullYear().toString())
+          )) as string[];
+          availableYearsFromBanners.sort((a, b) => parseInt(b) - parseInt(a));
           
           if (availableYearsFromBanners.length > 0) {
             // If current year is available, use it; otherwise use the most recent year
             const yearToSet = availableYearsFromBanners.includes(currentYear) 
               ? currentYear 
               : availableYearsFromBanners[0];
-            setSelectedYear(yearToSet);
+            setSelectedYear(yearToSet as string);
           }
         }
       } catch (error) {
@@ -1147,25 +1148,49 @@ const CommunicationNotifications: React.FC = () => {
   }, {});
 
   return (
-    <Box sx={{ p: 3, background: '#f8fafc', minHeight: 'calc(100vh - 80px)' }}>
+    <Box sx={{ p: { xs: 2, sm: 3 }, background: '#f8fafc', minHeight: 'calc(100vh - 80px)' }}>
       {/* Header */}
-      <Box sx={{ mb: 4 }}>
-        <Typography variant="h4" sx={{ fontWeight: 700, color: theme.palette.text.primary, mb: 1 }}>
+      <Box sx={{ mb: { xs: 3, sm: 4 } }}>
+        <Typography 
+          variant="h4" 
+          sx={{ 
+            fontWeight: 700, 
+            color: theme.palette.text.primary, 
+            mb: 1,
+            fontSize: { xs: '1.5rem', sm: '2rem', md: '2.125rem' }
+          }}
+        >
           Communication & Notifications
         </Typography>
-        <Typography variant="body1" sx={{ color: theme.palette.text.secondary, mb: 3 }}>
+        <Typography 
+          variant="body1" 
+          sx={{ 
+            color: theme.palette.text.secondary, 
+            mb: { xs: 2, sm: 3 },
+            fontSize: { xs: '0.875rem', sm: '1rem' }
+          }}
+        >
           Manage greetings banners, payment reminders, and user notifications across the platform. 
           Overdue users are defined as those with payment below threshold after 30 days.
         </Typography>
         
         {/* Communication Actions */}
-        <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
+        <Box sx={{ 
+          display: 'flex', 
+          flexDirection: { xs: 'column', sm: 'row' },
+          gap: { xs: 1.5, sm: 2 }, 
+          flexWrap: 'wrap' 
+        }}>
           <Button
             variant="contained"
             startIcon={<Send size={16} />}
             onClick={handleCreateEmail}
             sx={{
               background: '#10b981',
+              width: { xs: '100%', sm: 'auto' },
+              fontSize: { xs: '0.875rem', sm: '1rem' },
+              px: { xs: 2, sm: 3 },
+              py: { xs: 0.75, sm: 1 },
               '&:hover': { background: '#059669' }
             }}
           >
@@ -1177,6 +1202,10 @@ const CommunicationNotifications: React.FC = () => {
             onClick={handleCreateBanner}
             sx={{
               background: theme.palette.primary.main,
+              width: { xs: '100%', sm: 'auto' },
+              fontSize: { xs: '0.875rem', sm: '1rem' },
+              px: { xs: 2, sm: 3 },
+              py: { xs: 0.75, sm: 1 },
               '&:hover': { background: theme.palette.primary.dark }
             }}
           >
@@ -1189,6 +1218,10 @@ const CommunicationNotifications: React.FC = () => {
             sx={{
               borderColor: theme.palette.primary.main,
               color: theme.palette.primary.main,
+              width: { xs: '100%', sm: 'auto' },
+              fontSize: { xs: '0.875rem', sm: '1rem' },
+              px: { xs: 2, sm: 3 },
+              py: { xs: 0.75, sm: 1 },
               '&:hover': { 
                 borderColor: theme.palette.primary.dark,
                 backgroundColor: theme.palette.primary.light + '20'
@@ -1204,6 +1237,10 @@ const CommunicationNotifications: React.FC = () => {
             sx={{
               borderColor: '#f59e0b',
               color: '#f59e0b',
+              width: { xs: '100%', sm: 'auto' },
+              fontSize: { xs: '0.875rem', sm: '1rem' },
+              px: { xs: 2, sm: 3 },
+              py: { xs: 0.75, sm: 1 },
               '&:hover': { 
                 borderColor: '#d97706',
                 backgroundColor: '#fef3c720'
@@ -1218,54 +1255,102 @@ const CommunicationNotifications: React.FC = () => {
       {/* Stats Cards */}
       <Box sx={{ 
         display: 'grid', 
-        gridTemplateColumns: { xs: '1fr', md: 'repeat(4, 1fr)' },
-        gap: 3,
-        mb: 4
+        gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', md: 'repeat(4, 1fr)' },
+        gap: { xs: 2, sm: 2, md: 3 },
+        mb: { xs: 3, sm: 4 }
       }}>
-        <StyledCard sx={{ p: 3, textAlign: 'center' }}>
-          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', mb: 2 }}>
+        <StyledCard sx={{ p: { xs: 2, sm: 3 }, textAlign: 'center' }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', mb: { xs: 1.5, sm: 2 } }}>
             <MessageSquare size={24} color={theme.palette.primary.main} />
           </Box>
-          <Typography variant="h4" sx={{ fontWeight: 700, color: theme.palette.primary.main, mb: 1 }}>
+          <Typography 
+            variant="h4" 
+            sx={{ 
+              fontWeight: 700, 
+              color: theme.palette.primary.main, 
+              mb: 1,
+              fontSize: { xs: '1.5rem', sm: '2rem' }
+            }}
+          >
             {notifications.length}
           </Typography>
-          <Typography variant="body2" color="text.secondary">
+          <Typography 
+            variant="body2" 
+            color="text.secondary"
+            sx={{ fontSize: { xs: '0.8rem', sm: '0.875rem' } }}
+          >
             Active Notifications
           </Typography>
         </StyledCard>
 
-        <StyledCard sx={{ p: 3, textAlign: 'center' }}>
-          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', mb: 2 }}>
+        <StyledCard sx={{ p: { xs: 2, sm: 3 }, textAlign: 'center' }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', mb: { xs: 1.5, sm: 2 } }}>
             <Users size={24} color="#10b981" />
           </Box>
-          <Typography variant="h4" sx={{ fontWeight: 700, color: '#10b981', mb: 1 }}>
+          <Typography 
+            variant="h4" 
+            sx={{ 
+              fontWeight: 700, 
+              color: '#10b981', 
+              mb: 1,
+              fontSize: { xs: '1.5rem', sm: '2rem' }
+            }}
+          >
             {users.length}
           </Typography>
-          <Typography variant="body2" color="text.secondary">
+          <Typography 
+            variant="body2" 
+            color="text.secondary"
+            sx={{ fontSize: { xs: '0.8rem', sm: '0.875rem' } }}
+          >
             Total Users
           </Typography>
         </StyledCard>
 
-        <StyledCard sx={{ p: 3, textAlign: 'center' }}>
-          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', mb: 2 }}>
+        <StyledCard sx={{ p: { xs: 2, sm: 3 }, textAlign: 'center' }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', mb: { xs: 1.5, sm: 2 } }}>
             <AlertTriangle size={24} color="#ef4444" />
           </Box>
-          <Typography variant="h4" sx={{ fontWeight: 700, color: '#ef4444', mb: 1 }}>
+          <Typography 
+            variant="h4" 
+            sx={{ 
+              fontWeight: 700, 
+              color: '#ef4444', 
+              mb: 1,
+              fontSize: { xs: '1.5rem', sm: '2rem' }
+            }}
+          >
             {users.filter((u: any) => u.paymentStatus === 'overdue').length}
           </Typography>
-          <Typography variant="body2" color="text.secondary">
+          <Typography 
+            variant="body2" 
+            color="text.secondary"
+            sx={{ fontSize: { xs: '0.8rem', sm: '0.875rem' } }}
+          >
             Overdue Payments
           </Typography>
         </StyledCard>
 
-        <StyledCard sx={{ p: 3, textAlign: 'center' }}>
-          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', mb: 2 }}>
+        <StyledCard sx={{ p: { xs: 2, sm: 3 }, textAlign: 'center' }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', mb: { xs: 1.5, sm: 2 } }}>
             <Clock size={24} color="#f59e0b" />
           </Box>
-          <Typography variant="h4" sx={{ fontWeight: 700, color: '#f59e0b', mb: 1 }}>
+          <Typography 
+            variant="h4" 
+            sx={{ 
+              fontWeight: 700, 
+              color: '#f59e0b', 
+              mb: 1,
+              fontSize: { xs: '1.5rem', sm: '2rem' }
+            }}
+          >
             {users.filter((u: any) => calculateDaysOverdue(u) > 40).length}
           </Typography>
-          <Typography variant="body2" color="text.secondary">
+          <Typography 
+            variant="body2" 
+            color="text.secondary"
+            sx={{ fontSize: { xs: '0.8rem', sm: '0.875rem' } }}
+          >
             Critical Overdue
           </Typography>
         </StyledCard>
@@ -1273,14 +1358,15 @@ const CommunicationNotifications: React.FC = () => {
 
    
       {/* Payment Reminder Logic */}
-      <StyledCard sx={{ p: 4, mb: 4 }}>
+      <StyledCard sx={{ p: { xs: 2, sm: 3, md: 4 }, mb: { xs: 3, sm: 4 } }}>
         <Typography
           variant="h4"
           sx={{
             fontFamily: "Rotunda Regular, sans-serif",
             color: theme.palette.primary.main,
             fontWeight: 700,
-            mb: 3
+            mb: { xs: 2, sm: 3 },
+            fontSize: { xs: '1.25rem', sm: '1.5rem', md: '2.125rem' }
           }}
         >
           Payment Reminder Logic
@@ -1289,52 +1375,110 @@ const CommunicationNotifications: React.FC = () => {
         <Box sx={{ 
           display: 'grid', 
           gridTemplateColumns: { xs: '1fr', md: 'repeat(2, 1fr)' },
-          gap: 3,
-          mb: 3
+          gap: { xs: 2, sm: 2, md: 3 },
+          mb: { xs: 2, sm: 3 }
         }}>
           <Box sx={{
-            p: 3,
+            p: { xs: 2, sm: 3 },
             borderRadius: 2,
             background: 'linear-gradient(135deg, #fef3c7 0%, #fef7cd 100%)',
             border: `1px solid #fbbf24`
           }}>
-            <Typography variant="h6" sx={{ fontWeight: 600, color: '#92400e', mb: 2 }}>
+            <Typography 
+              variant="h6" 
+              sx={{ 
+                fontWeight: 600, 
+                color: '#92400e', 
+                mb: { xs: 1.5, sm: 2 },
+                fontSize: { xs: '1rem', sm: '1.25rem' }
+              }}
+            >
               30 Days Overdue
             </Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+            <Typography 
+              variant="body2" 
+              color="text.secondary" 
+              sx={{ 
+                mb: { xs: 1.5, sm: 2 },
+                fontSize: { xs: '0.8rem', sm: '0.875rem' }
+              }}
+            >
               Show reminder banner for users with payment below threshold (user can close it)
             </Typography>
             <FormControlLabel
               control={<Switch defaultChecked />}
               label="Enable 30-day reminder"
+              sx={{ 
+                '& .MuiFormControlLabel-label': {
+                  fontSize: { xs: '0.8rem', sm: '0.875rem' }
+                }
+              }}
             />
           </Box>
 
           <Box sx={{
-            p: 3,
+            p: { xs: 2, sm: 3 },
             borderRadius: 2,
             background: 'linear-gradient(135deg, #fee2e2 0%, #fef2f2 100%)',
             border: `1px solid #f87171`
           }}>
-            <Typography variant="h6" sx={{ fontWeight: 600, color: '#991b1b', mb: 2 }}>
+            <Typography 
+              variant="h6" 
+              sx={{ 
+                fontWeight: 600, 
+                color: '#991b1b', 
+                mb: { xs: 1.5, sm: 2 },
+                fontSize: { xs: '1rem', sm: '1.25rem' }
+              }}
+            >
               40 Days Overdue
             </Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+            <Typography 
+              variant="body2" 
+              color="text.secondary" 
+              sx={{ 
+                mb: { xs: 1.5, sm: 2 },
+                fontSize: { xs: '0.8rem', sm: '0.875rem' }
+              }}
+            >
               Reminder becomes mandatory for users with payment below threshold (cannot close)
             </Typography>
             <FormControlLabel
               control={<Switch defaultChecked />}
               label="Enable 40-day mandatory reminder"
+              sx={{ 
+                '& .MuiFormControlLabel-label': {
+                  fontSize: { xs: '0.8rem', sm: '0.875rem' }
+                }
+              }}
             />
           </Box>
         </Box>
 
-        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
+        <Box sx={{ 
+          display: 'flex', 
+          flexDirection: { xs: 'column', sm: 'row' },
+          justifyContent: 'space-between', 
+          alignItems: { xs: 'flex-start', sm: 'center' }, 
+          mb: { xs: 2, sm: 3 },
+          gap: { xs: 2, sm: 0 }
+        }}>
           <Box>
-            <Typography variant="h6" sx={{ fontWeight: 600 }}>
+            <Typography 
+              variant="h6" 
+              sx={{ 
+                fontWeight: 600,
+                fontSize: { xs: '1rem', sm: '1.25rem' },
+                mb: { xs: 0.5, sm: 0 }
+              }}
+            >
               Overdue Users
             </Typography>
-            <Typography variant="body2" color="text.secondary">
+            <Typography 
+              variant="body2" 
+              color="text.secondary"
+              sx={{ fontSize: { xs: '0.8rem', sm: '0.875rem' } }}
+            >
               Users with payment below threshold after 30 days
             </Typography>
           </Box>
@@ -1344,6 +1488,10 @@ const CommunicationNotifications: React.FC = () => {
             sx={{
               borderColor: '#ef4444',
               color: '#ef4444',
+              width: { xs: '100%', sm: 'auto' },
+              fontSize: { xs: '0.875rem', sm: '1rem' },
+              px: { xs: 2, sm: 3 },
+              py: { xs: 0.75, sm: 1 },
               '&:hover': { 
                 borderColor: '#dc2626',
                 backgroundColor: '#ef444410'
@@ -1354,60 +1502,89 @@ const CommunicationNotifications: React.FC = () => {
           </Button>
         </Box>
 
-        <TableContainer component={Paper} sx={{ borderRadius: 2, overflow: 'hidden' }}>
+        <TableContainer 
+          component={Paper} 
+          sx={{ 
+            borderRadius: 2, 
+            overflow: 'auto',
+            maxHeight: { xs: '400px', sm: '500px', md: '600px' },
+            '& .MuiTable-root': {
+              minWidth: { xs: '800px', sm: 650 }
+            }
+          }}
+        >
           <Table>
             <TableHead>
               <TableRow sx={{ background: theme.palette.grey[50] }}>
-                <TableCell sx={{ fontWeight: 600 }}>User</TableCell>
-                <TableCell sx={{ fontWeight: 600 }}>Payment Status</TableCell>
-                <TableCell sx={{ fontWeight: 600 }}>Amount</TableCell>
-                <TableCell sx={{ fontWeight: 600 }}>Days Overdue</TableCell>
-                <TableCell sx={{ fontWeight: 600 }}>Reminder Status</TableCell>
-                <TableCell sx={{ fontWeight: 600 }}>Actions</TableCell>
+                <TableCell sx={{ fontWeight: 600, fontSize: { xs: '0.875rem', sm: '1rem' } }}>User</TableCell>
+                <TableCell sx={{ fontWeight: 600, fontSize: { xs: '0.875rem', sm: '1rem' } }}>Payment Status</TableCell>
+                <TableCell sx={{ fontWeight: 600, fontSize: { xs: '0.875rem', sm: '1rem' } }}>Amount</TableCell>
+                <TableCell sx={{ fontWeight: 600, fontSize: { xs: '0.875rem', sm: '1rem' } }}>Days Overdue</TableCell>
+                <TableCell sx={{ fontWeight: 600, fontSize: { xs: '0.875rem', sm: '1rem' } }}>Reminder Status</TableCell>
+                <TableCell sx={{ fontWeight: 600, fontSize: { xs: '0.875rem', sm: '1rem' } }}>Actions</TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
               {users.filter((u: any) => u.paymentStatus === 'overdue').map((user: any) => (
                 <TableRow key={user.id} hover>
-                  <TableCell>
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-                      <Avatar src={user.avatar} sx={{ width: 40, height: 40 }} />
+                  <TableCell sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 1, sm: 2 } }}>
+                      <Avatar src={user.avatar} sx={{ width: { xs: 32, sm: 40 }, height: { xs: 32, sm: 40 } }} />
                       <Box>
-                        <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                        <Typography 
+                          variant="body2" 
+                          sx={{ 
+                            fontWeight: 600,
+                            fontSize: { xs: '0.875rem', sm: '0.875rem' }
+                          }}
+                        >
                           {user.name}
                         </Typography>
-                        <Typography variant="caption" color="text.secondary">
+                        <Typography 
+                          variant="caption" 
+                          color="text.secondary"
+                          sx={{ fontSize: { xs: '0.75rem', sm: '0.75rem' } }}
+                        >
                           {user.email}
                         </Typography>
                       </Box>
                     </Box>
                   </TableCell>
-                  <TableCell>
+                  <TableCell sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>
                     <Chip
                       label={user.paymentStatus}
                       size="small"
                       color={getPaymentStatusColor(user.paymentStatus)}
+                      sx={{ fontSize: { xs: '0.75rem', sm: '0.875rem' } }}
                     />
                   </TableCell>
-                  <TableCell>
-                    <Typography variant="body2">
+                  <TableCell sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>
+                    <Typography 
+                      variant="body2"
+                      sx={{ fontSize: { xs: '0.875rem', sm: '0.875rem' } }}
+                    >
                       ${user.amountPaid} / ${user.requiredAmount}
                     </Typography>
                   </TableCell>
-                  <TableCell>
-                    <Typography variant="body2" color={calculateDaysOverdue(user) > 30 ? 'error' : 'warning'}>
+                  <TableCell sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>
+                    <Typography 
+                      variant="body2" 
+                      color={calculateDaysOverdue(user) > 30 ? 'error' : 'warning'}
+                      sx={{ fontSize: { xs: '0.875rem', sm: '0.875rem' } }}
+                    >
                       {calculateDaysOverdue(user)} days
                     </Typography>
                   </TableCell>
-                  <TableCell>
+                  <TableCell sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>
                     <Chip
                       label={calculateDaysOverdue(user) > 40 ? 'Mandatory' : calculateDaysOverdue(user) > 30 ? 'Dismissible' : 'None'}
                       size="small"
                       color={calculateDaysOverdue(user) > 40 ? 'error' : calculateDaysOverdue(user) > 30 ? 'warning' : 'default'}
+                      sx={{ fontSize: { xs: '0.75rem', sm: '0.875rem' } }}
                     />
                   </TableCell>
-                  <TableCell>
-                    <Box sx={{ display: 'flex', gap: 1 }}>
+                  <TableCell sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>
+                    <Box sx={{ display: 'flex', gap: { xs: 0.5, sm: 1 } }}>
                       <Tooltip title="Update Payment">
                         <IconButton
                           size="small"
@@ -1434,46 +1611,68 @@ const CommunicationNotifications: React.FC = () => {
       </StyledCard>
 
       {/* Notifications Management */}
-      <StyledCard sx={{ p: 4 }}>
+      <StyledCard sx={{ p: { xs: 2, sm: 3, md: 4 } }}>
         <Typography
           variant="h4"
           sx={{
             fontFamily: "Rotunda Regular, sans-serif",
             color: theme.palette.primary.main,
             fontWeight: 700,
-            mb: 3
+            mb: { xs: 2, sm: 3 },
+            fontSize: { xs: '1.25rem', sm: '1.5rem', md: '2.125rem' }
           }}
         >
           Notifications
         </Typography>
 
-        <TableContainer component={Paper} sx={{ borderRadius: 2, overflow: 'hidden' }}>
+        <TableContainer 
+          component={Paper} 
+          sx={{ 
+            borderRadius: 2, 
+            overflow: 'auto',
+            maxHeight: { xs: '400px', sm: '500px', md: '600px' },
+            '& .MuiTable-root': {
+              minWidth: { xs: '900px', sm: 650 }
+            }
+          }}
+        >
           <Table>
             <TableHead>
               <TableRow sx={{ background: theme.palette.grey[50] }}>
-                <TableCell sx={{ fontWeight: 600 }}>Type</TableCell>
-                <TableCell sx={{ fontWeight: 600 }}>Title</TableCell>
-                <TableCell sx={{ fontWeight: 600 }}>Message</TableCell>
-                <TableCell sx={{ fontWeight: 600 }}>Target Users</TableCell>
-                <TableCell sx={{ fontWeight: 600 }}>Status</TableCell>
-                <TableCell sx={{ fontWeight: 600 }}>Expiry</TableCell>
-                <TableCell sx={{ fontWeight: 600 }}>Actions</TableCell>
+                <TableCell sx={{ fontWeight: 600, fontSize: { xs: '0.875rem', sm: '1rem' } }}>Type</TableCell>
+                <TableCell sx={{ fontWeight: 600, fontSize: { xs: '0.875rem', sm: '1rem' } }}>Title</TableCell>
+                <TableCell sx={{ fontWeight: 600, fontSize: { xs: '0.875rem', sm: '1rem' } }}>Message</TableCell>
+                <TableCell sx={{ fontWeight: 600, fontSize: { xs: '0.875rem', sm: '1rem' } }}>Target Users</TableCell>
+                <TableCell sx={{ fontWeight: 600, fontSize: { xs: '0.875rem', sm: '1rem' } }}>Status</TableCell>
+                <TableCell sx={{ fontWeight: 600, fontSize: { xs: '0.875rem', sm: '1rem' } }}>Expiry</TableCell>
+                <TableCell sx={{ fontWeight: 600, fontSize: { xs: '0.875rem', sm: '1rem' } }}>Actions</TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
               {loadingNotifications ? (
                 <TableRow>
-                  <TableCell colSpan={7} align="center" sx={{ py: 4 }}>
+                  <TableCell colSpan={7} align="center" sx={{ py: { xs: 3, sm: 4 } }}>
                     <CircularProgress size={32} />
-                    <Typography variant="body2" color="text.secondary" sx={{ mt: 2 }}>
+                    <Typography 
+                      variant="body2" 
+                      color="text.secondary" 
+                      sx={{ 
+                        mt: 2,
+                        fontSize: { xs: '0.875rem', sm: '1rem' }
+                      }}
+                    >
                       Loading notifications...
                     </Typography>
                   </TableCell>
                 </TableRow>
               ) : notifications.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={7} align="center" sx={{ py: 4 }}>
-                    <Typography variant="body2" color="text.secondary">
+                  <TableCell colSpan={7} align="center" sx={{ py: { xs: 3, sm: 4 } }}>
+                    <Typography 
+                      variant="body2" 
+                      color="text.secondary"
+                      sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}
+                    >
                       No notifications found. Create your first notification using the "Create Notification" button above.
                     </Typography>
                   </TableCell>
@@ -1486,55 +1685,83 @@ const CommunicationNotifications: React.FC = () => {
                   
                   return (
                     <TableRow key={notification._id} hover>
-                      <TableCell>
-                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                      <TableCell sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 0.5, sm: 1 } }}>
                           <Box sx={{ color: getNotificationTypeColor(notificationType) }}>
                             {getNotificationTypeIcon(notificationType)}
                           </Box>
-                          <Typography variant="body2" sx={{ textTransform: 'capitalize' }}>
+                          <Typography 
+                            variant="body2" 
+                            sx={{ 
+                              textTransform: 'capitalize',
+                              fontSize: { xs: '0.875rem', sm: '0.875rem' }
+                            }}
+                          >
                             {notificationType.replace('_', ' ')}
                           </Typography>
                         </Box>
                       </TableCell>
-                      <TableCell>
-                        <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                      <TableCell sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>
+                        <Typography 
+                          variant="body2" 
+                          sx={{ 
+                            fontWeight: 600,
+                            fontSize: { xs: '0.875rem', sm: '0.875rem' }
+                          }}
+                        >
                           {notificationTitle}
                           {notificationCount > 1 && (
                             <Chip 
                               label={`${notificationCount} users`} 
                               size="small" 
-                              sx={{ ml: 1 }} 
+                              sx={{ 
+                                ml: { xs: 0.5, sm: 1 },
+                                fontSize: { xs: '0.7rem', sm: '0.75rem' }
+                              }} 
                               color="info"
                             />
                           )}
                         </Typography>
                       </TableCell>
-                      <TableCell>
-                        <Typography variant="body2" sx={{ maxWidth: 200, overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      <TableCell sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>
+                        <Typography 
+                          variant="body2" 
+                          sx={{ 
+                            maxWidth: { xs: 150, sm: 200 }, 
+                            overflow: 'hidden', 
+                            textOverflow: 'ellipsis',
+                            fontSize: { xs: '0.875rem', sm: '0.875rem' }
+                          }}
+                        >
                           {notification.message}
                         </Typography>
                       </TableCell>
-                      <TableCell>
+                      <TableCell sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>
                         <Chip
                           label={notification.targetUsers || 'particular'}
                           size="small"
                           color={notification.targetUsers === 'all' ? 'primary' : 'default'}
+                          sx={{ fontSize: { xs: '0.75rem', sm: '0.875rem' } }}
                         />
                       </TableCell>
-                      <TableCell>
+                      <TableCell sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>
                         <Chip
                           label={notification.status || 'active'}
                           size="small"
                           color={notification.status === 'active' ? 'success' : 'default'}
+                          sx={{ fontSize: { xs: '0.75rem', sm: '0.875rem' } }}
                         />
                       </TableCell>
-                      <TableCell>
-                        <Typography variant="body2">
+                      <TableCell sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>
+                        <Typography 
+                          variant="body2"
+                          sx={{ fontSize: { xs: '0.875rem', sm: '0.875rem' } }}
+                        >
                           {notification.createdDate ? new Date(notification.createdDate).toLocaleDateString() : 'N/A'}
                         </Typography>
                       </TableCell>
-                      <TableCell>
-                        <Box sx={{ display: 'flex', gap: 1 }}>
+                      <TableCell sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>
+                        <Box sx={{ display: 'flex', gap: { xs: 0.5, sm: 1 } }}>
                           <Tooltip title="Edit">
                             <IconButton
                               size="small"
@@ -1573,7 +1800,9 @@ const CommunicationNotifications: React.FC = () => {
         PaperProps={{
           sx: {
             borderRadius: 3,
-            boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)'
+            boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)',
+            m: { xs: 2, sm: 4 },
+            maxHeight: { xs: '90vh', sm: 'auto' }
           }
         }}
       >
@@ -1581,12 +1810,15 @@ const CommunicationNotifications: React.FC = () => {
           fontFamily: "Rotunda Regular, sans-serif",
           fontWeight: 700,
           color: theme.palette.primary.main,
-          pb: 2
+          pb: { xs: 2, sm: 2 },
+          fontSize: { xs: '1.1rem', sm: '1.25rem' },
+          px: { xs: 2, sm: 3 },
+          pt: { xs: 2, sm: 3 }
         }}>
           {editingBanner ? 'Edit Banner' : 'Create Greetings Banner'}
         </DialogTitle>
-        <DialogContent>
-          <Box sx={{ mt: 2, display: 'flex', flexDirection: 'column', gap: 3 }}>
+        <DialogContent sx={{ px: { xs: 2, sm: 3 }, pb: { xs: 2, sm: 3 } }}>
+          <Box sx={{ mt: { xs: 1, sm: 2 }, display: 'flex', flexDirection: 'column', gap: { xs: 2, sm: 3 } }}>
             {bannerSuccess && (
               <Alert severity="success" sx={{ mb: 2 }}>
                 <AlertTitle>Success!</AlertTitle>
@@ -1725,7 +1957,7 @@ const CommunicationNotifications: React.FC = () => {
             )}
 
             <LocalizationProvider dateAdapter={AdapterDateFns}>
-              <Box sx={{ display: 'flex', gap: 2 }}>
+              <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, gap: { xs: 2, sm: 2 } }}>
                 <DatePicker
                   label="Start Date"
                   value={bannerForm.start_date}
@@ -1735,7 +1967,11 @@ const CommunicationNotifications: React.FC = () => {
                       fullWidth: true,
                       sx: {
                         '& .MuiOutlinedInput-root': {
-                          borderRadius: 2
+                          borderRadius: 2,
+                          fontSize: { xs: '0.875rem', sm: '1rem' }
+                        },
+                        '& .MuiInputLabel-root': {
+                          fontSize: { xs: '0.875rem', sm: '1rem' }
                         }
                       }
                     }
@@ -1750,7 +1986,11 @@ const CommunicationNotifications: React.FC = () => {
                       fullWidth: true,
                       sx: {
                         '& .MuiOutlinedInput-root': {
-                          borderRadius: 2
+                          borderRadius: 2,
+                          fontSize: { xs: '0.875rem', sm: '1rem' }
+                        },
+                        '& .MuiInputLabel-root': {
+                          fontSize: { xs: '0.875rem', sm: '1rem' }
                         }
                       }
                     }
@@ -1775,13 +2015,22 @@ const CommunicationNotifications: React.FC = () => {
             />
           </Box>
         </DialogContent>
-        <DialogActions sx={{ p: 3, pt: 1 }}>
+        <DialogActions sx={{ 
+          p: { xs: 2, sm: 3 }, 
+          pt: { xs: 1, sm: 1 },
+          gap: { xs: 1, sm: 2 },
+          flexDirection: { xs: 'column', sm: 'row' }
+        }}>
           <Button
             onClick={handleCloseBannerModal}
             sx={{
               color: theme.palette.text.secondary,
               fontWeight: 600,
-              borderRadius: 2
+              borderRadius: 2,
+              width: { xs: '100%', sm: 'auto' },
+              fontSize: { xs: '0.875rem', sm: '1rem' },
+              px: { xs: 2, sm: 3 },
+              py: { xs: 0.75, sm: 1 }
             }}
           >
             Cancel
@@ -1793,8 +2042,10 @@ const CommunicationNotifications: React.FC = () => {
             sx={{
               background: theme.palette.primary.main,
               '&:hover': { background: theme.palette.primary.dark },
-              px: 3,
-              py: 1,
+              width: { xs: '100%', sm: 'auto' },
+              fontSize: { xs: '0.875rem', sm: '1rem' },
+              px: { xs: 2, sm: 3 },
+              py: { xs: 0.75, sm: 1 },
               fontWeight: 600,
               borderRadius: 2
             }}
@@ -1813,7 +2064,9 @@ const CommunicationNotifications: React.FC = () => {
         PaperProps={{
           sx: {
             borderRadius: 3,
-            boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)'
+            boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)',
+            m: { xs: 2, sm: 4 },
+            maxHeight: { xs: '90vh', sm: 'auto' }
           }
         }}
       >
@@ -1821,12 +2074,15 @@ const CommunicationNotifications: React.FC = () => {
           fontFamily: "Rotunda Regular, sans-serif",
           fontWeight: 700,
           color: theme.palette.primary.main,
-          pb: 2
+          pb: { xs: 2, sm: 2 },
+          fontSize: { xs: '1.1rem', sm: '1.25rem' },
+          px: { xs: 2, sm: 3 },
+          pt: { xs: 2, sm: 3 }
         }}>
           {editingNotification ? 'Edit Notification' : 'Create Notification'}
         </DialogTitle>
-        <DialogContent>
-          <Box sx={{ mt: 2, display: 'flex', flexDirection: 'column', gap: 3 }}>
+        <DialogContent sx={{ px: { xs: 2, sm: 3 }, pb: { xs: 2, sm: 3 } }}>
+          <Box sx={{ mt: { xs: 1, sm: 2 }, display: 'flex', flexDirection: 'column', gap: { xs: 2, sm: 3 } }}>
             {notificationSuccess && (
               <Alert severity="success" sx={{ mb: 2 }}>
                 <AlertTitle>Success!</AlertTitle>
@@ -1985,13 +2241,22 @@ const CommunicationNotifications: React.FC = () => {
             </LocalizationProvider>
           </Box>
         </DialogContent>
-        <DialogActions sx={{ p: 3, pt: 1 }}>
+        <DialogActions sx={{ 
+          p: { xs: 2, sm: 3 }, 
+          pt: { xs: 1, sm: 1 },
+          gap: { xs: 1, sm: 2 },
+          flexDirection: { xs: 'column', sm: 'row' }
+        }}>
           <Button
             onClick={handleCloseNotificationModal}
             sx={{
               color: theme.palette.text.secondary,
               fontWeight: 600,
-              borderRadius: 2
+              borderRadius: 2,
+              width: { xs: '100%', sm: 'auto' },
+              fontSize: { xs: '0.875rem', sm: '1rem' },
+              px: { xs: 2, sm: 3 },
+              py: { xs: 0.75, sm: 1 }
             }}
           >
             Cancel
@@ -2003,8 +2268,10 @@ const CommunicationNotifications: React.FC = () => {
             sx={{
               background: theme.palette.primary.main,
               '&:hover': { background: theme.palette.primary.dark },
-              px: 3,
-              py: 1,
+              width: { xs: '100%', sm: 'auto' },
+              fontSize: { xs: '0.875rem', sm: '1rem' },
+              px: { xs: 2, sm: 3 },
+              py: { xs: 0.75, sm: 1 },
               fontWeight: 600,
               borderRadius: 2
             }}
@@ -2027,7 +2294,9 @@ const CommunicationNotifications: React.FC = () => {
         PaperProps={{
           sx: {
             borderRadius: 3,
-            boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)'
+            boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)',
+            m: { xs: 2, sm: 4 },
+            maxHeight: { xs: '90vh', sm: 'auto' }
           }
         }}
       >
@@ -2035,12 +2304,15 @@ const CommunicationNotifications: React.FC = () => {
           fontFamily: "Rotunda Regular, sans-serif",
           fontWeight: 700,
           color: theme.palette.primary.main,
-          pb: 2
+          pb: { xs: 2, sm: 2 },
+          fontSize: { xs: '1.1rem', sm: '1.25rem' },
+          px: { xs: 2, sm: 3 },
+          pt: { xs: 2, sm: 3 }
         }}>
           Send Email Communication
         </DialogTitle>
-        <DialogContent>
-          <Box sx={{ mt: 2, display: 'flex', flexDirection: 'column', gap: 3 }}>
+        <DialogContent sx={{ px: { xs: 2, sm: 3 }, pb: { xs: 2, sm: 3 } }}>
+          <Box sx={{ mt: { xs: 1, sm: 2 }, display: 'flex', flexDirection: 'column', gap: { xs: 2, sm: 3 } }}>
             {emailSuccess && (
               <Alert severity="success" sx={{ mb: 2 }}>
                 <AlertTitle>Success!</AlertTitle>
@@ -2160,8 +2432,12 @@ const CommunicationNotifications: React.FC = () => {
               </FormControl>
             )}
 
-            <Box sx={{ display: 'flex', gap: 2 }}>
-              <FormControl sx={{ minWidth: 120 }}>
+            <Box sx={{ 
+              display: 'flex', 
+              flexDirection: { xs: 'column', sm: 'row' },
+              gap: { xs: 2, sm: 2 }
+            }}>
+              <FormControl sx={{ minWidth: { xs: '100%', sm: 120 } }}>
                 <InputLabel>Priority</InputLabel>
                 <Select
                   value={emailForm.priority}
@@ -2170,12 +2446,16 @@ const CommunicationNotifications: React.FC = () => {
                   sx={{
                     '& .MuiOutlinedInput-root': {
                       borderRadius: 2,
+                      fontSize: { xs: '0.875rem', sm: '1rem' }
+                    },
+                    '& .MuiInputLabel-root': {
+                      fontSize: { xs: '0.875rem', sm: '1rem' }
                     }
                   }}
                 >
-                  <MenuItem value="low">Low</MenuItem>
-                  <MenuItem value="normal">Normal</MenuItem>
-                  <MenuItem value="high">High</MenuItem>
+                  <MenuItem value="low" sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>Low</MenuItem>
+                  <MenuItem value="normal" sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>Normal</MenuItem>
+                  <MenuItem value="high" sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>High</MenuItem>
                 </Select>
               </FormControl>
 
@@ -2187,17 +2467,31 @@ const CommunicationNotifications: React.FC = () => {
                   />
                 }
                 label="HTML Format"
+                sx={{ 
+                  '& .MuiFormControlLabel-label': {
+                    fontSize: { xs: '0.875rem', sm: '1rem' }
+                  }
+                }}
               />
             </Box>
           </Box>
         </DialogContent>
-        <DialogActions sx={{ p: 3, pt: 1 }}>
+        <DialogActions sx={{ 
+          p: { xs: 2, sm: 3 }, 
+          pt: { xs: 1, sm: 1 },
+          gap: { xs: 1, sm: 2 },
+          flexDirection: { xs: 'column', sm: 'row' }
+        }}>
           <Button
             onClick={handleCloseEmailModal}
             sx={{
               color: theme.palette.text.secondary,
               fontWeight: 600,
-              borderRadius: 2
+              borderRadius: 2,
+              width: { xs: '100%', sm: 'auto' },
+              fontSize: { xs: '0.875rem', sm: '1rem' },
+              px: { xs: 2, sm: 3 },
+              py: { xs: 0.75, sm: 1 }
             }}
           >
             Cancel
@@ -2208,8 +2502,10 @@ const CommunicationNotifications: React.FC = () => {
             sx={{
               background: '#10b981',
               '&:hover': { background: '#059669' },
-              px: 3,
-              py: 1,
+              width: { xs: '100%', sm: 'auto' },
+              fontSize: { xs: '0.875rem', sm: '1rem' },
+              px: { xs: 2, sm: 3 },
+              py: { xs: 0.75, sm: 1 },
               fontWeight: 600,
               borderRadius: 2
             }}
@@ -2229,10 +2525,11 @@ const CommunicationNotifications: React.FC = () => {
           sx: {
             borderRadius: 3,
             boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)',
-            width: '95%',
+            width: { xs: '95%', sm: '95%' },
             maxWidth: '1400px',
-            height: '90vh',
-            maxHeight: '900px'
+            height: { xs: '95vh', sm: '90vh' },
+            maxHeight: { xs: '95vh', sm: '900px' },
+            m: { xs: 1, sm: 2 }
           }
         }}
       >
@@ -2240,25 +2537,35 @@ const CommunicationNotifications: React.FC = () => {
           fontFamily: "Rotunda Regular, sans-serif",
           fontWeight: 700,
           color: theme.palette.primary.main,
-          pb: 2,
-          fontSize: '1.5rem'
+          pb: { xs: 2, sm: 2 },
+          fontSize: { xs: '1.1rem', sm: '1.25rem', md: '1.5rem' },
+          px: { xs: 2, sm: 3 },
+          pt: { xs: 2, sm: 3 }
         }}>
           Manage Dashboard Banners
         </DialogTitle>
         <DialogContent sx={{ 
-          height: 'calc(90vh - 140px)',
+          height: { xs: 'calc(95vh - 160px)', sm: 'calc(90vh - 140px)' },
           overflow: 'auto',
-          p: 3
+          p: { xs: 2, sm: 3 }
         }}>
           {/* Filter Section */}
           <Box sx={{ 
-            mb: 3, 
-            p: 2, 
+            mb: { xs: 2, sm: 3 }, 
+            p: { xs: 1.5, sm: 2 }, 
             borderRadius: 2, 
             background: theme.palette.grey[50],
             border: `1px solid ${theme.palette.grey[300]}`
           }}>
-            <Typography variant="h6" sx={{ mb: 2, fontWeight: 600, color: theme.palette.text.primary }}>
+            <Typography 
+              variant="h6" 
+              sx={{ 
+                mb: { xs: 1.5, sm: 2 }, 
+                fontWeight: 600, 
+                color: theme.palette.text.primary,
+                fontSize: { xs: '1rem', sm: '1.25rem' }
+              }}
+            >
               Filters
             </Typography>
             
@@ -2266,8 +2573,8 @@ const CommunicationNotifications: React.FC = () => {
             <Box sx={{ 
               display: 'grid', 
               gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)' },
-              gap: 2,
-              mb: 2
+              gap: { xs: 1.5, sm: 2 },
+              mb: { xs: 1.5, sm: 2 }
             }}>
               <FormControl size="small" fullWidth>
                 <InputLabel id="filter-type-label">Type</InputLabel>
@@ -2330,38 +2637,61 @@ const CommunicationNotifications: React.FC = () => {
                 border: `1px solid ${theme.palette.grey[300]}`
               }}>
                 {/* Year and Month Filters */}
-                <Box sx={{ display: 'flex', gap: 2, mb: 2 }}>
-                  <FormControl size="small" sx={{ minWidth: 140, flex: 1 }}>
-                    <InputLabel>Year</InputLabel>
+                <Box sx={{ 
+                  display: 'flex', 
+                  flexDirection: { xs: 'column', sm: 'row' },
+                  gap: { xs: 1.5, sm: 2 }, 
+                  mb: { xs: 1.5, sm: 2 } 
+                }}>
+                  <FormControl 
+                    size="small" 
+                    sx={{ 
+                      minWidth: { xs: '100%', sm: 140 }, 
+                      flex: 1 
+                    }}
+                  >
+                    <InputLabel sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>Year</InputLabel>
                     <Select
                       value={selectedYear}
                       label="Year"
                       onChange={(e) => setSelectedYear(e.target.value)}
-                      sx={{ borderRadius: 2 }}
+                      sx={{ 
+                        borderRadius: 2,
+                        fontSize: { xs: '0.875rem', sm: '1rem' }
+                      }}
                     >
-                      <MenuItem value="all">All Years</MenuItem>
+                      <MenuItem value="all" sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>All Years</MenuItem>
                       {availableYears.map((year: string) => (
-                        <MenuItem key={year} value={year}>
+                        <MenuItem key={year} value={year} sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>
                           {year}
                         </MenuItem>
                       ))}
                     </Select>
                   </FormControl>
                   
-                  <FormControl size="small" sx={{ minWidth: 140, flex: 1 }}>
-                    <InputLabel>Month</InputLabel>
+                  <FormControl 
+                    size="small" 
+                    sx={{ 
+                      minWidth: { xs: '100%', sm: 140 }, 
+                      flex: 1 
+                    }}
+                  >
+                    <InputLabel sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>Month</InputLabel>
                     <Select
                       value={selectedMonth}
                       label="Month"
                       onChange={(e) => setSelectedMonth(e.target.value)}
-                      sx={{ borderRadius: 2 }}
+                      sx={{ 
+                        borderRadius: 2,
+                        fontSize: { xs: '0.875rem', sm: '1rem' }
+                      }}
                       displayEmpty
                     >
-                      <MenuItem value="">
+                      <MenuItem value="" sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>
                         <em></em>
                       </MenuItem>
                       {availableMonths.map((month: string) => (
-                        <MenuItem key={month} value={month}>
+                        <MenuItem key={month} value={month} sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>
                           {month}
                         </MenuItem>
                       ))}
@@ -2563,19 +2893,29 @@ const CommunicationNotifications: React.FC = () => {
             )}
           </Box>
 
-          <TableContainer component={Paper} sx={{ borderRadius: 2, overflow: 'hidden' }}>
-            <Table sx={{ '& .MuiTableCell-root': { padding: '16px' } }}>
+          <TableContainer 
+            component={Paper} 
+            sx={{ 
+              borderRadius: 2, 
+              overflow: 'auto',
+              maxHeight: { xs: '400px', sm: '500px', md: '600px' },
+              '& .MuiTable-root': {
+                minWidth: { xs: '1200px', sm: 650 }
+              }
+            }}
+          >
+            <Table sx={{ '& .MuiTableCell-root': { padding: { xs: '12px', sm: '16px' } } }}>
               <TableHead>
                 <TableRow sx={{ background: theme.palette.grey[50] }}>
-                  <TableCell sx={{ fontWeight: 600, fontSize: '1rem', py: 2 }}>Title</TableCell>
-                  <TableCell sx={{ fontWeight: 600, fontSize: '1rem', py: 2 }}>Message</TableCell>
-                  <TableCell sx={{ fontWeight: 600, fontSize: '1rem', py: 2 }}>Type</TableCell>
-                  <TableCell sx={{ fontWeight: 600, fontSize: '1rem', py: 2 }}>Target User</TableCell>
-                  <TableCell sx={{ fontWeight: 600, fontSize: '1rem', py: 2 }}>Target Audience</TableCell>
-                  <TableCell sx={{ fontWeight: 600, fontSize: '1rem', py: 2 }}>Status</TableCell>
-                  <TableCell sx={{ fontWeight: 600, fontSize: '1rem', py: 2 }}>Created Date</TableCell>
-                  <TableCell sx={{ fontWeight: 600, fontSize: '1rem', py: 2 }}>Expiry Date</TableCell>
-                  <TableCell sx={{ fontWeight: 600, fontSize: '1rem', py: 2 }}>Actions</TableCell>
+                  <TableCell sx={{ fontWeight: 600, fontSize: { xs: '0.875rem', sm: '1rem' }, py: { xs: 1.5, sm: 2 } }}>Title</TableCell>
+                  <TableCell sx={{ fontWeight: 600, fontSize: { xs: '0.875rem', sm: '1rem' }, py: { xs: 1.5, sm: 2 } }}>Message</TableCell>
+                  <TableCell sx={{ fontWeight: 600, fontSize: { xs: '0.875rem', sm: '1rem' }, py: { xs: 1.5, sm: 2 } }}>Type</TableCell>
+                  <TableCell sx={{ fontWeight: 600, fontSize: { xs: '0.875rem', sm: '1rem' }, py: { xs: 1.5, sm: 2 } }}>Target User</TableCell>
+                  <TableCell sx={{ fontWeight: 600, fontSize: { xs: '0.875rem', sm: '1rem' }, py: { xs: 1.5, sm: 2 } }}>Target Audience</TableCell>
+                  <TableCell sx={{ fontWeight: 600, fontSize: { xs: '0.875rem', sm: '1rem' }, py: { xs: 1.5, sm: 2 } }}>Status</TableCell>
+                  <TableCell sx={{ fontWeight: 600, fontSize: { xs: '0.875rem', sm: '1rem' }, py: { xs: 1.5, sm: 2 } }}>Created Date</TableCell>
+                  <TableCell sx={{ fontWeight: 600, fontSize: { xs: '0.875rem', sm: '1rem' }, py: { xs: 1.5, sm: 2 } }}>Expiry Date</TableCell>
+                  <TableCell sx={{ fontWeight: 600, fontSize: { xs: '0.875rem', sm: '1rem' }, py: { xs: 1.5, sm: 2 } }}>Actions</TableCell>
                 </TableRow>
               </TableHead>
               <TableBody>
@@ -2824,13 +3164,22 @@ const CommunicationNotifications: React.FC = () => {
             </Table>
           </TableContainer>
         </DialogContent>
-        <DialogActions sx={{ p: 3, pt: 1 }}>
+        <DialogActions sx={{ 
+          p: { xs: 2, sm: 3 }, 
+          pt: { xs: 1, sm: 1 },
+          gap: { xs: 1, sm: 2 },
+          flexDirection: { xs: 'column', sm: 'row' }
+        }}>
           <Button
             onClick={handleCloseBannerManagementModal}
             sx={{
               color: theme.palette.text.secondary,
               fontWeight: 600,
-              borderRadius: 2
+              borderRadius: 2,
+              width: { xs: '100%', sm: 'auto' },
+              fontSize: { xs: '0.875rem', sm: '1rem' },
+              px: { xs: 2, sm: 3 },
+              py: { xs: 0.75, sm: 1 }
             }}
           >
             Close
@@ -2841,8 +3190,10 @@ const CommunicationNotifications: React.FC = () => {
             sx={{
               background: theme.palette.primary.main,
               '&:hover': { background: theme.palette.primary.dark },
-              px: 3,
-              py: 1,
+              width: { xs: '100%', sm: 'auto' },
+              fontSize: { xs: '0.875rem', sm: '1rem' },
+              px: { xs: 2, sm: 3 },
+              py: { xs: 0.75, sm: 1 },
               fontWeight: 600,
               borderRadius: 2
             }}
@@ -2861,20 +3212,46 @@ const CommunicationNotifications: React.FC = () => {
         }}
         maxWidth="sm"
         fullWidth
+        PaperProps={{
+          sx: {
+            m: { xs: 2, sm: 4 },
+            maxHeight: { xs: '90vh', sm: 'auto' }
+          }
+        }}
       >
-        <DialogTitle sx={{ fontWeight: 600 }}>Confirm Delete</DialogTitle>
-        <DialogContent>
-          <Typography variant="body1">
+        <DialogTitle sx={{ 
+          fontWeight: 600,
+          fontSize: { xs: '1.1rem', sm: '1.25rem' },
+          px: { xs: 2, sm: 3 },
+          pt: { xs: 2, sm: 3 }
+        }}>
+          Confirm Delete
+        </DialogTitle>
+        <DialogContent sx={{ px: { xs: 2, sm: 3 } }}>
+          <Typography 
+            variant="body1"
+            sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}
+          >
             Are you sure you want to delete this notification? This action cannot be undone.
           </Typography>
         </DialogContent>
-        <DialogActions sx={{ p: 2 }}>
+        <DialogActions sx={{ 
+          p: { xs: 2, sm: 2 },
+          gap: { xs: 1, sm: 2 },
+          flexDirection: { xs: 'column', sm: 'row' }
+        }}>
           <Button
             onClick={() => {
               setDeleteConfirmOpen(false);
               setNotificationToDelete(null);
             }}
-            sx={{ color: theme.palette.text.secondary }}
+            sx={{ 
+              color: theme.palette.text.secondary,
+              width: { xs: '100%', sm: 'auto' },
+              fontSize: { xs: '0.875rem', sm: '1rem' },
+              px: { xs: 2, sm: 3 },
+              py: { xs: 0.75, sm: 1 }
+            }}
           >
             Cancel
           </Button>
@@ -2882,7 +3259,13 @@ const CommunicationNotifications: React.FC = () => {
             onClick={confirmDeleteNotification}
             variant="contained"
             color="error"
-            sx={{ ml: 1 }}
+            sx={{ 
+              width: { xs: '100%', sm: 'auto' },
+              fontSize: { xs: '0.875rem', sm: '1rem' },
+              px: { xs: 2, sm: 3 },
+              py: { xs: 0.75, sm: 1 },
+              ml: { xs: 0, sm: 1 }
+            }}
           >
             Delete
           </Button>
