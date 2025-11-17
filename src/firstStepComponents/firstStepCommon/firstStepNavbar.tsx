@@ -265,7 +265,7 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
       ? [
           { label: 'Dashboard', icon: Home, path: '/job-collector/dashboard', segment: 'dashboard' },
           { label: 'Add Jobs', icon: null, path: '/job-collector/add-jobs', segment: 'add-jobs' },
-          { label: 'Profile', icon: User, path: '/profile', segment: 'profile' },
+          { label: 'Profile', icon: User, path: '/job-collector/profile', segment: 'profile' },
           { label: 'More', icon: MoreHorizontal, path: '/more', segment: 'more' }
         ]
       : userInformation?.userRole === 'Super_Admin'
