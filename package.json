@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "env-cmd -e development -- vite",
     "test": "env-cmd -e test -- vite",
+    "local": "env-cmd -e local -- vite",
     "prod": "env-cmd -e production -- vite",
     "build": "env-cmd -e production -- vite build",
     "build:dev": "env-cmd -e development -- vite build",
