@@ -14,6 +14,7 @@ import AdminDashboard from "../firstStepApplicationIncharge/firstStepApplication
 import ApplicationInchargeProfile from "../firstStepApplicationIncharge/firstStepProfile/ApplicationInchargeProfile";
 import JobCollectorDashboard from "../firstStepJobCollector/JobCollectorDashboard/JobCollectorDashboard";
 import AddJobsPage from "../firstStepJobCollector/AddJobsPage/JobCollectorAddJobsPage";
+import JobCollectorProfile from "../firstStepJobCollector/Profile/JobCollectorProfile";
 import SuperAdminDashboard from "../firstStepSuperAdmin/SuperAdminDashboard/SuperAdminDashboard";
 import UserDashboardAutomations from "../firstStepSuperAdmin/UserDashboardAutomations/UserDashboardAutomations";
 import CommunicationNotifications from "../firstStepSuperAdmin/CommunicationNotifications/CommunicationNotifications";
@@ -126,6 +127,11 @@ console.log(' AuthGuard:', typeof FirstStepAuthGuard !== 'undefined');
             path: "job-collector/add-jobs",
             Component: () => <FirstStepAuthGuard Component={AddJobsPage} />,
             errorElement: <div>Error loading add jobs page</div>,
+          },
+          {
+            path: "job-collector/profile",
+            Component: () => <FirstStepAuthGuard Component={JobCollectorProfile} />,
+            errorElement: <div>Error loading job collector profile page</div>,
           },
           {
             path: "super-admin/dashboard",
