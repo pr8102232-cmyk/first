@@ -68,6 +68,7 @@ import type { AppDispatch } from '../../../firstStepStore/firstStepStore';
 import { generateTailoredResume } from '../../../firstStepServices/firstStepResumeService';
 import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
+import { dateToBSTISOAtNoon } from '../../../utils/dateUtils';
 
 const StyledCard = styled(Card)(({ theme }) => ({
   borderRadius: 6,
@@ -759,7 +760,7 @@ const ApplyJobsPage: React.FC = () => {
       }));
 
       const payload = {
-        date: newJob.date,
+        date: dateToBSTISOAtNoon(newJob.date), // Convert to BST ISO timestamp
         category: newJob.category,
         jobUrls: [newJob.url.trim()],
         createdBy: backendUser?.user_id || backendUser?.sub || 'application_incharge'
