@@ -398,7 +398,7 @@ const Profile: React.FC = () => {
   };
 
   return (
-    <Box sx={{ maxWidth: '1200px', mx: 'auto', mt: { xs: 2, md: 4 }, px: { xs: 2, sm: 3, md: 4 } }}>
+    <Box sx={{ maxWidth: '1200px', mx: 'auto', mt: { xs: 6, md: 4 }, px: { xs: 2, sm: 3, md: 4 } }}>
         {/* Page Header */}
         <Box sx={{ mb: { xs: 3, md: 4 } }}>
           <Typography

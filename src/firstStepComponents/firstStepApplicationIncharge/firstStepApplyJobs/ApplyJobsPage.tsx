@@ -48,6 +48,10 @@ import {
   AlertTriangle,
   Book,
   Save,
+  FileText,
+  Building2,
+  Eye,
+  ChevronRight,
 } from 'lucide-react';
 import { useTheme } from '@mui/material/styles';
 import { useSearchParams } from 'react-router-dom';
@@ -154,6 +158,7 @@ const ApplyJobsPage: React.FC = () => {
   const [generatedResume, setGeneratedResume] = useState<any>(null);
   const [isEditorOpen, setIsEditorOpen] = useState(false);
   const [editorContent, setEditorContent] = useState<string>('');
+  const [isJobDescriptionModalOpen, setIsJobDescriptionModalOpen] = useState(false);
   const profiles = useSelector((state: any) => state.userInformation?.applicationIncharge?.profiles || []);
   const isLoadingProfiles = useSelector((state: any) => state.userInformation?.applicationIncharge?.profilesLoading || false);
   const [selectedProfileId, setSelectedProfileId] = useState<string>('');
@@ -3167,37 +3172,124 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
                 {/* Job Description - Shown after generation in left panel */}
                 {generatedResume && (
                   <>
-                <Typography variant="h6" sx={{ fontWeight: 600, mb: 2, color: theme.palette.primary.main }}>
+                <Typography variant="h6" sx={{ fontWeight: 600, mb: 2, color: theme.palette.primary.main, display: 'flex', alignItems: 'center', gap: 1 }}>
+                  <FileText size={20} />
                   Job Description
                 </Typography>
-                <Card sx={{ 
-                  p: 2, 
-                  backgroundColor: 'white',
-                  border: `1px solid ${theme.palette.grey[200]}`,
-                  borderRadius: 2,
-                      mb: 3
-                }}>
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
+                <Card 
+                  onClick={() => setIsJobDescriptionModalOpen(true)}
+                  sx={{ 
+                    p: 2.5, 
+                    background: 'linear-gradient(135deg, #ffffff 0%, #f8fafc 100%)',
+                    border: `1.5px solid ${theme.palette.grey[200]}`,
+                    borderRadius: 3,
+                    mb: 3,
+                    cursor: 'pointer',
+                    transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+                    position: 'relative',
+                    overflow: 'hidden',
+                    '&::before': {
+                      content: '""',
+                      position: 'absolute',
+                      top: 0,
+                      left: 0,
+                      right: 0,
+                      height: '3px',
+                      background: `linear-gradient(90deg, ${theme.palette.primary.main}, ${theme.palette.secondary?.main || theme.palette.primary.light})`,
+                      opacity: 0,
+                      transition: 'opacity 0.3s ease',
+                    },
+                    '&:hover': {
+                      borderColor: theme.palette.primary.main,
+                      boxShadow: '0 8px 24px rgba(0, 0, 0, 0.12)',
+                      transform: 'translateY(-4px)',
+                      '&::before': {
+                        opacity: 1,
+                      }
+                    }
+                  }}
+                >
+                  <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.5, mb: 1.5 }}>
                     <Box sx={{ 
-                      width: 8, 
-                      height: 8, 
-                      borderRadius: '50%', 
-                      backgroundColor: theme.palette.primary.main 
-                    }} />
-                    <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
-                      {selectedJobForResume.title}
-                    </Typography>
+                      width: 40,
+                      height: 40,
+                      borderRadius: 2,
+                      backgroundColor: `${theme.palette.primary.main}15`,
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      flexShrink: 0
+                    }}>
+                      <FileText size={18} color={theme.palette.primary.main} />
+                    </Box>
+                    <Box sx={{ flex: 1, minWidth: 0 }}>
+                      <Typography variant="subtitle1" sx={{ fontWeight: 700, mb: 0.5, color: theme.palette.text.primary, fontSize: '0.95rem' }}>
+                        {selectedJobForResume.title}
+                      </Typography>
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mb: 1 }}>
+                        <Building2 size={12} color={theme.palette.text.secondary} />
+                        <Typography variant="caption" sx={{ color: theme.palette.text.secondary, fontWeight: 500 }}>
+                          {selectedJobForResume.company}
+                        </Typography>
+                      </Box>
+                    </Box>
                   </Box>
-                  <Typography variant="caption" sx={{ color: theme.palette.text.secondary, mb: 1, display: 'block' }}>
-                    {selectedJobForResume.company}
+                  <Typography 
+                    variant="body2" 
+                    sx={{ 
+                      fontSize: '0.875rem', 
+                      lineHeight: 1.6, 
+                      color: theme.palette.text.secondary,
+                      display: '-webkit-box',
+                      WebkitLineClamp: 3,
+                      WebkitBoxOrient: 'vertical',
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis',
+                      mb: 1.5,
+                      pl: 6.5
+                    }}
+                  >
+                    {selectedJobForResume.description || selectedJobForResume.jobDescription || `We are looking for a ${selectedJobForResume.title?.toLowerCase()} to join our team. The ideal candidate will have experience in ${selectedJobForResume.category}.`}
                   </Typography>
-                  <Typography variant="body2" sx={{ fontSize: '0.85rem', lineHeight: 1.4, color: theme.palette.text.primary }}>
-                    We are looking for a {selectedJobForResume.title.toLowerCase()} to join our team. 
-                    The ideal candidate will have experience in {selectedJobForResume.category}.
-                  </Typography>
-                  <Box sx={{ mt: 1, display: 'flex', gap: 0.5, flexWrap: 'wrap' }}>
-                    <Chip label={selectedJobForResume.category} size="small" color="primary" variant="outlined" sx={{ fontSize: '0.7rem', height: 20 }} />
-                    <Chip label={selectedJobForResume.id} size="small" variant="outlined" sx={{ fontSize: '0.7rem', height: 20 }} />
+                  <Box sx={{ mt: 1.5, display: 'flex', gap: 0.75, flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', pl: 6.5 }}>
+                    <Box sx={{ display: 'flex', gap: 0.75, flexWrap: 'wrap' }}>
+                      <Chip 
+                        label={selectedJobForResume.category} 
+                        size="small" 
+                        color="primary" 
+                        variant="outlined" 
+                        sx={{ 
+                          fontSize: '0.7rem', 
+                          height: 22,
+                          fontWeight: 500,
+                          borderWidth: 1.5
+                        }} 
+                      />
+                      <Chip 
+                        label={selectedJobForResume.id} 
+                        size="small" 
+                        variant="outlined" 
+                        sx={{ 
+                          fontSize: '0.7rem', 
+                          height: 22,
+                          fontWeight: 500,
+                          borderWidth: 1.5
+                        }} 
+                      />
+                    </Box>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, color: theme.palette.primary.main }}>
+                      <Eye size={14} />
+                      <Typography 
+                        variant="caption" 
+                        sx={{ 
+                          fontWeight: 600,
+                          fontSize: '0.75rem'
+                        }}
+                      >
+                        View Full
+                      </Typography>
+                      <ChevronRight size={14} />
+                    </Box>
                   </Box>
                 </Card>
 
@@ -3246,39 +3338,146 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
               }}>
                 {!generatedResume ? (
                   <>
-                    <Typography variant="h6" sx={{ fontWeight: 600, mb: 2, color: theme.palette.primary.main }}>
+                    <Typography variant="h6" sx={{ fontWeight: 600, mb: 2.5, color: theme.palette.primary.main, display: 'flex', alignItems: 'center', gap: 1 }}>
+                      <FileText size={22} />
                       Job Description
                     </Typography>
-                    <Card sx={{ 
-                      p: 3, 
-                      backgroundColor: 'white',
-                      border: `1px solid ${theme.palette.grey[200]}`,
-                      borderRadius: 2,
-                      mb: 3
-                    }}>
-                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 2 }}>
+                    <Card 
+                      onClick={() => setIsJobDescriptionModalOpen(true)}
+                      sx={{ 
+                        p: 3.5, 
+                        background: 'linear-gradient(135deg, #ffffff 0%, #f8fafc 100%)',
+                        border: `1.5px solid ${theme.palette.grey[200]}`,
+                        borderRadius: 3,
+                        mb: 3,
+                        cursor: 'pointer',
+                        transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+                        position: 'relative',
+                        overflow: 'hidden',
+                        '&::before': {
+                          content: '""',
+                          position: 'absolute',
+                          top: 0,
+                          left: 0,
+                          right: 0,
+                          height: '4px',
+                          background: `linear-gradient(90deg, ${theme.palette.primary.main}, ${theme.palette.secondary?.main || theme.palette.primary.light})`,
+                          opacity: 0,
+                          transition: 'opacity 0.3s ease',
+                        },
+                        '&:hover': {
+                          borderColor: theme.palette.primary.main,
+                          boxShadow: '0 12px 32px rgba(0, 0, 0, 0.15)',
+                          transform: 'translateY(-4px)',
+                          '&::before': {
+                            opacity: 1,
+                          }
+                        }
+                      }}
+                    >
+                      <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 2, mb: 2.5 }}>
                         <Box sx={{ 
-                          width: 12, 
-                          height: 12, 
-                          borderRadius: '50%', 
-                          backgroundColor: theme.palette.primary.main 
-                        }} />
-                        <Typography variant="h6" sx={{ fontWeight: 600 }}>
-                          {selectedJobForResume.title}
-                        </Typography>
+                          width: 56,
+                          height: 56,
+                          borderRadius: 2.5,
+                          background: `linear-gradient(135deg, ${theme.palette.primary.main}15 0%, ${theme.palette.primary.main}08 100%)`,
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          flexShrink: 0,
+                          border: `1.5px solid ${theme.palette.primary.main}20`
+                        }}>
+                          <FileText size={24} color={theme.palette.primary.main} />
+                        </Box>
+                        <Box sx={{ flex: 1, minWidth: 0 }}>
+                          <Typography variant="h6" sx={{ fontWeight: 700, mb: 1, color: theme.palette.text.primary, fontSize: '1.15rem' }}>
+                            {selectedJobForResume.title}
+                          </Typography>
+                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2 }}>
+                            <Building2 size={16} color={theme.palette.text.secondary} />
+                            <Typography variant="body1" sx={{ fontWeight: 500, color: theme.palette.text.secondary }}>
+                              {selectedJobForResume.company}
+                            </Typography>
+                          </Box>
+                        </Box>
                       </Box>
-                      <Typography variant="body1" sx={{ fontWeight: 500, color: theme.palette.text.secondary, mb: 2 }}>
-                        {selectedJobForResume.company}
+                      <Typography 
+                        variant="body2" 
+                        sx={{ 
+                          lineHeight: 1.7, 
+                          color: theme.palette.text.secondary,
+                          display: '-webkit-box',
+                          WebkitLineClamp: 4,
+                          WebkitBoxOrient: 'vertical',
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis',
+                          mb: 2.5,
+                          pl: 9
+                        }}
+                      >
+                        {selectedJobForResume.description || selectedJobForResume.jobDescription || `We are looking for a ${selectedJobForResume.title?.toLowerCase()} to join our team. The ideal candidate will have experience in ${selectedJobForResume.category} and be passionate about delivering high-quality solutions. You will work with cross-functional teams to develop innovative solutions and drive business growth.`}
                       </Typography>
-                      <Typography variant="body2" sx={{ lineHeight: 1.6, color: theme.palette.text.primary }}>
-                        We are looking for a {selectedJobForResume.title.toLowerCase()} to join our team. 
-                        The ideal candidate will have experience in {selectedJobForResume.category} 
-                        and be passionate about delivering high-quality solutions. You will work with cross-functional teams 
-                        to develop innovative solutions and drive business growth.
-                      </Typography>
-                      <Box sx={{ mt: 2, display: 'flex', gap: 1, flexWrap: 'wrap' }}>
-                        <Chip label={selectedJobForResume.category} size="small" color="primary" variant="outlined" />
-                        <Chip label={selectedJobForResume.id} size="small" variant="outlined" />
+                      <Box sx={{ 
+                        mt: 2.5, 
+                        pt: 2.5,
+                        borderTop: `1px solid ${theme.palette.grey[200]}`,
+                        display: 'flex', 
+                        gap: 1.5, 
+                        flexWrap: 'wrap', 
+                        justifyContent: 'space-between', 
+                        alignItems: 'center',
+                        pl: 9
+                      }}>
+                        <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
+                          <Chip 
+                            label={selectedJobForResume.category} 
+                            size="small" 
+                            color="primary" 
+                            variant="outlined" 
+                            sx={{ 
+                              fontWeight: 600,
+                              borderWidth: 1.5,
+                              height: 26
+                            }} 
+                          />
+                          <Chip 
+                            label={selectedJobForResume.id} 
+                            size="small" 
+                            variant="outlined" 
+                            sx={{ 
+                              fontWeight: 500,
+                              borderWidth: 1.5,
+                              height: 26
+                            }} 
+                          />
+                        </Box>
+                        <Box sx={{ 
+                          display: 'flex', 
+                          alignItems: 'center', 
+                          gap: 0.75, 
+                          color: theme.palette.primary.main,
+                          px: 2,
+                          py: 0.75,
+                          borderRadius: 2,
+                          backgroundColor: `${theme.palette.primary.main}08`,
+                          transition: 'all 0.2s ease',
+                          '&:hover': {
+                            backgroundColor: `${theme.palette.primary.main}15`,
+                          }
+                        }}>
+                          <Eye size={16} />
+                          <Typography 
+                            variant="body2" 
+                            sx={{ 
+                              color: theme.palette.primary.main,
+                              fontWeight: 600,
+                              fontSize: '0.875rem'
+                            }}
+                          >
+                            View Full Description
+                          </Typography>
+                          <ChevronRight size={16} />
+                        </Box>
                       </Box>
                     </Card>
 
@@ -3532,6 +3731,151 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
               </>
             )}
           </Box>
+        </DialogActions>
+      </Dialog>
+
+      {/* Job Description Modal */}
+      <Dialog
+        open={isJobDescriptionModalOpen}
+        onClose={() => setIsJobDescriptionModalOpen(false)}
+        maxWidth="md"
+        fullWidth
+        PaperProps={{
+          sx: {
+            borderRadius: 4,
+            boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)',
+            maxHeight: '90vh',
+            m: { xs: 1, sm: 4 },
+            overflow: 'hidden'
+          }
+        }}
+      >
+        <DialogTitle sx={{ 
+          fontFamily: "Rotunda Regular, sans-serif",
+          fontWeight: 700,
+          background: `linear-gradient(135deg, ${theme.palette.primary.main}08 0%, ${theme.palette.primary.main}03 100%)`,
+          color: theme.palette.primary.main,
+          pb: 2.5,
+          borderBottom: `2px solid ${theme.palette.grey[200]}`,
+          fontSize: { xs: '1.2rem', sm: '1.4rem' },
+          px: { xs: 3, sm: 4 },
+          pt: { xs: 3, sm: 4 },
+          display: 'flex',
+          alignItems: 'center',
+          gap: 1.5
+        }}>
+          <Box sx={{ 
+            width: 48,
+            height: 48,
+            borderRadius: 2.5,
+            background: `linear-gradient(135deg, ${theme.palette.primary.main}20 0%, ${theme.palette.primary.main}10 100%)`,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            border: `1.5px solid ${theme.palette.primary.main}30`
+          }}>
+            <FileText size={24} color={theme.palette.primary.main} />
+          </Box>
+          <Box sx={{ flex: 1 }}>
+            {selectedJobForResume?.title || 'Job Description'}
+          </Box>
+        </DialogTitle>
+        <DialogContent sx={{ p: { xs: 3, sm: 4 }, pt: 4 }}>
+          {selectedJobForResume && (
+            <>
+              <Box sx={{ 
+                mb: 4, 
+                pb: 3,
+                borderBottom: `1.5px solid ${theme.palette.grey[200]}`
+              }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 2 }}>
+                  <Building2 size={20} color={theme.palette.text.secondary} />
+                  <Typography variant="h6" sx={{ fontWeight: 600, color: theme.palette.text.primary }}>
+                    {selectedJobForResume.company}
+                  </Typography>
+                </Box>
+                <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap', ml: 4.5 }}>
+                  {selectedJobForResume.category && (
+                    <Chip 
+                      label={selectedJobForResume.category} 
+                      size="medium" 
+                      color="primary" 
+                      variant="outlined" 
+                      sx={{ 
+                        fontWeight: 600,
+                        borderWidth: 1.5,
+                        height: 32,
+                        fontSize: '0.875rem'
+                      }}
+                    />
+                  )}
+                  {selectedJobForResume.id && (
+                    <Chip 
+                      label={selectedJobForResume.id} 
+                      size="medium" 
+                      variant="outlined" 
+                      sx={{ 
+                        fontWeight: 500,
+                        borderWidth: 1.5,
+                        height: 32,
+                        fontSize: '0.875rem'
+                      }}
+                    />
+                  )}
+                </Box>
+              </Box>
+              <Box sx={{
+                backgroundColor: theme.palette.grey[50],
+                borderRadius: 3,
+                p: 3,
+                border: `1px solid ${theme.palette.grey[200]}`
+              }}>
+                <Typography 
+                  variant="body1" 
+                  sx={{ 
+                    lineHeight: 1.9, 
+                    color: theme.palette.text.primary,
+                    whiteSpace: 'pre-wrap',
+                    wordBreak: 'break-word',
+                    fontSize: '0.95rem'
+                  }}
+                >
+                  {selectedJobForResume.description || selectedJobForResume.jobDescription || 'No job description available.'}
+                </Typography>
+              </Box>
+            </>
+          )}
+        </DialogContent>
+        <DialogActions sx={{ 
+          p: { xs: 2.5, sm: 3.5 }, 
+          pt: { xs: 2, sm: 2.5 }, 
+          borderTop: `1.5px solid ${theme.palette.grey[200]}`,
+          background: theme.palette.grey[50]
+        }}>
+          <Button 
+            onClick={() => setIsJobDescriptionModalOpen(false)}
+            variant="contained"
+            startIcon={<Eye size={18} />}
+            sx={{
+              backgroundColor: theme.palette.primary.main,
+              color: 'white',
+              px: { xs: 3, sm: 4 },
+              py: { xs: 1, sm: 1.25 },
+              fontWeight: 600,
+              borderRadius: 2.5,
+              fontSize: { xs: '0.875rem', sm: '0.95rem' },
+              textTransform: 'none',
+              boxShadow: `0 4px 14px ${theme.palette.primary.main}40`,
+              '&:hover': {
+                backgroundColor: theme.palette.primary.dark,
+                boxShadow: `0 6px 20px ${theme.palette.primary.main}50`,
+                transform: 'translateY(-1px)'
+              },
+              transition: 'all 0.2s ease'
+            }}
+          >
+            Close
+          </Button>
         </DialogActions>
       </Dialog>
 

@@ -25,7 +25,10 @@ import {
   Activity,
   Lock,
   X,
-  
+  CheckCircle,
+  Clock,
+  AlertCircle,
+  AlertTriangle,
   Info
 } from 'lucide-react';
 import { useSelector, useDispatch } from 'react-redux';
@@ -809,12 +812,15 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
     try {
       setIsSubmittingTask(true);
       const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
-      const response = await fetch(`${API_BASE_URL}/firstStep/task/${selectedTask._id}/status`, {
-        method: 'PUT',
+      const response = await fetch(`${API_BASE_URL}/firstStep/task`, {
+        method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ task_status: 'COMPLETED' }),
+        body: JSON.stringify({ 
+          task_id: selectedTask._id,
+          task_status: 'COMPLETED' 
+        }),
       });
 
       if (!response.ok) {
@@ -847,6 +853,37 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
       setSelectedTaskUrl('');
       setSelectedTaskTitle('');
       setSelectedTaskFormPerma('');
+      
+      // Refresh tasks list to get updated status
+      const userId = backendUser?.user_id || 
+                     backendUser?.id || 
+                     backendUser?.sub || 
+                     auth0User?.sub ||
+                     reduxUserInformation?.user?.user_id ||
+                     reduxUserInformation?.user?.id ||
+                     reduxUserInformation?.user?.sub;
+      
+      if (userId) {
+        try {
+          const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
+          const refreshResponse = await fetch(`${API_BASE_URL}/firstStep/task/user`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ user_id: userId }),
+          });
+
+          if (refreshResponse.ok) {
+            const refreshResult = await refreshResponse.json();
+            if (refreshResult.success && refreshResult.data) {
+              setUserTasks(refreshResult.data || []);
+            }
+          }
+        } catch (refreshError) {
+          console.error('Error refreshing tasks:', refreshError);
+        }
+      }
       
       console.log('✅ Task completed and iframe closed');
     } catch (error: any) {
@@ -1588,6 +1625,231 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
             </Box>
           </StyledCard>
 
+          {/* Assigned Tasks Section - Only for normal users */}
+          {isAuthenticated && !isAdmin && (
+            <PremiumLock>
+              <StyledCard sx={{ p: 4, mb: { xs: 4, md: 6 }, background: 'white' }}>
+                <Typography
+                  variant="h4"
+                  sx={{
+                    fontFamily: "Rotunda Regular, sans-serif",
+                    color: theme.palette.primary.main,
+                    fontWeight: 700,
+                    mb: 3
+                  }}
+                >
+                  Assigned Tasks
+                </Typography>
+                {tasksLoading ? (
+                  <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', py: 4 }}>
+                    <CircularProgress />
+                  </Box>
+                ) : tasksError ? (
+                  <Box sx={{ p: 3, textAlign: 'center' }}>
+                    <AlertTriangle size={24} color={theme.palette.error.main} style={{ marginBottom: 8 }} />
+                    <Typography variant="body2" color="error">
+                      {tasksError}
+                    </Typography>
+                  </Box>
+                ) : (() => {
+                  // Filter out completed tasks - they should disappear from dashboard
+                  const activeTasks = userTasks.filter((task: any) => task.task_status !== 'COMPLETED');
+                  
+                  if (activeTasks.length === 0) {
+                    return (
+                      <Box sx={{ p: 3, textAlign: 'center' }}>
+                        <Typography variant="body1" color="text.secondary">
+                          {'No tasks assigned yet'}
+                        </Typography>
+                      </Box>
+                    );
+                  }
+                  
+                  // Helper function to get task type display info
+                  const getTaskTypeInfo = (taskType: string) => {
+                    const taskTypeMap: any = {
+                      'intake-form': {
+                        name: 'Intake Form',
+                        icon: '📝',
+                        colors: {
+                          bg: 'linear-gradient(135deg, #e0f2fe 0%, #f0f9ff 100%)',
+                          border: '#0ea5e9',
+                          text: '#0369a1',
+                          button: theme.palette.primary.main
+                        }
+                      },
+                      'payment-link': {
+                        name: 'Payment Link',
+                        icon: '💳',
+                        colors: {
+                          bg: 'linear-gradient(135deg, #fef3c7 0%, #fde68a 100%)',
+                          border: '#f59e0b',
+                          text: '#92400e',
+                          button: '#f59e0b'
+                        }
+                      },
+                      'custom-document': {
+                        name: 'Custom Document',
+                        icon: '📄',
+                        colors: {
+                          bg: 'linear-gradient(135deg, #ede9fe 0%, #f3e8ff 100%)',
+                          border: '#8b5cf6',
+                          text: '#6b21a8',
+                          button: '#8b5cf6'
+                        }
+                      },
+                      'survey': {
+                        name: 'Survey',
+                        icon: '📊',
+                        colors: {
+                          bg: 'linear-gradient(135deg, #dbeafe 0%, #e0f2fe 100%)',
+                          border: '#3b82f6',
+                          text: '#1e40af',
+                          button: '#3b82f6'
+                        }
+                      },
+                      'document': {
+                        name: 'Document Review',
+                        icon: '📋',
+                        colors: {
+                          bg: 'linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%)',
+                          border: '#10b981',
+                          text: '#047857',
+                          button: '#10b981'
+                        }
+                      },
+                      'meeting': {
+                        name: 'Meeting',
+                        icon: '📅',
+                        colors: {
+                          bg: 'linear-gradient(135deg, #fce7f3 0%, #fbcfe8 100%)',
+                          border: '#ec4899',
+                          text: '#9f1239',
+                          button: '#ec4899'
+                        }
+                      }
+                    };
+                    
+                    return taskTypeMap[taskType] || {
+                      name: 'Task',
+                      icon: '✓',
+                      colors: {
+                        bg: 'linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%)',
+                        border: theme.palette.secondary.main,
+                        text: theme.palette.text.primary,
+                        button: theme.palette.secondary.main
+                      }
+                    };
+                  };
+
+                  // Format due date
+                  const formatDueDate = (dateStr: string) => {
+                    try {
+                      const date = new Date(dateStr);
+                      return date.toLocaleDateString('en-US', { 
+                        year: 'numeric', 
+                        month: 'short', 
+                        day: 'numeric' 
+                      });
+                    } catch (e) {
+                      return dateStr;
+                    }
+                  };
+                  
+                  return (
+                    <Box sx={{ 
+                      display: 'grid', 
+                      gridTemplateColumns: { xs: '1fr', md: 'repeat(auto-fill, minmax(300px, 1fr))' },
+                      gap: 3
+                    }}>
+                      {activeTasks.map((task: any) => {
+                        const taskInfo = getTaskTypeInfo(task.task_type);
+                        const isCompleted = task.task_status === 'COMPLETED';
+                        const isRejected = task.task_status === 'REJECTED';
+                        const isTodo = task.task_status === 'TODO';
+                        const dueDate = task.task_duedate ? formatDueDate(task.task_duedate) : null;
+                        const isOverdue = dueDate && new Date(task.task_duedate) < new Date() && isTodo;
+
+                        return (
+                          <Box
+                            key={task._id}
+                            sx={{
+                              p: 3,
+                              borderRadius: 2,
+                              background: isCompleted ? 'linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%)' : isRejected ? 'linear-gradient(135deg, #fef2f2 0%, #fee2e2 100%)' : taskInfo.colors.bg,
+                              border: `1px solid ${isCompleted ? '#86efac' : isRejected ? '#fca5a5' : taskInfo.colors.border}`,
+                              textAlign: 'center',
+                              position: 'relative',
+                              opacity: isCompleted ? 0.7 : 1
+                            }}
+                          >
+                            <Typography variant="h6" sx={{ fontWeight: 600, color: taskInfo.colors.text, mb: 1, mt: 1 }}>
+                              {taskInfo.icon} {task.task_title || taskInfo.name}
+                            </Typography>
+                            {task.task_description && (
+                              <Typography variant="body2" color="text.secondary" sx={{ mb: 2, minHeight: 40 }}>
+                                {task.task_description}
+                              </Typography>
+                            )}
+                            {dueDate && (
+                              <Typography variant="caption" sx={{ 
+                                display: 'block', 
+                                mb: 2,
+                                color: isOverdue ? '#ef4444' : 'text.secondary',
+                                fontWeight: isOverdue ? 600 : 400
+                              }}>
+                                {isOverdue ? '⚠️ Overdue: ' : '📅 Due: '}{dueDate}
+                              </Typography>
+                            )}
+                            {!isCompleted && !isRejected && (
+                              <Button
+                                variant="contained"
+                                onClick={() => handleTaskButtonClick(task)}
+                                sx={{
+                                  background: taskInfo.colors.button,
+                                  '&:hover': { background: taskInfo.colors.button, opacity: 0.9 }
+                                }}
+                              >
+                                {task.task_type === 'intake-form' ? 'Complete Form' :
+                                 task.task_type === 'payment-link' ? 'Make Payment' :
+                                 task.task_type === 'custom-document' ? 'View Document' :
+                                 task.task_type === 'survey' ? 'Take Survey' :
+                                 task.task_type === 'document' ? 'Review Document' :
+                                 task.task_type === 'meeting' ? 'Schedule Meeting' :
+                                 'Complete Task'}
+                              </Button>
+                            )}
+                            {isCompleted && (
+                              <Chip 
+                                icon={<CheckCircle size={16} />}
+                                label="Task Completed" 
+                                sx={{ 
+                                  backgroundColor: '#10b981',
+                                  color: 'white',
+                                  fontWeight: 600
+                                }} 
+                              />
+                            )}
+                            {isRejected && (
+                              <Chip 
+                                icon={<X size={16} />}
+                                label="Task Rejected" 
+                                sx={{ 
+                                  backgroundColor: '#ef4444',
+                                  color: 'white',
+                                  fontWeight: 600
+                                }} 
+                              />
+                            )}
+                          </Box>
+                        );
+                      })}
+                    </Box>
+                  );
+                })()}
+              </StyledCard>
+            </PremiumLock>
+          )}
 
           {/* Stats Overview - Website Style Cards - Only show when authenticated */}
           {isAuthenticated && (
