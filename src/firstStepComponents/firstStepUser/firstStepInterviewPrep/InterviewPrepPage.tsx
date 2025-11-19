@@ -12,6 +12,7 @@ import {
   DialogContent,
   IconButton,
   useMediaQuery,
+  Container,
 } from '@mui/material';
 import { styled, keyframes } from '@mui/material/styles';
 import { 
@@ -53,6 +54,15 @@ const pulse = keyframes`
   }
 `;
 
+const float = keyframes`
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-20px);
+  }
+`;
+
 const StyledCard = styled(Card)(() => ({
   borderRadius: 6,
   background: 'linear-gradient(135deg, #ffffff 0%, #f8fafc 100%)',
@@ -68,6 +78,113 @@ const StyledCard = styled(Card)(() => ({
     '& .card-icon': {
       animation: `${pulse} 1s ease-in-out infinite`,
     },
+  },
+}));
+
+const GradientBlob = styled(Box)(({ theme }) => ({
+  position: 'absolute',
+  borderRadius: '50%',
+  filter: 'blur(80px)',
+  opacity: 0.6,
+  animation: `${float} 6s ease-in-out infinite`,
+  '&:nth-of-type(1)': {
+    width: '400px',
+    height: '400px',
+    background: `linear-gradient(135deg, ${theme.palette.primary.main}, ${theme.palette.primary.dark})`,
+    top: '-100px',
+    right: '-100px',
+    animationDelay: '0s',
+  },
+  '&:nth-of-type(2)': {
+    width: '300px',
+    height: '300px',
+    background: `linear-gradient(135deg, ${theme.palette.secondary.main}, ${theme.palette.secondary.dark})`,
+    bottom: '-50px',
+    right: '100px',
+    animationDelay: '2s',
+  },
+  '&:nth-of-type(3)': {
+    width: '250px',
+    height: '250px',
+    background: `linear-gradient(135deg, #4fb3a9, #357a7a)`,
+    top: '50%',
+    right: '10%',
+    animationDelay: '4s',
+  },
+}));
+
+const StyledHeroSection = styled(Box)(({ theme }) => ({
+  minHeight: '100vh',
+  display: 'flex',
+  alignItems: 'flex-start',
+  paddingTop: theme.spacing(8),
+  background: 'linear-gradient(135deg, #f8fafc 0%, #ffffff 100%)',
+  padding: theme.spacing(8, 0, 4, 0),
+  animation: `${fadeIn} 0.8s ease-out`,
+  position: 'relative',
+  overflow: 'hidden',
+}));
+
+const VisualCard = styled(Box)(({ theme }) => ({
+  width: '100%',
+  height: '100%',
+  minHeight: '400px',
+  maxHeight: '600px',
+  borderRadius: 16,
+  background: `linear-gradient(135deg, ${theme.palette.primary.main} 0%, ${theme.palette.secondary.main} 50%, #4fb3a9 100%)`,
+  position: 'relative',
+  overflow: 'hidden',
+  boxShadow: '0 20px 60px rgba(0, 0, 0, 0.15)',
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+}));
+
+const BlobShape = styled(Box)(({ theme }) => ({
+  position: 'absolute',
+  borderRadius: '30% 70% 70% 30% / 30% 30% 70% 70%',
+  opacity: 0.8,
+  animation: `${float} 8s ease-in-out infinite`,
+  '&:nth-of-type(1)': {
+    width: '200px',
+    height: '200px',
+    background: 'rgba(255, 255, 255, 0.2)',
+    top: '10%',
+    left: '10%',
+    animationDelay: '0s',
+  },
+  '&:nth-of-type(2)': {
+    width: '150px',
+    height: '150px',
+    background: 'rgba(255, 255, 255, 0.15)',
+    bottom: '20%',
+    right: '15%',
+    animationDelay: '2s',
+  },
+  '&:nth-of-type(3)': {
+    width: '180px',
+    height: '180px',
+    background: 'rgba(255, 255, 255, 0.1)',
+    top: '50%',
+    left: '50%',
+    transform: 'translate(-50%, -50%)',
+    animationDelay: '4s',
+  },
+  '&:nth-of-type(4)': {
+    width: '120px',
+    height: '120px',
+    background: 'rgba(255, 255, 255, 0.25)',
+    top: '70%',
+    left: '20%',
+    animationDelay: '6s',
+  },
+  '&:nth-of-type(5)': {
+    width: '100px',
+    height: '100px',
+    background: 'rgba(255, 255, 255, 0.2)',
+    bottom: '10%',
+    left: '60%',
+    animationDelay: '8s',
   },
 }));
 
@@ -453,72 +570,164 @@ const InterviewPrepDashboard: React.FC = () => {
       background: '#ffffff',
     }}>
       {/* Hero Section */}
-      <Box sx={{
-        background: `linear-gradient(135deg, ${theme.palette.primary.main} 0%, ${theme.palette.primary.dark} 100%)`,
-        color: 'white',
-        p: { xs: 2, sm: 3, md: 4 },
-        pb: { xs: 3, md: 8 },
-        width: '100%'
-      }}>
-        <Box sx={{ maxWidth: '100%', width: '100%', px: { xs: 2, md: 2, lg: 3 } }}>
-          <Typography
-            variant="h2"
-            sx={{
-              fontFamily: "Rotunda Regular, sans-serif",
-              fontWeight: 700,
-              mb: 2,
-              fontSize: { xs: '1.75rem', sm: '2.25rem', md: '3rem' }
-            }}
-          >
-            Interview Prep Center
-          </Typography>
-          <Typography
-            variant="h5"
-            sx={{
-              color: 'rgba(255, 255, 255, 0.9)',
-              fontWeight: 400,
-              mb: { xs: 3, md: 4 },
-              maxWidth: { xs: '100%', sm: '600px' },
-              fontSize: { xs: '1rem', sm: '1.25rem', md: '1.5rem' }
-            }}
-          >
-           Build interview confidence with AI-powered practice, coding challenges, and expert coaching — all designed to help you get hired faster.
-           </Typography>
-          
-          {/* Stats Row */}
+      <StyledHeroSection>
+        <GradientBlob />
+        <GradientBlob />
+        <GradientBlob />
+        
+        <Container 
+          maxWidth="lg" 
+          sx={{ 
+            position: 'relative', 
+            zIndex: 1,
+            px: { xs: 2, sm: 3, md: 0 },
+            pl: { xs: 2, sm: 3, md: 0, lg: 0 },
+            pr: { md: 0 },
+          }}
+        >
           <Box sx={{ 
             display: 'flex', 
-            gap: { xs: 2, sm: 4 }, 
-            flexWrap: 'wrap',
-            mt: { xs: 2, md: 4 }
+            flexDirection: { xs: 'column', md: 'row' },
+            gap: { xs: 3, md: 4 },
+            alignItems: 'center',
+            justifyContent: 'flex-start',
           }}>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-              <Typography variant="body1" sx={{ opacity: 0.8, fontSize: { xs: '0.875rem', sm: '1rem' } }}>
-              ⚙️ AI-Powered
+            {/* Left Column - Content */}
+            <Box sx={{ 
+              flex: { xs: 1, md: '0 0 32%' },
+              width: { xs: '100%', md: '32%' },
+              maxWidth: { md: '420px' },
+              animation: `${fadeIn} 0.8s ease-out`,
+              pr: { md: 1 },
+              ml: { md: '-8%' },
+              mr: { md: 'auto' },
+            }}>
+              <Typography
+                variant="h1"
+                sx={{
+                  fontFamily: "Rotunda Regular, sans-serif",
+                  fontWeight: 700,
+                  fontSize: { xs: '1.75rem', sm: '2.25rem', md: '2.75rem', lg: '3.25rem' },
+                  lineHeight: 1.2,
+                  color: theme.palette.text.primary,
+                  mb: 2.5,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'flex-start',
+                }}
+              >
+                <Box component="span" sx={{ whiteSpace: { xs: 'normal', sm: 'nowrap' } }}>
+                  Interview Prep
+                </Box>
+                <Box component="span" sx={{ color: theme.palette.primary.main, whiteSpace: { xs: 'normal', sm: 'nowrap' } }}>
+                  Get Interview-Ready.
+                </Box>
               </Typography>
+
+              <Typography
+                variant="h6"
+                sx={{
+                  color: theme.palette.text.secondary,
+                  fontSize: { xs: '0.875rem', sm: '1rem', md: '1.125rem' },
+                  lineHeight: 1.6,
+                  mb: { xs: 2.5, md: 3.5 },
+                  fontWeight: 400,
+                }}
+              >
+                Build interview confidence with AI-powered practice, coding challenges, and expert coaching — all designed to help you get hired faster.
+              </Typography>
+
+              <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
+                <Button
+                  variant="contained"
+                  size="large"
+                  endIcon={<ArrowRight size={18} />}
+                  onClick={() => {
+                    const tilesSection = document.getElementById('interview-prep-tiles');
+                    if (tilesSection) {
+                      const offset = 80; // Account for navbar height
+                      const elementPosition = tilesSection.getBoundingClientRect().top;
+                      const offsetPosition = elementPosition + window.pageYOffset - offset;
+                      window.scrollTo({
+                        top: offsetPosition,
+                        behavior: 'smooth'
+                      });
+                    }
+                  }}
+                  sx={{
+                    background: `linear-gradient(135deg, ${theme.palette.primary.main}, ${theme.palette.primary.dark})`,
+                    color: 'white',
+                    fontSize: { xs: '0.875rem', sm: '1rem' },
+                    py: { xs: 1.5, sm: 1.5 },
+                    borderRadius: 2,
+                    textTransform: 'none',
+                    fontWeight: 600,
+                    '&:hover': {
+                      background: `linear-gradient(135deg, ${theme.palette.primary.dark}, ${theme.palette.primary.main})`,
+                      transform: 'translateY(-2px)',
+                      boxShadow: '0 8px 20px rgba(0, 0, 0, 0.15)',
+                    },
+                  }}
+                  fullWidth={isMobile}
+                >
+                  Explore Prep Tools
+                </Button>
+              </Box>
             </Box>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-              <Typography variant="body1" sx={{ opacity: 0.8, fontSize: { xs: '0.875rem', sm: '1rem' } }}>
-              🎯 Personalized
-              </Typography>
-            </Box>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-              <Typography variant="body1" sx={{ opacity: 0.8, fontSize: { xs: '0.875rem', sm: '1rem' } }}>
-              ⚡Real-time Feedback
-              </Typography>
-            </Box>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-              <Typography variant="body1" sx={{ opacity: 0.8, fontSize: { xs: '0.875rem', sm: '1rem' } }}>
-              📈 Progress Tracking
-              </Typography>
+
+            {/* Right Column - Visual */}
+            <Box sx={{ 
+              flex: { xs: 1, md: '0 0 50%' },
+              width: { xs: '100%', md: '50%' },
+              animation: `${fadeIn} 1s ease-out`, 
+              animationDelay: '0.2s',
+              ml: { md: '30%' },
+              pl: { md: 4 },
+              pr: { md: 0 },
+              mt: { xs: 2, md: 0 }
+            }}>
+              <VisualCard sx={{ minHeight: { xs: '300px', sm: '400px' } }}>
+                <BlobShape />
+                <BlobShape />
+                <BlobShape />
+                <BlobShape />
+                <BlobShape />
+                
+                {/* Icon in center */}
+                <Box
+                  sx={{
+                    position: 'relative',
+                    zIndex: 2,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  <Box
+                    sx={{
+                      width: { xs: 80, sm: 100, md: 120 },
+                      height: { xs: 80, sm: 100, md: 120 },
+                      borderRadius: '50%',
+                      background: 'rgba(255, 255, 255, 0.2)',
+                      backdropFilter: 'blur(10px)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      border: '2px solid rgba(255, 255, 255, 0.3)',
+                    }}
+                  >
+                    <Target size={40} color="white" style={{ width: '40px', height: '40px' }} />
+                  </Box>
+                </Box>
+              </VisualCard>
             </Box>
           </Box>
-        </Box>
-      </Box>
+        </Container>
+      </StyledHeroSection>
 
       {/* Main Content */}
-      <Box sx={{ p: { xs: 2, sm: 3, md: 4 }, mt: { xs: -2, md: -4 }, width: '100%' }}>
-        <Box sx={{ maxWidth: '100%', width: '100%', px: { xs: 2, md: 2, lg: 3 } }}>
+      <Box sx={{ p: { xs: 2, sm: 3, md: 4 }, width: '100%', pt: { xs: 6, md: 8 } }}>
+        <Container maxWidth="lg" sx={{ px: { xs: 2, md: 0 } }}>
           
           {/* Premium Status Banner */}
           {!isPremiumUser && (
@@ -560,7 +769,7 @@ const InterviewPrepDashboard: React.FC = () => {
           )}
 
           {/* Interview Prep Tiles */}
-          <Box sx={{ 
+          <Box id="interview-prep-tiles" sx={{ 
             display: 'grid', 
             gridTemplateColumns: { 
               xs: '1fr', 
@@ -572,7 +781,10 @@ const InterviewPrepDashboard: React.FC = () => {
             gap: { xs: 3, md: 3 },
             width: '100%',
             maxWidth: '100%',
-            mt: { xs: 2, md: 4 }
+            mt: { xs: 6, md: 10 },
+            mb: { xs: 4, md: 6 },
+            scrollMarginTop: '100px',
+            position: 'relative'
           }}>
             {tiles.map((tile, index) => (
               <InterviewPrepTile
@@ -661,7 +873,7 @@ Realistic AI interviews that adapt to your responses and give instant feedback o
               </StyledCard>
             </Box>
           </Box>
-        </Box>
+        </Container>
       </Box>
     </Box>
   );

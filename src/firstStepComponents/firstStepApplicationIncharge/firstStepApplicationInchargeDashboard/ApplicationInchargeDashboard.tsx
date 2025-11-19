@@ -607,8 +607,8 @@ const AdminDashboard: React.FC = () => {
     }
 
     try {
-      // Start upload progress
-      setUploadProgress(0);
+      // Start upload progress with initial value to show loading state
+      setUploadProgress(1);
       
       // Upload response to backend
       const result = await addUserResponse(
@@ -628,9 +628,13 @@ const AdminDashboard: React.FC = () => {
           severity: 'success'
         });
         
-        // Close modal after a short delay
+        // Close modal and refresh data after a short delay
         setTimeout(() => {
           handleCloseAddResponseModal();
+          // Refresh users data to update response counts on dashboard
+          if (backendUser?.user_id) {
+            dispatch(fetchApplicationInchargeUsers(backendUser.user_id));
+          }
         }, 500);
       } else {
         setNotification({
@@ -1709,6 +1713,7 @@ const AdminDashboard: React.FC = () => {
             onClick={handleAddResponseSubmit}
             variant="contained"
             disabled={uploadProgress > 0 && uploadProgress < 100}
+            startIcon={uploadProgress > 0 && uploadProgress < 100 ? <CircularProgress size={16} color="inherit" /> : null}
             sx={{
               background: theme.palette.primary.main,
               '&:hover': { 
@@ -1725,7 +1730,7 @@ const AdminDashboard: React.FC = () => {
               width: { xs: '100%', sm: 'auto' }
             }}
           >
-            Add Response
+            {uploadProgress > 0 && uploadProgress < 100 ? 'Uploading...' : 'Add Response'}
           </Button>
         </DialogActions>
       </Dialog>
