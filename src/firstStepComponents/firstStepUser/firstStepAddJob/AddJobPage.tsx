@@ -45,6 +45,7 @@ import {
   setURLSubmissionFormUploadProgress,
   resetURLSubmissionForm
 } from '../../../firstStepStore/firstStepReducer';
+import { dateToBSTISOAtNoon } from '../../../utils/dateUtils';
 
 // Styled Components
 const StyledCard = styled(Card)(() => ({
@@ -281,7 +282,7 @@ const URLSubmissionForm: React.FC<URLSubmissionFormProps> = ({ onClose, isModal 
 
     // Prepare JSON payload
     const payload = {
-      date: date, // date is already in YYYY-MM-DD format
+      date: dateToBSTISOAtNoon(date), // Convert to BST ISO timestamp
       category: category,
       jobUrls: validUrls,
       createdBy: backendUser?.user_id || backendUser?.sub || 'unknown',

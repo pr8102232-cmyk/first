@@ -32,6 +32,7 @@ import { useTheme } from '@mui/material/styles';
 import { useSelector, useDispatch } from 'react-redux';
 import { AppDispatch } from '../../../firstStepStore/firstStepStore';
 import { createManualJob } from '../../../firstStepStore/firstStepReducer';
+import { dateToBSTISOAtNoon } from '../../../utils/dateUtils';
 
 // Styled Card Component for consistent design
 const StyledCard = styled(Card)(({ theme }) => ({
@@ -304,7 +305,7 @@ const AddJobsPage: React.FC = () => {
 
     // Prepare JSON payload
     const payload = {
-      date: formatDateLocal(uploadForm.date), // Format as YYYY-MM-DD in local timezone
+      date: dateToBSTISOAtNoon(uploadForm.date), // Convert to BST ISO timestamp
       category: uploadForm.category,
       jobUrls: validUrls,
       createdBy: backendUser?.user_id || backendUser?.sub || 'unknown',
@@ -578,7 +579,7 @@ const AddJobsPage: React.FC = () => {
     try {
       // Prepare job data for API
       const jobData = {
-        date: formatDateLocal(manualForm.date), // Format as YYYY-MM-DD in local timezone
+        date: dateToBSTISOAtNoon(manualForm.date), // Convert to BST ISO timestamp
         category: manualForm.category,
         companyName: manualForm.companyName,
         jobTitle: manualForm.jobTitle,
