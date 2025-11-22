@@ -29,7 +29,8 @@ import {
   Clock,
   AlertCircle,
   AlertTriangle,
-  Info
+  Info,
+  Target
 } from 'lucide-react';
 import { useSelector, useDispatch } from 'react-redux';
 import QuickActions from '../firstStepQuickActions/QuickActions';
@@ -72,6 +73,15 @@ const pulse = keyframes`
   }
   100% {
     transform: scale(1);
+  }
+`;
+
+const float = keyframes`
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-20px);
   }
 `;
 
@@ -142,6 +152,99 @@ const PremiumLockOverlay = styled(Box)(() => ({
   },
   '& > *': {
     pointerEvents: 'auto', // Re-enable pointer events for lock icon and text
+  },
+}));
+
+const GradientBlob = styled(Box)(({ theme }) => ({
+  position: 'absolute',
+  borderRadius: '50%',
+  filter: 'blur(80px)',
+  opacity: 0.6,
+  animation: `${float} 6s ease-in-out infinite`,
+  '&:nth-of-type(1)': {
+    width: '400px',
+    height: '400px',
+    background: `linear-gradient(135deg, ${theme.palette.primary.main}, ${theme.palette.primary.dark})`,
+    top: '-100px',
+    right: '-100px',
+    animationDelay: '0s',
+  },
+  '&:nth-of-type(2)': {
+    width: '300px',
+    height: '300px',
+    background: `linear-gradient(135deg, ${theme.palette.secondary.main}, ${theme.palette.secondary.dark})`,
+    bottom: '-50px',
+    right: '100px',
+    animationDelay: '2s',
+  },
+  '&:nth-of-type(3)': {
+    width: '250px',
+    height: '250px',
+    background: `linear-gradient(135deg, #4fb3a9, #357a7a)`,
+    top: '50%',
+    right: '10%',
+    animationDelay: '4s',
+  },
+}));
+
+const VisualCard = styled(Box)(() => ({
+  width: '100%',
+  height: '100%',
+  minHeight: '400px',
+  maxHeight: '600px',
+  borderRadius: 16,
+  position: 'relative',
+  overflow: 'hidden',
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+}));
+
+const BlobShape = styled(Box)(({ theme }) => ({
+  position: 'absolute',
+  borderRadius: '30% 70% 70% 30% / 30% 30% 70% 70%',
+  opacity: 0.3,
+  animation: `${float} 8s ease-in-out infinite`,
+  '&:nth-of-type(1)': {
+    width: '200px',
+    height: '200px',
+    background: `linear-gradient(135deg, ${theme.palette.primary.main}, ${theme.palette.primary.dark})`,
+    top: '10%',
+    left: '10%',
+    animationDelay: '0s',
+  },
+  '&:nth-of-type(2)': {
+    width: '150px',
+    height: '150px',
+    background: `linear-gradient(135deg, ${theme.palette.secondary.main}, ${theme.palette.secondary.dark})`,
+    bottom: '20%',
+    right: '15%',
+    animationDelay: '2s',
+  },
+  '&:nth-of-type(3)': {
+    width: '180px',
+    height: '180px',
+    background: 'linear-gradient(135deg, #4fb3a9, #357a7a)',
+    top: '50%',
+    left: '50%',
+    transform: 'translate(-50%, -50%)',
+    animationDelay: '4s',
+  },
+  '&:nth-of-type(4)': {
+    width: '120px',
+    height: '120px',
+    background: `linear-gradient(135deg, ${theme.palette.primary.light}, ${theme.palette.primary.main})`,
+    top: '70%',
+    left: '20%',
+    animationDelay: '6s',
+  },
+  '&:nth-of-type(5)': {
+    width: '100px',
+    height: '100px',
+    background: `linear-gradient(135deg, ${theme.palette.secondary.light}, ${theme.palette.secondary.main})`,
+    bottom: '10%',
+    left: '60%',
+    animationDelay: '8s',
   },
 }));
 
@@ -1490,43 +1593,160 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
         </Modal>
       )}
 
-      {/* Hero Section with Teal Background */}
+      {/* Hero Section with Welcome Card */}
       <Box sx={{
-        background: `linear-gradient(135deg, ${theme.palette.primary.main} 0%, ${theme.palette.primary.dark} 100%)`,
-        color: 'white',
+        background: 'linear-gradient(135deg, #f8fafc 0%, #ffffff 100%)',
         p: { xs: 3, md: 6 },
         pb: { xs: 4, md: 8 },
-        mt: isAuthenticated && userBanners.length > 0 ? 0 : 0
+        mt: isAuthenticated && userBanners.length > 0 ? 0 : 0,
+        position: 'relative',
+        overflow: 'hidden',
       }}>
-        <Box sx={{ maxWidth: '1200px', mx: 'auto' }}>
-          <Box sx={{ mb: 4 }}>
-            <Typography
-              variant="h2"
-              sx={{
-                fontFamily: "Rotunda Regular, sans-serif",
-                fontWeight: 700,
-                mb: 2,
-                fontSize: { xs: '1.75rem', sm: '2.25rem', md: '3rem' }
-              }}
-            >
-              Welcome back, {userName.split(' ')[0]}!
-            </Typography>
-            <Typography
-              variant="h5"
-              sx={{
-                color: 'rgba(255, 255, 255, 0.9)',
-                fontWeight: 400,
-                mb: 4,
-                maxWidth: '600px',
-                fontSize: { xs: '1rem', sm: '1.25rem', md: '1.5rem' }
-              }}
-            >
-              Your personalized dashboard to track your job search progress,          
-              learn new skills, practice for interviews, and stay ahead — all in one place.
-            </Typography>
+        <GradientBlob />
+        <GradientBlob />
+        <GradientBlob />
+        <Box sx={{ maxWidth: '1200px', mx: 'auto', position: 'relative', zIndex: 1 }}>
+          <Box sx={{ 
+            display: 'flex', 
+            flexDirection: { xs: 'column', md: 'row' },
+            gap: { xs: 3, md: 4 },
+            alignItems: 'center',
+            justifyContent: 'flex-start',
+          }}>
+            {/* Left Column - Content */}
+            <Box sx={{ 
+              flex: { xs: 1, md: '0 0 45%' },
+              width: { xs: '100%', md: '45%' },
+              animation: `${fadeIn} 0.8s ease-out`,
+            }}>
+              <Typography
+                variant="h1"
+                sx={{
+                  fontFamily: "Rotunda Regular, sans-serif",
+                  fontWeight: 700,
+                  fontSize: { xs: '1.75rem', sm: '2.25rem', md: '2.75rem', lg: '3.25rem' },
+                  lineHeight: 1.2,
+                  color: theme.palette.text.primary,
+                  mb: 2.5,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'flex-start',
+                }}
+              >
+                <Box component="span" sx={{ whiteSpace: { xs: 'normal', sm: 'nowrap' } }}>
+                  Welcome back,
+                </Box>
+                <Box component="span" sx={{ color: theme.palette.primary.main, whiteSpace: { xs: 'normal', sm: 'nowrap' } }}>
+                  {userName.split(' ')[0]}!
+                </Box>
+              </Typography>
+
+              <Typography
+                variant="h6"
+                sx={{
+                  color: theme.palette.text.secondary,
+                  fontSize: { xs: '0.875rem', sm: '1rem', md: '1.125rem' },
+                  lineHeight: 1.6,
+                  mb: { xs: 2.5, md: 3.5 },
+                  fontWeight: 400,
+                }}
+              >
+                Your personalized dashboard to track your job search progress, learn new skills, practice for interviews, and stay ahead — all in one place.
+              </Typography>
+
+              <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
+                <Button
+                  variant="contained"
+                  size="large"
+                  endIcon={<ArrowRight size={18} />}
+                  onClick={() => {
+                    const profileSection = document.getElementById('profile-section');
+                    if (profileSection) {
+                      const offset = 80;
+                      const elementPosition = profileSection.getBoundingClientRect().top;
+                      const offsetPosition = elementPosition + window.pageYOffset - offset;
+                      window.scrollTo({
+                        top: offsetPosition,
+                        behavior: 'smooth'
+                      });
+                    }
+                  }}
+                  sx={{
+                    background: `linear-gradient(135deg, ${theme.palette.primary.main}, ${theme.palette.primary.dark})`,
+                    color: 'white',
+                    fontSize: { xs: '0.875rem', sm: '1rem' },
+                    py: { xs: 1.5, sm: 1.5 },
+                    borderRadius: 2,
+                    textTransform: 'none',
+                    fontWeight: 600,
+                    '&:hover': {
+                      background: `linear-gradient(135deg, ${theme.palette.primary.dark}, ${theme.palette.primary.main})`,
+                      transform: 'translateY(-2px)',
+                      boxShadow: '0 8px 20px rgba(0, 0, 0, 0.15)',
+                    },
+                  }}
+                  fullWidth={false}
+                >
+                  Explore Dashboard
+                </Button>
+              </Box>
+            </Box>
+
+            {/* Right Column - Visual */}
+            <Box sx={{ 
+              flex: { xs: 1, md: '0 0 50%' },
+              width: { xs: '100%', md: '50%' },
+              animation: `${fadeIn} 1s ease-out`, 
+              animationDelay: '0.2s',
+              ml: { md: '15%' },
+              pl: { md: 1 },
+              pr: { md: 10 },
+              mt: { xs: 2, md: 0 }
+            }}>
+              <VisualCard sx={{ minHeight: { xs: '300px', sm: '400px' } }}>
+                <BlobShape />
+                <BlobShape />
+                <BlobShape />
+                <BlobShape />
+                <BlobShape />
+                
+                {/* Icon in center */}
+                <Box
+                  sx={{
+                    position: 'relative',
+                    zIndex: 2,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  <Box
+                    sx={{
+                      width: { xs: 80, sm: 100, md: 120 },
+                      height: { xs: 80, sm: 100, md: 120 },
+                      borderRadius: '50%',
+                    
+                      display: 'flex',
+                      alignItems: 'center',
+                      opacity: 0.6,
+                      justifyContent: 'center',
+                      animation: `${float} 8s ease-in-out infinite`,
+  '&:nth-of-type(1)': {
+    width: '100px',
+    height: '100px',
+    background: `linear-gradient(135deg, ${theme.palette.primary.main}, ${theme.palette.secondary.main})`,top: '10%',
+    left: '10%',
+    animationDelay: '0s',
+  },
+                      border: `2px solid ${theme.palette.primary.light}`,
+                      
+                    }}
+                  >
+                  </Box>
+                </Box>
+              </VisualCard>
+            </Box>
           </Box>
-
-
         </Box>
       </Box>
 
@@ -1535,7 +1755,7 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
         <Box sx={{ maxWidth: '1200px', mx: 'auto' }}>
 
           {/* Profile Section - Moved to Top */}
-          <StyledCard sx={{ p: { xs: 2, sm: 3, md: 4 }, mb: { xs: 4, md: 6 }, background: 'white' }}>
+          <StyledCard id="profile-section" sx={{ p: { xs: 2, sm: 3, md: 4 }, mb: { xs: 4, md: 6 }, background: 'white' }}>
             <Typography
               variant="h4"
               sx={{
