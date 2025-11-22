@@ -785,6 +785,7 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
     
     try {
       const formData = await getTaskUrl(task);
+      console.log('🔄 Form data:', formData);
       
       if (formData && formData.url) {
         setSelectedTaskUrl(formData.url);
@@ -998,7 +999,7 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
       // Create iframe dynamically
       try {
         const iframe = document.createElement('iframe');
-        let ifrmSrc = `${selectedTaskUrl}?zf_rszfm=1`;
+        let ifrmSrc = `${selectedTaskUrl}`;
 
         // Handle UTM parameters (if needed in future)
         try {

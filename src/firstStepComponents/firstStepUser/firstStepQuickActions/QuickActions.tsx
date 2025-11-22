@@ -302,7 +302,7 @@ const QuickActions: React.FC = (props: any) => {
             >
               <iframe
                 ref={iframeRef}
-                src={`${MOCK_INTERVIEW_FORM.url}?zf_rszfm=1`}
+                src={`${MOCK_INTERVIEW_FORM.url}?`}
                 style={{
                   width: '100%',
                   height: '100%',
