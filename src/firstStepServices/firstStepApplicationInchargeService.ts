@@ -518,6 +518,38 @@ export class FirstStepApplicationInchargeService {
       throw error;
     }
   }
+
+  // ==================== AIC DASHBOARD OPERATIONS ====================
+
+  /**
+   * Get jobs applied today for AIC's assigned users
+   * Returns per-user job counts for today (EST timezone)
+   */
+  static async getJobsAppliedTodayForAIC(aicUserId: string) {
+    try {
+      console.log('📊 FirstStepApplicationInchargeService: Fetching jobs applied today for AIC:', aicUserId);
+      
+      const response = await fetch(`${this.API_BASE_URL}/firstStep/aic/jobs-applied-today?aicUserId=${aicUserId}`, {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || 'Failed to fetch jobs applied today');
+      }
+
+      const data = await response.json();
+      console.log('✅ FirstStepApplicationInchargeService: Jobs applied today fetched successfully:', data);
+      
+      return data;
+    } catch (error) {
+      console.error('❌ FirstStepApplicationInchargeService: Error fetching jobs applied today:', error);
+      throw error;
+    }
+  }
 }
 
 export default FirstStepApplicationInchargeService;

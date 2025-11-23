@@ -40,6 +40,7 @@ import {
   Lock,
   Settings,
   FileText as FileTextIcon,
+  Users,
 } from 'lucide-react';
 import { useSelector } from 'react-redux';
 import { useNavigate, useLocation } from 'react-router-dom';
@@ -272,7 +273,8 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
       ? [
           { label: 'Dashboard', icon: Home, path: '/super-admin/dashboard', segment: 'dashboard' },
           { label: 'Automations', icon: FileText, path: '/super-admin/automations', segment: 'automations' },
-          { label: 'Communications', icon: MessageSquare, path: '/super-admin/communications', segment: 'communications' }
+          { label: 'Communications', icon: MessageSquare, path: '/super-admin/communications', segment: 'communications' },
+          { label: 'AIC', icon: Users, path: '/super-admin/aic-dashboard', segment: 'aic-dashboard' }
         ]
       : navItems
     : isPaidUser
