@@ -906,8 +906,7 @@ const Profile: React.FC = () => {
                           </Grid>
 
                           {/* Description / Points */}
-                          {/* @ts-expect-error - Grid item prop works at runtime in MUI v7 */}
-                          <Grid item xs={12}>
+                          <Box sx={{ width: '100%' }}>
                             <TextField
                               fullWidth
                               label="Points / Description"
@@ -921,7 +920,7 @@ const Profile: React.FC = () => {
                                 startAdornment: (
                                   <Box 
                                     sx={{ 
-                                      mr: { xs: 1, sm: 100 }, 
+                                      mr: 1, 
                                       mt: 1.5, 
                                       display: 'flex', 
                                       alignItems: 'flex-start',
@@ -949,7 +948,7 @@ const Profile: React.FC = () => {
                                 }
                               }}
                             />
-                          </Grid>
+                          </Box>
                         </Grid>
                       </Card>
                     ))}

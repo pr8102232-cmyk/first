@@ -166,6 +166,7 @@ const ApplyJobsPage: React.FC = () => {
   const profiles = useSelector((state: any) => state.userInformation?.applicationIncharge?.profiles || []);
   const isLoadingProfiles = useSelector((state: any) => state.userInformation?.applicationIncharge?.profilesLoading || false);
   const [selectedProfileId, setSelectedProfileId] = useState<string>('');
+  const [isLoadingProfileData, setIsLoadingProfileData] = useState(false);
   
   // Manual input fields for resume
   const [manualInputs, setManualInputs] = useState({
@@ -240,7 +241,8 @@ const ApplyJobsPage: React.FC = () => {
       
       const categoryParam = selectedCategory !== 'all' ? `&category=${selectedCategory}` : '';
       const dateParam = selectedDate ? `&date=${formatDateForAPI(selectedDate)}` : '';
-      const fullUrl = `${API_BASE_URL}/api/jobs?limit=100&skip=0${categoryParam}${dateParam}`;
+      const statusParam = '&status=active'; // Only show active jobs to ApplicationIncharge
+      const fullUrl = `${API_BASE_URL}/api/jobs?limit=100&skip=0${categoryParam}${dateParam}${statusParam}`;
       
       const response = await fetch(fullUrl, {
         method: 'GET',
@@ -307,7 +309,8 @@ const ApplyJobsPage: React.FC = () => {
       
       const categoryParam = selectedCategory !== 'all' ? `&category=${selectedCategory}` : '';
       const dateParam = '';
-      const fullUrl = `${API_BASE_URL}/api/jobs?limit=100&skip=0${categoryParam}${dateParam}`;
+      const statusParam = '&status=active'; // Only show active jobs to ApplicationIncharge
+      const fullUrl = `${API_BASE_URL}/api/jobs?limit=100&skip=0${categoryParam}${dateParam}${statusParam}`;
       
       const response = await fetch(fullUrl, {
         method: 'GET',
@@ -514,14 +517,16 @@ const ApplyJobsPage: React.FC = () => {
     setNotification({ open: true, message, severity });
   };
 
-  const handleApplyJob = (job: any) => {
+  const handleApplyJob = async (job: any) => {
     setSelectedJobForResume(job);
     setExtraKeywords('');
     setGeneratedResume(null);
     
-    // Pre-fill with candidate data if available
+    // Get candidate data as fallback
     const candidateData = candidates.find((c: any) => c.id === selectedCandidateId);
-    setManualInputs({
+    
+    // Initialize with candidate data (email comes from candidate, not profile)
+    const initialInputs = {
       name: candidateData?.name || '',
       phone: candidateData?.phone || '',
       email: candidateData?.email || '',
@@ -530,7 +535,57 @@ const ApplyJobsPage: React.FC = () => {
       github: '',
       portfolio: '',
       projects: ''
-    });
+    };
+    
+    // Fetch personal profile data from Personal_profile collection
+    if (selectedCandidateId) {
+      setIsLoadingProfileData(true);
+      try {
+        const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
+        console.log('🔄 ApplyJobsPage: Fetching personal profile for candidate:', selectedCandidateId);
+        
+        const response = await fetch(`${API_BASE_URL}/firstStep/personal-profile/get`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ user_id: selectedCandidateId }),
+        });
+
+        if (response.ok) {
+          const result = await response.json();
+          const profile = result.profile;
+          
+          if (profile) {
+            console.log('✅ ApplyJobsPage: Fetched personal profile:', profile);
+            // Map Personal_profile fields to manualInputs
+            setManualInputs({
+              name: profile.fullName || initialInputs.name,
+              phone: profile.phoneNumber || initialInputs.phone,
+              email: initialInputs.email, // Email comes from candidate, not profile
+              location: profile.address || initialInputs.location,
+              linkedin: profile.linkedin || initialInputs.linkedin,
+              github: profile.github || initialInputs.github,
+              portfolio: initialInputs.portfolio, // Portfolio not in Personal_profile
+              projects: initialInputs.projects // Projects not in Personal_profile
+            });
+          } else {
+            console.log('ℹ️ ApplyJobsPage: No personal profile found, using candidate data');
+            setManualInputs(initialInputs);
+          }
+        } else {
+          console.warn('⚠️ ApplyJobsPage: Failed to fetch personal profile, using candidate data');
+          setManualInputs(initialInputs);
+        }
+      } catch (error) {
+        console.error('❌ ApplyJobsPage: Error fetching personal profile:', error);
+        setManualInputs(initialInputs);
+      } finally {
+        setIsLoadingProfileData(false);
+      }
+    } else {
+      setManualInputs(initialInputs);
+    }
     
     setIsResumeModalOpen(true);
   };
@@ -3386,6 +3441,15 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
                       Personal Information
                     </Typography>
                     
+                    {isLoadingProfileData && (
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2, p: 1.5, backgroundColor: theme.palette.info.light, borderRadius: 1 }}>
+                        <CircularProgress size={16} />
+                        <Typography variant="body2" color="text.secondary">
+                          Loading profile data...
+                        </Typography>
+                      </Box>
+                    )}
+                    
                     <TextField
                       fullWidth
                       label="Full Name"
@@ -3393,6 +3457,7 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
                       onChange={(e) => setManualInputs(prev => ({ ...prev, name: e.target.value }))}
                       sx={{ mb: 2, backgroundColor: 'white', borderRadius: 2 }}
                       placeholder="Enter full name for resume"
+                      disabled={isLoadingProfileData}
                     />
                     
                     <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 2, mb: 2 }}>
@@ -3402,6 +3467,7 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
                         onChange={(e) => setManualInputs(prev => ({ ...prev, phone: e.target.value }))}
                         sx={{ backgroundColor: 'white', borderRadius: 2 }}
                         placeholder="+91-1234567890"
+                        disabled={isLoadingProfileData}
                       />
                       <TextField
                         label="Email"
@@ -3409,6 +3475,7 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
                         onChange={(e) => setManualInputs(prev => ({ ...prev, email: e.target.value }))}
                         sx={{ backgroundColor: 'white', borderRadius: 2 }}
                         placeholder="email@example.com"
+                        disabled={isLoadingProfileData}
                       />
                     </Box>
                     
@@ -3419,6 +3486,7 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
                       onChange={(e) => setManualInputs(prev => ({ ...prev, location: e.target.value }))}
                       sx={{ mb: 2, backgroundColor: 'white', borderRadius: 2 }}
                       placeholder="City, State, Country"
+                      disabled={isLoadingProfileData}
                     />
                     
                     <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 1, color: theme.palette.text.primary }}>
@@ -3431,6 +3499,7 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
                       onChange={(e) => setManualInputs(prev => ({ ...prev, linkedin: e.target.value }))}
                       sx={{ mb: 2, backgroundColor: 'white', borderRadius: 2 }}
                       placeholder="linkedin.com/in/username"
+                      disabled={isLoadingProfileData}
                     />
                     <TextField
                       fullWidth
@@ -3439,6 +3508,7 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
                       onChange={(e) => setManualInputs(prev => ({ ...prev, github: e.target.value }))}
                       sx={{ mb: 2, backgroundColor: 'white', borderRadius: 2 }}
                       placeholder="github.com/username"
+                      disabled={isLoadingProfileData}
                     />
                     <TextField
                       fullWidth
@@ -3447,6 +3517,7 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
                       onChange={(e) => setManualInputs(prev => ({ ...prev, portfolio: e.target.value }))}
                       sx={{ mb: 3, backgroundColor: 'white', borderRadius: 2 }}
                       placeholder="https://portfolio.com"
+                      disabled={isLoadingProfileData}
                     />
                     
                     <Typography variant="h6" sx={{ fontWeight: 600, mb: 2, color: theme.palette.primary.main }}>
@@ -3462,6 +3533,7 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
                       sx={{ mb: 3, backgroundColor: 'white', borderRadius: 2 }}
                       placeholder="Enter project details with tech stack, description, and links. Example:&#10;&#10;Project Name | Tech Stack&#10;- Feature or achievement&#10;- GitHub: url&#10;- Live: url"
                       helperText="Include project name, technologies used, key features, and links"
+                      disabled={isLoadingProfileData}
                     />
                   </>
                 )}

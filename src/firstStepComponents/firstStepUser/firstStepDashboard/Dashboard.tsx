@@ -18,6 +18,13 @@ import {
   DialogContent,
   DialogTitle,
   DialogActions,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
+  Paper,
 } from '@mui/material';
 import { styled, keyframes } from '@mui/material/styles';
 import { 
@@ -27,7 +34,10 @@ import {
   X,
   CheckCircle,
   AlertTriangle,
-  Info
+  Info,
+  FileText,
+  Download,
+  Eye
 } from 'lucide-react';
 import { useSelector, useDispatch } from 'react-redux';
 import QuickActions from '../firstStepQuickActions/QuickActions';
@@ -39,6 +49,7 @@ import { FirstStepBannerService, Banner } from '../../../firstStepServices/first
 import { FirstStepUserDashboardService } from '../../../firstStepServices/firstStepAppliedJobService';
 import { setStats } from '../../../firstStepStore/firstStepReducer';
 import { getRecentActivity } from '../../../firstStepServices/firstStepRecentActivityService';
+import { getUserSubmissions, downloadSubmission, type SubmissionRecord } from '../../../firstStepServices/firstStepSubmissionService';
 import BannerComponent from '../../firstStepCommon/Banner';
 import Hero from '../../firstStepMarketing/Hero';
 import WhyFirstStep from '../../firstStepMarketing/WhyFirstStep';
@@ -49,7 +60,6 @@ import Pricing from '../../firstStepMarketing/Pricing';
 import CTA from '../../firstStepMarketing/CTA';
 import Footer from '../../firstStepMarketing/Footer';
 import WhatsAppButton from '../../firstStepMarketing/WhatsAppButton';
-import './Ribbon.css';
 
 const fadeIn = keyframes`
   from {
@@ -186,8 +196,13 @@ const GradientBlob = styled(Box)(({ theme }) => ({
   position: 'absolute',
   borderRadius: '50%',
   filter: 'blur(80px)',
-  opacity: 0.6,
+  opacity: 0.4,
   animation: `${float} 6s ease-in-out infinite`,
+  zIndex: 0, // Behind the welcome content
+  [theme.breakpoints.down('sm')]: {
+    filter: 'blur(60px)',
+    opacity: 0.3,
+  },
   '&:nth-of-type(1)': {
     width: '400px',
     height: '400px',
@@ -195,6 +210,18 @@ const GradientBlob = styled(Box)(({ theme }) => ({
     top: '-100px',
     right: '-100px',
     animationDelay: '0s',
+    [theme.breakpoints.down('md')]: {
+      width: '300px',
+      height: '300px',
+      top: '-50px',
+      right: '-50px',
+    },
+    [theme.breakpoints.down('sm')]: {
+      width: '200px',
+      height: '200px',
+      top: '-30px',
+      right: '-30px',
+    },
   },
   '&:nth-of-type(2)': {
     width: '300px',
@@ -203,6 +230,18 @@ const GradientBlob = styled(Box)(({ theme }) => ({
     bottom: '-50px',
     right: '100px',
     animationDelay: '2s',
+    [theme.breakpoints.down('md')]: {
+      width: '200px',
+      height: '200px',
+      bottom: '-30px',
+      right: '50px',
+    },
+    [theme.breakpoints.down('sm')]: {
+      width: '150px',
+      height: '150px',
+      bottom: '-20px',
+      right: '20px',
+    },
   },
   '&:nth-of-type(3)': {
     width: '250px',
@@ -211,10 +250,22 @@ const GradientBlob = styled(Box)(({ theme }) => ({
     top: '50%',
     right: '10%',
     animationDelay: '4s',
+    [theme.breakpoints.down('md')]: {
+      width: '180px',
+      height: '180px',
+      top: '40%',
+      right: '5%',
+    },
+    [theme.breakpoints.down('sm')]: {
+      width: '120px',
+      height: '120px',
+      top: '30%',
+      right: '5%',
+    },
   },
 }));
 
-const VisualCard = styled(Box)(() => ({
+const VisualCard = styled(Box)(({ theme }) => ({
   width: '100%',
   height: '100%',
   minHeight: '400px',
@@ -225,6 +276,16 @@ const VisualCard = styled(Box)(() => ({
   display: 'flex',
   alignItems: 'center',
   justifyContent: 'center',
+  [theme.breakpoints.down('md')]: {
+    minHeight: '350px',
+    maxHeight: '450px',
+    borderRadius: 14,
+  },
+  [theme.breakpoints.down('sm')]: {
+    minHeight: '250px',
+    maxHeight: '300px',
+    borderRadius: 12,
+  },
 }));
 
 const BlobShape = styled(Box)(({ theme }) => ({
@@ -239,6 +300,18 @@ const BlobShape = styled(Box)(({ theme }) => ({
     top: '10%',
     left: '10%',
     animationDelay: '0s',
+    [theme.breakpoints.down('md')]: {
+      width: '150px',
+      height: '150px',
+      top: '8%',
+      left: '8%',
+    },
+    [theme.breakpoints.down('sm')]: {
+      width: '100px',
+      height: '100px',
+      top: '5%',
+      left: '5%',
+    },
   },
   '&:nth-of-type(2)': {
     width: '150px',
@@ -247,6 +320,18 @@ const BlobShape = styled(Box)(({ theme }) => ({
     bottom: '20%',
     right: '15%',
     animationDelay: '2s',
+    [theme.breakpoints.down('md')]: {
+      width: '120px',
+      height: '120px',
+      bottom: '18%',
+      right: '12%',
+    },
+    [theme.breakpoints.down('sm')]: {
+      width: '80px',
+      height: '80px',
+      bottom: '15%',
+      right: '10%',
+    },
   },
   '&:nth-of-type(3)': {
     width: '180px',
@@ -256,6 +341,14 @@ const BlobShape = styled(Box)(({ theme }) => ({
     left: '50%',
     transform: 'translate(-50%, -50%)',
     animationDelay: '4s',
+    [theme.breakpoints.down('md')]: {
+      width: '140px',
+      height: '140px',
+    },
+    [theme.breakpoints.down('sm')]: {
+      width: '90px',
+      height: '90px',
+    },
   },
   '&:nth-of-type(4)': {
     width: '120px',
@@ -264,6 +357,18 @@ const BlobShape = styled(Box)(({ theme }) => ({
     top: '70%',
     left: '20%',
     animationDelay: '6s',
+    [theme.breakpoints.down('md')]: {
+      width: '90px',
+      height: '90px',
+      top: '68%',
+      left: '18%',
+    },
+    [theme.breakpoints.down('sm')]: {
+      width: '60px',
+      height: '60px',
+      top: '65%',
+      left: '15%',
+    },
   },
   '&:nth-of-type(5)': {
     width: '100px',
@@ -272,6 +377,88 @@ const BlobShape = styled(Box)(({ theme }) => ({
     bottom: '10%',
     left: '60%',
     animationDelay: '8s',
+    [theme.breakpoints.down('md')]: {
+      width: '75px',
+      height: '75px',
+      bottom: '8%',
+      left: '58%',
+    },
+    [theme.breakpoints.down('sm')]: {
+      width: '50px',
+      height: '50px',
+      bottom: '5%',
+      left: '55%',
+    },
+  },
+}));
+
+const StyledRibbon = styled(Box)(({ theme }) => ({
+  position: 'relative',
+  background: '#1f3d4f',
+  color: 'white',
+  padding: '5px 20px',
+  fontSize: '15px',
+  fontWeight: 500,
+  display: 'inline-block',
+  borderRadius: '2px',
+  whiteSpace: 'nowrap',
+  [theme.breakpoints.down('md')]: {
+    padding: '5px 16px',
+    fontSize: '13px',
+  },
+  [theme.breakpoints.down('sm')]: {
+    padding: '4px 12px',
+    fontSize: '11px',
+  },
+  '&::before': {
+    content: '""',
+    position: 'absolute',
+    left: '106px',
+    top: '1.5px',
+    width: 0,
+    height: 0,
+    borderTop: '15px solid #1f3d4f',
+    borderBottom: '15px solid #1f3d4f',
+    borderRight: '20px solid transparent',
+    [theme.breakpoints.down('md')]: {
+      left: 'calc(50% - 40px)',
+      top: '1px',
+      borderTop: '13px solid #1f3d4f',
+      borderBottom: '13px solid #1f3d4f',
+      borderRight: '18px solid transparent',
+    },
+    [theme.breakpoints.down('sm')]: {
+      left: 'calc(50% - 30px)',
+      top: '0.5px',
+      borderTop: '12px solid #1f3d4f',
+      borderBottom: '12px solid #1f3d4f',
+      borderRight: '15px solid transparent',
+    },
+  },
+  '&::after': {
+    content: '""',
+    position: 'absolute',
+    right: '106px',
+    top: '1.5px',
+    width: 0,
+    height: 0,
+    borderTop: '15px solid #1f3d4f',
+    borderBottom: '15px solid #1f3d4f',
+    borderLeft: '20px solid transparent',
+    [theme.breakpoints.down('md')]: {
+      right: 'calc(50% - 40px)',
+      top: '1px',
+      borderTop: '13px solid #1f3d4f',
+      borderBottom: '13px solid #1f3d4f',
+      borderLeft: '18px solid transparent',
+    },
+    [theme.breakpoints.down('sm')]: {
+      right: 'calc(50% - 30px)',
+      top: '0.5px',
+      borderTop: '12px solid #1f3d4f',
+      borderBottom: '12px solid #1f3d4f',
+      borderLeft: '15px solid transparent',
+    },
   },
 }));
 
@@ -319,6 +506,14 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
   // Info dialog state
   const [infoDialogOpen, setInfoDialogOpen] = useState(false);
   const [infoDialogContent, setInfoDialogContent] = useState<{ title: string; description: string } | null>(null);
+
+  // Submission Proofs state (Premium/Premium+ only)
+  const [submissions, setSubmissions] = useState<SubmissionRecord[]>([]);
+  const [submissionsLoading, setSubmissionsLoading] = useState(false);
+  const [submissionsError, setSubmissionsError] = useState<string | null>(null);
+  const [selectedSubmission, setSelectedSubmission] = useState<SubmissionRecord | null>(null);
+  const [submissionViewerOpen, setSubmissionViewerOpen] = useState(false);
+  const [aicName, setAicName] = useState<string>('');
   
   // Dashboard stats state
   const [dashboardStats, setDashboardStats] = useState<{
@@ -392,6 +587,8 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
 
   // Check if user has premium subscription
   const isPremiumUser = ['Premium Plan', 'Elite', 'Essentials', 'Premium'].includes(directPremiumSubscription?.type);
+  
+
   
   // Get plan name for ribbon display
   const getPlanName = () => {
@@ -803,6 +1000,40 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
     const interval = setInterval(fetchRecentActivity, 60000);
     return () => clearInterval(interval);
   }, [isAuthenticated, backendUser?.user_id, backendUser?.id, backendUser?.sub, auth0User?.sub, reduxUserInformation?.user?.user_id]);
+
+  // Fetch submissions for Premium/Premium+ users only
+  useEffect(() => {
+    const fetchSubmissions = async () => {
+      const userId = backendUser?.user_id || 
+                     backendUser?.id || 
+                     backendUser?.sub || 
+                     auth0User?.sub ||
+                     reduxUserInformation?.user?.user_id ||
+                     reduxUserInformation?.user?.id ||
+                     reduxUserInformation?.user?.sub;
+      
+      if (isAuthenticated && userId && isPremiumUser) {
+        try {
+          console.log('🔍 Dashboard: Fetching submissions for user ID:', userId);
+          setSubmissionsLoading(true);
+          setSubmissionsError(null);
+          const result = await getUserSubmissions(userId, 20, 0);
+          if (result.success && result.submissions) {
+            setSubmissions(result.submissions);
+          } else {
+            setSubmissionsError(result.error || 'Failed to fetch submissions');
+          }
+        } catch (error) {
+          console.error('❌ Dashboard: Error fetching submissions:', error);
+          setSubmissionsError('Failed to load submissions');
+        } finally {
+          setSubmissionsLoading(false);
+        }
+      }
+    };
+    
+    fetchSubmissions();
+  }, [isAuthenticated, isPremiumUser, backendUser?.user_id, backendUser?.id, backendUser?.sub, auth0User?.sub, reduxUserInformation?.user?.user_id, reduxUserInformation?.user?.id, reduxUserInformation?.user?.sub]);
 
   // Fetch user tasks from backend
   useEffect(() => {
@@ -1641,36 +1872,45 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
       {/* Hero Section with Welcome Card */}
       <Box sx={{
         background: 'linear-gradient(135deg, #f8fafc 0%, #ffffff 100%)',
-        p: { xs: 3, md: 6 },
-        pb: { xs: 4, md: 8 },
+        p: { xs: 2, sm: 3, md: 6 },
+        pb: { xs: 3, sm: 4, md: 8 },
         mt: isAuthenticated && userBanners.length > 0 ? 0 : 0,
         position: 'relative',
-        overflow: 'visible',
+        overflow: 'hidden', // Changed from 'visible' to 'hidden' to contain blobs
+        minHeight: { xs: 'auto', md: '500px' },
       }}>
+        {/* Animation Blobs - Behind Welcome */}
+        <GradientBlob />
+        <GradientBlob />
+        <GradientBlob />
+        
         {/* Subscription Plan Ribbon - Top Right Corner */}
         {isPremiumUser && planName && (
           <Box
             sx={{
               position: 'absolute',
-              top: { xs: 16, md: 24 },
-              right: { xs: 16, md: 24 },
+              top: { xs: 12, sm: 16, md: 24 },
+              right: { xs: 12, sm: 16, md: 24 },
               zIndex: 10,
             }}
           >
-            <div className="ribbon">
+            <StyledRibbon>
               {planName}
-            </div>
+            </StyledRibbon>
           </Box>
         )}
-        <GradientBlob />
-        <GradientBlob />
-        <GradientBlob />
-        <Box sx={{ maxWidth: '1200px', mx: 'auto', position: 'relative', zIndex: 1 }}>
+        
+        <Box sx={{ 
+          maxWidth: '1200px', 
+          mx: 'auto', 
+          position: 'relative', 
+          zIndex: 2, // Above the animation blobs
+        }}>
           <Box sx={{ 
             display: 'flex', 
             flexDirection: { xs: 'column', md: 'row' },
-            gap: { xs: 3, md: 4 },
-            alignItems: 'center',
+            gap: { xs: 2, sm: 3, md: 4 },
+            alignItems: { xs: 'flex-start', md: 'center' },
             justifyContent: 'flex-start',
           }}>
             {/* Left Column - Content */}
@@ -1678,16 +1918,18 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
               flex: { xs: 1, md: '0 0 45%' },
               width: { xs: '100%', md: '45%' },
               animation: `${fadeIn} 0.8s ease-out`,
+              position: 'relative',
+              zIndex: 3, // Ensure content is above blobs
             }}>
               <Typography
                 variant="h1"
                 sx={{
                   fontFamily: "Rotunda Regular, sans-serif",
                   fontWeight: 700,
-                  fontSize: { xs: '1.75rem', sm: '2.25rem', md: '2.75rem', lg: '3.25rem' },
-                  lineHeight: 1.2,
+                  fontSize: { xs: '1.5rem', sm: '2rem', md: '2.75rem', lg: '3.25rem' },
+                  lineHeight: { xs: 1.3, md: 1.2 },
                   color: theme.palette.text.primary,
-                  mb: 2.5,
+                  mb: { xs: 1.5, sm: 2, md: 2.5 },
                   display: 'flex',
                   flexDirection: 'column',
                   alignItems: 'flex-start',
@@ -1705,16 +1947,17 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
                 variant="h6"
                 sx={{
                   color: theme.palette.text.secondary,
-                  fontSize: { xs: '0.875rem', sm: '1rem', md: '1.125rem' },
-                  lineHeight: 1.6,
-                  mb: { xs: 2.5, md: 3.5 },
+                  fontSize: { xs: '0.8rem', sm: '0.95rem', md: '1.125rem' },
+                  lineHeight: { xs: 1.5, md: 1.6 },
+                  mb: { xs: 2, sm: 2.5, md: 3.5 },
                   fontWeight: 400,
+                  pr: { xs: 0, md: 2 },
                 }}
               >
                 Your personalized dashboard to track your job search progress, learn new skills, practice for interviews, and stay ahead — all in one place.
               </Typography>
 
-              <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
+              <Box sx={{ display: 'flex', gap: { xs: 1.5, sm: 2 }, flexWrap: 'wrap' }}>
                 <Button
                   variant="contained"
                   size="large"
@@ -1734,18 +1977,19 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
                   sx={{
                     background: `linear-gradient(135deg, ${theme.palette.primary.main}, ${theme.palette.primary.dark})`,
                     color: 'white',
-                    fontSize: { xs: '0.875rem', sm: '1rem' },
-                    py: { xs: 1.5, sm: 1.5 },
+                    fontSize: { xs: '0.8rem', sm: '0.875rem', md: '1rem' },
+                    py: { xs: 1.25, sm: 1.5 },
+                    px: { xs: 2, sm: 2.5, md: 3 },
                     borderRadius: 2,
                     textTransform: 'none',
                     fontWeight: 600,
+                    width: { xs: '100%', sm: 'auto' },
                     '&:hover': {
                       background: `linear-gradient(135deg, ${theme.palette.primary.dark}, ${theme.palette.primary.main})`,
                       transform: 'translateY(-2px)',
                       boxShadow: '0 8px 20px rgba(0, 0, 0, 0.15)',
                     },
                   }}
-                  fullWidth={false}
                 >
                   Explore Dashboard
                 </Button>
@@ -1761,9 +2005,11 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
               ml: { md: '15%' },
               pl: { md: 1 },
               pr: { md: 10 },
-              mt: { xs: 2, md: 0 }
+              mt: { xs: 1, sm: 2, md: 0 },
+              position: 'relative',
+              zIndex: 1, // Behind welcome text but above blobs
             }}>
-              <VisualCard sx={{ minHeight: { xs: '300px', sm: '400px' } }}>
+              <VisualCard>
                 <BlobShape />
                 <BlobShape />
                 <BlobShape />
@@ -1782,24 +2028,15 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
                 >
                   <Box
                     sx={{
-                      width: { xs: 80, sm: 100, md: 120 },
-                      height: { xs: 80, sm: 100, md: 120 },
+                      width: { xs: 60, sm: 80, md: 120 },
+                      height: { xs: 60, sm: 80, md: 120 },
                       borderRadius: '50%',
-                    
                       display: 'flex',
                       alignItems: 'center',
                       opacity: 0.6,
                       justifyContent: 'center',
                       animation: `${float} 8s ease-in-out infinite`,
-  '&:nth-of-type(1)': {
-    width: '100px',
-    height: '100px',
-    background: `linear-gradient(135deg, ${theme.palette.primary.main}, ${theme.palette.secondary.main})`,top: '10%',
-    left: '10%',
-    animationDelay: '0s',
-  },
                       border: `2px solid ${theme.palette.primary.light}`,
-                      
                     }}
                   >
                   </Box>
@@ -2244,26 +2481,64 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
           {/* Assigned Tasks Section - Only for normal users */}
           {isAuthenticated && !isAdmin && (
             <PremiumLock>
-              <StyledCard sx={{ p: 4, mb: { xs: 4, md: 6 }, background: 'white' }}>
+              <StyledCard sx={{ 
+                p: { xs: 2, sm: 3, md: 4 }, 
+                mb: { xs: 3, sm: 4, md: 6 }, 
+                background: 'white' 
+              }}>
                 <Typography
                   variant="h4"
                   sx={{
                     fontFamily: "Rotunda Regular, sans-serif",
                     color: theme.palette.primary.main,
                     fontWeight: 700,
-                    mb: 3
+                    mb: { xs: 2, sm: 2.5, md: 3 },
+                    fontSize: { xs: '1.5rem', sm: '1.75rem', md: '2rem' }
                   }}
                 >
                   Assigned Tasks
                 </Typography>
                 {tasksLoading ? (
-                  <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', py: 4 }}>
-                    <CircularProgress />
+                  <Box sx={{ 
+                    display: 'flex', 
+                    justifyContent: 'center', 
+                    alignItems: 'center', 
+                    py: { xs: 3, md: 4 } 
+                  }}>
+                    <CircularProgress 
+                      size={48}
+                      sx={{
+                        width: { xs: 32, sm: 40, md: 48 },
+                        height: { xs: 32, sm: 40, md: 48 }
+                      }}
+                    />
                   </Box>
                 ) : tasksError ? (
-                  <Box sx={{ p: 3, textAlign: 'center' }}>
-                    <AlertTriangle size={24} color={theme.palette.error.main} style={{ marginBottom: 8 }} />
-                    <Typography variant="body2" color="error">
+                  <Box sx={{ 
+                    p: { xs: 2, sm: 2.5, md: 3 }, 
+                    textAlign: 'center' 
+                  }}>
+                    <Box sx={{ 
+                      display: 'flex', 
+                      justifyContent: 'center', 
+                      mb: 1 
+                    }}>
+                      <AlertTriangle 
+                        size={24} 
+                        color={theme.palette.error.main}
+                        style={{ 
+                          width: 'clamp(20px, 5vw, 24px)',
+                          height: 'clamp(20px, 5vw, 24px)'
+                        }}
+                      />
+                    </Box>
+                    <Typography 
+                      variant="body2" 
+                      color="error"
+                      sx={{
+                        fontSize: { xs: '0.8rem', sm: '0.875rem', md: '0.9rem' }
+                      }}
+                    >
                       {tasksError}
                     </Typography>
                   </Box>
@@ -2273,8 +2548,17 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
                   
                   if (activeTasks.length === 0) {
                     return (
-                      <Box sx={{ p: 3, textAlign: 'center' }}>
-                        <Typography variant="body1" color="text.secondary">
+                      <Box sx={{ 
+                        p: { xs: 2, sm: 2.5, md: 3 }, 
+                        textAlign: 'center' 
+                      }}>
+                        <Typography 
+                          variant="body1" 
+                          color="text.secondary"
+                          sx={{
+                            fontSize: { xs: '0.875rem', sm: '0.95rem', md: '1rem' }
+                          }}
+                        >
                           {'No tasks assigned yet'}
                         </Typography>
                       </Box>
@@ -2375,8 +2659,12 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
                   return (
                     <Box sx={{ 
                       display: 'grid', 
-                      gridTemplateColumns: { xs: '1fr', md: 'repeat(auto-fill, minmax(300px, 1fr))' },
-                      gap: 3
+                      gridTemplateColumns: { 
+                        xs: '1fr', 
+                        sm: 'repeat(2, 1fr)', 
+                        md: 'repeat(auto-fill, minmax(300px, 1fr))' 
+                      },
+                      gap: { xs: 2, sm: 2.5, md: 3 }
                     }}>
                       {activeTasks.map((task: any) => {
                         const taskInfo = getTaskTypeInfo(task.task_type);
@@ -2390,30 +2678,63 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
                           <Box
                             key={task._id}
                             sx={{
-                              p: 3,
-                              borderRadius: 2,
+                              p: { xs: 2, sm: 2.5, md: 3 },
+                              borderRadius: { xs: 1.5, md: 2 },
                               background: isCompleted ? 'linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%)' : isRejected ? 'linear-gradient(135deg, #fef2f2 0%, #fee2e2 100%)' : taskInfo.colors.bg,
                               border: `1px solid ${isCompleted ? '#86efac' : isRejected ? '#fca5a5' : taskInfo.colors.border}`,
                               textAlign: 'center',
                               position: 'relative',
-                              opacity: isCompleted ? 0.7 : 1
+                              opacity: isCompleted ? 0.7 : 1,
+                              transition: 'all 0.3s ease',
+                              '&:hover': {
+                                transform: { xs: 'none', md: 'translateY(-4px)' },
+                                boxShadow: { xs: 'none', md: '0 8px 16px rgba(0, 0, 0, 0.1)' }
+                              }
                             }}
                           >
-                            <Typography variant="h6" sx={{ fontWeight: 600, color: taskInfo.colors.text, mb: 1, mt: 1 }}>
+                            <Typography 
+                              variant="h6" 
+                              sx={{ 
+                                fontWeight: 600, 
+                                color: taskInfo.colors.text, 
+                                mb: { xs: 0.75, md: 1 }, 
+                                mt: { xs: 0.5, md: 1 },
+                                fontSize: { xs: '1rem', sm: '1.1rem', md: '1.25rem' },
+                                lineHeight: 1.3
+                              }}
+                            >
                               {taskInfo.icon} {task.task_title || taskInfo.name}
                             </Typography>
                             {task.task_description && (
-                              <Typography variant="body2" color="text.secondary" sx={{ mb: 2, minHeight: 40 }}>
+                              <Typography 
+                                variant="body2" 
+                                color="text.secondary" 
+                                sx={{ 
+                                  mb: { xs: 1.5, md: 2 }, 
+                                  minHeight: { xs: 'auto', md: 40 },
+                                  fontSize: { xs: '0.8rem', sm: '0.875rem', md: '0.9rem' },
+                                  lineHeight: 1.5,
+                                  display: '-webkit-box',
+                                  WebkitLineClamp: { xs: 3, md: 2 },
+                                  WebkitBoxOrient: 'vertical',
+                                  overflow: 'hidden',
+                                  textOverflow: 'ellipsis'
+                                }}
+                              >
                                 {task.task_description}
                               </Typography>
                             )}
                             {dueDate && (
-                              <Typography variant="caption" sx={{ 
-                                display: 'block', 
-                                mb: 2,
-                                color: isOverdue ? '#ef4444' : 'text.secondary',
-                                fontWeight: isOverdue ? 600 : 400
-                              }}>
+                              <Typography 
+                                variant="caption" 
+                                sx={{ 
+                                  display: 'block', 
+                                  mb: { xs: 1.5, md: 2 },
+                                  color: isOverdue ? '#ef4444' : 'text.secondary',
+                                  fontWeight: isOverdue ? 600 : 400,
+                                  fontSize: { xs: '0.7rem', sm: '0.75rem', md: '0.8rem' }
+                                }}
+                              >
                                 {isOverdue ? '⚠️ Overdue: ' : '📅 Due: '}{dueDate}
                               </Typography>
                             )}
@@ -2421,9 +2742,22 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
                               <Button
                                 variant="contained"
                                 onClick={() => handleTaskButtonClick(task)}
+                                fullWidth
                                 sx={{
                                   background: taskInfo.colors.button,
-                                  '&:hover': { background: taskInfo.colors.button, opacity: 0.9 }
+                                  color: 'white',
+                                  fontSize: { xs: '0.75rem', sm: '0.8rem', md: '0.875rem' },
+                                  py: { xs: 1, sm: 1.25, md: 1.5 },
+                                  px: { xs: 2, sm: 2.5, md: 3 },
+                                  fontWeight: 600,
+                                  textTransform: 'none',
+                                  borderRadius: { xs: 1.5, md: 2 },
+                                  '&:hover': { 
+                                    background: taskInfo.colors.button, 
+                                    opacity: 0.9,
+                                    transform: 'translateY(-1px)',
+                                    boxShadow: `0 4px 12px ${taskInfo.colors.button}40`
+                                  }
                                 }}
                               >
                                 {task.task_type === 'intake-form' ? 'Complete Form' :
@@ -2442,7 +2776,13 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
                                 sx={{ 
                                   backgroundColor: '#10b981',
                                   color: 'white',
-                                  fontWeight: 600
+                                  fontWeight: 600,
+                                  fontSize: { xs: '0.7rem', sm: '0.75rem', md: '0.875rem' },
+                                  height: { xs: 28, sm: 32, md: 36 },
+                                  width: '100%',
+                                  '& .MuiChip-icon': {
+                                    fontSize: { xs: '14px', sm: '15px', md: '16px' }
+                                  }
                                 }} 
                               />
                             )}
@@ -2453,7 +2793,13 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
                                 sx={{ 
                                   backgroundColor: '#ef4444',
                                   color: 'white',
-                                  fontWeight: 600
+                                  fontWeight: 600,
+                                  fontSize: { xs: '0.7rem', sm: '0.75rem', md: '0.875rem' },
+                                  height: { xs: 28, sm: 32, md: 36 },
+                                  width: '100%',
+                                  '& .MuiChip-icon': {
+                                    fontSize: { xs: '14px', sm: '15px', md: '16px' }
+                                  }
                                 }} 
                               />
                             )}
@@ -3135,6 +3481,135 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
               </Box>
             </Box>
           )}
+
+          {/* Submission Proofs Section - Premium/Premium+ Only */}
+          {isAuthenticated && isPremiumUser && (
+            <Box sx={{ mt: { xs: 4, md: 6 } }}>
+              <StyledCard sx={{ p: { xs: 2, sm: 3, md: 4 }, background: 'white' }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: { xs: 2, md: 3 } }}>
+                  <Typography
+                    variant="h5"
+                    sx={{
+                      fontFamily: "Rotunda Regular, sans-serif",
+                      fontWeight: 600,
+                      color: theme.palette.primary.main,
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: { xs: 1, sm: 2 },
+                      fontSize: { xs: '1.1rem', sm: '1.25rem', md: '1.5rem' }
+                    }}
+                  >
+                    <FileText size={20} style={{ width: 20, height: 20 }} />
+                    Submission Proofs
+                  </Typography>
+                </Box>
+
+                {submissionsLoading ? (
+                  <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
+                    <CircularProgress size={24} sx={{ color: theme.palette.secondary.main }} />
+                  </Box>
+                ) : submissionsError ? (
+                  <Box sx={{ 
+                    textAlign: 'center', 
+                    py: 4,
+                    color: theme.palette.error.main 
+                  }}>
+                    <Typography variant="body2">
+                      {submissionsError}
+                    </Typography>
+                  </Box>
+                ) : submissions.length === 0 ? (
+                  <Box sx={{ 
+                    textAlign: 'center', 
+                    py: 4,
+                    color: theme.palette.text.secondary 
+                  }}>
+                    <Typography variant="body2">
+                      No submission proofs available yet
+                    </Typography>
+                  </Box>
+                ) : (
+                  <TableContainer component={Paper} variant="outlined" sx={{ borderRadius: 2 }}>
+                    <Table>
+                      <TableHead>
+                        <TableRow sx={{ backgroundColor: theme.palette.grey[50] }}>
+                          <TableCell sx={{ fontWeight: 600, fontSize: { xs: '0.75rem', sm: '0.875rem' } }}>File Name</TableCell>
+                          <TableCell sx={{ fontWeight: 600, fontSize: { xs: '0.75rem', sm: '0.875rem' } }}>Added Date</TableCell>
+                          <TableCell sx={{ fontWeight: 600, fontSize: { xs: '0.75rem', sm: '0.875rem' } }} align="center">Actions</TableCell>
+                        </TableRow>
+                      </TableHead>
+                      <TableBody>
+                        {submissions.map((submission) => {
+                          // Convert UTC to EST
+                          const estDate = new Date(submission.created_at).toLocaleString('en-US', {
+                            timeZone: 'America/New_York',
+                            year: 'numeric',
+                            month: 'short',
+                            day: 'numeric',
+                            hour: '2-digit',
+                            minute: '2-digit'
+                          });
+
+                          return (
+                            <TableRow key={submission._id} hover>
+                              <TableCell sx={{ fontSize: { xs: '0.75rem', sm: '0.875rem' }, wordBreak: 'break-word' }}>
+                                {submission.file_name}
+                              </TableCell>
+                              <TableCell sx={{ fontSize: { xs: '0.75rem', sm: '0.875rem' } }}>
+                                {estDate}
+                              </TableCell>
+                              <TableCell align="center">
+                                <Box sx={{ display: 'flex', gap: 1, justifyContent: 'center' }}>
+                                  <Tooltip title="View">
+                                    <IconButton
+                                      size="small"
+                                      onClick={async () => {
+                                        // Fetch AIC name
+                                        if (submission.created_by) {
+                                          try {
+                                            const aicData = await getUserById(submission.created_by);
+                                            const aicUser = aicData?.user || aicData?.db_user || aicData;
+                                            setAicName(aicUser?.name || 'AIC');
+                                          } catch (error) {
+                                            setAicName('AIC');
+                                          }
+                                        } else {
+                                          setAicName('AIC');
+                                        }
+                                        setSelectedSubmission(submission);
+                                        setSubmissionViewerOpen(true);
+                                      }}
+                                      sx={{ color: theme.palette.primary.main }}
+                                    >
+                                      <Eye size={18} />
+                                    </IconButton>
+                                  </Tooltip>
+                                  <Tooltip title="Download">
+                                    <IconButton
+                                      size="small"
+                                      onClick={async () => {
+                                        const result = await downloadSubmission(submission._id, submission.file_name);
+                                        if (!result.success) {
+                                          console.error('Download failed:', result.error);
+                                        }
+                                      }}
+                                      sx={{ color: theme.palette.secondary.main }}
+                                    >
+                                      <Download size={18} />
+                                    </IconButton>
+                                  </Tooltip>
+                                </Box>
+                              </TableCell>
+                            </TableRow>
+                          );
+                        })}
+                      </TableBody>
+                    </Table>
+                  </TableContainer>
+                )}
+              </StyledCard>
+            </Box>
+          )}
         </Box>
       </Box>
 
@@ -3568,6 +4043,169 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
             }}
           >
             Close
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      {/* Submission Viewer Modal */}
+      <Dialog
+        open={submissionViewerOpen}
+        onClose={() => {
+          setSubmissionViewerOpen(false);
+          setSelectedSubmission(null);
+        }}
+        maxWidth="lg"
+        fullWidth
+        PaperProps={{
+          sx: {
+            borderRadius: 3,
+            maxHeight: { xs: '90vh', sm: '85vh' },
+            m: { xs: 2, sm: 4 }
+          }
+        }}
+      >
+        <DialogTitle sx={{ 
+          fontFamily: "Rotunda Regular, sans-serif",
+          fontWeight: 600,
+          color: theme.palette.primary.main,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 1,
+          fontSize: { xs: '1.1rem', sm: '1.25rem', md: '1.5rem' },
+          px: { xs: 2, sm: 3 },
+          py: { xs: 1.5, sm: 2 }
+        }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 0.5, sm: 1 } }}>
+            <FileText size={20} />
+            Submission Proof
+          </Box>
+          <IconButton
+            onClick={() => {
+              setSubmissionViewerOpen(false);
+              setSelectedSubmission(null);
+            }}
+            size="small"
+            sx={{
+              color: theme.palette.text.secondary,
+              '&:hover': {
+                backgroundColor: 'rgba(0, 0, 0, 0.04)'
+              }
+            }}
+          >
+            <X size={20} />
+          </IconButton>
+        </DialogTitle>
+        <DialogContent sx={{ p: { xs: 2, sm: 3 } }}>
+          {selectedSubmission && (
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+              {/* Image Preview */}
+              <Box sx={{ 
+                width: '100%', 
+                display: 'flex', 
+                justifyContent: 'center',
+                backgroundColor: theme.palette.grey[50],
+                borderRadius: 2,
+                p: 2,
+                minHeight: 300
+              }}>
+                <img
+                  src={selectedSubmission.file_url}
+                  alt={selectedSubmission.file_name}
+                  style={{
+                    maxWidth: '100%',
+                    maxHeight: '60vh',
+                    objectFit: 'contain',
+                    borderRadius: 8
+                  }}
+                />
+              </Box>
+
+              {/* Submission Details */}
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                <Box>
+                  <Typography variant="caption" color="text.secondary" sx={{ fontSize: { xs: '0.7rem', sm: '0.75rem' } }}>
+                    File Name
+                  </Typography>
+                  <Typography variant="body2" sx={{ fontWeight: 500, fontSize: { xs: '0.875rem', sm: '1rem' }, wordBreak: 'break-word' }}>
+                    {selectedSubmission.file_name}
+                  </Typography>
+                </Box>
+
+                <Box>
+                  <Typography variant="caption" color="text.secondary" sx={{ fontSize: { xs: '0.7rem', sm: '0.75rem' } }}>
+                    Uploaded Date
+                  </Typography>
+                  <Typography variant="body2" sx={{ fontWeight: 500, fontSize: { xs: '0.875rem', sm: '1rem' } }}>
+                    {new Date(selectedSubmission.created_at).toLocaleString('en-US', {
+                      timeZone: 'America/New_York',
+                      year: 'numeric',
+                      month: 'long',
+                      day: 'numeric',
+                      hour: '2-digit',
+                      minute: '2-digit'
+                    })} (EST)
+                  </Typography>
+                </Box>
+
+                {selectedSubmission.notes && (
+                  <Box>
+                    <Typography variant="caption" color="text.secondary" sx={{ fontSize: { xs: '0.7rem', sm: '0.75rem' } }}>
+                      Notes
+                    </Typography>
+                    <Typography variant="body2" sx={{ fontSize: { xs: '0.875rem', sm: '1rem' }, wordBreak: 'break-word' }}>
+                      {selectedSubmission.notes}
+                    </Typography>
+                  </Box>
+                )}
+
+                <Box>
+                  <Typography variant="caption" color="text.secondary" sx={{ fontSize: { xs: '0.7rem', sm: '0.75rem' } }}>
+                    Uploaded By
+                  </Typography>
+                  <Typography variant="body2" sx={{ fontWeight: 500, fontSize: { xs: '0.875rem', sm: '1rem' } }}>
+                    {aicName || 'AIC'}
+                  </Typography>
+                </Box>
+              </Box>
+            </Box>
+          )}
+        </DialogContent>
+        <DialogActions sx={{ p: { xs: 2, sm: 3 }, pt: { xs: 1, sm: 1 } }}>
+          <Button
+            onClick={() => {
+              setSubmissionViewerOpen(false);
+              setSelectedSubmission(null);
+            }}
+            sx={{
+              color: theme.palette.text.secondary,
+              fontWeight: 600,
+              borderRadius: 2
+            }}
+          >
+            Close
+          </Button>
+          <Button
+            variant="contained"
+            startIcon={<Download size={16} />}
+            onClick={async () => {
+              if (selectedSubmission) {
+                const result = await downloadSubmission(selectedSubmission._id, selectedSubmission.file_name);
+                if (!result.success) {
+                  console.error('Download failed:', result.error);
+                }
+              }
+            }}
+            sx={{
+              background: theme.palette.primary.main,
+              '&:hover': {
+                background: theme.palette.primary.dark
+              },
+              fontWeight: 600,
+              borderRadius: 2
+            }}
+          >
+            Download
           </Button>
         </DialogActions>
       </Dialog>
