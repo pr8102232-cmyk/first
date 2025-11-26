@@ -218,6 +218,43 @@ export class FirstStepUserDashboardService {
       throw error;
     }
   }
+
+  /**
+   * Update job description
+   * 
+   * @param jobId - The job ID
+   * @param jobDescription - The new job description
+   * @returns Update result
+   */
+  static async updateJobDescription(jobId: string, jobDescription: string) {
+    try {
+      console.log('🔄 FirstStepUserDashboardService: Updating job description:', { jobId });
+      
+      const response = await fetch(`${this.API_BASE_URL}/api/jobs/updateDescription`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          jobId,
+          jobDescription
+        }),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || errorData.error || 'Failed to update job description');
+      }
+
+      const data = await response.json();
+      console.log('✅ FirstStepUserDashboardService: Job description updated successfully:', data);
+      
+      return data;
+    } catch (error) {
+      console.error('❌ FirstStepUserDashboardService: Error updating job description:', error);
+      throw error;
+    }
+  }
 }
 
 export default FirstStepUserDashboardService;

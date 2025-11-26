@@ -727,7 +727,7 @@ const InterviewPrepDashboard: React.FC = () => {
 
       {/* Main Content */}
       <Box sx={{ p: { xs: 2, sm: 3, md: 4 }, width: '100%', pt: { xs: 6, md: 8 } }}>
-        <Container maxWidth="lg" sx={{ px: { xs: 2, md: 0 } }}>
+        <Container maxWidth="xl" sx={{ px: { xs: 2, md: 0 }, maxWidth: '100%' }}>
           
           {/* Premium Status Banner */}
           {!isPremiumUser && (
@@ -778,10 +778,10 @@ const InterviewPrepDashboard: React.FC = () => {
               lg: 'repeat(4, 1fr)',
               xl: 'repeat(4, 1fr)'
             },
-            gap: { xs: 3, md: 3 },
+            gap: { xs: 3, md: 3, lg: 4, xl: 5 },
             width: '100%',
             maxWidth: '100%',
-            mt: { xs: 6, md: 10 },
+            mt: { xs: 1, md: 2 },
             mb: { xs: 4, md: 6 },
             scrollMarginTop: '100px',
             position: 'relative'

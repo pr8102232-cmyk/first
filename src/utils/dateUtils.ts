@@ -1,4 +1,4 @@
-/**
+/** 
  * Converts a date to BST (British Summer Time) ISO timestamp string
  * This ensures all timestamps sent to the backend are in BST timezone
  * 
@@ -15,6 +15,7 @@ export const dateToBSTISO = (date: Date | string): string => {
   
   // Handle string input (YYYY-MM-DD format)
   if (typeof date === 'string') {
+    
     // Parse the date string and create a Date object
     const [year, month, day] = date.split('-').map(Number);
     dateObj = new Date(year, month - 1, day);
@@ -41,10 +42,10 @@ export const dateToBSTISO = (date: Date | string): string => {
   const [day, month, year] = datePart.split('/').map(Number);
   const [hour, minute, second] = timePart.split(':').map(Number);
   
-  // Create a date object representing this exact time in BST
-  // We need to create it in UTC but representing the BST time
-  // The trick: create a date string and let JavaScript handle the conversion
-  // But we need to account for the BST offset
+// Create a date object representing this exact time in BST
+//   We need to create it in UTC but representing the BST time
+//   The trick: create a date string and let JavaScript handle the conversion
+//   But we need to account for the BST offset
   
   // Get the actual BST offset for this specific date
   // Create a test date to determine if we're in BST (UTC+1) or GMT (UTC+0)

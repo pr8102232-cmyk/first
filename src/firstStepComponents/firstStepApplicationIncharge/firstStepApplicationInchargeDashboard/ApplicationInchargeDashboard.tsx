@@ -49,6 +49,7 @@ import { fetchApplicationInchargeUsers, addJobIdsForUser } from '../../../firstS
 import type { AppDispatch } from '../../../firstStepStore/firstStepStore';
 import { FirstStepBannerService, Banner } from '../../../firstStepServices/firstStepBannerService';
 import BannerComponent from '../../firstStepCommon/Banner';
+import { FirstStepApplicationInchargeService } from '../../../firstStepServices/firstStepApplicationInchargeService';
 
 const fadeIn = keyframes`
   from {
@@ -198,6 +199,18 @@ const AdminDashboard: React.FC = () => {
   const [bannersLoading, setBannersLoading] = useState(false);
   const [dismissedBanners, setDismissedBanners] = useState<Set<string>>(new Set());
 
+  // Jobs Applied Today state
+  interface UserJobCount {
+    userId: string;
+    userName: string;
+    userEmail: string;
+    userAvatar: string;
+    jobsAppliedToday: number;
+    target: number;
+  }
+  const [jobsAppliedTodayData, setJobsAppliedTodayData] = useState<UserJobCount[]>([]);
+  const [jobsAppliedTodayLoading, setJobsAppliedTodayLoading] = useState(false);
+
   // Fetch users from Redux on component mount (only users with role 'user')
   // Wait for backendUser to be loaded so we can get the Application Incharge user ID
   useEffect(() => {
@@ -235,6 +248,34 @@ const AdminDashboard: React.FC = () => {
     };
     
     fetchBanners();
+  }, [backendUser?.user_id, backendUser?.id, backendUser?.sub]);
+
+  // Fetch jobs applied today for AIC's users
+  useEffect(() => {
+    const fetchJobsAppliedToday = async () => {
+      const aicUserId = backendUser?.user_id || 
+                        backendUser?.id || 
+                        backendUser?.sub;
+      
+      if (aicUserId) {
+        try {
+          console.log('📊 ApplicationInchargeDashboard: Fetching jobs applied today for AIC:', aicUserId);
+          setJobsAppliedTodayLoading(true);
+          const result = await FirstStepApplicationInchargeService.getJobsAppliedTodayForAIC(aicUserId);
+          console.log('✅ ApplicationInchargeDashboard: Jobs applied today fetched:', result);
+          setJobsAppliedTodayData(result?.users || []);
+        } catch (error) {
+          console.error('❌ ApplicationInchargeDashboard: Error fetching jobs applied today:', error);
+          setJobsAppliedTodayData([]);
+        } finally {
+          setJobsAppliedTodayLoading(false);
+        }
+      } else {
+        console.log('⚠️ ApplicationInchargeDashboard: Cannot fetch jobs applied today - missing AIC user ID');
+      }
+    };
+    
+    fetchJobsAppliedToday();
   }, [backendUser?.user_id, backendUser?.id, backendUser?.sub]);
 
   // Block body scroll when banners are visible
@@ -754,6 +795,18 @@ const AdminDashboard: React.FC = () => {
       console.log('🔄 Refreshing users data after job assignment...');
       await dispatch(fetchApplicationInchargeUsers({ limit: 100, skip: 0, roleFilter: 'user' }));
       
+      // Refresh jobs applied today data
+      console.log('🔄 Refreshing jobs applied today data...');
+      const aicUserId = backendUser?.user_id || backendUser?.id || backendUser?.sub;
+      if (aicUserId) {
+        try {
+          const result = await FirstStepApplicationInchargeService.getJobsAppliedTodayForAIC(aicUserId);
+          setJobsAppliedTodayData(result?.users || []);
+        } catch (error) {
+          console.error('Error refreshing jobs applied today:', error);
+        }
+      }
+      
     } catch (error: any) {
       console.error('❌ Error adding Job IDs:', error);
       
@@ -1027,6 +1080,180 @@ const AdminDashboard: React.FC = () => {
           </Box>
         </Box>
       </StyledCard>
+
+      {/* Jobs Applied Today Card */}
+      <StyledCard sx={{ p: { xs: 2, sm: 3, md: 4 }, mb: { xs: 3, md: 4 }, background: 'white' }}>
+        <Box sx={{ 
+          display: 'flex', 
+          flexDirection: { xs: 'column', sm: 'row' },
+          justifyContent: 'space-between', 
+          alignItems: { xs: 'flex-start', sm: 'center' },
+          gap: { xs: 2, sm: 0 },
+          mb: { xs: 2, md: 3 } 
+        }}>
+          <Typography 
+            variant="h4"
+            sx={{ 
+              fontFamily: "Rotunda Regular, sans-serif",
+              color: theme.palette.primary.main,
+              fontWeight: 700,
+              fontSize: { xs: '1.25rem', sm: '1.75rem', md: '2.125rem' }            }}          >
+            📊 Jobs Applied Today
+          </Typography>
+          <Button
+            variant="outlined"
+            startIcon={<RefreshCw size={16} />}
+            onClick={async () => {
+              const aicUserId = backendUser?.user_id || backendUser?.id || backendUser?.sub;
+              if (aicUserId) {
+                setJobsAppliedTodayLoading(true);
+                try {
+                  const result = await FirstStepApplicationInchargeService.getJobsAppliedTodayForAIC(aicUserId);
+                  setJobsAppliedTodayData(result?.users || []);
+                } catch (error) {
+                  console.error('Error refreshing jobs applied today:', error);
+                } finally {
+                  setJobsAppliedTodayLoading(false);
+                }
+              }
+            }}
+            disabled={jobsAppliedTodayLoading}
+            sx={{
+              borderColor: theme.palette.primary.main,
+              color: theme.palette.primary.main,
+              fontSize: { xs: '0.8rem', sm: '0.875rem' },
+              px: { xs: 2, sm: 3 },
+              py: { xs: 0.75, sm: 1 },
+              '&:hover': {
+                borderColor: theme.palette.primary.dark,
+                backgroundColor: theme.palette.primary.light + '10'
+              }
+            }}
+          >
+            {jobsAppliedTodayLoading ? 'Loading...' : 'Refresh'}
+          </Button>
+        </Box>
+
+        {jobsAppliedTodayLoading ? (
+          <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', py: 8 }}>
+            <CircularProgress />
+          </Box>
+        ) : jobsAppliedTodayData.length === 0 ? (
+          <Alert severity="info" sx={{ mb: 2 }}>
+            No users assigned to you yet. Users will appear here once they are assigned to your account.
+          </Alert>
+        ) : (
+          <Box sx={{ 
+            display: 'grid', 
+            gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', lg: 'repeat(4, 1fr)' },
+            gap: { xs: 1.5, sm: 2 } 
+          }}>
+            {jobsAppliedTodayData.map((user) => {
+              const percentage = Math.min((user.jobsAppliedToday / user.target) * 100, 100);
+              const isOnTrack = user.jobsAppliedToday >= user.target;
+              const isWarning = user.jobsAppliedToday < user.target && user.jobsAppliedToday >= user.target * 0.5;
+
+              return (
+                <Box
+                  key={user.userId}
+                  sx={{
+                    p: { xs: 1.5, sm: 2 },
+                    borderRadius: 2,
+                    background: 'linear-gradient(135deg, #ffffff 0%, #f8fafc 100%)',
+                    border: `2px solid ${'#10b981'}`,
+                    transition: 'all 0.3s ease',
+                    '&:hover': {
+                      transform: 'translateY(-2px)',
+                      boxShadow: '0 8px 16px rgba(0, 0, 0, 0.08)',
+                    }
+                  }}
+                >
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 1.5 }}>
+                    <Avatar 
+                      src={user.userAvatar} 
+                      sx={{ 
+                        width: { xs: 32, sm: 36 },
+                        height: { xs: 32, sm: 36 },
+                        border: `2px solid ${'#10b981'}`
+                      }} 
+                    />
+                    <Box sx={{ flexGrow: 1, minWidth: 0 }}>
+                      <Typography 
+                        variant="h6" 
+                        sx={{ 
+                          fontWeight: 600,
+                          fontSize: { xs: '0.875rem', sm: '0.95rem' },
+                          color: theme.palette.text.primary,
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis',
+                          whiteSpace: 'nowrap'
+                        }}
+                      >
+                        {user.userName}
+                      </Typography>
+                      <Typography 
+                        variant="caption" 
+                        sx={{ 
+                          color: theme.palette.text.secondary,
+                          fontSize: { xs: '0.7rem', sm: '0.75rem' },
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis',
+                          whiteSpace: 'nowrap',
+                          display: 'block'
+                        }}
+                      >
+                        {user.userEmail}
+                      </Typography>
+                    </Box>
+                  </Box>
+
+                  <Box sx={{ mb: 0 }}>
+                    <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', mb: 0.5 }}>
+                      <Typography 
+                        variant="h4" 
+                        sx={{ 
+                          fontWeight: 700,
+                          fontSize: { xs: '1.5rem', sm: '1.75rem' },
+                          color: '#10b981'
+                        }}
+                      >
+                        {user.jobsAppliedToday} / {user.target}
+                      </Typography>
+                      <Typography 
+                        variant="body2" 
+                        sx={{ 
+                          color: theme.palette.text.secondary,
+                          fontSize: { xs: '0.875rem', sm: '1rem' },
+                          fontWeight: 500
+                        }}
+                      >
+                        
+                      </Typography>
+                    </Box>
+                    <LinearProgress 
+                      variant="determinate" 
+                      value={percentage}
+                      sx={{
+                        height: 6,
+                        borderRadius: 3,
+                        backgroundColor: theme.palette.grey[200],
+                        '& .MuiLinearProgress-bar': {
+                          borderRadius: 3,
+                          backgroundColor: '#10b981',
+                          transition: 'all 0.3s ease'
+                        }
+                      }}
+                    />
+                  </Box>
+
+                 
+                </Box>
+              );
+            })}
+          </Box>
+        )}
+      </StyledCard>
+
 {/*  
       Admin-specific sections showing "Not Applicable"
       <StyledCard sx={{ p: 4, mb: 4, background: 'white' }}>

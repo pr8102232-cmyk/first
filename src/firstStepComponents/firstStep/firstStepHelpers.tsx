@@ -18,6 +18,7 @@ import JobCollectorProfile from "../firstStepJobCollector/Profile/JobCollectorPr
 import SuperAdminDashboard from "../firstStepSuperAdmin/SuperAdminDashboard/SuperAdminDashboard";
 import UserDashboardAutomations from "../firstStepSuperAdmin/UserDashboardAutomations/UserDashboardAutomations";
 import CommunicationNotifications from "../firstStepSuperAdmin/CommunicationNotifications/CommunicationNotifications";
+import AICDashboard from "../firstStepSuperAdmin/AIC_controls/AIC_controls";
 import ApplyJobsPage from "../firstStepApplicationIncharge/firstStepApplyJobs/ApplyJobsPage";
 import ResumeAccess from "../firstStepUser/firstStepQuickActions/firstStepResumeAccess/ResumeAccess";
 import AppliedJobs from "../firstStepUser/firstStepQuickActions/firstStepAppliedJobs/AppliedJobs";
@@ -147,6 +148,11 @@ console.log(' AuthGuard:', typeof FirstStepAuthGuard !== 'undefined');
             path: "super-admin/communications",
             Component: () => <FirstStepAuthGuard Component={CommunicationNotifications} />,
             errorElement: <div>Error loading communications page</div>,
+          },
+          {
+            path: "super-admin/aic-dashboard",
+            Component: () => <FirstStepAuthGuard Component={AICDashboard} />,
+            errorElement: <div>Error loading AIC dashboard</div>,
           },
           {
             path: "interview-prep",

@@ -26,8 +26,6 @@ import {
   Lock,
   X,
   CheckCircle,
-  Clock,
-  AlertCircle,
   AlertTriangle,
   Info
 } from 'lucide-react';
@@ -51,6 +49,7 @@ import Pricing from '../../firstStepMarketing/Pricing';
 import CTA from '../../firstStepMarketing/CTA';
 import Footer from '../../firstStepMarketing/Footer';
 import WhatsAppButton from '../../firstStepMarketing/WhatsAppButton';
+import './Ribbon.css';
 
 const fadeIn = keyframes`
   from {
@@ -71,6 +70,44 @@ const pulse = keyframes`
     transform: scale(1.05);
   }
   100% {
+    transform: scale(1);
+  }
+`;
+
+const float = keyframes`
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-20px);
+  }
+`;
+
+const premiumGlow = keyframes`
+  0%, 100% {
+    box-shadow: 0 0 20px rgba(2, 51, 69, 0.4), 0 0 40px rgba(79, 179, 169, 0.3);
+  }
+  50% {
+    box-shadow: 0 0 30px rgba(2, 51, 69, 0.6), 0 0 60px rgba(79, 179, 169, 0.5);
+  }
+`;
+
+const rotateRing = keyframes`
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+`;
+
+const sparkle = keyframes`
+  0%, 100% {
+    opacity: 0;
+    transform: scale(0);
+  }
+  50% {
+    opacity: 1;
     transform: scale(1);
   }
 `;
@@ -142,6 +179,99 @@ const PremiumLockOverlay = styled(Box)(() => ({
   },
   '& > *': {
     pointerEvents: 'auto', // Re-enable pointer events for lock icon and text
+  },
+}));
+
+const GradientBlob = styled(Box)(({ theme }) => ({
+  position: 'absolute',
+  borderRadius: '50%',
+  filter: 'blur(80px)',
+  opacity: 0.6,
+  animation: `${float} 6s ease-in-out infinite`,
+  '&:nth-of-type(1)': {
+    width: '400px',
+    height: '400px',
+    background: `linear-gradient(135deg, ${theme.palette.primary.main}, ${theme.palette.primary.dark})`,
+    top: '-100px',
+    right: '-100px',
+    animationDelay: '0s',
+  },
+  '&:nth-of-type(2)': {
+    width: '300px',
+    height: '300px',
+    background: `linear-gradient(135deg, ${theme.palette.secondary.main}, ${theme.palette.secondary.dark})`,
+    bottom: '-50px',
+    right: '100px',
+    animationDelay: '2s',
+  },
+  '&:nth-of-type(3)': {
+    width: '250px',
+    height: '250px',
+    background: `linear-gradient(135deg, #4fb3a9, #357a7a)`,
+    top: '50%',
+    right: '10%',
+    animationDelay: '4s',
+  },
+}));
+
+const VisualCard = styled(Box)(() => ({
+  width: '100%',
+  height: '100%',
+  minHeight: '400px',
+  maxHeight: '600px',
+  borderRadius: 16,
+  position: 'relative',
+  overflow: 'hidden',
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+}));
+
+const BlobShape = styled(Box)(({ theme }) => ({
+  position: 'absolute',
+  borderRadius: '30% 70% 70% 30% / 30% 30% 70% 70%',
+  opacity: 0.3,
+  animation: `${float} 8s ease-in-out infinite`,
+  '&:nth-of-type(1)': {
+    width: '200px',
+    height: '200px',
+    background: `linear-gradient(135deg, ${theme.palette.primary.main}, ${theme.palette.primary.dark})`,
+    top: '10%',
+    left: '10%',
+    animationDelay: '0s',
+  },
+  '&:nth-of-type(2)': {
+    width: '150px',
+    height: '150px',
+    background: `linear-gradient(135deg, ${theme.palette.secondary.main}, ${theme.palette.secondary.dark})`,
+    bottom: '20%',
+    right: '15%',
+    animationDelay: '2s',
+  },
+  '&:nth-of-type(3)': {
+    width: '180px',
+    height: '180px',
+    background: 'linear-gradient(135deg, #4fb3a9, #357a7a)',
+    top: '50%',
+    left: '50%',
+    transform: 'translate(-50%, -50%)',
+    animationDelay: '4s',
+  },
+  '&:nth-of-type(4)': {
+    width: '120px',
+    height: '120px',
+    background: `linear-gradient(135deg, ${theme.palette.primary.light}, ${theme.palette.primary.main})`,
+    top: '70%',
+    left: '20%',
+    animationDelay: '6s',
+  },
+  '&:nth-of-type(5)': {
+    width: '100px',
+    height: '100px',
+    background: `linear-gradient(135deg, ${theme.palette.secondary.light}, ${theme.palette.secondary.main})`,
+    bottom: '10%',
+    left: '60%',
+    animationDelay: '8s',
   },
 }));
 
@@ -262,6 +392,23 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
 
   // Check if user has premium subscription
   const isPremiumUser = ['Premium Plan', 'Elite', 'Essentials', 'Premium'].includes(directPremiumSubscription?.type);
+  
+  // Get plan name for ribbon display
+  const getPlanName = () => {
+    const planType = directPremiumSubscription?.type;
+    if (planType === 'Premium Plan' || planType === 'Premium') {
+      return 'Premium';
+    }
+    if (planType === 'Elite') {
+      return 'Elite';
+    }
+    if (planType === 'Essentials') {
+      return 'Essentials';
+    }
+    return null;
+  };
+  
+  const planName = getPlanName();
   
   // Calculate subscription progress based on start and end dates
   const getSubscriptionProgress = () => {
@@ -1491,43 +1638,175 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
         </Modal>
       )}
 
-      {/* Hero Section with Teal Background */}
+      {/* Hero Section with Welcome Card */}
       <Box sx={{
-        background: `linear-gradient(135deg, ${theme.palette.primary.main} 0%, ${theme.palette.primary.dark} 100%)`,
-        color: 'white',
+        background: 'linear-gradient(135deg, #f8fafc 0%, #ffffff 100%)',
         p: { xs: 3, md: 6 },
         pb: { xs: 4, md: 8 },
-        mt: isAuthenticated && userBanners.length > 0 ? 0 : 0
+        mt: isAuthenticated && userBanners.length > 0 ? 0 : 0,
+        position: 'relative',
+        overflow: 'visible',
       }}>
-        <Box sx={{ maxWidth: '1200px', mx: 'auto' }}>
-          <Box sx={{ mb: 4 }}>
-            <Typography
-              variant="h2"
-              sx={{
-                fontFamily: "Rotunda Regular, sans-serif",
-                fontWeight: 700,
-                mb: 2,
-                fontSize: { xs: '1.75rem', sm: '2.25rem', md: '3rem' }
-              }}
-            >
-              Welcome back, {userName.split(' ')[0]}!
-            </Typography>
-            <Typography
-              variant="h5"
-              sx={{
-                color: 'rgba(255, 255, 255, 0.9)',
-                fontWeight: 400,
-                mb: 4,
-                maxWidth: '600px',
-                fontSize: { xs: '1rem', sm: '1.25rem', md: '1.5rem' }
-              }}
-            >
-              Your personalized dashboard to track your job search progress,          
-              learn new skills, practice for interviews, and stay ahead — all in one place.
-            </Typography>
+        {/* Subscription Plan Ribbon - Top Right Corner */}
+        {isPremiumUser && planName && (
+          <Box
+            sx={{
+              position: 'absolute',
+              top: { xs: 16, md: 24 },
+              right: { xs: 16, md: 24 },
+              zIndex: 10,
+            }}
+          >
+            <div className="ribbon">
+              {planName}
+            </div>
           </Box>
+        )}
+        <GradientBlob />
+        <GradientBlob />
+        <GradientBlob />
+        <Box sx={{ maxWidth: '1200px', mx: 'auto', position: 'relative', zIndex: 1 }}>
+          <Box sx={{ 
+            display: 'flex', 
+            flexDirection: { xs: 'column', md: 'row' },
+            gap: { xs: 3, md: 4 },
+            alignItems: 'center',
+            justifyContent: 'flex-start',
+          }}>
+            {/* Left Column - Content */}
+            <Box sx={{ 
+              flex: { xs: 1, md: '0 0 45%' },
+              width: { xs: '100%', md: '45%' },
+              animation: `${fadeIn} 0.8s ease-out`,
+            }}>
+              <Typography
+                variant="h1"
+                sx={{
+                  fontFamily: "Rotunda Regular, sans-serif",
+                  fontWeight: 700,
+                  fontSize: { xs: '1.75rem', sm: '2.25rem', md: '2.75rem', lg: '3.25rem' },
+                  lineHeight: 1.2,
+                  color: theme.palette.text.primary,
+                  mb: 2.5,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'flex-start',
+                }}
+              >
+                <Box component="span" sx={{ whiteSpace: { xs: 'normal', sm: 'nowrap' } }}>
+                  Welcome back,
+                </Box>
+                <Box component="span" sx={{ color: theme.palette.primary.main, whiteSpace: { xs: 'normal', sm: 'nowrap' } }}>
+                  {userName.split(' ')[0]}!
+                </Box>
+              </Typography>
 
+              <Typography
+                variant="h6"
+                sx={{
+                  color: theme.palette.text.secondary,
+                  fontSize: { xs: '0.875rem', sm: '1rem', md: '1.125rem' },
+                  lineHeight: 1.6,
+                  mb: { xs: 2.5, md: 3.5 },
+                  fontWeight: 400,
+                }}
+              >
+                Your personalized dashboard to track your job search progress, learn new skills, practice for interviews, and stay ahead — all in one place.
+              </Typography>
 
+              <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
+                <Button
+                  variant="contained"
+                  size="large"
+                  endIcon={<ArrowRight size={18} />}
+                  onClick={() => {
+                    const profileSection = document.getElementById('profile-section');
+                    if (profileSection) {
+                      const offset = 80;
+                      const elementPosition = profileSection.getBoundingClientRect().top;
+                      const offsetPosition = elementPosition + window.pageYOffset - offset;
+                      window.scrollTo({
+                        top: offsetPosition,
+                        behavior: 'smooth'
+                      });
+                    }
+                  }}
+                  sx={{
+                    background: `linear-gradient(135deg, ${theme.palette.primary.main}, ${theme.palette.primary.dark})`,
+                    color: 'white',
+                    fontSize: { xs: '0.875rem', sm: '1rem' },
+                    py: { xs: 1.5, sm: 1.5 },
+                    borderRadius: 2,
+                    textTransform: 'none',
+                    fontWeight: 600,
+                    '&:hover': {
+                      background: `linear-gradient(135deg, ${theme.palette.primary.dark}, ${theme.palette.primary.main})`,
+                      transform: 'translateY(-2px)',
+                      boxShadow: '0 8px 20px rgba(0, 0, 0, 0.15)',
+                    },
+                  }}
+                  fullWidth={false}
+                >
+                  Explore Dashboard
+                </Button>
+              </Box>
+            </Box>
+
+            {/* Right Column - Visual */}
+            <Box sx={{ 
+              flex: { xs: 1, md: '0 0 50%' },
+              width: { xs: '100%', md: '50%' },
+              animation: `${fadeIn} 1s ease-out`, 
+              animationDelay: '0.2s',
+              ml: { md: '15%' },
+              pl: { md: 1 },
+              pr: { md: 10 },
+              mt: { xs: 2, md: 0 }
+            }}>
+              <VisualCard sx={{ minHeight: { xs: '300px', sm: '400px' } }}>
+                <BlobShape />
+                <BlobShape />
+                <BlobShape />
+                <BlobShape />
+                <BlobShape />
+                
+                {/* Icon in center */}
+                <Box
+                  sx={{
+                    position: 'relative',
+                    zIndex: 2,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  <Box
+                    sx={{
+                      width: { xs: 80, sm: 100, md: 120 },
+                      height: { xs: 80, sm: 100, md: 120 },
+                      borderRadius: '50%',
+                    
+                      display: 'flex',
+                      alignItems: 'center',
+                      opacity: 0.6,
+                      justifyContent: 'center',
+                      animation: `${float} 8s ease-in-out infinite`,
+  '&:nth-of-type(1)': {
+    width: '100px',
+    height: '100px',
+    background: `linear-gradient(135deg, ${theme.palette.primary.main}, ${theme.palette.secondary.main})`,top: '10%',
+    left: '10%',
+    animationDelay: '0s',
+  },
+                      border: `2px solid ${theme.palette.primary.light}`,
+                      
+                    }}
+                  >
+                  </Box>
+                </Box>
+              </VisualCard>
+            </Box>
+          </Box>
         </Box>
       </Box>
 
@@ -1535,20 +1814,105 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
       <Box sx={{ p: { xs: 3, md: 6 }, mt: -4 }}>
         <Box sx={{ maxWidth: '1200px', mx: 'auto' }}>
 
-          {/* Profile Section - Moved to Top */}
-          <StyledCard sx={{ p: { xs: 2, sm: 3, md: 4 }, mb: { xs: 4, md: 6 }, background: 'white' }}>
-            <Typography
-              variant="h4"
-              sx={{
-                fontFamily: "Rotunda Regular, sans-serif",
-                color: theme.palette.primary.main,
-                fontWeight: 700,
-                mb: 3,
-                fontSize: { xs: '1.5rem', sm: '2rem', md: '2.5rem' }
-              }}
-            >
-              Your Profile
-            </Typography>
+          {/* Profile Section - Moved to Top - Only show for non-premium users */}
+          {!isPremiumUser && (
+          <StyledCard 
+            id="profile-section" 
+            sx={{ 
+              p: { xs: 3, sm: 4, md: 5 }, 
+              mb: { xs: 4, md: 6 }, 
+              background: isPremiumUser 
+                ? `linear-gradient(135deg, 
+                    rgba(255, 255, 255, 1) 0%, 
+                    rgba(248, 250, 252, 1) 50%, 
+                    rgba(241, 245, 249, 1) 100%)`
+                : 'white',
+              position: 'relative',
+              overflow: 'visible',
+              border: isPremiumUser 
+                ? `2px solid ${theme.palette.primary.main}15` 
+                : '1px solid rgba(226, 232, 240, 0.8)',
+              '&::before': isPremiumUser ? {
+                content: '""',
+                position: 'absolute',
+                top: 0,
+                left: 0,
+                right: 0,
+                height: '6px',
+                background: `linear-gradient(90deg, 
+                  ${theme.palette.primary.main}, 
+                  ${theme.palette.secondary.main}, 
+                  #10b981)`,
+                borderRadius: '6px 6px 0 0',
+              } : {},
+              '&::after': isPremiumUser ? {
+                content: '""',
+                position: 'absolute',
+                top: -20,
+                right: -20,
+                width: 100,
+                height: 100,
+                background: `radial-gradient(circle, ${theme.palette.secondary.main}15 0%, transparent 70%)`,
+                borderRadius: '50%',
+                filter: 'blur(20px)',
+                animation: `${float} 6s ease-in-out infinite`,
+                zIndex: -1,
+              } : {},
+            }}
+          >
+            {/* Decorative Corner Elements for Premium */}
+            {isPremiumUser && (
+              <>
+                <Box
+                  sx={{
+                    position: 'absolute',
+                    top: 20,
+                    left: 20,
+                    width: 40,
+                    height: 40,
+                    borderLeft: `3px solid ${theme.palette.primary.main}40`,
+                    borderTop: `3px solid ${theme.palette.primary.main}40`,
+                    borderRadius: '8px 0 0 0',
+                  }}
+                />
+                <Box
+                  sx={{
+                    position: 'absolute',
+                    bottom: 20,
+                    right: 20,
+                    width: 40,
+                    height: 40,
+                    borderRight: `3px solid ${theme.palette.secondary.main}40`,
+                    borderBottom: `3px solid ${theme.palette.secondary.main}40`,
+                    borderRadius: '0 0 8px 0',
+                  }}
+                />
+              </>
+            )}
+
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 3 }}>
+              <Box
+              >
+               
+              </Box>
+              <Typography
+                variant="h4"
+                sx={{
+                  fontFamily: "Rotunda Regular, sans-serif",
+                  color: theme.palette.primary.main,
+                  fontWeight: 700,
+                  fontSize: { xs: '1.25rem', sm: '1.75rem', md: '2.125rem' },
+                  background: isPremiumUser 
+                    ? `linear-gradient(135deg, ${theme.palette.primary.main}, ${theme.palette.secondary.main})`
+                    : 'none',
+                  WebkitBackgroundClip: isPremiumUser ? 'text' : 'none',
+                  WebkitTextFillColor: isPremiumUser ? 'transparent' : 'inherit',
+                  backgroundClip: isPremiumUser ? 'text' : 'none',
+                }}
+              >
+                Your Profile
+              </Typography>
+            </Box>
             
             <Box sx={{ 
               display: 'flex', 
@@ -1557,74 +1921,325 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
               gap: { xs: 2, sm: 4 }, 
               mb: 4 
             }}>
-              <Avatar
-                sx={{
-                  width: { xs: 80, sm: 100 },
-                  height: { xs: 80, sm: 100 },
-                  border: `4px solid ${theme.palette.secondary.main}`,
-                }}
-                src={userPicture}
-                alt={userName}
-              />
-              <Box sx={{ flexGrow: 1, textAlign: { xs: 'center', sm: 'left' }, width: '100%' }}>
-                <Typography
-                  variant="h4"
+              {isPremiumUser ? (
+                <Box
                   sx={{
-                    fontFamily: "Rotunda Regular, sans-serif",
-                    color: theme.palette.text.primary,
-                    fontWeight: 700,
-                    mb: 1,
-                    fontSize: { xs: '1.5rem', sm: '2rem' }
+                    position: 'relative',
+                    display: 'inline-block',
                   }}
                 >
-                  {userName}
-                </Typography>
-                <Typography 
-                  variant="h6" 
-                  color="text.secondary" 
-                  sx={{ 
-                    mb: 2,
-                    fontSize: { xs: '0.9rem', sm: '1.25rem' }
+                  {/* Rotating Gradient Ring */}
+                  <Box
+                    sx={{
+                      position: 'absolute',
+                      inset: -8,
+                      borderRadius: '50%',
+                      background: `conic-gradient(
+                        from 0deg,
+                        ${theme.palette.primary.main},
+                        ${theme.palette.secondary.main},
+                        #10b981,
+                        ${theme.palette.primary.light},
+                        ${theme.palette.primary.main}
+                      )`,
+                      animation: `${rotateRing} 6s linear infinite`,
+                      zIndex: 0,
+                      opacity: 0.8,
+                    }}
+                  />
+                  
+                  {/* Pulsing Glow */}
+                  <Box
+                    sx={{
+                      position: 'absolute',
+                      inset: -4,
+                      borderRadius: '50%',
+                      background: `radial-gradient(circle, 
+                        ${theme.palette.secondary.main}40 0%, 
+                        ${theme.palette.primary.main}20 50%, 
+                        transparent 70%
+                      )`,
+                      animation: `${premiumGlow} 3s ease-in-out infinite`,
+                      filter: 'blur(12px)',
+                      zIndex: -1,
+                    }}
+                  />
+
+                  {/* Sparkle Effects */}
+                  <Box
+                    sx={{
+                      position: 'absolute',
+                      top: { xs: '5%', sm: '8%' },
+                      right: { xs: '5%', sm: '8%' },
+                      width: 8,
+                      height: 8,
+                      borderRadius: '50%',
+                      background: '#10b981',
+                      animation: `${sparkle} 2s ease-in-out infinite`,
+                      boxShadow: '0 0 10px #10b981',
+                      zIndex: 3,
+                    }}
+                  />
+                  <Box
+                    sx={{
+                      position: 'absolute',
+                      bottom: { xs: '15%', sm: '18%' },
+                      left: { xs: '8%', sm: '10%' },
+                      width: 6,
+                      height: 6,
+                      borderRadius: '50%',
+                      background: theme.palette.secondary.main,
+                      animation: `${sparkle} 2s ease-in-out 0.5s infinite`,
+                      boxShadow: `0 0 8px ${theme.palette.secondary.main}`,
+                      zIndex: 3,
+                    }}
+                  />
+                  <Box
+                    sx={{
+                      position: 'absolute',
+                      top: { xs: '50%', sm: '45%' },
+                      left: { xs: '-2%', sm: '0%' },
+                      width: 5,
+                      height: 5,
+                      borderRadius: '50%',
+                      background: theme.palette.primary.light,
+                      animation: `${sparkle} 2s ease-in-out 1s infinite`,
+                      boxShadow: `0 0 6px ${theme.palette.primary.light}`,
+                      zIndex: 3,
+                    }}
+                  />
+                  
+                  {/* Main Avatar Container */}
+                  <Box
+                    sx={{
+                      position: 'relative',
+                      p: 0.5,
+                      borderRadius: '50%',
+                      background: `linear-gradient(135deg, 
+                        ${theme.palette.primary.main} 0%, 
+                        ${theme.palette.secondary.main} 50%, 
+                        #10b981 100%)`,
+                      zIndex: 1,
+                    }}
+                  >
+                    <Avatar
+                      sx={{
+                        width: { xs: 80, sm: 100 },
+                        height: { xs: 80, sm: 100 },
+                        border: '4px solid white',
+                        boxShadow: '0 4px 20px rgba(0, 0, 0, 0.15)',
+                        position: 'relative',
+                        zIndex: 2,
+                      }}
+                      src={userPicture}
+                      alt={userName}
+                    />
+                  </Box>
+
+                  {/* Premium Badge */}
+                  <Box
+                    sx={{
+                      position: 'absolute',
+                      bottom: { xs: -2, sm: 0 },
+                      right: { xs: -2, sm: 0 },
+                      width: { xs: 28, sm: 32 },
+                      height: { xs: 28, sm: 32 },
+                      borderRadius: '50%',
+                      background: `linear-gradient(135deg, #10b981 0%, ${theme.palette.secondary.main} 100%)`,
+                      border: '3px solid white',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      boxShadow: '0 2px 8px rgba(0, 0, 0, 0.2)',
+                      zIndex: 3,
+                      '&::before': {
+                        content: '"✓"',
+                        color: 'white',
+                        fontSize: { xs: '14px', sm: '16px' },
+                        fontWeight: 700,
+                      }
+                    }}
+                  />
+                </Box>
+              ) : (
+                <Avatar
+                  sx={{
+                    width: { xs: 80, sm: 100 },
+                    height: { xs: 80, sm: 100 },
+                    border: `4px solid ${theme.palette.secondary.main}`,
                   }}
-                >
-                  {userEmail}
-                </Typography>
+                  src={userPicture}
+                  alt={userName}
+                />
+              )}
+              <Box sx={{ flexGrow: 1, textAlign: { xs: 'center', sm: 'left' }, width: '100%' }}>
+                <Box sx={{ 
+                  display: 'inline-block',
+                  position: 'relative',
+                  mb: 1,
+                }}>
+                  <Typography
+                    variant="h4"
+                    sx={{
+                      fontFamily: "Rotunda Regular, sans-serif",
+                      color: theme.palette.text.primary,
+                      fontWeight: 700,
+                      fontSize: { xs: '1.5rem', sm: '2rem', md: '2.25rem' },
+                      position: 'relative',
+                      zIndex: 1,
+                    }}
+                  >
+                    {userName}
+                  </Typography>
+                  {isPremiumUser && (
+                    <Box
+                      sx={{
+                        position: 'absolute',
+                        bottom: -4,
+                        left: 0,
+                        width: '100%',
+                        height: '3px',
+                        background: `linear-gradient(90deg, 
+                          ${theme.palette.primary.main}, 
+                          ${theme.palette.secondary.main}, 
+                          #10b981)`,
+                        borderRadius: '2px',
+                        animation: `${fadeIn} 1s ease-out`,
+                      }}
+                    />
+                  )}
+                </Box>
+                
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2.5, justifyContent: { xs: 'center', sm: 'flex-start' } }}>
+                  <Typography 
+                    variant="h6" 
+                    color="text.secondary" 
+                    sx={{ 
+                      fontSize: { xs: '0.9rem', sm: '1rem', md: '1.1rem' },
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 1,
+                    }}
+                  >
+                    ✉️ {userEmail}
+                  </Typography>
+                </Box>
+
                 <Box sx={{ 
                   display: 'flex', 
                   gap: 2, 
                   alignItems: 'center', 
                   flexWrap: 'wrap',
-                  justifyContent: { xs: 'center', sm: 'flex-start' }
+                  justifyContent: { xs: 'center', sm: 'flex-start' },
+                  mb: isPremiumUser ? 3 : 0,
                 }}>
                   <Chip 
                     label={
                       directPremiumSubscription?.type === 'Normal Plan' 
                         ? 'Standard User' 
                         : directPremiumSubscription?.type
-                    } 
+                    }
+                    icon={isPremiumUser ? <Box sx={{ 
+                      width: 8, 
+                      height: 8, 
+                      borderRadius: '50%', 
+                      background: '#10b981',
+                      ml: 1,
+                      animation: `${pulse} 2s ease-in-out infinite`,
+                    }} /> : undefined}
                     sx={{
-                      background: theme.palette.secondary.main,
+                      background: isPremiumUser 
+                        ? `linear-gradient(135deg, ${theme.palette.primary.main}, ${theme.palette.secondary.main})`
+                        : theme.palette.grey[500],
                       color: 'white',
                       fontWeight: 600,
-                      fontSize: '0.9rem'
+                      fontSize: { xs: '0.85rem', sm: '0.9rem' },
+                      px: 2,
+                      py: isPremiumUser ? 2.5 : 2,
+                      boxShadow: isPremiumUser 
+                        ? `0 4px 12px ${theme.palette.primary.main}30`
+                        : 'none',
+                      border: isPremiumUser ? '2px solid white' : 'none',
+                      '&:hover': {
+                        transform: 'translateY(-2px)',
+                        boxShadow: isPremiumUser 
+                          ? `0 6px 16px ${theme.palette.primary.main}40`
+                          : '0 2px 8px rgba(0, 0, 0, 0.1)',
+                      }
                     }}
                   />
+                  
                   <Tooltip title="Update Profile">
                     <Button 
                       variant="contained" 
-                      startIcon={<Activity size={16} />}
+                      startIcon={<Activity size={18} />}
                       sx={{
-                        background: theme.palette.secondary.main,
-                        '&:hover': { background: theme.palette.secondary.dark }
+                        background: isPremiumUser 
+                          ? `linear-gradient(135deg, ${theme.palette.secondary.main}, ${theme.palette.secondary.dark})`
+                          : theme.palette.secondary.main,
+                        color: 'white',
+                        fontWeight: 600,
+                        px: 3,
+                        py: 1.2,
+                        borderRadius: '8px',
+                        textTransform: 'none',
+                        fontSize: { xs: '0.85rem', sm: '0.9rem' },
+                        boxShadow: `0 4px 12px ${theme.palette.secondary.main}30`,
+                        '&:hover': { 
+                          background: theme.palette.secondary.dark,
+                          transform: 'translateY(-2px)',
+                          boxShadow: `0 6px 16px ${theme.palette.secondary.main}40`,
+                        }
                       }}
                     >
                       Update Profile
                     </Button>
                   </Tooltip>
                 </Box>
+
+                {/* Premium Stats Banner */}
+                {isPremiumUser && subscriptionProgress.endDate && (
+                  <Box
+                    sx={{
+                      mt:5,
+                      p: 2,
+                      borderRadius: '12px',
+                      background: `linear-gradient(135deg, 
+                        ${theme.palette.primary.main}08 0%, 
+                        ${theme.palette.secondary.main}08 100%)`,
+                      border: `1px solid ${theme.palette.primary.main}20`,
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 2,
+                      flexWrap: 'wrap',
+                    }}
+                  >
+                    <Box sx={{ flex: 1, minWidth: 150 }}>
+                      <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mb: 0.5 }}>
+                        🎯 Subscription Status
+                      </Typography>
+                      <Typography variant="body2" sx={{ fontWeight: 600, color: theme.palette.primary.main }}>
+                        {subscriptionProgress.daysRemaining} days remaining
+                      </Typography>
+                    </Box>
+                    <Box sx={{ flex: 1, minWidth: 150 }}>
+                      <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mb: 0.5 }}>
+                        📅 Valid Until
+                      </Typography>
+                      <Typography variant="body2" sx={{ fontWeight: 600, color: theme.palette.secondary.main }}>
+                        {subscriptionProgress.endDate.toLocaleDateString('en-US', { 
+                          month: 'short', 
+                          day: 'numeric', 
+                          year: 'numeric' 
+                        })}
+                      </Typography>
+                    </Box>
+                  </Box>
+                )}
               </Box>
             </Box>
           </StyledCard>
+          )}
 
           {/* Assigned Tasks Section - Only for normal users */}
           {isAuthenticated && !isAdmin && (

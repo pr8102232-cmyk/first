@@ -52,6 +52,8 @@ import {
   Building2,
   Eye,
   ChevronRight,
+  Edit,
+  X,
 } from 'lucide-react';
 import { useTheme } from '@mui/material/styles';
 import { useSearchParams } from 'react-router-dom';
@@ -70,8 +72,7 @@ import {
 } from '../../../firstStepStore/firstStepReducer';
 import type { AppDispatch } from '../../../firstStepStore/firstStepStore';
 import { generateTailoredResume } from '../../../firstStepServices/firstStepResumeService';
-import jsPDF from 'jspdf';
-import html2canvas from 'html2canvas';
+import { generateAndDownloadResumePDF, transformResumeDataForPDF } from '../../../firstStepServices/pdfGenerationService';
 import { dateToBSTISOAtNoon } from '../../../utils/dateUtils';
 
 const StyledCard = styled(Card)(({ theme }) => ({
@@ -159,6 +160,9 @@ const ApplyJobsPage: React.FC = () => {
   const [isEditorOpen, setIsEditorOpen] = useState(false);
   const [editorContent, setEditorContent] = useState<string>('');
   const [isJobDescriptionModalOpen, setIsJobDescriptionModalOpen] = useState(false);
+  const [isEditingJobDescription, setIsEditingJobDescription] = useState(false);
+  const [editedJobDescription, setEditedJobDescription] = useState('');
+  const [isSavingJobDescription, setIsSavingJobDescription] = useState(false);
   const profiles = useSelector((state: any) => state.userInformation?.applicationIncharge?.profiles || []);
   const isLoadingProfiles = useSelector((state: any) => state.userInformation?.applicationIncharge?.profilesLoading || false);
   const [selectedProfileId, setSelectedProfileId] = useState<string>('');
@@ -731,6 +735,79 @@ const ApplyJobsPage: React.FC = () => {
     setNotification({ ...notification, open: false });
   };
 
+  const handleEditJobDescription = () => {
+    setEditedJobDescription(selectedJobForResume?.description || selectedJobForResume?.jobDescription || '');
+    setIsEditingJobDescription(true);
+  };
+
+  const handleCancelEditJobDescription = () => {
+    setIsEditingJobDescription(false);
+    setEditedJobDescription('');
+  };
+
+  const handleSaveJobDescription = async () => {
+    if (!selectedJobForResume || !editedJobDescription.trim()) {
+      showNotification('Job description cannot be empty', 'error');
+      return;
+    }
+
+    setIsSavingJobDescription(true);
+    
+    try {
+      const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
+      const response = await fetch(`${API_BASE_URL}/api/jobs/updateDescription`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          jobId: selectedJobForResume.id || selectedJobForResume.jobId,
+          jobDescription: editedJobDescription.trim()
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to update job description');
+      }
+
+      const result = await response.json();
+      
+      // Update the local job object
+      setSelectedJobForResume((prev: any) => ({
+        ...prev,
+        description: editedJobDescription.trim(),
+        jobDescription: editedJobDescription.trim()
+      }));
+
+      // Update the job in the jobs list
+      setJobs(prevJobs => 
+        prevJobs.map(job => 
+          (job.id === selectedJobForResume.id || job.jobId === selectedJobForResume.jobId)
+            ? { ...job, description: editedJobDescription.trim(), jobDescription: editedJobDescription.trim() }
+            : job
+        )
+      );
+
+      // Also update in jobsWithApplications if it exists there
+      setJobsWithApplications(prevJobs => 
+        prevJobs.map(job => 
+          (job.id === selectedJobForResume.id || job.jobId === selectedJobForResume.jobId)
+            ? { ...job, description: editedJobDescription.trim(), jobDescription: editedJobDescription.trim() }
+            : job
+        )
+      );
+
+      setIsEditingJobDescription(false);
+      showNotification('Job description updated successfully!', 'success');
+      
+    } catch (error) {
+      console.error('Error updating job description:', error);
+      showNotification('Failed to update job description', 'error');
+    } finally {
+      setIsSavingJobDescription(false);
+    }
+  };
+
   const handleAddJobSubmit = async () => {
     if (!newJob.date || !newJob.url || !newJob.category) {
       showNotification('Please fill in all fields', 'error');
@@ -954,264 +1031,585 @@ const ApplyJobsPage: React.FC = () => {
     setGeneratedResume(null);
   };
 
-  const downloadHTMLAsPDF = async (htmlContent: string) => {
-    try {
-      const tempContainer = document.createElement('div');
-      tempContainer.style.position = 'absolute';
-      tempContainer.style.left = '-9999px';
-      tempContainer.style.top = '0';
-      tempContainer.style.width = '210mm';
-      tempContainer.style.padding = '20mm';
-      tempContainer.style.backgroundColor = '#ffffff';
-      tempContainer.style.fontFamily = 'Inter, Arial, sans-serif';
-      tempContainer.innerHTML = htmlContent;
-      document.body.appendChild(tempContainer);
-
-      const canvas = await html2canvas(tempContainer, {
-        scale: 2,
-        useCORS: true,
-        logging: false,
-        backgroundColor: '#ffffff'
-      });
-
-      document.body.removeChild(tempContainer);
-
-      const imgData = canvas.toDataURL('image/png');
-      const pdf = new jsPDF({
-        orientation: 'portrait',
-        unit: 'mm',
-        format: 'a4'
-      });
-
-      const pdfWidth = pdf.internal.pageSize.getWidth();
-      const pdfHeight = pdf.internal.pageSize.getHeight();
-      const imgWidth = pdfWidth;
-      const imgHeight = (canvas.height * pdfWidth) / canvas.width;
-
-      let heightLeft = imgHeight;
-      let position = 0;
-
-      pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
-      heightLeft -= pdfHeight;
-
-      while (heightLeft > 0) {
-        position = heightLeft - imgHeight;
-        pdf.addPage();
-        pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
-        heightLeft -= pdfHeight;
-      }
-
-      const fileName = `resume_${selectedJobForResume?.title?.replace(/[^a-z0-9]/gi, '_') || 'custom'}_${new Date().getTime()}.pdf`;
-      pdf.save(fileName);
-
-      showNotification('Resume downloaded as PDF successfully!');
-    } catch (error) {
-      showNotification('Failed to download resume as PDF. Please try again.', 'error');
-    }
-  };
+  // Removed old HTML to PDF conversion - now using React PDF renderer
 
   const handleDownloadResume = async () => {
     if (!generatedResume) return;
     
     try {
-      if (generatedResume.output.htmlContent) {
-        await downloadHTMLAsPDF(generatedResume.output.htmlContent);
-        return;
+      // Get the selected profile
+      const selectedProfile = profiles.find((p: any) => p._id === selectedProfileId);
+      
+      // Get candidate name from manual input or profile
+      const candidateName = manualInputs.name || selectedProfile?.fullName || 'Professional Resume';
+      
+      // Generate filename
+      const jobTitle = selectedJobForResume?.title?.replace(/[^a-z0-9]/gi, '_') || 'resume';
+      const fileName = `${jobTitle}_${candidateName.replace(/\s+/g, '_')}_${new Date().getTime()}.pdf`;
+      
+      // ALWAYS use ProfessionalResumeTemplate (React-PDF) for consistent output
+      console.log('Downloading resume using ProfessionalResumeTemplate...');
+      
+      // If edited, parse HTML back to structured data first
+      let resumeData;
+      if (generatedResume.output?.isCustom && generatedResume.output?.htmlContent) {
+        console.log('Parsing edited HTML to structured data...');
+        // Parse the edited HTML back to structured format
+        const parsedData = parseHTMLToStructured(generatedResume.output.htmlContent);
+        // Merge with original data and add candidate name
+        resumeData = {
+          ...parsedData,
+          candidateName: candidateName
+        };
+      } else {
+        // Use original structured data
+        resumeData = transformResumeDataForPDF(generatedResume, candidateName);
       }
       
-      const doc = new jsPDF({
-        orientation: 'portrait',
-        unit: 'mm',
-        format: 'a4'
-      });
-      
-      const pageWidth = doc.internal.pageSize.getWidth();
-      const pageHeight = doc.internal.pageSize.getHeight();
-      const margin = 20;
-      const contentWidth = pageWidth - (2 * margin);
-      let yPosition = margin;
-      
-      const primaryColor = { r: 30, g: 74, b: 95 };
-      const textPrimary = { r: 30, g: 41, b: 59 };
-      const textSecondary = { r: 100, g: 116, b: 139 };
-      
-      const addSectionHeading = (title: string) => {
-        if (yPosition > pageHeight - 30) {
-          doc.addPage();
-          yPosition = margin;
-        }
-        doc.setFontSize(14);
-        doc.setFont('helvetica', 'bold');
-        doc.setTextColor(primaryColor.r, primaryColor.g, primaryColor.b);
-        doc.text(title, margin, yPosition);
-        yPosition += 8;
-        
-        doc.setDrawColor(primaryColor.r, primaryColor.g, primaryColor.b);
-        doc.setLineWidth(0.5);
-        doc.line(margin, yPosition, margin + 60, yPosition);
-        yPosition += 8;
-      };
-      
-      const addText = (text: string, fontSize: number = 10, isBold: boolean = false) => {
-        doc.setFontSize(fontSize);
-        doc.setFont('helvetica', isBold ? 'bold' : 'normal');
-        doc.setTextColor(textPrimary.r, textPrimary.g, textPrimary.b);
-        
-        const lines = doc.splitTextToSize(text, contentWidth);
-        lines.forEach((line: string) => {
-          if (yPosition > pageHeight - 20) {
-            doc.addPage();
-            yPosition = margin;
-          }
-          doc.text(line, margin, yPosition);
-          yPosition += fontSize * 0.5;
-        });
-      };
-      
-      if (generatedResume.output.summary) {
-        addSectionHeading('PROFESSIONAL SUMMARY');
-        addText(generatedResume.output.summary, 10);
-        yPosition += 8;
-      }
-      
-      if (generatedResume.output.skills) {
-        addSectionHeading('SKILLS');
-        const skillsText = Array.isArray(generatedResume.output.skills) 
-          ? generatedResume.output.skills.join(' â€¢ ') 
-          : generatedResume.output.skills;
-        addText(skillsText, 10);
-        yPosition += 8;
-      }
-      
-      if (generatedResume.output.experience) {
-        addSectionHeading('PROFESSIONAL EXPERIENCE');
-        
-        if (Array.isArray(generatedResume.output.experience)) {
-          generatedResume.output.experience.forEach((exp: any, index: number) => {
-            if (index > 0) yPosition += 5;
-            
-            doc.setFontSize(11);
-            doc.setFont('helvetica', 'bold');
-            doc.setTextColor(primaryColor.r, primaryColor.g, primaryColor.b);
-            doc.text(exp.title || exp.position || 'Position', margin, yPosition);
-            yPosition += 6;
-            
-            const companyInfo = `${exp.company || exp.organization || 'Company'} â€¢ ${exp.duration || exp.period || 'Duration'}`;
-            doc.setFontSize(9);
-            doc.setFont('helvetica', 'normal');
-            doc.setTextColor(textSecondary.r, textSecondary.g, textSecondary.b);
-            doc.text(companyInfo, margin, yPosition);
-            yPosition += 6;
-            
-            if (exp.achievements && Array.isArray(exp.achievements)) {
-              exp.achievements.forEach((achievement: string) => {
-                doc.setFontSize(9);
-                doc.setFont('helvetica', 'normal');
-                doc.setTextColor(textPrimary.r, textPrimary.g, textPrimary.b);
-                
-                doc.text('â€¢', margin + 2, yPosition);
-                
-                const achievementLines = doc.splitTextToSize(achievement, contentWidth - 8);
-                achievementLines.forEach((line: string, lineIndex: number) => {
-                  if (yPosition > pageHeight - 20) {
-                    doc.addPage();
-                    yPosition = margin;
-                  }
-                  doc.text(line, margin + 6, yPosition);
-                  if (lineIndex < achievementLines.length - 1) {
-                    yPosition += 4.5;
-                  }
-                });
-                yPosition += 5;
-              });
-            } else if (exp.description) {
-              doc.setFontSize(9);
-              doc.setFont('helvetica', 'normal');
-              doc.setTextColor(textPrimary.r, textPrimary.g, textPrimary.b);
-              const descLines = doc.splitTextToSize(exp.description, contentWidth);
-              descLines.forEach((line: string) => {
-                if (yPosition > pageHeight - 20) {
-                  doc.addPage();
-                  yPosition = margin;
-                }
-                doc.text(line, margin, yPosition);
-                yPosition += 4.5;
-              });
-            }
-            
-            yPosition += 3;
-          });
-        } else if (typeof generatedResume.output.experience === 'string') {
-          addText(generatedResume.output.experience, 10);
-        }
-        
-        yPosition += 5;
-      }
-      
-      if (generatedResume.output.education) {
-        addSectionHeading('EDUCATION');
-        
-        if (Array.isArray(generatedResume.output.education)) {
-          generatedResume.output.education.forEach((edu: any, index: number) => {
-            if (index > 0) yPosition += 4;
-            
-            doc.setFontSize(10);
-            doc.setFont('helvetica', 'bold');
-            doc.setTextColor(primaryColor.r, primaryColor.g, primaryColor.b);
-            doc.text(edu.degree || edu.qualification || 'Degree', margin, yPosition);
-            yPosition += 5;
-            
-            const eduInfo = `${edu.institution || edu.school || 'Institution'} â€¢ ${edu.year || edu.graduation || 'Year'}`;
-            doc.setFontSize(9);
-            doc.setFont('helvetica', 'normal');
-            doc.setTextColor(textSecondary.r, textSecondary.g, textSecondary.b);
-            doc.text(eduInfo, margin, yPosition);
-            yPosition += 6;
-          });
-        } else if (typeof generatedResume.output.education === 'string') {
-          addText(generatedResume.output.education, 10);
-        }
-      }
-      
-      const fileName = `resume_${selectedJobForResume?.title?.replace(/[^a-z0-9]/gi, '_') || 'generated'}_${new Date().getTime()}.pdf`;
-      doc.save(fileName);
-    
-    showNotification('Resume downloaded as PDF successfully!');
+      // Always use React-PDF template for professional, consistent output
+      await generateAndDownloadResumePDF(resumeData, fileName);
+      showNotification('Professional resume downloaded successfully!');
     } catch (error) {
+      console.error('PDF generation error:', error);
       showNotification('Failed to download resume as PDF. Please try again.', 'error');
     }
   };
 
   const handleEditResume = () => {
     if (generatedResume && generatedResume.output) {
-      if (generatedResume.output.htmlContent) {
+      // If already has custom HTML content, use it
+      if (generatedResume.output.htmlContent && generatedResume.output.isCustom) {
         setEditorContent(generatedResume.output.htmlContent);
       }
-      else if (generatedResume.output.text) {
-        setEditorContent(generatedResume.output.text);
-      } 
+      // Otherwise, generate styled HTML from structured data
       else {
-        const resumeHTML = `
-          <h2>Professional Summary</h2>
-          <p>${generatedResume.output.summary || ''}</p>
-          
-          <h2>Skills</h2>
-          <p>${Array.isArray(generatedResume.output.skills) 
-            ? generatedResume.output.skills.join(', ') 
-            : generatedResume.output.skills || ''}</p>
-          
-          <h2>Professional Experience</h2>
-          <div>${formatExperienceToHTML(generatedResume.output.experience)}</div>
-          
-          ${generatedResume.output.education ? `
-            <h2>Education</h2>
-            ${formatEducationToHTML(generatedResume.output.education)}
-          ` : ''}
-        `;
-        setEditorContent(resumeHTML);
+        const styledHTML = generateStyledHTMLForEditor(generatedResume.output);
+        setEditorContent(styledHTML);
       }
     }
     setIsEditorOpen(true);
+  };
+
+  // Generate beautifully styled HTML that matches PDF design - LATEX QUALITY TYPOGRAPHY
+  // Note: Styles are applied externally via Material-UI sx prop, so HTML is clean and editable
+  const generateStyledHTMLForEditor = (output: any): string => {
+    const candidateName = manualInputs.name || selectedCandidate?.name || 'Professional Resume';
+    
+    let html = '';
+    
+    // Header - Clean HTML with semantic classes for external styling
+    html += `<h1>${candidateName}</h1>`;
+    
+    // Contact Info
+    if (output.contactInfo) {
+      const contact = output.contactInfo;
+      const contactItems = [];
+      
+      if (contact.email) contactItems.push(contact.email);
+      if (contact.phone) contactItems.push(contact.phone);
+      if (contact.location) contactItems.push(contact.location);
+      if (contact.linkedin) contactItems.push(`<a href="${contact.linkedin}" target="_blank">LinkedIn</a>`);
+      if (contact.github) contactItems.push(`<a href="${contact.github}" target="_blank">GitHub</a>`);
+      if (contact.portfolio) contactItems.push(`<a href="${contact.portfolio}" target="_blank">Portfolio</a>`);
+      
+      if (contactItems.length > 0) {
+        html += `<div class="contact-info">${contactItems.join(' | ')}</div>`;
+      }
+    }
+    
+    // Professional Summary
+    if (output.summary) {
+      html += `<div class="section">`;
+      html += `<h2>Professional Summary</h2>`;
+      html += `<p>${output.summary}</p>`;
+      html += `</div>`;
+    }
+    
+    // Technical Skills
+    if (output.technicalSkills && Object.keys(output.technicalSkills).length > 0) {
+      html += `<div class="section">`;
+      html += `<h2>Technical Skills</h2>`;
+      html += `<div class="skills-grid">`;
+      
+      if (output.technicalSkills.languages?.length > 0) {
+        html += `<div class="skill-row"><span class="skill-label">Languages:</span><span class="skill-value">${output.technicalSkills.languages.join(', ')}</span></div>`;
+      }
+      if (output.technicalSkills.frameworks?.length > 0) {
+        html += `<div class="skill-row"><span class="skill-label">Frameworks:</span><span class="skill-value">${output.technicalSkills.frameworks.join(', ')}</span></div>`;
+      }
+      if (output.technicalSkills.developerTools?.length > 0) {
+        html += `<div class="skill-row"><span class="skill-label">Developer Tools:</span><span class="skill-value">${output.technicalSkills.developerTools.join(', ')}</span></div>`;
+      }
+      if (output.technicalSkills.databases?.length > 0) {
+        html += `<div class="skill-row"><span class="skill-label">Databases:</span><span class="skill-value">${output.technicalSkills.databases.join(', ')}</span></div>`;
+      }
+      if (output.technicalSkills.cloudPlatforms?.length > 0) {
+        html += `<div class="skill-row"><span class="skill-label">Cloud Platforms:</span><span class="skill-value">${output.technicalSkills.cloudPlatforms.join(', ')}</span></div>`;
+      }
+      if (output.technicalSkills.concepts?.length > 0) {
+        html += `<div class="skill-row"><span class="skill-label">Concepts:</span><span class="skill-value">${output.technicalSkills.concepts.join(', ')}</span></div>`;
+      }
+      
+      html += `</div></div>`;
+    }
+    
+    // Professional Experience - Enhanced Professional Layout
+    if (output.experience && output.experience.length > 0) {
+      html += `<div class="section">`;
+      html += `<h2>Professional Experience</h2>`;
+      
+      output.experience.forEach((exp: any) => {
+        html += `<div class="item">`;
+        html += `<div class="header-row">`;
+        html += `<div style="flex: 1;">`;
+        html += `<div><strong>${exp.title || exp.position || 'Position'}</strong></div>`;
+        html += `<div class="company-info">${exp.company || exp.organization || 'Company'}`;
+        if (exp.location) html += ` | ${exp.location}`;
+        if (exp.type) html += ` | ${exp.type}`;
+        html += `</div>`;
+        html += `</div>`;
+        html += `<div class="duration">${exp.duration || ''}</div>`;
+        html += `</div>`;
+        
+        if (exp.achievements && exp.achievements.length > 0) {
+          html += `<ul>`;
+          exp.achievements.forEach((achievement: string) => {
+            html += `<li>${achievement}</li>`;
+          });
+          html += `</ul>`;
+        }
+        html += `</div>`;
+      });
+      
+      html += `</div>`;
+    }
+    
+    // Projects - Enhanced Professional Layout
+    if (output.projects && output.projects.length > 0) {
+      html += `<div class="section">`;
+      html += `<h2>Projects</h2>`;
+      
+      output.projects.forEach((project: any) => {
+        html += `<div class="item">`;
+        html += `<div class="header-row">`;
+        html += `<div style="flex: 1;">`;
+        html += `<div><strong>${project.name || 'Project'}</strong></div>`;
+        if (project.technologies) html += `<div class="project-tech">${project.technologies}</div>`;
+        html += `</div>`;
+        if (project.duration) html += `<div class="duration">${project.duration}</div>`;
+        html += `</div>`;
+        
+        if (project.description && project.description.length > 0) {
+          html += `<ul>`;
+          project.description.forEach((desc: string) => {
+            html += `<li>${desc}</li>`;
+          });
+          html += `</ul>`;
+        }
+        
+        if (project.githubUrl || project.liveUrl) {
+          html += `<div style="margin: 2px 0 0 15px; font-size: 9pt;">`;
+          if (project.githubUrl) html += `<a href="${project.githubUrl}" target="_blank">GitHub Repository</a>`;
+          if (project.githubUrl && project.liveUrl) html += ` | `;
+          if (project.liveUrl) html += `<a href="${project.liveUrl}" target="_blank">Live Demo</a>`;
+          html += `</div>`;
+        }
+        
+        html += `</div>`;
+      });
+      
+      html += `</div>`;
+    }
+    
+    // Education - Enhanced Professional Layout
+    if (output.education && output.education.length > 0) {
+      html += `<div class="section">`;
+      html += `<h2>Education</h2>`;
+      
+      output.education.forEach((edu: any) => {
+        html += `<div class="item">`;
+        html += `<div><strong>${edu.degree || edu.qualification || 'Degree'}</strong></div>`;
+        html += `<div class="company-info">${edu.institution || 'Institution'}`;
+        if (edu.location) html += ` | ${edu.location}`;
+        html += `</div>`;
+        
+        const eduDetails = [];
+        if (edu.duration) eduDetails.push(edu.duration);
+        if (edu.cgpa) eduDetails.push(`CGPA: ${edu.cgpa}`);
+        if (edu.gpa) eduDetails.push(`GPA: ${edu.gpa}`);
+        
+        if (eduDetails.length > 0) {
+          html += `<div class="education-details">${eduDetails.join(' | ')}</div>`;
+        }
+        
+        if (edu.achievements && edu.achievements.length > 0) {
+          html += `<ul>`;
+          edu.achievements.forEach((achievement: string) => {
+            html += `<li>${achievement}</li>`;
+          });
+          html += `</ul>`;
+        }
+        
+        html += `</div>`;
+      });
+      
+      html += `</div>`;
+    }
+    
+    // Achievements - Enhanced Professional Layout
+    if (output.achievements && output.achievements.length > 0) {
+      html += `<div class="section">`;
+      html += `<h2>Achievements</h2>`;
+      
+      output.achievements.forEach((achievement: any) => {
+        html += `<div class="achievement-item">`;
+        html += `<div class="achievement-title">${achievement.title || 'Achievement'}`;
+        if (achievement.date) html += ` | ${achievement.date}`;
+        html += `</div>`;
+        html += `<div class="achievement-org">${achievement.organization || ''}</div>`;
+        if (achievement.description) {
+          html += `<div class="achievement-desc">${achievement.description}</div>`;
+        }
+        html += `</div>`;
+      });
+      
+      html += `</div>`;
+    }
+    
+    // Certifications - Enhanced Professional Layout
+    if (output.certifications && output.certifications.length > 0) {
+      html += `<div class="section">`;
+      html += `<h2>Certifications</h2>`;
+      
+      output.certifications.forEach((cert: any) => {
+        html += `<div class="cert-item">`;
+        html += `<div class="cert-name">${cert.name || 'Certification'}`;
+        if (cert.date) html += ` | ${cert.date}`;
+        html += `</div>`;
+        html += `<div class="cert-issuer">${cert.issuer || ''}</div>`;
+        html += `</div>`;
+      });
+      
+      html += `</div>`;
+    }
+    
+    // Additional Information - Enhanced Professional Layout
+    if (output.additionalInfo) {
+      const hasAdditional = output.additionalInfo.problemsSolved || 
+                          (output.additionalInfo.coursework?.length > 0) ||
+                          (output.additionalInfo.languages?.length > 0) ||
+                          (output.additionalInfo.interests?.length > 0);
+      
+      if (hasAdditional) {
+        html += `<div class="section">`;
+        html += `<h2>Additional Information</h2>`;
+        
+        if (output.additionalInfo.problemsSolved) {
+          html += `<div class="additional-row">`;
+          html += `<span class="additional-label">Coding:</span>`;
+          html += `<span class="additional-value">${output.additionalInfo.problemsSolved}</span>`;
+          html += `</div>`;
+        }
+        if (output.additionalInfo.coursework?.length > 0) {
+          html += `<div class="additional-row">`;
+          html += `<span class="additional-label">Coursework:</span>`;
+          html += `<span class="additional-value">${output.additionalInfo.coursework.join(', ')}</span>`;
+          html += `</div>`;
+        }
+        if (output.additionalInfo.languages?.length > 0) {
+          html += `<div class="additional-row">`;
+          html += `<span class="additional-label">Languages:</span>`;
+          html += `<span class="additional-value">${output.additionalInfo.languages.join(', ')}</span>`;
+          html += `</div>`;
+        }
+        if (output.additionalInfo.interests?.length > 0) {
+          html += `<div class="additional-row">`;
+          html += `<span class="additional-label">Interests:</span>`;
+          html += `<span class="additional-value">${output.additionalInfo.interests.join(', ')}</span>`;
+          html += `</div>`;
+        }
+        
+        html += `</div>`;
+      }
+    }
+    
+    return html;
+  };
+
+  // Parse HTML content back to structured data for PDF generation
+  const parseHTMLToStructured = (htmlContent: string): any => {
+    const parser = new DOMParser();
+    const doc = parser.parseFromString(htmlContent, 'text/html');
+    
+    const result: any = {
+      contactInfo: {},
+      summary: '',
+      education: [],
+      experience: [],
+      projects: [],
+      technicalSkills: {},
+      achievements: [],
+      certifications: [],
+      additionalInfo: {}
+    };
+    
+    // Extract text content helper
+    const getTextContent = (element: Element | null): string => {
+      return element?.textContent?.trim() || '';
+    };
+    
+    // Extract contact info from the top of the document
+    const firstH1 = doc.querySelector('h1');
+    if (firstH1?.nextElementSibling) {
+      const contactDiv = firstH1.nextElementSibling;
+      const contactText = getTextContent(contactDiv);
+      
+      // Parse contact information
+      const contactParts = contactText.split('|').map(p => p.trim());
+      contactParts.forEach(part => {
+        const lowerPart = part.toLowerCase();
+        if (lowerPart.includes('@')) {
+          result.contactInfo.email = part;
+        } else if (/\d{3}[-.]?\d{3}[-.]?\d{4}/.test(part) || /\+\d+/.test(part)) {
+          result.contactInfo.phone = part;
+        } else if (lowerPart.includes('linkedin')) {
+          result.contactInfo.linkedin = part.replace(/<\/?a[^>]*>/g, '').trim();
+        } else if (lowerPart.includes('github')) {
+          result.contactInfo.github = part.replace(/<\/?a[^>]*>/g, '').trim();
+        } else if (lowerPart.includes('portfolio') || lowerPart.includes('website')) {
+          result.contactInfo.portfolio = part.replace(/<\/?a[^>]*>/g, '').trim();
+        } else if (part && !lowerPart.includes('http')) {
+          result.contactInfo.location = part;
+        }
+      });
+    }
+    
+    // Parse sections by heading
+    const headings = doc.querySelectorAll('h1, h2, h3');
+    
+    headings.forEach((heading, index) => {
+      const sectionTitle = getTextContent(heading).toLowerCase();
+      const nextHeading = headings[index + 1];
+      
+      // Get content between this heading and next heading
+      let currentElement = heading.nextElementSibling;
+      const sectionContent: Element[] = [];
+      
+      while (currentElement && currentElement !== nextHeading) {
+        sectionContent.push(currentElement);
+        currentElement = currentElement.nextElementSibling;
+      }
+      
+      // Parse based on section title
+      if (sectionTitle.includes('summary') || sectionTitle.includes('objective')) {
+        const paragraphs = sectionContent.filter(el => el.tagName === 'P');
+        result.summary = paragraphs.map(p => getTextContent(p)).join(' ');
+      }
+      
+      else if (sectionTitle.includes('education')) {
+        const items: any[] = [];
+        let currentItem: any = {};
+        
+        sectionContent.forEach(el => {
+          const text = getTextContent(el);
+          if (!text || text === ' ') return;
+          
+          if (el.tagName === 'P') {
+            const strongText = el.querySelector('strong')?.textContent?.trim();
+            const emText = el.querySelector('em')?.textContent?.trim();
+            
+            if (strongText) {
+              if (Object.keys(currentItem).length > 0) {
+                items.push({...currentItem});
+                currentItem = {};
+              }
+              currentItem.degree = strongText;
+            } else if (emText) {
+              const parts = emText.split('|').map(p => p.trim());
+              currentItem.duration = parts[0] || '';
+              parts.slice(1).forEach(part => {
+                if (part.includes('CGPA')) currentItem.cgpa = part.replace('CGPA:', '').trim();
+                if (part.includes('GPA')) currentItem.gpa = part.replace('GPA:', '').trim();
+              });
+            } else if (!el.querySelector('strong') && !el.querySelector('em')) {
+              const parts = text.split(',').map(p => p.trim());
+              if (parts.length > 0) currentItem.institution = parts[0];
+              if (parts.length > 1) currentItem.location = parts[1];
+            }
+          } else if (el.tagName === 'UL') {
+            const achievements = Array.from(el.querySelectorAll('li')).map(li => getTextContent(li));
+            currentItem.achievements = achievements;
+          }
+        });
+        
+        if (Object.keys(currentItem).length > 0) {
+          items.push(currentItem);
+        }
+        result.education = items;
+      }
+      
+      else if (sectionTitle.includes('experience') || sectionTitle.includes('internship')) {
+        const items: any[] = [];
+        let currentItem: any = {};
+        
+        sectionContent.forEach(el => {
+          const text = getTextContent(el);
+          if (!text || text === ' ') return;
+          
+          if (el.tagName === 'P') {
+            const strongText = el.querySelector('strong')?.textContent?.trim();
+            const emText = el.querySelector('em')?.textContent?.trim();
+            
+            if (strongText) {
+              if (Object.keys(currentItem).length > 0) {
+                items.push({...currentItem});
+                currentItem = {};
+              }
+              currentItem.company = strongText;
+              currentItem.type = sectionTitle.includes('internship') ? 'Internship' : 'Full-time';
+            } else if (emText) {
+              currentItem.title = emText;
+            } else if (!el.querySelector('strong') && !el.querySelector('em')) {
+              const parts = text.split('|').map(p => p.trim());
+              if (parts.length > 0) currentItem.duration = parts[0];
+              if (parts.length > 1) currentItem.location = parts[1];
+            }
+          } else if (el.tagName === 'UL') {
+            const achievements = Array.from(el.querySelectorAll('li')).map(li => getTextContent(li));
+            currentItem.achievements = achievements;
+          }
+        });
+        
+        if (Object.keys(currentItem).length > 0) {
+          items.push(currentItem);
+        }
+        result.experience = [...result.experience, ...items];
+      }
+      
+      else if (sectionTitle.includes('project')) {
+        const items: any[] = [];
+        let currentItem: any = {};
+        
+        sectionContent.forEach(el => {
+          const text = getTextContent(el);
+          if (!text || text === ' ') return;
+          
+          if (el.tagName === 'P') {
+            const strongText = el.querySelector('strong')?.textContent?.trim();
+            const emText = el.querySelector('em')?.textContent?.trim();
+            
+            if (strongText) {
+              if (Object.keys(currentItem).length > 0) {
+                items.push({...currentItem});
+                currentItem = { description: [] };
+              }
+              const parts = text.split('|').map(p => p.trim());
+              currentItem.name = strongText;
+              if (parts.length > 1) {
+                currentItem.technologies = parts[1].replace(/<\/?em>/g, '').trim();
+              }
+            } else if (emText && !currentItem.name) {
+              currentItem.duration = emText;
+            }
+          } else if (el.tagName === 'UL') {
+            const descriptions = Array.from(el.querySelectorAll('li')).map(li => getTextContent(li));
+            currentItem.description = descriptions;
+          }
+        });
+        
+        if (Object.keys(currentItem).length > 0) {
+          items.push(currentItem);
+        }
+        result.projects = items;
+      }
+      
+      else if (sectionTitle.includes('skill') || sectionTitle.includes('technical')) {
+        sectionContent.forEach(el => {
+          const text = getTextContent(el);
+          if (!text || text === ' ') return;
+          
+          if (el.tagName === 'P') {
+            const strongText = el.querySelector('strong')?.textContent?.trim().toLowerCase();
+            
+            if (strongText?.includes('language')) {
+              result.technicalSkills.languages = text.split(':')[1]?.split(',').map(s => s.trim()) || [];
+            } else if (strongText?.includes('framework')) {
+              result.technicalSkills.frameworks = text.split(':')[1]?.split(',').map(s => s.trim()) || [];
+            } else if (strongText?.includes('tool') || strongText?.includes('developer')) {
+              result.technicalSkills.developerTools = text.split(':')[1]?.split(',').map(s => s.trim()) || [];
+            } else if (strongText?.includes('database')) {
+              result.technicalSkills.databases = text.split(':')[1]?.split(',').map(s => s.trim()) || [];
+            } else if (strongText?.includes('cloud') || strongText?.includes('platform')) {
+              result.technicalSkills.cloudPlatforms = text.split(':')[1]?.split(',').map(s => s.trim()) || [];
+            }
+          }
+        });
+      }
+      
+      else if (sectionTitle.includes('achievement')) {
+        const items: any[] = [];
+        let currentItem: any = {};
+        
+        sectionContent.forEach(el => {
+          const text = getTextContent(el);
+          if (!text || text === ' ') return;
+          
+          if (el.tagName === 'P') {
+            const strongText = el.querySelector('strong')?.textContent?.trim();
+            
+            if (strongText) {
+              if (Object.keys(currentItem).length > 0) {
+                items.push({...currentItem});
+                currentItem = {};
+              }
+              const parts = strongText.split('|').map(p => p.trim());
+              currentItem.title = parts[0];
+              if (parts.length > 1) currentItem.date = parts[1];
+            } else {
+              if (!currentItem.organization) {
+                currentItem.organization = text;
+              } else {
+                currentItem.description = text;
+              }
+            }
+          }
+        });
+        
+        if (Object.keys(currentItem).length > 0) {
+          items.push(currentItem);
+        }
+        result.achievements = items;
+      }
+      
+      else if (sectionTitle.includes('certification')) {
+        const items: any[] = [];
+        
+        sectionContent.forEach(el => {
+          const text = getTextContent(el);
+          if (!text || text === ' ') return;
+          
+          if (el.tagName === 'P') {
+            const strongText = el.querySelector('strong')?.textContent?.trim();
+            
+            if (strongText) {
+              const parts = strongText.split('|').map(p => p.trim());
+              const cert: any = {
+                name: parts[0],
+                date: parts[1] || '',
+                issuer: ''
+              };
+              items.push(cert);
+            } else if (items.length > 0) {
+              items[items.length - 1].issuer = text;
+            }
+          }
+        });
+        
+        result.certifications = items;
+      }
+    });
+    
+    return result;
   };
 
   const generateHTMLFromStructured = (output: any): string => {
@@ -1644,7 +2042,8 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
       });
       
       if (result.success && result.resume) {
-        const htmlContent = generateHTMLFromStructured(result.resume.output);
+        // Generate professional LaTeX-quality HTML for preview and editing
+        const htmlContent = generateStyledHTMLForEditor(result.resume.output);
         
         setGeneratedResume({
           ...result.resume,
@@ -1772,7 +2171,8 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
       });
       
       if (result.success && result.resume) {
-        const htmlContent = generateHTMLFromStructured(result.resume.output);
+        // Generate professional LaTeX-quality HTML for preview and editing
+        const htmlContent = generateStyledHTMLForEditor(result.resume.output);
         
         setGeneratedResume({
           ...result.resume,
@@ -3524,45 +3924,238 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
                       p: 3,
                       mb: 3
                     }}>
-                {/* UNIVERSAL: Always show HTML content */}
+                {/* UNIVERSAL: Always show HTML content with Professional LaTeX-Quality Typography */}
                 {generatedResume.output.htmlContent ? (
                   <Box 
-                    className="resume-content"
-                                  sx={{ 
-                      '& h1, & h2, & h3, & h4, & h5, & h6': {
-                                    color: theme.palette.primary.main,
+                    className="professional-resume-preview"
+                    sx={{ 
+                      // EXACT styles from ProfessionalResumeTemplate.tsx - Applied externally
+                      fontFamily: "'Helvetica', 'Arial', sans-serif",
+                      lineHeight: 1.4,
+                      color: '#1a1a1a',
+                      backgroundColor: '#ffffff',
+                      fontSize: '10pt',
+                      padding: '43.2pt 43.2pt 36pt 43.2pt', // 0.6in, 0.5in top/bottom
+                      maxWidth: '850px',
+                      margin: '0 auto',
+                      
+                      // Headers
+                      '& h1': { 
+                        textAlign: 'center',
+                        fontSize: '26pt',
                         fontWeight: 700,
-                        marginTop: 2,
-                        marginBottom: 1
+                        margin: '0 0 6px 0',
+                        color: '#111827',
+                        letterSpacing: '-0.5px',
+                        paddingBottom: '12px'
                       },
-                      '& h1': { fontSize: '1.5rem' },
-                      '& h2': { fontSize: '1.3rem' },
-                      '& h3': { fontSize: '1.1rem' },
-                      '& h4, & h5, & h6': { fontSize: '1rem' },
-                      '& p': {
-                        lineHeight: 1.8,
-                        marginBottom: 1,
-                        color: theme.palette.text.primary
+                      
+                      // Section Titles
+                      '& h2': { 
+                        fontSize: '11.5pt',
+                        fontWeight: 700,
+                        color: '#1f2937',
+                        marginTop: '14px',
+                        marginBottom: '8px',
+                        paddingBottom: '3px',
+                        paddingLeft: '2px',
+                        borderBottom: '2pt solid #3b82f6',
+                        textTransform: 'uppercase',
+                        letterSpacing: '1.2px'
                       },
-                      '& ul, & ol': {
-                        paddingLeft: 3,
-                        marginBottom: 2
+                      
+                      // Paragraphs
+                      '& p': { 
+                        margin: '8px 0',
+                        color: '#374151',
+                        fontSize: '10pt',
+                        lineHeight: 1.5,
+                        letterSpacing: '0.1px'
                       },
-                      '& li': {
-                        lineHeight: 1.6,
-                        marginBottom: 0.5,
-                        color: theme.palette.text.primary
+                      
+                      // Strong/Bold
+                      '& strong, & b': { 
+                        fontWeight: 700,
+                        color: '#111827',
+                        fontSize: '11.5pt',
+                        letterSpacing: '0.1px'
                       },
-                      '& strong, & b': {
-                        fontWeight: 600,
-                        color: theme.palette.primary.main
+                      
+                      // Emphasis/Italic
+                      '& em, & i': { 
+                        fontStyle: 'italic',
+                        color: '#6b7280',
+                        fontSize: '10pt',
+                        fontWeight: 600
                       },
-                      '& em, & i': {
-                        fontStyle: 'italic'
+                      
+                      // Lists
+                      '& ul': { 
+                        margin: '5px 0 0 16px',
+                        padding: 0,
+                        listStyleType: 'none'
                       },
+                      
+                      '& li': { 
+                        margin: '4px 0',
+                        color: '#374151',
+                        lineHeight: 1.45,
+                        fontSize: '9.5pt',
+                        letterSpacing: '0.1px',
+                        paddingLeft: '10px',
+                        position: 'relative',
+                        '&:before': {
+                          content: '"−"',
+                          position: 'absolute',
+                          left: '-10px',
+                          color: '#3b82f6',
+                          fontWeight: 700,
+                          fontSize: '9pt'
+                        }
+                      },
+                      
+                      // Links
                       '& a': {
-                        color: theme.palette.primary.main,
-                        textDecoration: 'underline'
+                        color: '#3b82f6',
+                        textDecoration: 'underline',
+                        textDecorationColor: '#93c5fd',
+                        '&:hover': {
+                          color: '#2563eb',
+                          textDecorationColor: '#3b82f6'
+                        }
+                      },
+                      
+                      // Custom classes
+                      '& .contact-info': { 
+                        textAlign: 'center',
+                        fontSize: '9.5pt',
+                        color: '#4b5563',
+                        marginBottom: '18px',
+                        paddingBottom: '12px',
+                        borderBottom: '1.5pt solid #e5e7eb',
+                        lineHeight: 1.4
+                      },
+                      
+                      '& .section': { 
+                        marginBottom: '14px'
+                      },
+                      
+                      '& .item': { 
+                        marginBottom: '11px',
+                        paddingBottom: '8px',
+                        borderBottom: '0.5pt solid #f3f4f6',
+                        '&:last-child': {
+                          borderBottom: 'none'
+                        }
+                      },
+                      
+                      '& .header-row': {
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'flex-start',
+                        marginBottom: '4px'
+                      },
+                      
+                      '& .duration': {
+                        fontSize: '9.5pt',
+                        color: '#9ca3af',
+                        fontStyle: 'italic',
+                        textAlign: 'right',
+                        minWidth: '120px'
+                      },
+                      
+                      '& .skills-grid': {
+                        background: '#f9fafb',
+                        padding: '10px 12px',
+                        borderRadius: '4px',
+                        marginBottom: '0px'
+                      },
+                      
+                      '& .skill-row': {
+                        margin: '5px 0',
+                        display: 'flex',
+                        alignItems: 'flex-start'
+                      },
+                      
+                      '& .skill-label': {
+                        fontWeight: 700,
+                        color: '#374151',
+                        display: 'inline-block',
+                        minWidth: '110px',
+                        fontSize: '9.5pt',
+                        letterSpacing: '0.3px'
+                      },
+                      
+                      '& .skill-value': {
+                        color: '#4b5563',
+                        fontSize: '9.5pt',
+                        lineHeight: 1.4,
+                        flex: 1
+                      },
+                      
+                      '& .company-info': {
+                        fontSize: '10pt',
+                        color: '#6b7280',
+                        marginTop: '2px',
+                        fontWeight: 600
+                      },
+                      
+                      '& .education-details': {
+                        fontSize: '9.5pt',
+                        color: '#9ca3af',
+                        marginTop: '2px'
+                      },
+                      
+                      '& .achievement-item, & .cert-item': {
+                        marginBottom: '7px',
+                        paddingBottom: '5px'
+                      },
+                      
+                      '& .achievement-title, & .cert-name': {
+                        fontSize: '10pt',
+                        fontWeight: 700,
+                        color: '#111827',
+                        letterSpacing: '0.1px'
+                      },
+                      
+                      '& .achievement-org, & .cert-issuer': {
+                        fontSize: '9pt',
+                        color: '#6b7280',
+                        marginTop: '1px'
+                      },
+                      
+                      '& .achievement-desc': {
+                        fontSize: '9pt',
+                        marginTop: '2px',
+                        lineHeight: 1.4,
+                        color: '#4b5563'
+                      },
+                      
+                      '& .additional-row': {
+                        marginBottom: '4px',
+                        display: 'flex'
+                      },
+                      
+                      '& .additional-label': {
+                        fontSize: '9.5pt',
+                        fontWeight: 700,
+                        minWidth: '100px',
+                        color: '#374151',
+                        letterSpacing: '0.2px'
+                      },
+                      
+                      '& .additional-value': {
+                        fontSize: '9.5pt',
+                        flex: 1,
+                        color: '#4b5563',
+                        lineHeight: 1.4
+                      },
+                      
+                      '& .project-tech': {
+                        fontSize: '9pt',
+                        color: '#6b7280',
+                        fontStyle: 'italic',
+                        marginTop: '1px'
                       }
                     }}
                     dangerouslySetInnerHTML={{ __html: generatedResume.output.htmlContent }}
@@ -3830,18 +4423,38 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
                 p: 3,
                 border: `1px solid ${theme.palette.grey[200]}`
               }}>
-                <Typography 
-                  variant="body1" 
-                  sx={{ 
-                    lineHeight: 1.9, 
-                    color: theme.palette.text.primary,
-                    whiteSpace: 'pre-wrap',
-                    wordBreak: 'break-word',
-                    fontSize: '0.95rem'
-                  }}
-                >
-                  {selectedJobForResume.description || selectedJobForResume.jobDescription || 'No job description available.'}
-                </Typography>
+                {isEditingJobDescription ? (
+                  <TextField
+                    fullWidth
+                    multiline
+                    rows={15}
+                    value={editedJobDescription}
+                    onChange={(e) => setEditedJobDescription(e.target.value)}
+                    variant="outlined"
+                    placeholder="Enter job description..."
+                    sx={{
+                      '& .MuiOutlinedInput-root': {
+                        backgroundColor: 'white',
+                        fontSize: '0.95rem',
+                        lineHeight: 1.9,
+                        fontFamily: 'inherit',
+                      }
+                    }}
+                  />
+                ) : (
+                  <Typography 
+                    variant="body1" 
+                    sx={{ 
+                      lineHeight: 1.9, 
+                      color: theme.palette.text.primary,
+                      whiteSpace: 'pre-wrap',
+                      wordBreak: 'break-word',
+                      fontSize: '0.95rem'
+                    }}
+                  >
+                    {selectedJobForResume.description || selectedJobForResume.jobDescription || 'No job description available.'}
+                  </Typography>
+                )}
               </Box>
             </>
           )}
@@ -3850,32 +4463,119 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
           p: { xs: 2.5, sm: 3.5 }, 
           pt: { xs: 2, sm: 2.5 }, 
           borderTop: `1.5px solid ${theme.palette.grey[200]}`,
-          background: theme.palette.grey[50]
+          background: theme.palette.grey[50],
+          display: 'flex',
+          justifyContent: 'space-between',
+          gap: 2
         }}>
-          <Button 
-            onClick={() => setIsJobDescriptionModalOpen(false)}
-            variant="contained"
-            startIcon={<Eye size={18} />}
-            sx={{
-              backgroundColor: theme.palette.primary.main,
-              color: 'white',
-              px: { xs: 3, sm: 4 },
-              py: { xs: 1, sm: 1.25 },
-              fontWeight: 600,
-              borderRadius: 2.5,
-              fontSize: { xs: '0.875rem', sm: '0.95rem' },
-              textTransform: 'none',
-              boxShadow: `0 4px 14px ${theme.palette.primary.main}40`,
-              '&:hover': {
-                backgroundColor: theme.palette.primary.dark,
-                boxShadow: `0 6px 20px ${theme.palette.primary.main}50`,
-                transform: 'translateY(-1px)'
-              },
-              transition: 'all 0.2s ease'
-            }}
-          >
-            Close
-          </Button>
+          {isEditingJobDescription ? (
+            <>
+              <Button 
+                onClick={handleCancelEditJobDescription}
+                variant="outlined"
+                startIcon={<X size={18} />}
+                disabled={isSavingJobDescription}
+                sx={{
+                  color: theme.palette.text.secondary,
+                  borderColor: theme.palette.grey[300],
+                  px: { xs: 2.5, sm: 3.5 },
+                  py: { xs: 1, sm: 1.25 },
+                  fontWeight: 600,
+                  borderRadius: 2.5,
+                  fontSize: { xs: '0.875rem', sm: '0.95rem' },
+                  textTransform: 'none',
+                  '&:hover': {
+                    borderColor: theme.palette.grey[400],
+                    backgroundColor: theme.palette.grey[100],
+                  },
+                  transition: 'all 0.2s ease'
+                }}
+              >
+                Cancel
+              </Button>
+              <Button 
+                onClick={handleSaveJobDescription}
+                variant="contained"
+                startIcon={isSavingJobDescription ? <CircularProgress size={18} sx={{ color: 'white' }} /> : <Save size={18} />}
+                disabled={isSavingJobDescription}
+                sx={{
+                  backgroundColor: theme.palette.success.main,
+                  color: 'white',
+                  px: { xs: 3, sm: 4 },
+                  py: { xs: 1, sm: 1.25 },
+                  fontWeight: 600,
+                  borderRadius: 2.5,
+                  fontSize: { xs: '0.875rem', sm: '0.95rem' },
+                  textTransform: 'none',
+                  boxShadow: `0 4px 14px ${theme.palette.success.main}40`,
+                  '&:hover': {
+                    backgroundColor: theme.palette.success.dark,
+                    boxShadow: `0 6px 20px ${theme.palette.success.main}50`,
+                    transform: 'translateY(-1px)'
+                  },
+                  '&:disabled': {
+                    backgroundColor: theme.palette.grey[300],
+                  },
+                  transition: 'all 0.2s ease'
+                }}
+              >
+                {isSavingJobDescription ? 'Saving...' : 'Save Changes'}
+              </Button>
+            </>
+          ) : (
+            <>
+              <Button 
+                onClick={handleEditJobDescription}
+                variant="outlined"
+                startIcon={<Edit size={18} />}
+                sx={{
+                  color: theme.palette.primary.main,
+                  borderColor: theme.palette.primary.main,
+                  px: { xs: 2.5, sm: 3.5 },
+                  py: { xs: 1, sm: 1.25 },
+                  fontWeight: 600,
+                  borderRadius: 2.5,
+                  fontSize: { xs: '0.875rem', sm: '0.95rem' },
+                  textTransform: 'none',
+                  '&:hover': {
+                    borderColor: theme.palette.primary.dark,
+                    backgroundColor: `${theme.palette.primary.main}10`,
+                  },
+                  transition: 'all 0.2s ease'
+                }}
+              >
+                Edit
+              </Button>
+              <Button 
+                onClick={() => {
+                  setIsJobDescriptionModalOpen(false);
+                  setIsEditingJobDescription(false);
+                  setEditedJobDescription('');
+                }}
+                variant="contained"
+                startIcon={<Eye size={18} />}
+                sx={{
+                  backgroundColor: theme.palette.primary.main,
+                  color: 'white',
+                  px: { xs: 3, sm: 4 },
+                  py: { xs: 1, sm: 1.25 },
+                  fontWeight: 600,
+                  borderRadius: 2.5,
+                  fontSize: { xs: '0.875rem', sm: '0.95rem' },
+                  textTransform: 'none',
+                  boxShadow: `0 4px 14px ${theme.palette.primary.main}40`,
+                  '&:hover': {
+                    backgroundColor: theme.palette.primary.dark,
+                    boxShadow: `0 6px 20px ${theme.palette.primary.main}50`,
+                    transform: 'translateY(-1px)'
+                  },
+                  transition: 'all 0.2s ease'
+                }}
+              >
+                Close
+              </Button>
+            </>
+          )}
         </DialogActions>
       </Dialog>
 
@@ -4005,32 +4705,169 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
               }
             }
           }}>
-            <QuillEditor
-              theme="snow"
-              value={editorContent}
-              onChange={setEditorContent}
-              modules={{
-                toolbar: [
-                  [{ 'header': [1, 2, 3, false] }],
-                  ['bold', 'italic', 'underline', 'strike'],
-                  [{ 'list': 'ordered'}, { 'list': 'bullet' }],
-                  [{ 'indent': '-1'}, { 'indent': '+1' }],
-                  [{ 'color': [] }, { 'background': [] }],
-                  [{ 'align': [] }],
-                  ['link'],
-                  ['clean']
-                ]
+            <Box
+              className="professional-resume-editor"
+              sx={{
+                // EXACT styles from ProfessionalResumeTemplate.tsx - Applied to editor
+                height: '100%',
+                '& .ql-container': {
+                  fontFamily: "'Helvetica', 'Arial', sans-serif !important",
+                  fontSize: '10pt !important',
+                  border: 'none !important'
+                },
+                '& .ql-editor': {
+                  // EXACT Professional LaTeX-Quality Resume Styling from template
+                  fontFamily: "'Helvetica', 'Arial', sans-serif !important",
+                  lineHeight: '1.4 !important',
+                  color: '#1a1a1a !important',
+                  fontSize: '10pt !important',
+                  padding: '43.2pt 43.2pt 36pt 43.2pt !important', // 0.6in, 0.5in top/bottom
+                  minHeight: '600px',
+                  
+                  // Headers
+                  '& h1': { 
+                    textAlign: 'center',
+                    fontSize: '26pt !important',
+                    fontWeight: '700 !important',
+                    margin: '0 0 6px 0 !important',
+                    color: '#111827 !important',
+                    letterSpacing: '-0.5px',
+                    paddingBottom: '12px'
+                  },
+                  
+                  // Section Titles
+                  '& h2': { 
+                    fontSize: '11.5pt !important',
+                    fontWeight: '700 !important',
+                    color: '#1f2937 !important',
+                    marginTop: '14px !important',
+                    marginBottom: '8px !important',
+                    paddingBottom: '3px',
+                    paddingLeft: '2px',
+                    borderBottom: '2pt solid #3b82f6 !important',
+                    textTransform: 'uppercase',
+                    letterSpacing: '1.2px'
+                  },
+                  
+                  // Paragraphs
+                  '& p': { 
+                    margin: '8px 0 !important',
+                    color: '#374151 !important',
+                    fontSize: '10pt !important',
+                    lineHeight: '1.5 !important',
+                    letterSpacing: '0.1px'
+                  },
+                  
+                  // Strong/Bold
+                  '& strong, & b': { 
+                    fontWeight: '700 !important',
+                    color: '#111827 !important',
+                    fontSize: '11.5pt !important',
+                    letterSpacing: '0.1px'
+                  },
+                  
+                  // Emphasis/Italic
+                  '& em, & i': { 
+                    fontStyle: 'italic !important',
+                    color: '#6b7280 !important',
+                    fontSize: '10pt !important',
+                    fontWeight: '600 !important'
+                  },
+                  
+                  // Lists
+                  '& ul, & ol': { 
+                    margin: '5px 0 0 16px !important',
+                    padding: '0 !important'
+                  },
+                  
+                  '& li': { 
+                    margin: '4px 0 !important',
+                    color: '#374151 !important',
+                    lineHeight: '1.45 !important',
+                    fontSize: '9.5pt !important',
+                    letterSpacing: '0.1px'
+                  },
+                  
+                  // Links
+                  '& a': {
+                    color: '#3b82f6 !important',
+                    textDecoration: 'underline'
+                  },
+                  
+                  // Custom classes maintained during editing
+                  '& .contact-info': { 
+                    textAlign: 'center',
+                    fontSize: '9.5pt !important',
+                    color: '#4b5563 !important',
+                    marginBottom: '18px',
+                    paddingBottom: '12px',
+                    borderBottom: '1.5pt solid #e5e7eb'
+                  },
+                  
+                  '& .skills-grid': {
+                    background: '#f9fafb !important',
+                    padding: '10px 12px !important',
+                    borderRadius: '4px'
+                  },
+                  
+                  '& .skill-label': {
+                    fontWeight: '700 !important',
+                    color: '#374151 !important',
+                    fontSize: '9.5pt !important'
+                  },
+                  
+                  '& .skill-value': {
+                    color: '#4b5563 !important',
+                    fontSize: '9.5pt !important'
+                  },
+                  
+                  '& .company-info': {
+                    fontSize: '10pt !important',
+                    color: '#6b7280 !important',
+                    fontWeight: '600 !important'
+                  },
+                  
+                  '& .duration': {
+                    fontSize: '9.5pt !important',
+                    color: '#9ca3af !important',
+                    fontStyle: 'italic !important'
+                  },
+                  
+                  '& .project-tech': {
+                    fontSize: '9pt !important',
+                    color: '#6b7280 !important',
+                    fontStyle: 'italic !important'
+                  }
+                }
               }}
-              formats={[
-                'header',
-                'bold', 'italic', 'underline', 'strike',
-                'list', 'bullet', 'indent',
-                'color', 'background',
-                'align',
-                'link'
-              ]}
-              style={{ height: '100%', border: 'none' }}
-                  />
+            >
+              <QuillEditor
+                theme="snow"
+                value={editorContent}
+                onChange={setEditorContent}
+                modules={{
+                  toolbar: [
+                    [{ 'header': [1, 2, 3, false] }],
+                    ['bold', 'italic', 'underline', 'strike'],
+                    [{ 'list': 'ordered'}, { 'list': 'bullet' }],
+                    [{ 'indent': '-1'}, { 'indent': '+1' }],
+                    [{ 'color': [] }, { 'background': [] }],
+                    [{ 'align': [] }],
+                    ['link'],
+                    ['clean']
+                  ]
+                }}
+                formats={[
+                  'header',
+                  'bold', 'italic', 'underline', 'strike',
+                  'list', 'bullet', 'indent',
+                  'color', 'background',
+                  'align',
+                  'link'
+                ]}
+                style={{ height: '100%', border: 'none' }}
+              />
+            </Box>
                 </Box>
         </DialogContent>
         <DialogActions sx={{ 
@@ -4060,6 +4897,11 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
             onClick={() => {
               if (generatedResume && editorContent) {
                 try {
+                  console.log('Saving HTML edited content...');
+                  
+                  // Keep original structured data and mark as custom with HTML content
+                  const originalOutput = generatedResume.output;
+                  
                   const updatedResume = {
                     model: generatedResume.model,
                     improvementType: generatedResume.improvementType,
@@ -4068,21 +4910,20 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
                     profileType: generatedResume.profileType,
                     generationContext: generatedResume.generationContext,
                     output: {
-                      summary: '',
-                      skills: [],
-                      experience: [],
-                      education: [],
-                      htmlContent: editorContent,
-                      isCustom: true,
+                      ...originalOutput, // Keep original structured data
+                      htmlContent: editorContent, // Store HTML edits
+                      isCustom: true, // Mark as edited
                       text: editorContent
                     }
                   };
                   
+                  console.log('Updated resume with HTML content');
                   setGeneratedResume(updatedResume);
                   
-              showNotification('Resume changes saved successfully!');
+              showNotification('Resume changes saved successfully! Your edits will appear exactly in the PDF.');
               setIsEditorOpen(false);
                 } catch (error) {
+                  console.error('Error saving HTML:', error);
                   showNotification('Error saving changes. Please try again.', 'error');
                 }
               } else {
