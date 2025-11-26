@@ -1265,27 +1265,92 @@ const ApplyJobsPage: React.FC = () => {
       const jobTitle = selectedJobForResume?.title?.replace(/[^a-z0-9]/gi, '_') || 'resume';
       const fileName = `${jobTitle}_${candidateName.replace(/\s+/g, '_')}_${new Date().getTime()}.pdf`;
       
-      // ALWAYS use ProfessionalResumeTemplate (React-PDF) for consistent output
-      console.log('Downloading resume using ProfessionalResumeTemplate...');
-      
-      // If edited, parse HTML back to structured data first
+      // If edited, parse HTML back to structured data and use React-PDF template
       let resumeData;
       if (generatedResume.output?.isCustom && generatedResume.output?.htmlContent) {
-        console.log('Parsing edited HTML to structured data...');
+        console.log('Downloading edited resume - parsing HTML to structured data for React-PDF template...');
         // Parse the edited HTML back to structured format
         const parsedData = parseHTMLToStructured(generatedResume.output.htmlContent);
-        // Merge with original data and add candidate name
-        resumeData = {
-          ...parsedData,
-          candidateName: candidateName
+        console.log('Parsed data from HTML:', parsedData);
+        
+        // Extract candidate name from HTML if available
+        const parser = new DOMParser();
+        const doc = parser.parseFromString(generatedResume.output.htmlContent, 'text/html');
+        const h1Element = doc.querySelector('h1');
+        const extractedName = h1Element?.textContent?.trim() || candidateName;
+        
+        // Check if parsing found actual content (not just default empty values)
+        const hasParsedSummary = parsedData.summary && parsedData.summary.trim().length > 0;
+        const hasParsedEducation = parsedData.education && Array.isArray(parsedData.education) && parsedData.education.length > 0;
+        const hasParsedExperience = parsedData.experience && Array.isArray(parsedData.experience) && parsedData.experience.length > 0;
+        const hasParsedProjects = parsedData.projects && Array.isArray(parsedData.projects) && parsedData.projects.length > 0;
+        const hasParsedSkills = parsedData.technicalSkills && Object.keys(parsedData.technicalSkills).length > 0;
+        const hasParsedContact = parsedData.contactInfo && Object.keys(parsedData.contactInfo).length > 0;
+        
+        console.log('Parsing results:', {
+          hasParsedSummary,
+          hasParsedEducation,
+          hasParsedExperience,
+          hasParsedProjects,
+          hasParsedSkills,
+          hasParsedContact
+        });
+        
+        // Merge parsed data with original - use parsed data if it has content, otherwise keep original
+        // This ensures user edits are reflected while preserving data that wasn't in HTML
+        const mergedOutput = {
+          ...generatedResume.output,
+          // Override with parsed data only if parsing found actual content
+          contactInfo: hasParsedContact
+            ? { ...generatedResume.output.contactInfo, ...parsedData.contactInfo }
+            : (generatedResume.output.contactInfo || {}),
+          summary: hasParsedSummary
+            ? parsedData.summary
+            : (generatedResume.output.summary || ''),
+          education: hasParsedEducation
+            ? parsedData.education
+            : (generatedResume.output.education || []),
+          experience: hasParsedExperience
+            ? parsedData.experience
+            : (generatedResume.output.experience || []),
+          projects: hasParsedProjects
+            ? parsedData.projects
+            : (generatedResume.output.projects || []),
+          technicalSkills: hasParsedSkills
+            ? { ...generatedResume.output.technicalSkills, ...parsedData.technicalSkills }
+            : (generatedResume.output.technicalSkills || {}),
+          achievements: parsedData.achievements && Array.isArray(parsedData.achievements) && parsedData.achievements.length > 0
+            ? parsedData.achievements
+            : (generatedResume.output.achievements || []),
+          certifications: parsedData.certifications && Array.isArray(parsedData.certifications) && parsedData.certifications.length > 0
+            ? parsedData.certifications
+            : (generatedResume.output.certifications || []),
+          additionalInfo: parsedData.additionalInfo && Object.keys(parsedData.additionalInfo).length > 0
+            ? { ...generatedResume.output.additionalInfo, ...parsedData.additionalInfo }
+            : (generatedResume.output.additionalInfo || {}),
+          // Preserve htmlContent and isCustom flags
+          htmlContent: generatedResume.output.htmlContent,
+          isCustom: true
         };
+        
+        console.log('Merged output for PDF:', mergedOutput);
+        
+        // Create updated resume object with merged output
+        const updatedResume = {
+          ...generatedResume,
+          output: mergedOutput
+        };
+        resumeData = transformResumeDataForPDF(updatedResume, extractedName);
+        console.log('Final resume data for PDF:', resumeData);
       } else {
-        // Use original structured data
+        // Use original structured data with React-PDF template
+        console.log('Downloading resume using ProfessionalResumeTemplate...');
         resumeData = transformResumeDataForPDF(generatedResume, candidateName);
       }
       
-      // Always use React-PDF template for professional, consistent output
+      // Always use React-PDF template for consistent, professional output
       await generateAndDownloadResumePDF(resumeData, fileName);
+      
       showNotification('Professional resume downloaded successfully!');
     } catch (error) {
       console.error('PDF generation error:', error);
@@ -1555,6 +1620,7 @@ const ApplyJobsPage: React.FC = () => {
   };
 
   // Parse HTML content back to structured data for PDF generation
+  // This parser handles both React Quill editor HTML and generateStyledHTMLForEditor HTML
   const parseHTMLToStructured = (htmlContent: string): any => {
     const parser = new DOMParser();
     const doc = parser.parseFromString(htmlContent, 'text/html');
@@ -1571,261 +1637,683 @@ const ApplyJobsPage: React.FC = () => {
       additionalInfo: {}
     };
     
-    // Extract text content helper
+    // Extract text content helper (strips HTML tags)
     const getTextContent = (element: Element | null): string => {
-      return element?.textContent?.trim() || '';
+      if (!element) return '';
+      return element.textContent?.trim() || element.innerHTML?.replace(/<[^>]*>/g, '').trim() || '';
     };
     
-    // Extract contact info from the top of the document
-    const firstH1 = doc.querySelector('h1');
-    if (firstH1?.nextElementSibling) {
-      const contactDiv = firstH1.nextElementSibling;
-      const contactText = getTextContent(contactDiv);
+    // Extract contact info - try both .contact-info div and first <p> after h1
+    let contactDiv = doc.querySelector('.contact-info');
+    if (!contactDiv) {
+      // React Quill structure: h1 followed by p with contact info
+      const h1 = doc.querySelector('h1');
+      if (h1?.nextElementSibling?.tagName === 'P') {
+        contactDiv = h1.nextElementSibling as Element;
+      }
+    }
+    
+    if (contactDiv) {
+      // Extract all links first
+      const links = contactDiv.querySelectorAll('a');
+      links.forEach(link => {
+        const href = link.getAttribute('href') || '';
+        const text = getTextContent(link).toLowerCase();
+        if (text.includes('linkedin') || href.includes('linkedin')) {
+          // Ensure full URL for React-PDF Link component
+          result.contactInfo.linkedin = href.startsWith('http') ? href : `https://${href.replace(/^https?:\/\//, '')}`;
+        } else if (text.includes('github') || href.includes('github')) {
+          result.contactInfo.github = href.startsWith('http') ? href : `https://${href.replace(/^https?:\/\//, '')}`;
+        } else if (text.includes('portfolio') || href.includes('portfolio')) {
+          result.contactInfo.portfolio = href.startsWith('http') ? href : `https://${href.replace(/^https?:\/\//, '')}`;
+        }
+      });
       
-      // Parse contact information
-      const contactParts = contactText.split('|').map(p => p.trim());
+      // Extract text content (excluding links)
+      const contactText = getTextContent(contactDiv);
+      const contactParts = contactText.split('|').map(p => p.trim()).filter(p => p);
       contactParts.forEach(part => {
         const lowerPart = part.toLowerCase();
+        // Skip if it's a link text (already processed)
+        if (lowerPart.includes('linkedin') || lowerPart.includes('github') || lowerPart.includes('portfolio')) {
+          return;
+        }
+        
         if (lowerPart.includes('@')) {
           result.contactInfo.email = part;
         } else if (/\d{3}[-.]?\d{3}[-.]?\d{4}/.test(part) || /\+\d+/.test(part)) {
           result.contactInfo.phone = part;
-        } else if (lowerPart.includes('linkedin')) {
-          result.contactInfo.linkedin = part.replace(/<\/?a[^>]*>/g, '').trim();
-        } else if (lowerPart.includes('github')) {
-          result.contactInfo.github = part.replace(/<\/?a[^>]*>/g, '').trim();
-        } else if (lowerPart.includes('portfolio') || lowerPart.includes('website')) {
-          result.contactInfo.portfolio = part.replace(/<\/?a[^>]*>/g, '').trim();
-        } else if (part && !lowerPart.includes('http')) {
+        } else if (part && !lowerPart.includes('http') && part.length > 2) {
           result.contactInfo.location = part;
         }
       });
     }
     
-    // Parse sections by heading
-    const headings = doc.querySelectorAll('h1, h2, h3');
+    // Parse by h2 headings directly (works for both React Quill and structured HTML)
+    const h2s = doc.querySelectorAll('h2');
     
-    headings.forEach((heading, index) => {
+    h2s.forEach((heading, index) => {
       const sectionTitle = getTextContent(heading).toLowerCase();
-      const nextHeading = headings[index + 1];
-      
-      // Get content between this heading and next heading
+      const nextH2 = h2s[index + 1];
       let currentElement = heading.nextElementSibling;
-      const sectionContent: Element[] = [];
       
-      while (currentElement && currentElement !== nextHeading) {
-        sectionContent.push(currentElement);
-        currentElement = currentElement.nextElementSibling;
-      }
-      
-      // Parse based on section title
+      // Professional Summary
       if (sectionTitle.includes('summary') || sectionTitle.includes('objective')) {
-        const paragraphs = sectionContent.filter(el => el.tagName === 'P');
-        result.summary = paragraphs.map(p => getTextContent(p)).join(' ');
-      }
-      
-      else if (sectionTitle.includes('education')) {
-        const items: any[] = [];
-        let currentItem: any = {};
-        
-        sectionContent.forEach(el => {
-          const text = getTextContent(el);
-          if (!text || text === ' ') return;
-          
-          if (el.tagName === 'P') {
-            const strongText = el.querySelector('strong')?.textContent?.trim();
-            const emText = el.querySelector('em')?.textContent?.trim();
-            
-            if (strongText) {
-              if (Object.keys(currentItem).length > 0) {
-                items.push({...currentItem});
-                currentItem = {};
-              }
-              currentItem.degree = strongText;
-            } else if (emText) {
-              const parts = emText.split('|').map(p => p.trim());
-              currentItem.duration = parts[0] || '';
-              parts.slice(1).forEach(part => {
-                if (part.includes('CGPA')) currentItem.cgpa = part.replace('CGPA:', '').trim();
-                if (part.includes('GPA')) currentItem.gpa = part.replace('GPA:', '').trim();
-              });
-            } else if (!el.querySelector('strong') && !el.querySelector('em')) {
-              const parts = text.split(',').map(p => p.trim());
-              if (parts.length > 0) currentItem.institution = parts[0];
-              if (parts.length > 1) currentItem.location = parts[1];
-            }
-          } else if (el.tagName === 'UL') {
-            const achievements = Array.from(el.querySelectorAll('li')).map(li => getTextContent(li));
-            currentItem.achievements = achievements;
-          }
-        });
-        
-        if (Object.keys(currentItem).length > 0) {
-          items.push(currentItem);
+        if (currentElement && currentElement.tagName === 'P') {
+          result.summary = getTextContent(currentElement);
         }
-        result.education = items;
       }
       
-      else if (sectionTitle.includes('experience') || sectionTitle.includes('internship')) {
-        const items: any[] = [];
-        let currentItem: any = {};
-        
-        sectionContent.forEach(el => {
-          const text = getTextContent(el);
-          if (!text || text === ' ') return;
-          
-          if (el.tagName === 'P') {
-            const strongText = el.querySelector('strong')?.textContent?.trim();
-            const emText = el.querySelector('em')?.textContent?.trim();
-            
-            if (strongText) {
-              if (Object.keys(currentItem).length > 0) {
-                items.push({...currentItem});
-                currentItem = {};
-              }
-              currentItem.company = strongText;
-              currentItem.type = sectionTitle.includes('internship') ? 'Internship' : 'Full-time';
-            } else if (emText) {
-              currentItem.title = emText;
-            } else if (!el.querySelector('strong') && !el.querySelector('em')) {
-              const parts = text.split('|').map(p => p.trim());
-              if (parts.length > 0) currentItem.duration = parts[0];
-              if (parts.length > 1) currentItem.location = parts[1];
-            }
-          } else if (el.tagName === 'UL') {
-            const achievements = Array.from(el.querySelectorAll('li')).map(li => getTextContent(li));
-            currentItem.achievements = achievements;
-          }
-        });
-        
-        if (Object.keys(currentItem).length > 0) {
-          items.push(currentItem);
-        }
-        result.experience = [...result.experience, ...items];
-      }
-      
-      else if (sectionTitle.includes('project')) {
-        const items: any[] = [];
-        let currentItem: any = {};
-        
-        sectionContent.forEach(el => {
-          const text = getTextContent(el);
-          if (!text || text === ' ') return;
-          
-          if (el.tagName === 'P') {
-            const strongText = el.querySelector('strong')?.textContent?.trim();
-            const emText = el.querySelector('em')?.textContent?.trim();
-            
-            if (strongText) {
-              if (Object.keys(currentItem).length > 0) {
-                items.push({...currentItem});
-                currentItem = { description: [] };
-              }
-              const parts = text.split('|').map(p => p.trim());
-              currentItem.name = strongText;
-              if (parts.length > 1) {
-                currentItem.technologies = parts[1].replace(/<\/?em>/g, '').trim();
-              }
-            } else if (emText && !currentItem.name) {
-              currentItem.duration = emText;
-            }
-          } else if (el.tagName === 'UL') {
-            const descriptions = Array.from(el.querySelectorAll('li')).map(li => getTextContent(li));
-            currentItem.description = descriptions;
-          }
-        });
-        
-        if (Object.keys(currentItem).length > 0) {
-          items.push(currentItem);
-        }
-        result.projects = items;
-      }
-      
+      // Technical Skills - React Quill format: <p>Label:value</p>
       else if (sectionTitle.includes('skill') || sectionTitle.includes('technical')) {
-        sectionContent.forEach(el => {
-          const text = getTextContent(el);
-          if (!text || text === ' ') return;
-          
-          if (el.tagName === 'P') {
-            const strongText = el.querySelector('strong')?.textContent?.trim().toLowerCase();
-            
-            if (strongText?.includes('language')) {
-              result.technicalSkills.languages = text.split(':')[1]?.split(',').map(s => s.trim()) || [];
-            } else if (strongText?.includes('framework')) {
-              result.technicalSkills.frameworks = text.split(':')[1]?.split(',').map(s => s.trim()) || [];
-            } else if (strongText?.includes('tool') || strongText?.includes('developer')) {
-              result.technicalSkills.developerTools = text.split(':')[1]?.split(',').map(s => s.trim()) || [];
-            } else if (strongText?.includes('database')) {
-              result.technicalSkills.databases = text.split(':')[1]?.split(',').map(s => s.trim()) || [];
-            } else if (strongText?.includes('cloud') || strongText?.includes('platform')) {
-              result.technicalSkills.cloudPlatforms = text.split(':')[1]?.split(',').map(s => s.trim()) || [];
-            }
-          }
-        });
-      }
-      
-      else if (sectionTitle.includes('achievement')) {
-        const items: any[] = [];
-        let currentItem: any = {};
-        
-        sectionContent.forEach(el => {
-          const text = getTextContent(el);
-          if (!text || text === ' ') return;
-          
-          if (el.tagName === 'P') {
-            const strongText = el.querySelector('strong')?.textContent?.trim();
-            
-            if (strongText) {
-              if (Object.keys(currentItem).length > 0) {
-                items.push({...currentItem});
-                currentItem = {};
-              }
-              const parts = strongText.split('|').map(p => p.trim());
-              currentItem.title = parts[0];
-              if (parts.length > 1) currentItem.date = parts[1];
-            } else {
-              if (!currentItem.organization) {
-                currentItem.organization = text;
-              } else {
-                currentItem.description = text;
+        while (currentElement && currentElement !== nextH2) {
+          if (currentElement.tagName === 'P') {
+            const text = getTextContent(currentElement);
+            const colonIndex = text.indexOf(':');
+            if (colonIndex > 0) {
+              const label = text.substring(0, colonIndex).toLowerCase().trim();
+              const value = text.substring(colonIndex + 1).trim();
+              const skills = value.split(',').map(s => s.trim()).filter(s => s);
+              
+              if (label.includes('language')) {
+                result.technicalSkills.languages = skills;
+              } else if (label.includes('framework')) {
+                result.technicalSkills.frameworks = skills;
+              } else if (label.includes('tool') || label.includes('developer')) {
+                result.technicalSkills.developerTools = skills;
+              } else if (label.includes('database')) {
+                result.technicalSkills.databases = skills;
+              } else if (label.includes('cloud') || label.includes('platform')) {
+                result.technicalSkills.cloudPlatforms = skills;
+              } else if (label.includes('concept')) {
+                result.technicalSkills.concepts = skills;
               }
             }
           }
-        });
-        
-        if (Object.keys(currentItem).length > 0) {
-          items.push(currentItem);
+          currentElement = currentElement.nextElementSibling;
         }
-        result.achievements = items;
       }
       
-      else if (sectionTitle.includes('certification')) {
-        const items: any[] = [];
-        
-        sectionContent.forEach(el => {
-          const text = getTextContent(el);
-          if (!text || text === ' ') return;
-          
-          if (el.tagName === 'P') {
-            const strongText = el.querySelector('strong')?.textContent?.trim();
-            
-            if (strongText) {
-              const parts = strongText.split('|').map(p => p.trim());
-              const cert: any = {
-                name: parts[0],
-                date: parts[1] || '',
-                issuer: ''
-              };
-              items.push(cert);
-            } else if (items.length > 0) {
-              items[items.length - 1].issuer = text;
+      // Professional Experience - React Quill format
+      else if (sectionTitle.includes('experience') || sectionTitle.includes('internship')) {
+        let currentExp: any = null;
+        while (currentElement && currentElement !== nextH2) {
+          if (currentElement.tagName === 'P') {
+            const strong = currentElement.querySelector('strong');
+            if (strong) {
+              if (currentExp && (currentExp.title || currentExp.company)) {
+                result.experience.push(currentExp);
+              }
+              currentExp = { achievements: [] };
+              currentExp.title = getTextContent(strong);
+            } else {
+              const text = getTextContent(currentElement);
+              if (text && currentExp) {
+                if (text.includes('|')) {
+                  const parts = text.split('|').map(p => p.trim());
+                  currentExp.company = parts[0] || '';
+                  if (parts.length > 1) currentExp.location = parts[1];
+                  if (parts.length > 2) currentExp.type = parts[2];
+                } else if (text.length > 0 && !currentExp.duration) {
+                  currentExp.duration = text;
+                }
+              }
+            }
+          } else if (currentElement.tagName === 'UL' && currentExp) {
+            currentExp.achievements = Array.from(currentElement.querySelectorAll('li')).map(li => getTextContent(li));
+          }
+          currentElement = currentElement.nextElementSibling;
+        }
+        if (currentExp && (currentExp.title || currentExp.company)) {
+          result.experience.push(currentExp);
+        }
+      }
+      
+      // Education - React Quill format
+      else if (sectionTitle.includes('education')) {
+        let currentEdu: any = null;
+        while (currentElement && currentElement !== nextH2) {
+          if (currentElement.tagName === 'P') {
+            const strong = currentElement.querySelector('strong');
+            if (strong) {
+              if (currentEdu && (currentEdu.degree || currentEdu.institution)) {
+                result.education.push(currentEdu);
+              }
+              currentEdu = { achievements: [] };
+              currentEdu.degree = getTextContent(strong);
+            } else {
+              const text = getTextContent(currentElement);
+              if (text && currentEdu) {
+                if (text.includes('|')) {
+                  const parts = text.split('|').map(p => p.trim());
+                  currentEdu.institution = parts[0] || '';
+                  if (parts.length > 1) currentEdu.location = parts[1];
+                } else if (text.length > 0 && !currentEdu.duration) {
+                  const parts = text.split('|').map(p => p.trim());
+                  if (parts.length > 0) currentEdu.duration = parts[0];
+                  parts.forEach(part => {
+                    if (part.includes('CGPA')) {
+                      currentEdu.cgpa = part.replace(/CGPA:?\s*/i, '').trim();
+                    } else if (part.includes('GPA')) {
+                      currentEdu.gpa = part.replace(/GPA:?\s*/i, '').trim();
+                    }
+                  });
+                }
+              }
+            }
+          } else if (currentElement.tagName === 'UL' && currentEdu) {
+            currentEdu.achievements = Array.from(currentElement.querySelectorAll('li')).map(li => getTextContent(li));
+          }
+          currentElement = currentElement.nextElementSibling;
+        }
+        if (currentEdu && (currentEdu.degree || currentEdu.institution)) {
+          result.education.push(currentEdu);
+        }
+      }
+      
+      // Additional Information - React Quill format: <p>Label:value</p>
+      else if (sectionTitle.includes('additional')) {
+        while (currentElement && currentElement !== nextH2) {
+          if (currentElement.tagName === 'P') {
+            const text = getTextContent(currentElement);
+            const colonIndex = text.indexOf(':');
+            if (colonIndex > 0) {
+              const label = text.substring(0, colonIndex).toLowerCase().trim();
+              const value = text.substring(colonIndex + 1).trim();
+              
+              if (label.includes('coding') || label.includes('problem')) {
+                result.additionalInfo.problemsSolved = value;
+              } else if (label.includes('coursework')) {
+                result.additionalInfo.coursework = value.split(',').map(s => s.trim());
+              } else if (label.includes('language')) {
+                result.additionalInfo.languages = value.split(',').map(s => s.trim());
+              } else if (label.includes('interest')) {
+                result.additionalInfo.interests = value.split(',').map(s => s.trim());
+              }
             }
           }
-        });
-        
-        result.certifications = items;
+          currentElement = currentElement.nextElementSibling;
+        }
       }
     });
+    
+    // Also try structured format if .section divs exist (for backwards compatibility)
+    const sections = doc.querySelectorAll('.section');
+    sections.forEach(section => {
+      const heading = section.querySelector('h2');
+      if (!heading) return;
+      
+      const sectionTitle = getTextContent(heading).toLowerCase();
+      
+      // Professional Summary
+      if (sectionTitle.includes('summary') || sectionTitle.includes('objective')) {
+        const p = section.querySelector('p');
+        if (p) {
+          result.summary = getTextContent(p);
+        }
+      }
+      
+      // Technical Skills - handle both .skill-row structure and React Quill <p> structure
+      else if (sectionTitle.includes('skill') || sectionTitle.includes('technical')) {
+        // Try structured format first (.skill-row)
+        const skillRows = section.querySelectorAll('.skill-row');
+        if (skillRows.length > 0) {
+          skillRows.forEach(row => {
+            const label = row.querySelector('.skill-label')?.textContent?.trim().toLowerCase() || '';
+            const value = row.querySelector('.skill-value')?.textContent?.trim() || '';
+            const skills = value.split(',').map(s => s.trim()).filter(s => s);
+            
+            if (label.includes('language')) {
+              result.technicalSkills.languages = skills;
+            } else if (label.includes('framework')) {
+              result.technicalSkills.frameworks = skills;
+            } else if (label.includes('tool') || label.includes('developer')) {
+              result.technicalSkills.developerTools = skills;
+            } else if (label.includes('database')) {
+              result.technicalSkills.databases = skills;
+            } else if (label.includes('cloud') || label.includes('platform')) {
+              result.technicalSkills.cloudPlatforms = skills;
+            } else if (label.includes('concept')) {
+              result.technicalSkills.concepts = skills;
+            }
+          });
+        } else {
+          // React Quill format: <p>Languages:value</p>, <p>Frameworks:value</p>, etc.
+          const paragraphs = section.querySelectorAll('p');
+          paragraphs.forEach(p => {
+            const text = getTextContent(p);
+            const colonIndex = text.indexOf(':');
+            if (colonIndex > 0) {
+              const label = text.substring(0, colonIndex).toLowerCase().trim();
+              const value = text.substring(colonIndex + 1).trim();
+              const skills = value.split(',').map(s => s.trim()).filter(s => s);
+              
+              if (label.includes('language')) {
+                result.technicalSkills.languages = skills;
+              } else if (label.includes('framework')) {
+                result.technicalSkills.frameworks = skills;
+              } else if (label.includes('tool') || label.includes('developer')) {
+                result.technicalSkills.developerTools = skills;
+              } else if (label.includes('database')) {
+                result.technicalSkills.databases = skills;
+              } else if (label.includes('cloud') || label.includes('platform')) {
+                result.technicalSkills.cloudPlatforms = skills;
+              } else if (label.includes('concept')) {
+                result.technicalSkills.concepts = skills;
+              }
+            }
+          });
+        }
+      }
+      
+      // Professional Experience - handle both .item structure and React Quill structure
+      else if (sectionTitle.includes('experience') || sectionTitle.includes('internship')) {
+        // Try structured format first (.item)
+        const items = section.querySelectorAll('.item');
+        if (items.length > 0) {
+          items.forEach(item => {
+            const exp: any = {
+              achievements: []
+            };
+            
+            // Get title from strong tag
+            const titleEl = item.querySelector('strong');
+            if (titleEl) {
+              exp.title = getTextContent(titleEl);
+            }
+            
+            // Get company info
+            const companyEl = item.querySelector('.company-info');
+            if (companyEl) {
+              const companyText = getTextContent(companyEl);
+              const parts = companyText.split('|').map(p => p.trim());
+              exp.company = parts[0] || '';
+              if (parts.length > 1) exp.location = parts[1];
+              if (parts.length > 2) exp.type = parts[2];
+            }
+            
+            // Get duration
+            const durationEl = item.querySelector('.duration');
+            if (durationEl) {
+              exp.duration = getTextContent(durationEl);
+            }
+            
+            // Get achievements from ul
+            const ul = item.querySelector('ul');
+            if (ul) {
+              exp.achievements = Array.from(ul.querySelectorAll('li')).map(li => getTextContent(li));
+            }
+            
+            if (exp.title || exp.company) {
+              result.experience.push(exp);
+            }
+          });
+        } else {
+          // React Quill format: <p><strong>Title</strong></p>, <p>Company | Location | Type</p>, <p>Duration</p>, <ul><li>...</li></ul>
+          let currentExp: any = null;
+          let currentElement = section.firstElementChild;
+          
+          while (currentElement) {
+            if (currentElement.tagName === 'P') {
+              const strong = currentElement.querySelector('strong');
+              if (strong) {
+                // New experience entry
+                if (currentExp && (currentExp.title || currentExp.company)) {
+                  result.experience.push(currentExp);
+                }
+                currentExp = { achievements: [] };
+                currentExp.title = getTextContent(strong);
+              } else {
+                const text = getTextContent(currentElement);
+                if (text && currentExp) {
+                  // Check if it's company info (contains |)
+                  if (text.includes('|')) {
+                    const parts = text.split('|').map(p => p.trim());
+                    currentExp.company = parts[0] || '';
+                    if (parts.length > 1) currentExp.location = parts[1];
+                    if (parts.length > 2) currentExp.type = parts[2];
+                  } else if (text.length > 0 && !currentExp.duration) {
+                    // Likely duration
+                    currentExp.duration = text;
+                  }
+                }
+              }
+            } else if (currentElement.tagName === 'UL' && currentExp) {
+              currentExp.achievements = Array.from(currentElement.querySelectorAll('li')).map(li => getTextContent(li));
+            }
+            currentElement = currentElement.nextElementSibling;
+          }
+          
+          // Add last experience
+          if (currentExp && (currentExp.title || currentExp.company)) {
+            result.experience.push(currentExp);
+          }
+        }
+      }
+      
+      // Projects
+      else if (sectionTitle.includes('project')) {
+        const items = section.querySelectorAll('.item');
+        items.forEach(item => {
+          const project: any = {
+            description: []
+          };
+          
+          // Get name from strong tag
+          const nameEl = item.querySelector('strong');
+          if (nameEl) {
+            project.name = getTextContent(nameEl);
+          }
+          
+          // Get technologies
+          const techEl = item.querySelector('.project-tech');
+          if (techEl) {
+            project.technologies = getTextContent(techEl);
+          }
+          
+          // Get duration
+          const durationEl = item.querySelector('.duration');
+          if (durationEl) {
+            project.duration = getTextContent(durationEl);
+          }
+          
+          // Get description from ul
+          const ul = item.querySelector('ul');
+          if (ul) {
+            project.description = Array.from(ul.querySelectorAll('li')).map(li => getTextContent(li));
+          }
+          
+          // Get links
+          const links = item.querySelectorAll('a');
+          links.forEach(link => {
+            const href = link.getAttribute('href');
+            const text = getTextContent(link).toLowerCase();
+            if (text.includes('github')) {
+              project.githubUrl = href || '';
+            } else if (text.includes('live') || text.includes('demo')) {
+              project.liveUrl = href || '';
+            }
+          });
+          
+          if (project.name) {
+            result.projects.push(project);
+          }
+        });
+      }
+      
+      // Education - handle both .item structure and React Quill structure
+      else if (sectionTitle.includes('education')) {
+        // Try structured format first (.item)
+        const items = section.querySelectorAll('.item');
+        if (items.length > 0) {
+          items.forEach(item => {
+            const edu: any = {
+              achievements: []
+            };
+            
+            // Get degree from strong tag
+            const degreeEl = item.querySelector('strong');
+            if (degreeEl) {
+              edu.degree = getTextContent(degreeEl);
+            }
+            
+            // Get institution from company-info
+            const companyEl = item.querySelector('.company-info');
+            if (companyEl) {
+              const companyText = getTextContent(companyEl);
+              const parts = companyText.split('|').map(p => p.trim());
+              edu.institution = parts[0] || '';
+              if (parts.length > 1) edu.location = parts[1];
+            }
+            
+            // Get education details (duration, CGPA, GPA)
+            const detailsEl = item.querySelector('.education-details');
+            if (detailsEl) {
+              const detailsText = getTextContent(detailsEl);
+              const parts = detailsText.split('|').map(p => p.trim());
+              if (parts.length > 0) edu.duration = parts[0];
+              parts.forEach(part => {
+                if (part.includes('CGPA')) {
+                  edu.cgpa = part.replace(/CGPA:?\s*/i, '').trim();
+                } else if (part.includes('GPA')) {
+                  edu.gpa = part.replace(/GPA:?\s*/i, '').trim();
+                }
+              });
+            }
+            
+            // Get achievements from ul
+            const ul = item.querySelector('ul');
+            if (ul) {
+              edu.achievements = Array.from(ul.querySelectorAll('li')).map(li => getTextContent(li));
+            }
+            
+            if (edu.degree || edu.institution) {
+              result.education.push(edu);
+            }
+          });
+        } else {
+          // React Quill format: <p><strong>Degree</strong></p>, <p>Institution | Location</p>, <p>Duration</p>, <ul><li>...</li></ul>
+          let currentEdu: any = null;
+          let currentElement = section.firstElementChild;
+          
+          while (currentElement) {
+            if (currentElement.tagName === 'P') {
+              const strong = currentElement.querySelector('strong');
+              if (strong) {
+                // New education entry
+                if (currentEdu && (currentEdu.degree || currentEdu.institution)) {
+                  result.education.push(currentEdu);
+                }
+                currentEdu = { achievements: [] };
+                currentEdu.degree = getTextContent(strong);
+              } else {
+                const text = getTextContent(currentElement);
+                if (text && currentEdu) {
+                  // Check if it's institution info (contains |)
+                  if (text.includes('|')) {
+                    const parts = text.split('|').map(p => p.trim());
+                    currentEdu.institution = parts[0] || '';
+                    if (parts.length > 1) currentEdu.location = parts[1];
+                  } else if (text.length > 0 && !currentEdu.duration) {
+                    // Likely duration (may contain CGPA/GPA)
+                    const parts = text.split('|').map(p => p.trim());
+                    if (parts.length > 0) currentEdu.duration = parts[0];
+                    parts.forEach(part => {
+                      if (part.includes('CGPA')) {
+                        currentEdu.cgpa = part.replace(/CGPA:?\s*/i, '').trim();
+                      } else if (part.includes('GPA')) {
+                        currentEdu.gpa = part.replace(/GPA:?\s*/i, '').trim();
+                      }
+                    });
+                  }
+                }
+              }
+            } else if (currentElement.tagName === 'UL' && currentEdu) {
+              currentEdu.achievements = Array.from(currentElement.querySelectorAll('li')).map(li => getTextContent(li));
+            }
+            currentElement = currentElement.nextElementSibling;
+          }
+          
+          // Add last education
+          if (currentEdu && (currentEdu.degree || currentEdu.institution)) {
+            result.education.push(currentEdu);
+          }
+        }
+      }
+      
+      // Achievements
+      else if (sectionTitle.includes('achievement')) {
+        const items = section.querySelectorAll('.achievement-item');
+        items.forEach(item => {
+          const achievement: any = {};
+          
+          const titleEl = item.querySelector('.achievement-title');
+          if (titleEl) {
+            const titleText = getTextContent(titleEl);
+            const parts = titleText.split('|').map(p => p.trim());
+            achievement.title = parts[0] || '';
+            if (parts.length > 1) achievement.date = parts[1];
+          }
+          
+          const orgEl = item.querySelector('.achievement-org');
+          if (orgEl) {
+            achievement.organization = getTextContent(orgEl);
+          }
+          
+          const descEl = item.querySelector('.achievement-desc');
+          if (descEl) {
+            achievement.description = getTextContent(descEl);
+          }
+          
+          if (achievement.title) {
+            result.achievements.push(achievement);
+          }
+        });
+      }
+      
+      // Certifications
+      else if (sectionTitle.includes('certification')) {
+        const items = section.querySelectorAll('.cert-item');
+        items.forEach(item => {
+          const cert: any = {};
+          
+          const nameEl = item.querySelector('.cert-name');
+          if (nameEl) {
+            const nameText = getTextContent(nameEl);
+            const parts = nameText.split('|').map(p => p.trim());
+            cert.name = parts[0] || '';
+            if (parts.length > 1) cert.date = parts[1];
+          }
+          
+          const issuerEl = item.querySelector('.cert-issuer');
+          if (issuerEl) {
+            cert.issuer = getTextContent(issuerEl);
+          }
+          
+          if (cert.name) {
+            result.certifications.push(cert);
+          }
+        });
+      }
+      
+      // Additional Information - handle both .additional-row structure and React Quill <p> structure
+      else if (sectionTitle.includes('additional')) {
+        // Try structured format first (.additional-row)
+        const rows = section.querySelectorAll('.additional-row');
+        if (rows.length > 0) {
+          rows.forEach(row => {
+            const label = row.querySelector('.additional-label')?.textContent?.trim().toLowerCase() || '';
+            const value = row.querySelector('.additional-value')?.textContent?.trim() || '';
+            
+            if (label.includes('coding') || label.includes('problem')) {
+              result.additionalInfo.problemsSolved = value;
+            } else if (label.includes('coursework')) {
+              result.additionalInfo.coursework = value.split(',').map(s => s.trim());
+            } else if (label.includes('language')) {
+              result.additionalInfo.languages = value.split(',').map(s => s.trim());
+            } else if (label.includes('interest')) {
+              result.additionalInfo.interests = value.split(',').map(s => s.trim());
+            }
+          });
+        } else {
+          // React Quill format: <p>Label:value</p>
+          const paragraphs = section.querySelectorAll('p');
+          paragraphs.forEach(p => {
+            const text = getTextContent(p);
+            const colonIndex = text.indexOf(':');
+            if (colonIndex > 0) {
+              const label = text.substring(0, colonIndex).toLowerCase().trim();
+              const value = text.substring(colonIndex + 1).trim();
+              
+              if (label.includes('coding') || label.includes('problem')) {
+                result.additionalInfo.problemsSolved = value;
+              } else if (label.includes('coursework')) {
+                result.additionalInfo.coursework = value.split(',').map(s => s.trim());
+              } else if (label.includes('language')) {
+                result.additionalInfo.languages = value.split(',').map(s => s.trim());
+              } else if (label.includes('interest')) {
+                result.additionalInfo.interests = value.split(',').map(s => s.trim());
+              }
+            }
+          });
+        }
+      }
+    });
+    
+    // Ensure all arrays and objects are properly initialized to match React-PDF template structure
+    // This ensures the data structure exactly matches what ProfessionalResumeTemplate expects
+    
+    // Ensure experience has required fields
+    result.experience = result.experience.map((exp: any) => ({
+      title: exp.title || '',
+      company: exp.company || '',
+      location: exp.location || undefined,
+      duration: exp.duration || '',
+      type: exp.type || undefined,
+      achievements: Array.isArray(exp.achievements) ? exp.achievements.filter((a: string) => a && a.trim()) : []
+    })).filter((exp: any) => exp.title || exp.company);
+    
+    // Ensure projects have required fields
+    result.projects = result.projects.map((project: any) => ({
+      name: project.name || '',
+      technologies: project.technologies || '',
+      duration: project.duration || undefined,
+      description: Array.isArray(project.description) ? project.description.filter((d: string) => d && d.trim()) : [],
+      githubUrl: project.githubUrl || undefined,
+      liveUrl: project.liveUrl || undefined
+    })).filter((project: any) => project.name);
+    
+    // Ensure education has required fields
+    result.education = result.education.map((edu: any) => ({
+      degree: edu.degree || '',
+      institution: edu.institution || '',
+      location: edu.location || undefined,
+      duration: edu.duration || '',
+      cgpa: edu.cgpa || undefined,
+      gpa: edu.gpa || undefined,
+      achievements: Array.isArray(edu.achievements) ? edu.achievements.filter((a: string) => a && a.trim()) : []
+    })).filter((edu: any) => edu.degree || edu.institution);
+    
+    // Ensure achievements have required fields
+    result.achievements = result.achievements.map((achievement: any) => ({
+      title: achievement.title || '',
+      organization: achievement.organization || '',
+      date: achievement.date || undefined,
+      description: achievement.description || '',
+      certificateUrl: achievement.certificateUrl || undefined
+    })).filter((achievement: any) => achievement.title);
+    
+    // Ensure certifications have required fields
+    result.certifications = result.certifications.map((cert: any) => ({
+      name: cert.name || '',
+      issuer: cert.issuer || '',
+      date: cert.date || '',
+      credentialUrl: cert.credentialUrl || undefined
+    })).filter((cert: any) => cert.name);
+    
+    // Ensure technicalSkills arrays are properly formatted
+    if (result.technicalSkills) {
+      Object.keys(result.technicalSkills).forEach(key => {
+        if (Array.isArray(result.technicalSkills[key])) {
+          result.technicalSkills[key] = result.technicalSkills[key].filter((s: string) => s && s.trim());
+        }
+      });
+    }
+    
+    // Ensure additionalInfo arrays are properly formatted
+    if (result.additionalInfo) {
+      if (result.additionalInfo.coursework && Array.isArray(result.additionalInfo.coursework)) {
+        result.additionalInfo.coursework = result.additionalInfo.coursework.filter((c: string) => c && c.trim());
+      }
+      if (result.additionalInfo.languages && Array.isArray(result.additionalInfo.languages)) {
+        result.additionalInfo.languages = result.additionalInfo.languages.filter((l: string) => l && l.trim());
+      }
+      if (result.additionalInfo.interests && Array.isArray(result.additionalInfo.interests)) {
+        result.additionalInfo.interests = result.additionalInfo.interests.filter((i: string) => i && i.trim());
+      }
+    }
+    
+    console.log('✅ Parsed and validated resume data structure:', result);
     
     return result;
   };
@@ -4932,19 +5420,37 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
         <DialogContent sx={{ 
           p: 0, 
           height: { xs: 'calc(95vh - 200px)', sm: 'calc(90vh - 180px)' }, 
-          overflow: 'hidden' 
+          overflowY: 'auto',
+          overflowX: 'hidden',
+          '&::-webkit-scrollbar': {
+            width: '8px',
+          },
+          '&::-webkit-scrollbar-track': {
+            background: theme.palette.grey[100],
+          },
+          '&::-webkit-scrollbar-thumb': {
+            background: theme.palette.grey[400],
+            borderRadius: '4px',
+            '&:hover': {
+              background: theme.palette.grey[500],
+            },
+          },
         }}>
           <Box sx={{ 
             height: '100%',
             '& .ql-container': {
-              height: 'calc(100% - 42px)',
+              height: 'auto',
+              minHeight: 'calc(100% - 42px)',
               fontSize: '15px',
-              fontFamily: '"Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif'
+              fontFamily: '"Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',
+              overflow: 'visible'
             },
             '& .ql-editor': {
               padding: '30px 40px',
               lineHeight: 1.7,
               minHeight: '100%',
+              height: 'auto',
+              overflow: 'visible',
               '& h1, & h2, & h3': {
                 fontWeight: 700,
                 marginTop: '20px',
