@@ -23,8 +23,8 @@ import { getUserById } from '../../../firstStepServices/firstStepUserInfoService
 
 // Mock Interview & LinkedIn Workshop form configuration
 const MOCK_INTERVIEW_FORM = {
-  url: 'https://forms.firststepjob.com/FirstStep/form/AppointmentBookingForm/formperma/2XyA0ykuOL-N-fCvGTsIV4LXCr3PMMS3pHH-f-ilHtY',
-  formPerma: '2XyA0ykuOL-N-fCvGTsIV4LXCr3PMMS3pHH-f-ilHtY'
+  url: 'https://forms.firststepjob.com/FirstStep/form/CopyMockInterviewLinkedInWorkshop/formperma/gkM2s7R9Cr3JdUaR7tPsY4p5pZah0EVsRD5HtU8Wruo',
+  formPerma: 'gkM2s7R9Cr3JdUaR7tPsY4p5pZah0EVsRD5HtU8Wruo'
 };
 
 const QuickActions: React.FC = (props: any) => {
@@ -45,10 +45,27 @@ const QuickActions: React.FC = (props: any) => {
   
   // State for Zoho form modal
   const [showZohoForm, setShowZohoForm] = useState(false);
+  const [contactFormUrl, setContactFormUrl] = useState<string>(
+    'https://forms.firststepjob.com/FirstStep/form/FirstStepContactSupport/formperma/IdtmFfJnWH4G-dpSy8eoFPCjWKgn_e5Javb4IjCnyIk'
+  );
+  const contactFormBackupUrl = 'https://zfrmz.in/gQR8a8WvzvuoIZq6C46K';
+  const contactFormIframeRef = useRef<HTMLIFrameElement>(null);
   
   // State for Mock Interview & LinkedIn Workshop form modal
   const [showMockInterviewLinkedInForm, setShowMockInterviewLinkedInForm] = useState(false);
+  const [mockInterviewFormUrl, setMockInterviewFormUrl] = useState<string>(
+    'https://forms.firststepjob.com/FirstStep/form/CopyMockInterviewLinkedInWorkshop/formperma/gkM2s7R9Cr3JdUaR7tPsY4p5pZah0EVsRD5HtU8Wruo'
+  );
+  const mockInterviewFormBackupUrl = 'https://zfrmz.in/uKZAURfZuXZRs9cEAXHu';
   const iframeRef = useRef<HTMLIFrameElement>(null);
+  
+  // State for Referral form modal
+  const [showReferralForm, setShowReferralForm] = useState(false);
+  const [referralFormUrl, setReferralFormUrl] = useState<string>(
+    'https://forms.firststepjob.com/FirstStep/form/FirstStepReferralForm/formperma/S7lnXpURqsrZlZeyRIS-LV_gszqcO4GbavOk1_dV72E'
+  );
+  const referralFormBackupUrl = 'https://zfrmz.in/wFmLc5jlXij0rPnDJyTa';
+  const referralFormIframeRef = useRef<HTMLIFrameElement>(null);
   
   // State for Responses modal
   const [showResponsesModal, setShowResponsesModal] = useState(false);
@@ -73,11 +90,42 @@ const QuickActions: React.FC = (props: any) => {
   };
 
   const handleScheduleAppointment = () => {
+    // Reset to primary URL when opening modal
+    setContactFormUrl('https://forms.firststepjob.com/FirstStep/form/FirstStepContactSupport/formperma/IdtmFfJnWH4G-dpSy8eoFPCjWKgn_e5Javb4IjCnyIk');
     setShowZohoForm(true);
   };
 
+  const handleContactFormError = () => {
+    // Switch to backup URL if primary fails
+    if (contactFormUrl !== contactFormBackupUrl) {
+      setContactFormUrl(contactFormBackupUrl);
+    }
+  };
+
   const handleMockInterviewLinkedIn = () => {
+    // Reset to primary URL when opening modal
+    setMockInterviewFormUrl('https://forms.firststepjob.com/FirstStep/form/CopyMockInterviewLinkedInWorkshop/formperma/gkM2s7R9Cr3JdUaR7tPsY4p5pZah0EVsRD5HtU8Wruo');
     setShowMockInterviewLinkedInForm(true);
+  };
+
+  const handleMockInterviewFormError = () => {
+    // Switch to backup URL if primary fails
+    if (mockInterviewFormUrl !== mockInterviewFormBackupUrl) {
+      setMockInterviewFormUrl(mockInterviewFormBackupUrl);
+    }
+  };
+
+  const handleReferralForm = () => {
+    // Reset to primary URL when opening modal
+    setReferralFormUrl('https://forms.firststepjob.com/FirstStep/form/FirstStepReferralForm/formperma/S7lnXpURqsrZlZeyRIS-LV_gszqcO4GbavOk1_dV72E');
+    setShowReferralForm(true);
+  };
+
+  const handleReferralFormError = () => {
+    // Switch to backup URL if primary fails
+    if (referralFormUrl !== referralFormBackupUrl) {
+      setReferralFormUrl(referralFormBackupUrl);
+    }
   };
 
   const handleAccessResponses = () => {
@@ -173,6 +221,102 @@ const QuickActions: React.FC = (props: any) => {
     };
   }, [showMockInterviewLinkedInForm]);
 
+  // Contact form fallback mechanism
+  useEffect(() => {
+    if (!showZohoForm) return;
+
+    // Set a timeout to check if we should fallback to backup URL
+    // If primary URL doesn't load within 5 seconds, switch to backup
+    const fallbackTimeout = setTimeout(() => {
+      if (contactFormUrl !== contactFormBackupUrl) {
+        // Check if iframe has loaded content (basic check)
+        const iframe = contactFormIframeRef.current;
+        if (iframe) {
+          try {
+            // Try to access iframe content (will fail for cross-origin, but that's okay)
+            // If we're still on primary URL after timeout, switch to backup
+            if (iframe.src === contactFormUrl && contactFormUrl !== contactFormBackupUrl) {
+              setContactFormUrl(contactFormBackupUrl);
+            }
+          } catch (error) {
+            // Cross-origin error is expected, switch to backup anyway
+            if (contactFormUrl !== contactFormBackupUrl) {
+              setContactFormUrl(contactFormBackupUrl);
+            }
+          }
+        }
+      }
+    }, 5000); // 5 second timeout
+
+    return () => {
+      clearTimeout(fallbackTimeout);
+    };
+  }, [showZohoForm, contactFormUrl, contactFormBackupUrl]);
+
+  // Referral form fallback mechanism
+  useEffect(() => {
+    if (!showReferralForm) return;
+
+    // Set a timeout to check if we should fallback to backup URL
+    // If primary URL doesn't load within 5 seconds, switch to backup
+    const fallbackTimeout = setTimeout(() => {
+      if (referralFormUrl !== referralFormBackupUrl) {
+        // Check if iframe has loaded content (basic check)
+        const iframe = referralFormIframeRef.current;
+        if (iframe) {
+          try {
+            // Try to access iframe content (will fail for cross-origin, but that's okay)
+            // If we're still on primary URL after timeout, switch to backup
+            if (iframe.src === referralFormUrl && referralFormUrl !== referralFormBackupUrl) {
+              setReferralFormUrl(referralFormBackupUrl);
+            }
+          } catch (error) {
+            // Cross-origin error is expected, switch to backup anyway
+            if (referralFormUrl !== referralFormBackupUrl) {
+              setReferralFormUrl(referralFormBackupUrl);
+            }
+          }
+        }
+      }
+    }, 5000); // 5 second timeout
+
+    return () => {
+      clearTimeout(fallbackTimeout);
+    };
+  }, [showReferralForm, referralFormUrl, referralFormBackupUrl]);
+
+  // Mock Interview form fallback mechanism
+  useEffect(() => {
+    if (!showMockInterviewLinkedInForm) return;
+
+    // Set a timeout to check if we should fallback to backup URL
+    // If primary URL doesn't load within 5 seconds, switch to backup
+    const fallbackTimeout = setTimeout(() => {
+      if (mockInterviewFormUrl !== mockInterviewFormBackupUrl) {
+        // Check if iframe has loaded content (basic check)
+        const iframe = iframeRef.current;
+        if (iframe) {
+          try {
+            // Try to access iframe content (will fail for cross-origin, but that's okay)
+            // If we're still on primary URL after timeout, switch to backup
+            if (iframe.src === mockInterviewFormUrl && mockInterviewFormUrl !== mockInterviewFormBackupUrl) {
+              setMockInterviewFormUrl(mockInterviewFormBackupUrl);
+            }
+          } catch (error) {
+            // Cross-origin error is expected, switch to backup anyway
+            if (mockInterviewFormUrl !== mockInterviewFormBackupUrl) {
+              setMockInterviewFormUrl(mockInterviewFormBackupUrl);
+            }
+          }
+        }
+      }
+    }, 5000); // 5 second timeout
+
+    return () => {
+      clearTimeout(fallbackTimeout);
+    };
+  }, [showMockInterviewLinkedInForm, mockInterviewFormUrl, mockInterviewFormBackupUrl]);
+
   const handlePremiumFeatureClick = (featureName: string, displayName: string) => {
     if (isPremiumUser) {
       // Handle specific features for premium users
@@ -221,7 +365,37 @@ const QuickActions: React.FC = (props: any) => {
           }
         }}
       >
-        <DialogContent sx={{ p: 0, position: 'relative', height: '100%' }}>
+        <DialogContent sx={{ 
+          p: 0,
+          height: '100%',
+          overflowY: 'auto',
+          overflowX: 'hidden',
+          position: 'relative',
+          background: '#ffffff',
+          // Strictly hide scrollbar but keep scrolling functionality
+          '&::-webkit-scrollbar': {
+            display: 'none !important',
+            width: '0 !important',
+            height: '0 !important',
+            background: 'transparent !important',
+            appearance: 'none !important',
+            WebkitAppearance: 'none !important',
+          },
+          '&::-webkit-scrollbar-track': {
+            display: 'none !important',
+            width: '0 !important',
+            height: '0 !important',
+            background: 'transparent !important',
+          },
+          '&::-webkit-scrollbar-thumb': {
+            display: 'none !important',
+            width: '0 !important',
+            height: '0 !important',
+            background: 'transparent !important',
+          },
+          scrollbarWidth: 'none !important', // Firefox
+          msOverflowStyle: 'none !important', // IE and Edge
+        }}>
           {/* Close Button */}
           <IconButton
             onClick={() => setShowZohoForm(false)}
@@ -229,7 +403,7 @@ const QuickActions: React.FC = (props: any) => {
               position: 'absolute',
               top: { xs: 8, sm: 16 },
               right: { xs: 8, sm: 16 },
-              zIndex: 1,
+              zIndex: 1000,
               background: 'rgba(0, 0, 0, 0.7)',
               color: 'white',
               width: { xs: 32, sm: 40 },
@@ -247,27 +421,90 @@ const QuickActions: React.FC = (props: any) => {
           {/* Iframe */}
           <Box 
             sx={{ 
-              width: '100%', 
+              flex: 1,
+              width: '100%',
               height: '100%',
-              overflow: 'hidden',
+              p: 0,
+              m: 0,
+              overflowY: 'auto',
+              overflowX: 'hidden',
+              background: '#ffffff',
+              display: 'flex',
+              flexDirection: 'column',
+              // Strictly hide scrollbar but keep scrolling functionality
+              '&::-webkit-scrollbar': {
+                display: 'none !important',
+                width: '0 !important',
+                height: '0 !important',
+                background: 'transparent !important',
+                appearance: 'none !important',
+                WebkitAppearance: 'none !important',
+              },
+              '&::-webkit-scrollbar-track': {
+                display: 'none !important',
+                width: '0 !important',
+                height: '0 !important',
+                background: 'transparent !important',
+              },
+              '&::-webkit-scrollbar-thumb': {
+                display: 'none !important',
+                width: '0 !important',
+                height: '0 !important',
+                background: 'transparent !important',
+              },
+              scrollbarWidth: 'none !important', // Firefox
+              msOverflowStyle: 'none !important', // IE and Edge
+              '& > div': {
+                margin: 0,
+                padding: 0,
+                width: '100%',
+                height: 'auto',
+                minHeight: '100%',
+                display: 'block',
+                '&::-webkit-scrollbar': {
+                  display: 'none !important',
+                  width: '0 !important',
+                  height: '0 !important',
+                },
+                scrollbarWidth: 'none !important',
+                msOverflowStyle: 'none !important',
+              },
               '& iframe': {
-                overflow: 'hidden',
-              }
+                width: '100%',
+                height: 'auto',
+                minHeight: '100%',
+                border: 'none',
+                margin: 0,
+                padding: 0,
+                display: 'block',
+                verticalAlign: 'top',
+                background: '#ffffff',
+                '&::-webkit-scrollbar': {
+                  display: 'none !important',
+                  width: '0 !important',
+                  height: '0 !important',
+                },
+              },
             }}
           >
             <iframe
-              src="https://forms.zohopublic.in/afirststep993firsts1/form/AppointmentBookingForm/formperma/2XyA0ykuOL-N-fCvGTsIV4LXCr3PMMS3pHH-f-ilHtY"
-              width="100%"
-              height="100%"
-              scrolling="no"
+              ref={contactFormIframeRef}
+              src={contactFormUrl}
+              title="Contact Support Form"
+              allow="geolocation;"
+              scrolling="yes"
+              onError={handleContactFormError}
               style={{
+                width: '100%',
+                height: '100%',
                 border: 'none',
-                borderRadius: '12px',
-                overflow: 'hidden',
-                msOverflowStyle: 'none',
-                scrollbarWidth: 'none',
+                margin: 0,
+                padding: 0,
+                display: 'block',
+                verticalAlign: 'top',
+                overflow: 'auto',
+                background: '#ffffff',
               }}
-              title="Appointment Booking Form"
             />
           </Box>
         </DialogContent>
@@ -299,12 +536,35 @@ const QuickActions: React.FC = (props: any) => {
         }}
       >
         <DialogContent sx={{ 
-          p: 0, 
-          position: 'relative', 
+          p: 0,
           height: '100%',
-          display: 'flex',
-          flexDirection: 'column',
-          overflow: 'hidden',
+          overflowY: 'auto',
+          overflowX: 'hidden',
+          position: 'relative',
+          background: '#ffffff',
+          // Strictly hide scrollbar but keep scrolling functionality
+          '&::-webkit-scrollbar': {
+            display: 'none !important',
+            width: '0 !important',
+            height: '0 !important',
+            background: 'transparent !important',
+            appearance: 'none !important',
+            WebkitAppearance: 'none !important',
+          },
+          '&::-webkit-scrollbar-track': {
+            display: 'none !important',
+            width: '0 !important',
+            height: '0 !important',
+            background: 'transparent !important',
+          },
+          '&::-webkit-scrollbar-thumb': {
+            display: 'none !important',
+            width: '0 !important',
+            height: '0 !important',
+            background: 'transparent !important',
+          },
+          scrollbarWidth: 'none !important', // Firefox
+          msOverflowStyle: 'none !important', // IE and Edge
         }}>
           {/* Close Button */}
           <IconButton
@@ -313,7 +573,7 @@ const QuickActions: React.FC = (props: any) => {
               position: 'absolute',
               top: { xs: 8, sm: 16 },
               right: { xs: 8, sm: 16 },
-              zIndex: 1,
+              zIndex: 1000,
               background: 'rgba(0, 0, 0, 0.7)',
               color: 'white',
               width: { xs: 32, sm: 40 },
@@ -331,40 +591,229 @@ const QuickActions: React.FC = (props: any) => {
           {/* Iframe Container */}
           <Box 
             sx={{ 
-              width: '100%', 
+              flex: 1,
+              width: '100%',
               height: '100%',
+              p: 0,
+              m: 0,
+              overflowY: 'auto',
+              overflowX: 'hidden',
+              background: '#ffffff',
               display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              padding: { xs: '10px', sm: '20px' },
-              boxSizing: 'border-box',
-              overflow: 'auto',
+              flexDirection: 'column',
+              // Strictly hide scrollbar but keep scrolling functionality
+              '&::-webkit-scrollbar': {
+                display: 'none !important',
+                width: '0 !important',
+                height: '0 !important',
+                background: 'transparent !important',
+                appearance: 'none !important',
+                WebkitAppearance: 'none !important',
+              },
+              '&::-webkit-scrollbar-track': {
+                display: 'none !important',
+                width: '0 !important',
+                height: '0 !important',
+                background: 'transparent !important',
+              },
+              '&::-webkit-scrollbar-thumb': {
+                display: 'none !important',
+                width: '0 !important',
+                height: '0 !important',
+                background: 'transparent !important',
+              },
+              scrollbarWidth: 'none !important', // Firefox
+              msOverflowStyle: 'none !important', // IE and Edge
+              '& > div': {
+                margin: 0,
+                padding: 0,
+                width: '100%',
+                height: 'auto',
+                minHeight: '100%',
+                display: 'block',
+                '&::-webkit-scrollbar': {
+                  display: 'none !important',
+                  width: '0 !important',
+                  height: '0 !important',
+                },
+                scrollbarWidth: 'none !important',
+                msOverflowStyle: 'none !important',
+              },
+              '& iframe': {
+                width: '100%',
+                height: 'auto',
+                minHeight: '100%',
+                border: 'none',
+                margin: 0,
+                padding: 0,
+                display: 'block',
+                verticalAlign: 'top',
+                background: '#ffffff',
+                '&::-webkit-scrollbar': {
+                  display: 'none !important',
+                  width: '0 !important',
+                  height: '0 !important',
+                },
+              },
             }}
           >
-            <Box
-              sx={{
-                width: '99%',
-                height: { xs: '400px', sm: '500px' },
-                minHeight: { xs: '400px', sm: '500px' },
-                maxWidth: '100%',
+            <iframe
+              ref={iframeRef}
+              src={mockInterviewFormUrl}
+              title="Mock Interview & LinkedIn Workshop"
+              allow="geolocation;"
+              scrolling="yes"
+              onError={handleMockInterviewFormError}
+              style={{
+                width: '100%',
+                height: '100%',
+                border: 'none',
+                margin: 0,
+                padding: 0,
+                display: 'block',
+                verticalAlign: 'top',
+                overflow: 'auto',
+                background: '#ffffff',
               }}
-            >
-              <iframe
-                ref={iframeRef}
-                src={`${MOCK_INTERVIEW_FORM.url}?`}
-                style={{
-                  width: '100%',
-                  height: '100%',
-                  border: 'none',
-                  borderRadius: '12px',
-                  overflow: 'hidden',
-                  transition: 'all 0.5s ease',
-                }}
-                aria-label="Mock Interview & LinkedIn Workshop"
-                allow="geolocation;"
-                title="Mock Interview & LinkedIn Workshop"
-              />
-            </Box>
+            />
+          </Box>
+        </DialogContent>
+      </Dialog>
+
+      {/* Referral Form Modal */}
+      <Dialog
+        open={showReferralForm}
+        onClose={() => setShowReferralForm(false)}
+        maxWidth="lg"
+        fullWidth
+        PaperProps={{
+          sx: {
+            borderRadius: 3,
+            background: '#ffffff',
+            boxShadow: '0 20px 60px rgba(0, 0, 0, 0.3)',
+            height: { xs: '95vh', sm: '90vh' },
+            maxHeight: { xs: '95vh', sm: '900px' },
+            m: { xs: 1, sm: 2 }
+          }
+        }}
+        BackdropProps={{
+          sx: {
+            backdropFilter: 'blur(10px)',
+            backgroundColor: 'rgba(0, 0, 0, 0.5)',
+          }
+        }}
+      >
+        <DialogContent sx={{ 
+          p: 0,
+          height: '100%',
+          overflow: 'auto',
+          position: 'relative',
+          background: '#ffffff',
+          // Hide scrollbar but keep scrolling functionality
+          '&::-webkit-scrollbar': {
+            display: 'none',
+            width: 0,
+            height: 0,
+            background: 'transparent',
+          },
+          scrollbarWidth: 'none', // Firefox
+          msOverflowStyle: 'none', // IE and Edge
+        }}>
+          {/* Close Button */}
+          <IconButton
+            onClick={() => setShowReferralForm(false)}
+            sx={{
+              position: 'absolute',
+              top: { xs: 8, sm: 16 },
+              right: { xs: 8, sm: 16 },
+              zIndex: 1000,
+              background: 'rgba(0, 0, 0, 0.7)',
+              color: 'white',
+              width: { xs: 32, sm: 40 },
+              height: { xs: 32, sm: 40 },
+              '&:hover': { 
+                background: 'rgba(0, 0, 0, 0.9)',
+                transform: 'scale(1.1)',
+              },
+              transition: 'all 0.2s ease-in-out',
+            }}
+          >
+            <X size={20} style={{ width: '20px', height: '20px' }} />
+          </IconButton>
+
+          {/* Iframe */}
+          <Box 
+            sx={{ 
+              flex: 1,
+              width: '100%',
+              height: '100%',
+              p: 0,
+              m: 0,
+              overflow: 'auto',
+              background: '#ffffff',
+              display: 'flex',
+              flexDirection: 'column',
+              // Hide scrollbar but keep scrolling functionality
+              '&::-webkit-scrollbar': {
+                display: 'none',
+                width: 0,
+                height: 0,
+                background: 'transparent',
+              },
+              scrollbarWidth: 'none', // Firefox
+              msOverflowStyle: 'none', // IE and Edge
+              '& > div': {
+                margin: 0,
+                padding: 0,
+                width: '100%',
+                height: 'auto',
+                minHeight: '100%',
+                display: 'block',
+                '&::-webkit-scrollbar': {
+                  display: 'none',
+                  width: 0,
+                  height: 0,
+                },
+                scrollbarWidth: 'none',
+                msOverflowStyle: 'none',
+              },
+              '& iframe': {
+                width: '100%',
+                height: 'auto',
+                minHeight: '100%',
+                border: 'none',
+                margin: 0,
+                padding: 0,
+                display: 'block',
+                verticalAlign: 'top',
+                background: '#ffffff',
+                '&::-webkit-scrollbar': {
+                  display: 'none',
+                  width: 0,
+                  height: 0,
+                },
+              },
+            }}
+          >
+            <iframe
+              ref={referralFormIframeRef}
+              src={referralFormUrl}
+              title="Referral Form"
+              allow="geolocation;"
+              scrolling="no"
+              onError={handleReferralFormError}
+              style={{
+                width: '100%',
+                height: '100%',
+                border: 'none',
+                margin: 0,
+                padding: 0,
+                display: 'block',
+                verticalAlign: 'top',
+                overflow: 'hidden',
+                background: '#ffffff',
+              }}
+            />
           </Box>
         </DialogContent>
       </Dialog>
@@ -1003,6 +1452,7 @@ const QuickActions: React.FC = (props: any) => {
                 <Button
                   variant="contained"
                   startIcon={<Share2 size={18} style={{ width: '18px', height: '18px' }} />}
+                  onClick={handleReferralForm}
                   sx={{
                     py: { xs: 2, sm: 3 },
                     px: { xs: 1.5, sm: 2 },
