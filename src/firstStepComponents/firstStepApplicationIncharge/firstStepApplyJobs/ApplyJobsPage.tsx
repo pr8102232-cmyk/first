@@ -54,6 +54,8 @@ import {
   ChevronRight,
   Edit,
   X,
+  Copy,
+  Check,
 } from 'lucide-react';
 import { useTheme } from '@mui/material/styles';
 import { useSearchParams } from 'react-router-dom';
@@ -163,6 +165,9 @@ const ApplyJobsPage: React.FC = () => {
   const [isEditingJobDescription, setIsEditingJobDescription] = useState(false);
   const [editedJobDescription, setEditedJobDescription] = useState('');
   const [isSavingJobDescription, setIsSavingJobDescription] = useState(false);
+  const [isCopied, setIsCopied] = useState(false);
+  const [isPersonalInfoAndProjectsCopied, setIsPersonalInfoAndProjectsCopied] = useState(false);
+  const [copiedJobUrls, setCopiedJobUrls] = useState<Set<string>>(new Set());
   const profiles = useSelector((state: any) => state.userInformation?.applicationIncharge?.profiles || []);
   const isLoadingProfiles = useSelector((state: any) => state.userInformation?.applicationIncharge?.profilesLoading || false);
   const [selectedProfileId, setSelectedProfileId] = useState<string>('');
@@ -517,6 +522,164 @@ const ApplyJobsPage: React.FC = () => {
     setNotification({ open: true, message, severity });
   };
 
+  const handleCopyJobDescription = async () => {
+    if (!selectedJobForResume) return;
+    
+    const jobDescription = selectedJobForResume.description || selectedJobForResume.jobDescription || '';
+    
+    if (!jobDescription.trim()) {
+      showNotification('No job description available to copy', 'warning');
+      return;
+    }
+
+    try {
+      await navigator.clipboard.writeText(jobDescription);
+      setIsCopied(true);
+      showNotification('Job description copied to clipboard!', 'success');
+      setTimeout(() => setIsCopied(false), 2000);
+    } catch (error) {
+      console.error('Failed to copy:', error);
+      showNotification('Failed to copy job description', 'error');
+    }
+  };
+
+  const handleCopyJobUrl = async (jobUrl: string, jobId: string) => {
+    if (!jobUrl || !jobUrl.trim()) {
+      showNotification('No job URL available to copy', 'warning');
+      return;
+    }
+
+    try {
+      await navigator.clipboard.writeText(jobUrl);
+      setCopiedJobUrls(prev => new Set(prev).add(jobId));
+      showNotification('Job URL copied to clipboard!', 'success');
+      setTimeout(() => {
+        setCopiedJobUrls(prev => {
+          const newSet = new Set(prev);
+          newSet.delete(jobId);
+          return newSet;
+        });
+      }, 2000);
+    } catch (error) {
+      console.error('Failed to copy job URL:', error);
+      showNotification('Failed to copy job URL', 'error');
+    }
+  };
+
+  const handleCopyProfileDetails = async (profile: any) => {
+    if (!profile) {
+      showNotification('No profile data available to copy', 'warning');
+      return;
+    }
+
+    try {
+      let profileText = `PROFILE: ${profile.profileType || 'Professional Profile'}\n`;
+      profileText += '='.repeat(50) + '\n\n';
+
+      // Full Name
+      if (profile.fullName) {
+        profileText += `FULL NAME: ${profile.fullName}\n\n`;
+      }
+
+      // Contact Information
+      const contactInfo = [];
+      if (profile.phone) contactInfo.push(`Phone: ${profile.phone}`);
+      if (profile.location) contactInfo.push(`Location: ${profile.location}`);
+      if (profile.linkedin) contactInfo.push(`LinkedIn: ${profile.linkedin}`);
+      if (profile.github) contactInfo.push(`GitHub: ${profile.github}`);
+      if (profile.portfolio) contactInfo.push(`Portfolio: ${profile.portfolio}`);
+
+      if (contactInfo.length > 0) {
+        profileText += `CONTACT INFORMATION:\n${contactInfo.join('\n')}\n\n`;
+      }
+
+      // Professional Summary
+      if (profile.summary) {
+        profileText += `PROFESSIONAL SUMMARY:\n${profile.summary}\n\n`;
+      }
+
+      // Education
+      if (profile.education) {
+        profileText += `EDUCATION:\n${profile.education}\n\n`;
+      }
+
+      // Skills
+      if (profile.skills) {
+        const skillsText = Array.isArray(profile.skills) 
+          ? profile.skills.join(', ') 
+          : profile.skills;
+        profileText += `SKILLS:\n${skillsText}\n\n`;
+      }
+
+      // Professional Experience
+      if (profile.experience) {
+        profileText += `PROFESSIONAL EXPERIENCE:\n${profile.experience}\n\n`;
+      }
+
+      // Projects
+      if (profile.projects) {
+        profileText += `PROJECTS:\n${profile.projects}\n\n`;
+      }
+
+      // Achievements
+      if (profile.achievements) {
+        profileText += `ACHIEVEMENTS:\n${profile.achievements}\n\n`;
+      }
+
+      // Certifications
+      if (profile.certifications) {
+        profileText += `CERTIFICATIONS:\n${profile.certifications}\n\n`;
+      }
+
+      await navigator.clipboard.writeText(profileText);
+      showNotification('Profile details copied to clipboard!', 'success');
+    } catch (error) {
+      console.error('Failed to copy profile details:', error);
+      showNotification('Failed to copy profile details', 'error');
+    }
+  };
+
+  const handleCopyPersonalInformationAndProjects = async () => {
+    const personalInfo = [
+      `Full Name: ${manualInputs.name || 'N/A'}`,
+      `Phone: ${manualInputs.phone || 'N/A'}`,
+      `Email: ${manualInputs.email || 'N/A'}`,
+      `Location: ${manualInputs.location || 'N/A'}`,
+      `LinkedIn: ${manualInputs.linkedin || 'N/A'}`,
+      `GitHub: ${manualInputs.github || 'N/A'}`,
+      `Portfolio: ${manualInputs.portfolio || 'N/A'}`
+    ].join('\n');
+
+    const projects = manualInputs.projects || '';
+    
+    // Combine both sections
+    let combinedText = '';
+    
+    if (personalInfo && !personalInfo.split('\n').every(line => line.includes('N/A'))) {
+      combinedText += 'PERSONAL INFORMATION:\n' + personalInfo;
+    }
+    
+    if (projects.trim()) {
+      if (combinedText) combinedText += '\n\n';
+      combinedText += 'PROJECTS:\n' + projects;
+    }
+
+    if (!combinedText.trim()) {
+      showNotification('No personal information or projects available to copy', 'warning');
+      return;
+    }
+
+    try {
+      await navigator.clipboard.writeText(combinedText);
+      setIsPersonalInfoAndProjectsCopied(true);
+      showNotification('Personal information and projects copied to clipboard!', 'success');
+      setTimeout(() => setIsPersonalInfoAndProjectsCopied(false), 2000);
+    } catch (error) {
+      console.error('Failed to copy:', error);
+      showNotification('Failed to copy personal information and projects', 'error');
+    }
+  };
+
   const handleApplyJob = async (job: any) => {
     setSelectedJobForResume(job);
     setExtraKeywords('');
@@ -567,7 +730,7 @@ const ApplyJobsPage: React.FC = () => {
               linkedin: profile.linkedin || initialInputs.linkedin,
               github: profile.github || initialInputs.github,
               portfolio: initialInputs.portfolio, // Portfolio not in Personal_profile
-              projects: initialInputs.projects // Projects not in Personal_profile
+              projects: profile.personalProjects || initialInputs.projects // Personal Projects from Personal_profile
             });
           } else {
             console.log('ℹ️ ApplyJobsPage: No personal profile found, using candidate data');
@@ -3165,20 +3328,30 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
                             </Button>
                           </TableCell>
                           <TableCell sx={{ py: { xs: 1, sm: 2 }, px: { xs: 1, sm: 2 } }}>
-                            <Button
-                              size="small"
-                              startIcon={<ExternalLink size={14} />}
-                              onClick={() => window.open(job.url, '_blank')}
-                              sx={{ 
-                                textTransform: 'none',
-                                fontSize: { xs: '0.7rem', sm: '0.875rem' },
-                                fontWeight: 600,
-                                px: { xs: 1, sm: 1.5 },
-                                py: { xs: 0.25, sm: 0.5 }
-                              }}
-                            >
-                              View
-                            </Button>
+                            <Tooltip title={copiedJobUrls.has(job.id) ? 'Copied!' : 'Copy job URL'}>
+                              <Button
+                                size="small"
+                                startIcon={copiedJobUrls.has(job.id) ? <Check size={14} /> : <Copy size={14} />}
+                                onClick={() => handleCopyJobUrl(job.url, job.id)}
+                                sx={{ 
+                                  textTransform: 'none',
+                                  fontSize: { xs: '0.7rem', sm: '0.875rem' },
+                                  fontWeight: 600,
+                                  px: { xs: 1, sm: 1.5 },
+                                  py: { xs: 0.25, sm: 0.5 },
+                                  color: copiedJobUrls.has(job.id) 
+                                    ? theme.palette.success.main 
+                                    : theme.palette.primary.main,
+                                  '&:hover': {
+                                    backgroundColor: copiedJobUrls.has(job.id)
+                                      ? theme.palette.success.light + '20'
+                                      : theme.palette.primary.light + '20',
+                                  }
+                                }}
+                              >
+                                {copiedJobUrls.has(job.id) ? 'Copied' : 'Copy'}
+                              </Button>
+                            </Tooltip>
                           </TableCell>
                         </>
                       )}
@@ -3413,7 +3586,12 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
                 borderBottom: { xs: `1px solid ${theme.palette.grey[200]}`, md: 'none' },
                 backgroundColor: theme.palette.grey[50],
                 maxHeight: { xs: '50vh', md: '70vh' },
-                overflowY: 'auto'
+                overflowY: 'auto',
+                '&::-webkit-scrollbar': {
+                  display: 'none'
+                },
+                scrollbarWidth: 'none', // Firefox
+                msOverflowStyle: 'none' // IE and Edge
               }}>
                 {/* Candidate Info */}
                 <Typography variant="h6" sx={{ fontWeight: 600, mb: 2, color: theme.palette.primary.main }}>
@@ -3539,9 +3717,36 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
                 )}
 
                 {/* Profile Selection */}
-                <Typography variant="h6" sx={{ fontWeight: 600, mb: 2, color: theme.palette.primary.main }}>
-                  Select Profile
-                </Typography>
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 2 }}>
+                  <Typography variant="h6" sx={{ fontWeight: 600, color: theme.palette.primary.main }}>
+                    Select Profile
+                  </Typography>
+                  <Tooltip title="Copy profile details">
+                    <IconButton
+                      size="small"
+                      onClick={() => {
+                        if (!selectedProfileId) {
+                          showNotification('Please select a profile first', 'warning');
+                          return;
+                        }
+                        const selectedProfile = profiles.find((p: any) => p._id === selectedProfileId);
+                        if (!selectedProfile) {
+                          showNotification('Profile not found', 'error');
+                          return;
+                        }
+                        handleCopyProfileDetails(selectedProfile);
+                      }}
+                      sx={{
+                        color: theme.palette.primary.main,
+                        '&:hover': {
+                          backgroundColor: theme.palette.primary.light + '20',
+                        }
+                      }}
+                    >
+                      <Copy size={18} />
+                    </IconButton>
+                  </Tooltip>
+                </Box>
                 <FormControl fullWidth sx={{ mb: 3 }}>
                   <InputLabel>Choose Profile</InputLabel>
                   <Select
@@ -3597,8 +3802,7 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
                       border: `1px solid ${theme.palette.grey[200]}`,
                       mb: 3,
                       whiteSpace: 'pre-wrap',
-                      maxHeight: '100px',
-                      overflowY: 'auto'
+                      wordBreak: 'break-word',
                     }}>
                       {profiles.find((p: any) => p._id === selectedProfileId)?.summary}
                     </Typography>
@@ -3615,8 +3819,7 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
                       border: `1px solid ${theme.palette.grey[200]}`,
                       mb: 3,
                       whiteSpace: 'pre-wrap',
-                      maxHeight: '80px',
-                      overflowY: 'auto'
+                      wordBreak: 'break-word',
                     }}>
                       {profiles.find((p: any) => p._id === selectedProfileId)?.skills}
                     </Typography>
@@ -3633,8 +3836,7 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
                       border: `1px solid ${theme.palette.grey[200]}`,
                       mb: 3,
                       whiteSpace: 'pre-wrap',
-                      maxHeight: '120px',
-                      overflowY: 'auto'
+                      wordBreak: 'break-word',
                     }}>
                       {profiles.find((p: any) => p._id === selectedProfileId)?.experience}
                     </Typography>
@@ -3806,14 +4008,39 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
                 flex: 1, 
                 p: { xs: 2, sm: 3 }, 
                 maxHeight: { xs: '50vh', md: '70vh' }, 
-                overflowY: 'auto' 
+                overflowY: 'auto',
+                '&::-webkit-scrollbar': {
+                  display: 'none'
+                },
+                scrollbarWidth: 'none', // Firefox
+                msOverflowStyle: 'none' // IE and Edge
               }}>
                 {!generatedResume ? (
                   <>
-                    <Typography variant="h6" sx={{ fontWeight: 600, mb: 2.5, color: theme.palette.primary.main, display: 'flex', alignItems: 'center', gap: 1 }}>
-                      <FileText size={22} />
-                      Job Description
-                    </Typography>
+                    <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 2.5 }}>
+                      <Typography variant="h6" sx={{ fontWeight: 600, color: theme.palette.primary.main, display: 'flex', alignItems: 'center', gap: 1 }}>
+                        <FileText size={22} />
+                        Job Description
+                      </Typography>
+                      <Tooltip title={isCopied ? 'Copied!' : 'Copy job description'}>
+                        <IconButton
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleCopyJobDescription();
+                          }}
+                          size="small"
+                          sx={{
+                            color: isCopied ? theme.palette.success.main : theme.palette.primary.main,
+                            '&:hover': {
+                              backgroundColor: isCopied ? theme.palette.success.light + '20' : theme.palette.primary.light + '20',
+                            },
+                            transition: 'all 0.2s ease'
+                          }}
+                        >
+                          {isCopied ? <Check size={18} /> : <Copy size={18} />}
+                        </IconButton>
+                      </Tooltip>
+                    </Box>
                     <Card 
                       onClick={() => setIsJobDescriptionModalOpen(true)}
                       sx={{ 

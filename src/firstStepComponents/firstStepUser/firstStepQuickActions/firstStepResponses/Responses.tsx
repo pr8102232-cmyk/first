@@ -27,8 +27,6 @@ import {
   Download,
   MessageSquare,
   Phone,
-  XCircle,
-  CheckCircle,
   Clock
 } from 'lucide-react';
 import { useSelector } from 'react-redux';

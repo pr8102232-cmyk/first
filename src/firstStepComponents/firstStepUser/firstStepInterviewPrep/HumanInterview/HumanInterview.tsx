@@ -5,15 +5,12 @@ import {
   Card,
   Button,
   useTheme,
-  Fade,
   FormControl,
   InputLabel,
   Select,
   MenuItem,
   Chip,
   Alert,
-  IconButton,
-  Tooltip,
   Avatar,
   Dialog,
   DialogTitle,
@@ -22,54 +19,31 @@ import {
   TextField,
   Grid,
   Paper,
-  Rating,
   Divider,
-  Badge,
   useMediaQuery,
+  CircularProgress,
 } from '@mui/material';
-import { styled, keyframes } from '@mui/material/styles';
+import { styled } from '@mui/material/styles';
 import { 
   ArrowLeft,
-  Calendar,
-  Clock,
   Users,
-  Star,
-  MapPin,
-  Video,
-  DollarSign,
   CheckCircle,
-  XCircle,
-  Filter,
-  Search,
-  ChevronRight,
-  Award,
-  MessageCircle,
-  FileText,
   Upload
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useSelector } from 'react-redux';
-
-const fadeIn = keyframes`
-  from {
-    opacity: 0;
-    transform: translateY(20px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-`;
+import FirstStepInterviewerService, { InterviewerFromDB } from '../../../../firstStepServices/firstStepInterviewerService';
 
 const StyledCard = styled(Card)(({ theme }) => ({
-  borderRadius: 6,
-  background: 'linear-gradient(135deg, #ffffff 0%, #f8fafc 100%)',
-  border: '1px solid rgba(226, 232, 240, 0.8)',
-  transition: 'all 0.4s cubic-bezier(0.4, 0, 0.2, 1)',
-  animation: `${fadeIn} 0.6s ease-out`,
+  borderRadius: '0.5rem',
+  background: theme.palette.mode === 'dark' ? '#1e293b' : '#ffffff',
+  border: `1px solid ${theme.palette.mode === 'dark' ? '#334155' : '#e2e8f0'}`,
+  boxShadow: '0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06)',
+  transition: 'all 0.3s ease',
+  display: 'flex',
+  flexDirection: 'column',
   '&:hover': {
-    transform: 'translateY(-4px)',
-    boxShadow: '0 12px 40px rgba(0, 0, 0, 0.1)',
+    boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)',
   },
 }));
 
@@ -78,9 +52,6 @@ interface Interviewer {
   name: string;
   title: string;
   company: string;
-  experience: number;
-  rating: number;
-  totalSessions: number;
   specialties: string[];
   avatar: string;
   bio: string;
@@ -91,9 +62,37 @@ interface Interviewer {
     duration: number;
     isAvailable: boolean;
   }>;
-  languages: string[];
-  timezone: string;
 }
+
+// Helper function to map DB data to component interface
+const mapDBToInterviewer = (dbInterviewer: InterviewerFromDB): Interviewer => {
+  // Parse position to extract title and company
+  // Format: "Title, Company" or "Title at Company"
+  let title = dbInterviewer.position;
+  let company = '';
+  
+  if (dbInterviewer.position.includes(' at ')) {
+    const parts = dbInterviewer.position.split(' at ');
+    title = parts[0];
+    company = parts.slice(1).join(' at ');
+  } else if (dbInterviewer.position.includes(', ')) {
+    const parts = dbInterviewer.position.split(', ');
+    title = parts[0];
+    company = parts.slice(1).join(', ');
+  }
+
+  return {
+    id: dbInterviewer._id,
+    name: dbInterviewer.name,
+    title: title || dbInterviewer.position,
+    company: company || 'Various Companies',
+    specialties: dbInterviewer.skills || [],
+    avatar: '', // Not in DB, empty string
+    bio: dbInterviewer.expertise || '',
+    hourlyRate: 120, // Not in DB, default rate
+    availableSlots: [] // Not in DB, empty array
+  };
+};
 
 interface BookingForm {
   interviewerId: string;
@@ -123,102 +122,38 @@ const HumanInterview: React.FC = () => {
     specialRequests: '',
     sessionType: 'mock'
   });
-  const [filters, setFilters] = useState({
-    specialty: '',
-    minRating: 0,
-    maxRate: 200,
-    availability: 'all'
-  });
   const [showBookingDialog, setShowBookingDialog] = useState(false);
-  const [bookingConfirmed, setBookingConfirmed] = useState(false);
+  const [showViewMoreDialog, setShowViewMoreDialog] = useState(false);
+  const [viewMoreInterviewer, setViewMoreInterviewer] = useState<Interviewer | null>(null);
+  const [interviewers, setInterviewers] = useState<Interviewer[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
-  // Mock interviewers data
-  const mockInterviewers: Interviewer[] = [
-    {
-      id: '1',
-      name: 'Sarah Chen',
-      title: 'Senior Software Engineer',
-      company: 'Google',
-      experience: 8,
-      rating: 4.9,
-      totalSessions: 156,
-      specialties: ['JavaScript', 'React', 'System Design', 'Leadership'],
-      avatar: '',
-      bio: 'Experienced software engineer with 8+ years at Google. Specializes in frontend development and system design. Passionate about mentoring and helping others grow in their careers.',
-      hourlyRate: 120,
-      availableSlots: [
-        { date: '2024-01-20', time: '10:00', duration: 45, isAvailable: true },
-        { date: '2024-01-20', time: '14:00', duration: 45, isAvailable: true },
-        { date: '2024-01-21', time: '09:00', duration: 45, isAvailable: true },
-        { date: '2024-01-21', time: '15:00', duration: 45, isAvailable: false },
-      ],
-      languages: ['English', 'Mandarin'],
-      timezone: 'PST'
-    },
-    {
-      id: '2',
-      name: 'Michael Rodriguez',
-      title: 'Principal Engineer',
-      company: 'Microsoft',
-      experience: 12,
-      rating: 4.8,
-      totalSessions: 203,
-      specialties: ['Python', 'Machine Learning', 'Data Engineering', 'Architecture'],
-      avatar: '',
-      bio: 'Principal engineer at Microsoft with expertise in machine learning and data engineering. Has conducted 200+ mock interviews and helped many candidates land their dream jobs.',
-      hourlyRate: 150,
-      availableSlots: [
-        { date: '2024-01-20', time: '11:00', duration: 45, isAvailable: true },
-        { date: '2024-01-20', time: '16:00', duration: 45, isAvailable: true },
-        { date: '2024-01-22', time: '10:00', duration: 45, isAvailable: true },
-        { date: '2024-01-22', time: '14:00', duration: 45, isAvailable: true },
-      ],
-      languages: ['English', 'Spanish'],
-      timezone: 'EST'
-    },
-    {
-      id: '3',
-      name: 'Emily Johnson',
-      title: 'Engineering Manager',
-      company: 'Netflix',
-      experience: 10,
-      rating: 4.9,
-      totalSessions: 189,
-      specialties: ['Leadership', 'Product Management', 'Agile', 'Team Building'],
-      avatar: '',
-      bio: 'Engineering manager at Netflix with 10+ years of experience. Specializes in leadership interviews and helping candidates transition into management roles.',
-      hourlyRate: 140,
-      availableSlots: [
-        { date: '2024-01-21', time: '13:00', duration: 45, isAvailable: true },
-        { date: '2024-01-21', time: '17:00', duration: 45, isAvailable: true },
-        { date: '2024-01-23', time: '09:00', duration: 45, isAvailable: true },
-        { date: '2024-01-23', time: '15:00', duration: 45, isAvailable: false },
-      ],
-      languages: ['English'],
-      timezone: 'PST'
-    },
-    {
-      id: '4',
-      name: 'David Kim',
-      title: 'Staff Engineer',
-      company: 'Amazon',
-      experience: 9,
-      rating: 4.7,
-      totalSessions: 134,
-      specialties: ['Java', 'Distributed Systems', 'AWS', 'DevOps'],
-      avatar: '',
-      bio: 'Staff engineer at Amazon with deep expertise in distributed systems and cloud architecture. Known for his thorough technical interviews and practical advice.',
-      hourlyRate: 130,
-      availableSlots: [
-        { date: '2024-01-20', time: '12:00', duration: 45, isAvailable: true },
-        { date: '2024-01-22', time: '11:00', duration: 45, isAvailable: true },
-        { date: '2024-01-24', time: '10:00', duration: 45, isAvailable: true },
-        { date: '2024-01-24', time: '16:00', duration: 45, isAvailable: true },
-      ],
-      languages: ['English', 'Korean'],
-      timezone: 'EST'
+  // Fetch interviewers from database
+  useEffect(() => {
+    const fetchInterviewers = async () => {
+      try {
+        setLoading(true);
+        setError(null);
+        const response = await FirstStepInterviewerService.getAllInterviewers();
+        if (response.success && response.data) {
+          const mappedInterviewers = response.data.map(mapDBToInterviewer);
+          setInterviewers(mappedInterviewers);
+        } else {
+          setError('Failed to load interviewers');
+        }
+      } catch (err: any) {
+        console.error('Error fetching interviewers:', err);
+        setError(err.message || 'Failed to load interviewers. Please try again later.');
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    if (isPremiumUser) {
+      fetchInterviewers();
     }
-  ];
+  }, [isPremiumUser]);
 
   const targetRoles = [
     'Software Developer',
@@ -241,10 +176,6 @@ const HumanInterview: React.FC = () => {
     { value: 'technical', label: 'Technical Deep Dive', description: 'Focus on technical skills and problem-solving' }
   ];
 
-  const handleFilterChange = (field: string, value: any) => {
-    setFilters(prev => ({ ...prev, [field]: value }));
-  };
-
   const handleBookingFormChange = (field: keyof BookingForm, value: any) => {
     setBookingForm(prev => ({ ...prev, [field]: value }));
   };
@@ -264,26 +195,9 @@ const HumanInterview: React.FC = () => {
 
   const confirmBooking = () => {
     // Simulate booking confirmation
-    setBookingConfirmed(true);
     setShowBookingDialog(false);
     setCurrentStep('confirmation');
   };
-
-  const filteredInterviewers = mockInterviewers.filter(interviewer => {
-    if (filters.specialty && !interviewer.specialties.some(s => s.toLowerCase().includes(filters.specialty.toLowerCase()))) {
-      return false;
-    }
-    if (interviewer.rating < filters.minRating) {
-      return false;
-    }
-    if (interviewer.hourlyRate > filters.maxRate) {
-      return false;
-    }
-    if (filters.availability === 'available' && !interviewer.availableSlots.some(slot => slot.isAvailable)) {
-      return false;
-    }
-    return true;
-  });
 
   const formatDate = (dateString: string) => {
     const date = new Date(dateString);
@@ -298,35 +212,59 @@ const HumanInterview: React.FC = () => {
     return (
       <Box sx={{
         minHeight: 'calc(100vh - 80px)',
-        background: '#ffffff',
+        background: theme.palette.mode === 'dark' ? '#020617' : '#f8fafc',
         p: { xs: 3, md: 6 }
       }}>
         <Box sx={{ maxWidth: '800px', mx: 'auto', textAlign: 'center' }}>
           <Button
             startIcon={<ArrowLeft size={20} />}
             onClick={() => navigate('/interview-prep')}
-            sx={{ mb: 3, alignSelf: 'flex-start' }}
+            sx={{ 
+              mb: 3, 
+              alignSelf: 'flex-start',
+              color: theme.palette.mode === 'dark' ? '#94a3b8' : '#475569',
+              fontSize: '0.875rem',
+              fontWeight: 500,
+              textTransform: 'none',
+              '&:hover': {
+                backgroundColor: 'transparent',
+                color: '#0f766e'
+              }
+            }}
           >
             Back to Interview Prep
           </Button>
           
           <Box sx={{ mt: 8 }}>
-            <Users size={80} color={theme.palette.primary.main} style={{ margin: '0 auto 24px' }} />
-            <Typography variant="h3" sx={{ fontWeight: 700, color: theme.palette.primary.main, mb: 2 }}>
+            <Users size={80} style={{ margin: '0 auto 24px', color: '#0f766e' }} />
+            <Typography variant="h3" sx={{ fontWeight: 700, color: '#0f766e', mb: 2 }}>
               Premium Feature
             </Typography>
-            <Typography variant="h6" color="text.secondary" sx={{ mb: 4 }}>
+            <Typography 
+              variant="h6" 
+              sx={{ 
+                mb: 4,
+                color: theme.palette.mode === 'dark' ? '#94a3b8' : '#475569',
+                fontWeight: 400
+              }}
+            >
               Human Interview bookings are available for premium users only
             </Typography>
             <Button
               variant="contained"
               size="large"
               sx={{
-                background: `linear-gradient(135deg, ${theme.palette.primary.main}, ${theme.palette.secondary.main})`,
+                background: '#0f766e',
+                color: '#ffffff',
                 py: 2,
                 px: 4,
                 fontSize: '1.1rem',
-                fontWeight: 600
+                fontWeight: 600,
+                borderRadius: '0.5rem',
+                textTransform: 'none',
+                '&:hover': {
+                  background: '#0d9488',
+                }
               }}
             >
               Upgrade to Premium
@@ -341,62 +279,135 @@ const HumanInterview: React.FC = () => {
     return (
       <Box sx={{
         minHeight: 'calc(100vh - 80px)',
-        background: '#ffffff',
+        background: theme.palette.mode === 'dark' ? '#020617' : '#f8fafc',
         p: { xs: 3, md: 6 }
       }}>
         <Box sx={{ maxWidth: '800px', mx: 'auto', textAlign: 'center' }}>
           <Button
             startIcon={<ArrowLeft size={20} />}
             onClick={() => navigate('/interview-prep')}
-            sx={{ mb: 3, alignSelf: 'flex-start' }}
+            sx={{ 
+              mb: 3, 
+              alignSelf: 'flex-start',
+              color: theme.palette.mode === 'dark' ? '#94a3b8' : '#475569',
+              fontSize: '0.875rem',
+              fontWeight: 500,
+              textTransform: 'none',
+              '&:hover': {
+                backgroundColor: 'transparent',
+                color: '#0f766e'
+              }
+            }}
           >
             Back to Interview Prep
           </Button>
           
           <Box sx={{ mt: 8 }}>
-            <CheckCircle size={80} color="#10b981" style={{ margin: '0 auto 24px' }} />
-            <Typography variant="h3" sx={{ fontWeight: 700, color: '#10b981', mb: 2 }}>
+            <CheckCircle size={80} color="#0f766e" style={{ margin: '0 auto 24px' }} />
+            <Typography variant="h3" sx={{ fontWeight: 700, color: '#0f766e', mb: 2 }}>
               Booking Confirmed!
             </Typography>
-            <Typography variant="h6" color="text.secondary" sx={{ mb: 4 }}>
+            <Typography 
+              variant="h6" 
+              sx={{ 
+                mb: 4,
+                color: theme.palette.mode === 'dark' ? '#94a3b8' : '#475569',
+                fontWeight: 400
+              }}
+            >
               Your interview session has been successfully booked
             </Typography>
             
             {selectedInterviewer && (
               <StyledCard sx={{ p: 4, mb: 4, textAlign: 'left' }}>
-                <Typography variant="h5" sx={{ fontWeight: 600, mb: 3 }}>
+                <Typography 
+                  variant="h5" 
+                  sx={{ 
+                    fontWeight: 600, 
+                    mb: 3,
+                    color: theme.palette.mode === 'dark' ? '#ffffff' : '#1e293b'
+                  }}
+                >
                   Session Details
                 </Typography>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 2 }}>
-                  <Avatar sx={{ background: theme.palette.primary.main }}>
+                  <Avatar sx={{ background: '#0f766e', width: 48, height: 48 }}>
                     <Users size={24} color="white" />
                   </Avatar>
                   <Box>
-                    <Typography variant="h6" sx={{ fontWeight: 600 }}>
+                    <Typography 
+                      variant="h6" 
+                      sx={{ 
+                        fontWeight: 600,
+                        color: theme.palette.mode === 'dark' ? '#ffffff' : '#1e293b'
+                      }}
+                    >
                       {selectedInterviewer.name}
                     </Typography>
-                    <Typography variant="body2" color="text.secondary">
+                    <Typography 
+                      variant="body2" 
+                      sx={{
+                        color: theme.palette.mode === 'dark' ? '#94a3b8' : '#64748b'
+                      }}
+                    >
                       {selectedInterviewer.title} at {selectedInterviewer.company}
                     </Typography>
                   </Box>
                 </Box>
-                <Typography variant="body1" sx={{ mb: 1 }}>
+                <Typography 
+                  variant="body1" 
+                  sx={{ 
+                    mb: 1,
+                    color: theme.palette.mode === 'dark' ? '#cbd5e1' : '#334155'
+                  }}
+                >
                   <strong>Session Type:</strong> {sessionTypes.find(s => s.value === bookingForm.sessionType)?.label}
                 </Typography>
-                <Typography variant="body1" sx={{ mb: 1 }}>
+                <Typography 
+                  variant="body1" 
+                  sx={{ 
+                    mb: 1,
+                    color: theme.palette.mode === 'dark' ? '#cbd5e1' : '#334155'
+                  }}
+                >
                   <strong>Date & Time:</strong> {bookingForm.selectedSlot}
                 </Typography>
-                <Typography variant="body1" sx={{ mb: 1 }}>
+                <Typography 
+                  variant="body1" 
+                  sx={{ 
+                    mb: 1,
+                    color: theme.palette.mode === 'dark' ? '#cbd5e1' : '#334155'
+                  }}
+                >
                   <strong>Duration:</strong> 45 minutes
                 </Typography>
-                <Typography variant="body1" sx={{ mb: 1 }}>
+                <Typography 
+                  variant="body1" 
+                  sx={{ 
+                    mb: 1,
+                    color: theme.palette.mode === 'dark' ? '#cbd5e1' : '#334155'
+                  }}
+                >
                   <strong>Rate:</strong> ${selectedInterviewer.hourlyRate}/hour
                 </Typography>
               </StyledCard>
             )}
             
-            <Alert severity="info" sx={{ mb: 4 }}>
-              <Typography variant="body2">
+            <Alert 
+              severity="info" 
+              sx={{ 
+                mb: 4,
+                borderRadius: '0.5rem',
+                backgroundColor: theme.palette.mode === 'dark' ? '#1e293b' : '#ffffff',
+                border: `1px solid ${theme.palette.mode === 'dark' ? '#334155' : '#e2e8f0'}`
+              }}
+            >
+              <Typography 
+                variant="body2"
+                sx={{
+                  color: theme.palette.mode === 'dark' ? '#cbd5e1' : '#334155'
+                }}
+              >
                 You will receive a confirmation email with the meeting link and additional details within the next few minutes.
               </Typography>
             </Alert>
@@ -406,11 +417,17 @@ const HumanInterview: React.FC = () => {
               size="large"
               onClick={() => navigate('/interview-prep')}
               sx={{
-                background: `linear-gradient(135deg, ${theme.palette.primary.main}, ${theme.palette.secondary.main})`,
+                background: '#0f766e',
+                color: '#ffffff',
                 py: 2,
                 px: 4,
                 fontSize: '1.1rem',
-                fontWeight: 600
+                fontWeight: 600,
+                borderRadius: '0.5rem',
+                textTransform: 'none',
+                '&:hover': {
+                  background: '#0d9488',
+                }
               }}
             >
               Back to Interview Prep
@@ -424,17 +441,29 @@ const HumanInterview: React.FC = () => {
   return (
     <Box sx={{
       minHeight: 'calc(100vh - 80px)',
-      background: '#ffffff',
-      p: { xs: 2, sm: 3, md: 6 }
+      background: theme.palette.mode === 'dark' ? '#020617' : '#f8fafc',
+      p: { xs: 1.5, sm: 2.5, md: 3, lg: 4, xl: 6 }
     }}>
-      <Box sx={{ maxWidth: '1200px', mx: 'auto' }}>
+      <Box sx={{ maxWidth: '1400px', mx: 'auto', px: { xs: 1, sm: 2, md: 3, lg: 4 } }}>
         
         {/* Header */}
-        <Box sx={{ mb: { xs: 3, md: 4 } }}>
+        <Box sx={{ mb: { xs: 3, sm: 4, md: 6 } }}>
           <Button
             startIcon={<ArrowLeft size={18} />}
             onClick={() => navigate('/interview-prep')}
-            sx={{ mb: { xs: 2, md: 3 }, fontSize: { xs: '0.875rem', sm: '1rem' } }}
+            sx={{ 
+              mb: { xs: 2, sm: 3 },
+              color: theme.palette.mode === 'dark' ? '#94a3b8' : '#475569',
+              fontSize: { xs: '0.8125rem', sm: '0.875rem' },
+              fontWeight: 500,
+              textTransform: 'none',
+              minWidth: 'auto',
+              px: { xs: 0, sm: 1 },
+              '&:hover': {
+                backgroundColor: 'transparent',
+                color: '#0f766e'
+              }
+            }}
           >
             Back to Interview Prep
           </Button>
@@ -442,205 +471,351 @@ const HumanInterview: React.FC = () => {
           <Typography
             variant="h3"
             sx={{
-              fontFamily: "Rotunda Regular, sans-serif",
               fontWeight: 700,
-              color: theme.palette.primary.main,
-              mb: 2,
-              fontSize: { xs: '1.75rem', sm: '2.25rem', md: '3rem' }
+              color: theme.palette.mode === 'dark' ? '#ffffff' : '#1e293b',
+              mb: { xs: 0.5, sm: 1 },
+              fontSize: { xs: '1.5rem', sm: '2rem', md: '2.5rem', lg: '3rem' },
+              lineHeight: { xs: 1.2, sm: 1.3 }
             }}
           >
             Book a Human Interview
           </Typography>
-          <Typography variant="h6" color="text.secondary" sx={{ fontSize: { xs: '0.875rem', sm: '1rem', md: '1.25rem' } }}>
+          <Typography 
+            variant="h6" 
+            sx={{ 
+              fontSize: { xs: '0.8125rem', sm: '0.9375rem', md: '1rem', lg: '1.125rem' },
+              color: theme.palette.mode === 'dark' ? '#94a3b8' : '#475569',
+              fontWeight: 400,
+              lineHeight: { xs: 1.4, sm: 1.5 }
+            }}
+          >
             Connect with experienced professionals for personalized mock interviews
           </Typography>
         </Box>
 
-        {/* Filters */}
-        <StyledCard sx={{ p: { xs: 2, sm: 3 }, mb: { xs: 3, md: 4 } }}>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: { xs: 2, md: 3 } }}>
-            <Filter size={20} color={theme.palette.primary.main} />
-            <Typography variant="h6" sx={{ fontWeight: 600, fontSize: { xs: '1rem', sm: '1.25rem' } }}>
-              Filter Interviewers
-            </Typography>
+        {/* Loading State */}
+        {loading && (
+          <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: { xs: '300px', sm: '400px' }, py: { xs: 4, sm: 6 } }}>
+            <CircularProgress sx={{ color: '#0f766e', width: { xs: 40, sm: 48 }, height: { xs: 40, sm: 48 } }} />
           </Box>
-          
-          <Grid container spacing={{ xs: 2, sm: 3 }}>
-            {/* @ts-expect-error - Grid item prop works at runtime in MUI v7 */}
-            <Grid item xs={12} sm={6} md={3}>
-              <TextField
-                label="Specialty"
-                value={filters.specialty}
-                onChange={(e) => handleFilterChange('specialty', e.target.value)}
-                placeholder="e.g., React, Python"
-                fullWidth
-                size="small"
-              />
-            </Grid>
-            {/* @ts-expect-error - Grid item prop works at runtime in MUI v7 */}
-            <Grid item xs={12} sm={6} md={3}>
-              <FormControl fullWidth size="small">
-                <InputLabel>Min Rating</InputLabel>
-                <Select
-                  value={filters.minRating}
-                  onChange={(e) => handleFilterChange('minRating', e.target.value)}
-                  label="Min Rating"
-                >
-                  <MenuItem value={0}>Any Rating</MenuItem>
-                  <MenuItem value={4}>4+ Stars</MenuItem>
-                  <MenuItem value={4.5}>4.5+ Stars</MenuItem>
-                  <MenuItem value={4.8}>4.8+ Stars</MenuItem>
-                </Select>
-              </FormControl>
-            </Grid>
-            {/* @ts-expect-error - Grid item prop works at runtime in MUI v7 */}
-            <Grid item xs={12} sm={6} md={3}>
-              <FormControl fullWidth size="small">
-                <InputLabel>Max Rate</InputLabel>
-                <Select
-                  value={filters.maxRate}
-                  onChange={(e) => handleFilterChange('maxRate', e.target.value)}
-                  label="Max Rate"
-                >
-                  <MenuItem value={100}>Under $100/hr</MenuItem>
-                  <MenuItem value={150}>Under $150/hr</MenuItem>
-                  <MenuItem value={200}>Under $200/hr</MenuItem>
-                  <MenuItem value={300}>Any Rate</MenuItem>
-                </Select>
-              </FormControl>
-            </Grid>
-            {/* @ts-expect-error - Grid item prop works at runtime in MUI v7 */}
-            <Grid item xs={12} sm={6} md={3}>
-              <FormControl fullWidth size="small">
-                <InputLabel>Availability</InputLabel>
-                <Select
-                  value={filters.availability}
-                  onChange={(e) => handleFilterChange('availability', e.target.value)}
-                  label="Availability"
-                >
-                  <MenuItem value="all">All Interviewers</MenuItem>
-                  <MenuItem value="available">Available This Week</MenuItem>
-                </Select>
-              </FormControl>
-            </Grid>
-          </Grid>
-        </StyledCard>
+        )}
+
+        {/* Error State */}
+        {error && !loading && (
+          <Alert 
+            severity="error" 
+            sx={{ 
+              mb: { xs: 3, sm: 4 },
+              borderRadius: '0.5rem',
+              fontSize: { xs: '0.875rem', sm: '1rem' }
+            }}
+          >
+            <Typography variant="body1" sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>{error}</Typography>
+          </Alert>
+        )}
 
         {/* Interviewers Grid */}
-        <Grid container spacing={{ xs: 2, sm: 3 }}>
-          {filteredInterviewers.map((interviewer) => (
-            <React.Fragment key={interviewer.id}>
-              {/* @ts-expect-error - Grid item prop works at runtime in MUI v7 */}
-              <Grid item xs={12} md={6}>
-              <StyledCard sx={{ p: { xs: 2, sm: 3 }, height: '100%' }}>
-                <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: { xs: 2, sm: 3 }, mb: { xs: 2, md: 3 } }}>
-                  <Avatar
-                    sx={{
-                      width: { xs: 50, sm: 60 },
-                      height: { xs: 50, sm: 60 },
-                      background: theme.palette.primary.main,
-                      fontSize: { xs: '1.25rem', sm: '1.5rem' }
-                    }}
-                  >
-                    {interviewer.name.split(' ').map(n => n[0]).join('')}
-                  </Avatar>
-                  
-                  <Box sx={{ flexGrow: 1 }}>
-                    <Typography variant="h6" sx={{ fontWeight: 600, mb: 1, fontSize: { xs: '1rem', sm: '1.25rem' } }}>
-                      {interviewer.name}
-                    </Typography>
-                    <Typography variant="body2" color="text.secondary" sx={{ mb: 1, fontSize: { xs: '0.75rem', sm: '0.875rem' } }}>
-                      {interviewer.title} at {interviewer.company}
-                    </Typography>
-                    
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2 }}>
-                      <Rating value={interviewer.rating} precision={0.1} size="small" readOnly />
-                      <Typography variant="body2" color="text.secondary">
-                        {interviewer.rating} ({interviewer.totalSessions} sessions)
-                      </Typography>
-                    </Box>
-                    
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2 }}>
-                      <DollarSign size={16} color={theme.palette.primary.main} />
-                      <Typography variant="body2" sx={{ fontWeight: 600 }}>
-                        ${interviewer.hourlyRate}/hour
-                      </Typography>
-                    </Box>
-                  </Box>
-                </Box>
-
-                <Typography variant="body2" sx={{ mb: 3, lineHeight: 1.6 }}>
-                  {interviewer.bio}
-                </Typography>
-
-                <Box sx={{ mb: 3 }}>
-                  <Typography variant="body2" sx={{ fontWeight: 600, mb: 1 }}>
-                    Specialties:
-                  </Typography>
-                  <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
-                    {interviewer.specialties.map((specialty) => (
-                      <Chip
-                        key={specialty}
-                        label={specialty}
-                        size="small"
-                        sx={{
-                          background: theme.palette.secondary.main,
-                          color: 'white',
-                          fontSize: '0.75rem'
-                        }}
-                      />
-                    ))}
-                  </Box>
-                </Box>
-
-                <Box sx={{ mb: 3 }}>
-                  <Typography variant="body2" sx={{ fontWeight: 600, mb: 1 }}>
-                    Available Slots:
-                  </Typography>
-                  <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
-                    {interviewer.availableSlots
-                      .filter(slot => slot.isAvailable)
-                      .slice(0, 3)
-                      .map((slot, index) => (
-                        <Chip
-                          key={index}
-                          label={`${formatDate(slot.date)} ${slot.time}`}
-                          size="small"
-                          variant="outlined"
-                          sx={{ fontSize: '0.75rem' }}
-                        />
-                      ))}
-                    {interviewer.availableSlots.filter(slot => slot.isAvailable).length > 3 && (
-                      <Chip
-                        label={`+${interviewer.availableSlots.filter(slot => slot.isAvailable).length - 3} more`}
-                        size="small"
-                        variant="outlined"
-                        sx={{ fontSize: '0.75rem' }}
-                      />
-                    )}
-                  </Box>
-                </Box>
-
-                <Button
-                  variant="contained"
-                  fullWidth
-                  onClick={() => openBookingDialog(interviewer)}
-                  sx={{
-                    background: `linear-gradient(135deg, ${theme.palette.primary.main}, ${theme.palette.secondary.main})`,
-                    '&:hover': {
-                      background: `linear-gradient(135deg, ${theme.palette.primary.dark}, ${theme.palette.secondary.dark})`
-                    },
-                    fontSize: { xs: '0.875rem', sm: '1rem' },
-                    py: { xs: 1.5, sm: 1.5 }
+        {!loading && !error && (
+          <Box
+            sx={{
+              display: 'grid',
+              gridTemplateColumns: {
+                xs: 'repeat(2, 1fr)',
+                sm: 'repeat(2, 1fr)',
+                md: 'repeat(3, 1fr)',
+                lg: 'repeat(3, 1fr)',
+                xl: 'repeat(3, 1fr)'
+              },
+              gap: { xs: 1, sm: 1.5, md: 2 },
+              width: '100%'
+            }}
+          >
+            {interviewers.length === 0 ? (
+              <Box sx={{ textAlign: 'center', py: { xs: 4, sm: 6, md: 8 }, gridColumn: '1 / -1' }}>
+                <Users size={64} style={{ margin: '0 auto 24px', color: theme.palette.mode === 'dark' ? '#64748b' : '#94a3b8' }} />
+                <Typography 
+                  variant="h5" 
+                  sx={{ 
+                    fontWeight: 600,
+                    mb: 2,
+                    fontSize: { xs: '1.125rem', sm: '1.25rem', md: '1.5rem' },
+                    color: theme.palette.mode === 'dark' ? '#ffffff' : '#1e293b'
                   }}
                 >
-                  Book Interview
-                </Button>
+                  No Interviewers Available
+                </Typography>
+                <Typography 
+                  variant="body1" 
+                  sx={{ 
+                    fontSize: { xs: '0.8125rem', sm: '0.875rem', md: '1rem' },
+                    color: theme.palette.mode === 'dark' ? '#94a3b8' : '#64748b'
+                  }}
+                >
+                  Interviewers will be available soon. Please check back later.
+                </Typography>
+              </Box>
+            ) : (
+              interviewers.map((interviewer) => (
+                <StyledCard key={interviewer.id} sx={{ 
+                  p: { xs: 0, sm: 2, md: 2.5, lg: 3 }, 
+                  height: '100%', 
+                  display: 'flex', 
+                  flexDirection: 'column',
+                  overflow: 'hidden'
+                }}>
+                {/* Mobile: Centered Layout */}
+                <Box sx={{ 
+                  display: { xs: 'flex', md: 'none' },
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  textAlign: 'center',
+                  flexGrow: 1,
+                  p: { xs: 2.5, sm: 3 }
+                }}>
+                  <Box sx={{ position: 'relative', mb: 1.5 }}>
+                    {interviewer.avatar ? (
+                      <Avatar
+                        src={interviewer.avatar}
+                        alt={`Profile picture of ${interviewer.name}`}
+                        sx={{
+                          width: 80,
+                          height: 80,
+                          borderRadius: '50%',
+                          objectFit: 'cover',
+                          border: `4px solid ${theme.palette.mode === 'dark' ? 'rgba(15, 118, 110, 0.2)' : 'rgba(15, 118, 110, 0.2)'}`,
+                          boxShadow: `0 0 0 4px ${theme.palette.mode === 'dark' ? 'rgba(15, 118, 110, 0.1)' : 'rgba(15, 118, 110, 0.1)'}`
+                        }}
+                      />
+                    ) : (
+                      <Avatar
+                        sx={{
+                          width: 80,
+                          height: 80,
+                          background: theme.palette.mode === 'dark' ? '#334155' : '#e2e8f0',
+                          color: theme.palette.mode === 'dark' ? '#e2e8f0' : '#475569',
+                          fontSize: '1.5rem',
+                          fontWeight: 700,
+                          border: `4px solid ${theme.palette.mode === 'dark' ? 'rgba(15, 118, 110, 0.2)' : 'rgba(15, 118, 110, 0.2)'}`,
+                          boxShadow: `0 0 0 4px ${theme.palette.mode === 'dark' ? 'rgba(15, 118, 110, 0.1)' : 'rgba(15, 118, 110, 0.1)'}`
+                        }}
+                      >
+                        {interviewer.name.split(' ').map(n => n[0]).join('')}
+                      </Avatar>
+                    )}
+                  </Box>
+                  
+                  <Typography 
+                    variant="h6" 
+                    sx={{ 
+                      fontWeight: 700, 
+                      mb: 0.5,
+                      fontSize: '1.125rem',
+                      color: theme.palette.mode === 'dark' ? '#ffffff' : '#1e293b',
+                      lineHeight: 1.2
+                    }}
+                  >
+                    {interviewer.name}
+                  </Typography>
+                  
+                  <Typography 
+                    variant="body2" 
+                    sx={{ 
+                      fontSize: '0.75rem',
+                      color: '#0f766e',
+                      fontWeight: 500,
+                      textAlign: 'center'
+                    }}
+                  >
+                    {interviewer.title} at {interviewer.company}
+                  </Typography>
+                </Box>
+
+                {/* Desktop: Full Layout */}
+                <Box sx={{ 
+                  display: { xs: 'none', md: 'flex' },
+                  flexDirection: 'column',
+                  flexGrow: 1
+                }}>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 3 }}>
+                    {interviewer.avatar ? (
+                      <Avatar
+                        src={interviewer.avatar}
+                        alt={`Profile picture of ${interviewer.name}`}
+                        sx={{
+                          width: 56,
+                          height: 56,
+                          borderRadius: '50%',
+                          objectFit: 'cover',
+                          flexShrink: 0
+                        }}
+                      />
+                    ) : (
+                      <Avatar
+                        sx={{
+                          width: 56,
+                          height: 56,
+                          background: theme.palette.mode === 'dark' ? '#334155' : '#e2e8f0',
+                          color: theme.palette.mode === 'dark' ? '#e2e8f0' : '#475569',
+                          fontSize: '1.25rem',
+                          fontWeight: 700,
+                          flexShrink: 0
+                        }}
+                      >
+                        {interviewer.name.split(' ').map(n => n[0]).join('')}
+                      </Avatar>
+                    )}
+                    
+                    <Box sx={{ flexGrow: 1, minWidth: 0 }}>
+                      <Typography 
+                        variant="h6" 
+                        sx={{ 
+                          fontWeight: 700, 
+                          mb: 0.5,
+                          fontSize: '1.125rem',
+                          color: theme.palette.mode === 'dark' ? '#ffffff' : '#1e293b',
+                          lineHeight: 1.3
+                        }}
+                      >
+                        {interviewer.name}
+                      </Typography>
+                      <Typography 
+                        variant="body2" 
+                        sx={{ 
+                          fontSize: '0.875rem',
+                          color: theme.palette.mode === 'dark' ? '#94a3b8' : '#64748b',
+                          lineHeight: 1.4
+                        }}
+                      >
+                        {interviewer.title} at {interviewer.company}
+                      </Typography>
+                    </Box>
+                  </Box>
+
+                  <Box sx={{ mb: 3 }}>
+                    <Typography 
+                      variant="body2" 
+                      sx={{ 
+                        fontSize: '0.875rem',
+                        lineHeight: 1.5,
+                        color: theme.palette.mode === 'dark' ? '#94a3b8' : '#475569'
+                      }}
+                    >
+                      {interviewer.bio}
+                    </Typography>
+                  </Box>
+
+                  <Box>
+                    <Typography 
+                      variant="body2" 
+                      sx={{ 
+                        fontWeight: 600, 
+                        mb: 1,
+                        fontSize: '0.875rem',
+                        color: theme.palette.mode === 'dark' ? '#cbd5e1' : '#334155'
+                      }}
+                    >
+                      Skills
+                    </Typography>
+                    <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
+                      {interviewer.specialties.map((specialty) => (
+                        <Chip
+                          key={specialty}
+                          label={specialty}
+                          size="small"
+                          sx={{
+                            background: theme.palette.mode === 'dark' 
+                              ? 'rgba(15, 118, 110, 0.2)' 
+                              : '#f0fdfa',
+                            color: theme.palette.mode === 'dark' 
+                              ? '#5eead4' 
+                              : '#0d9488',
+                            fontSize: '0.75rem',
+                            fontWeight: 500,
+                            height: '24px',
+                            borderRadius: '9999px',
+                            px: 2.5,
+                            '& .MuiChip-label': {
+                              px: 0
+                            }
+                          }}
+                        />
+                      ))}
+                    </Box>
+                  </Box>
+                </Box>
+
+                {/* Button */}
+                <Box sx={{ 
+                  mt: 'auto',
+                  p: { xs: 1.5, sm: 2, md: 0 },
+                  pt: { xs: 0, md: 3 },
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: { xs: 1, md: 0 }
+                }}>
+                  {/* Mobile: View More Button */}
+                  {isMobile && (
+                    <Button
+                      variant="contained"
+                      fullWidth
+                      onClick={() => {
+                        setViewMoreInterviewer(interviewer);
+                        setShowViewMoreDialog(true);
+                      }}
+                      sx={{
+                        background: 'rgba(15, 118, 110, 0.1)',
+                        color: '#0f766e',
+                        fontWeight: 600,
+                        py: 1,
+                        borderRadius: '0.5rem',
+                        textTransform: 'none',
+                        fontSize: '0.875rem',
+                        '&:hover': {
+                          background: 'rgba(15, 118, 110, 0.2)',
+                        },
+                        transition: 'background-color 0.3s ease',
+                        ...(theme.palette.mode === 'dark' && {
+                          background: 'rgba(15, 118, 110, 0.2)',
+                          color: '#5eead4',
+                          '&:hover': {
+                            background: 'rgba(15, 118, 110, 0.3)',
+                          }
+                        })
+                      }}
+                    >
+                      View More
+                    </Button>
+                  )}
+
+                  {/* Desktop: Request Price and Availability Button */}
+                  {!isMobile && (
+                    <Button
+                      variant="contained"
+                      fullWidth
+                      onClick={() => openBookingDialog(interviewer)}
+                      sx={{
+                        background: '#0f766e',
+                        color: '#ffffff',
+                        fontWeight: 600,
+                        py: 1.25,
+                        borderRadius: '0.5rem',
+                        textTransform: 'none',
+                        fontSize: '0.875rem',
+                        '&:hover': {
+                          background: '#0d9488',
+                        },
+                        transition: 'background-color 0.3s ease'
+                      }}
+                    >
+                      Request Price and Availability
+                    </Button>
+                  )}
+                </Box>
               </StyledCard>
-            </Grid>
-            </React.Fragment>
-          ))}
-        </Grid>
+              ))
+            )}
+          </Box>
+        )}
 
         {/* Booking Dialog */}
         <Dialog
@@ -651,39 +826,86 @@ const HumanInterview: React.FC = () => {
           PaperProps={{
             sx: {
               m: { xs: 1, sm: 2 },
-              maxHeight: { xs: '95vh', sm: '90vh' }
+              maxHeight: { xs: '95vh', sm: '90vh' },
+              borderRadius: '0.5rem',
+              background: theme.palette.mode === 'dark' ? '#1e293b' : '#ffffff',
+              border: `1px solid ${theme.palette.mode === 'dark' ? '#334155' : '#e2e8f0'}`
             }
           }}
         >
-          <DialogTitle sx={{ px: { xs: 2, sm: 3 } }}>
-            <Typography variant="h5" sx={{ fontWeight: 600, fontSize: { xs: '1.25rem', sm: '1.5rem' } }}>
+          <DialogTitle sx={{ px: { xs: 3, sm: 4 }, pt: { xs: 3, sm: 4 } }}>
+            <Typography 
+              variant="h5" 
+              sx={{ 
+                fontWeight: 600, 
+                fontSize: { xs: '1.25rem', sm: '1.5rem' },
+                color: theme.palette.mode === 'dark' ? '#ffffff' : '#1e293b'
+              }}
+            >
               Book Interview Session
             </Typography>
             {selectedInterviewer && (
-              <Typography variant="body2" color="text.secondary" sx={{ fontSize: { xs: '0.75rem', sm: '0.875rem' }, mt: 0.5 }}>
+              <Typography 
+                variant="body2" 
+                sx={{ 
+                  fontSize: { xs: '0.75rem', sm: '0.875rem' }, 
+                  mt: 0.5,
+                  color: theme.palette.mode === 'dark' ? '#94a3b8' : '#64748b'
+                }}
+              >
                 with {selectedInterviewer.name} - {selectedInterviewer.title} at {selectedInterviewer.company}
               </Typography>
             )}
           </DialogTitle>
           
-          <DialogContent sx={{ px: { xs: 2, sm: 3 }, overflowY: 'auto' }}>
+          <DialogContent sx={{ px: { xs: 3, sm: 4 }, overflowY: 'auto' }}>
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 2, md: 3 }, mt: 2 }}>
               
               {/* Session Type */}
               <FormControl fullWidth>
-                <InputLabel>Session Type</InputLabel>
+                <InputLabel 
+                  sx={{
+                    color: theme.palette.mode === 'dark' ? '#94a3b8' : '#64748b'
+                  }}
+                >
+                  Session Type
+                </InputLabel>
                 <Select
                   value={bookingForm.sessionType}
                   onChange={(e) => handleBookingFormChange('sessionType', e.target.value)}
                   label="Session Type"
+                  sx={{
+                    borderRadius: '0.5rem',
+                    backgroundColor: theme.palette.mode === 'dark' ? '#020617' : '#f8fafc',
+                    '& .MuiOutlinedInput-notchedOutline': {
+                      borderColor: theme.palette.mode === 'dark' ? '#334155' : '#cbd5e1',
+                    },
+                    '&:hover .MuiOutlinedInput-notchedOutline': {
+                      borderColor: '#0f766e',
+                    },
+                    '&.Mui-focused .MuiOutlinedInput-notchedOutline': {
+                      borderColor: '#0f766e',
+                    },
+                  }}
                 >
                   {sessionTypes.map(type => (
                     <MenuItem key={type.value} value={type.value}>
                       <Box>
-                        <Typography variant="body1" sx={{ fontWeight: 600 }}>
+                        <Typography 
+                          variant="body1" 
+                          sx={{ 
+                            fontWeight: 600,
+                            color: theme.palette.mode === 'dark' ? '#ffffff' : '#1e293b'
+                          }}
+                        >
                           {type.label}
                         </Typography>
-                        <Typography variant="body2" color="text.secondary">
+                        <Typography 
+                          variant="body2" 
+                          sx={{
+                            color: theme.palette.mode === 'dark' ? '#94a3b8' : '#64748b'
+                          }}
+                        >
                           {type.description}
                         </Typography>
                       </Box>
@@ -694,11 +916,30 @@ const HumanInterview: React.FC = () => {
 
               {/* Target Role */}
               <FormControl fullWidth>
-                <InputLabel>Target Role</InputLabel>
+                <InputLabel 
+                  sx={{
+                    color: theme.palette.mode === 'dark' ? '#94a3b8' : '#64748b'
+                  }}
+                >
+                  Target Role
+                </InputLabel>
                 <Select
                   value={bookingForm.targetRole}
                   onChange={(e) => handleBookingFormChange('targetRole', e.target.value)}
                   label="Target Role"
+                  sx={{
+                    borderRadius: '0.5rem',
+                    backgroundColor: theme.palette.mode === 'dark' ? '#020617' : '#f8fafc',
+                    '& .MuiOutlinedInput-notchedOutline': {
+                      borderColor: theme.palette.mode === 'dark' ? '#334155' : '#cbd5e1',
+                    },
+                    '&:hover .MuiOutlinedInput-notchedOutline': {
+                      borderColor: '#0f766e',
+                    },
+                    '&.Mui-focused .MuiOutlinedInput-notchedOutline': {
+                      borderColor: '#0f766e',
+                    },
+                  }}
                 >
                   {targetRoles.map(role => (
                     <MenuItem key={role} value={role}>{role}</MenuItem>
@@ -706,46 +947,92 @@ const HumanInterview: React.FC = () => {
                 </Select>
               </FormControl>
 
-              {/* Available Slots */}
-              <Box>
-                <Typography variant="h6" sx={{ fontWeight: 600, mb: 2 }}>
-                  Select Time Slot
-                </Typography>
-                <Grid container spacing={2}>
-                  {selectedInterviewer?.availableSlots
-                    .filter(slot => slot.isAvailable)
-                    .map((slot, index) => (
-                      <React.Fragment key={index}>
-                        {/* @ts-expect-error - Grid item prop works at runtime in MUI v7 */}
-                        <Grid item xs={12} sm={6}>
-                        <Button
-                          variant={bookingForm.selectedSlot === `${formatDate(slot.date)} ${slot.time}` ? 'contained' : 'outlined'}
-                          fullWidth
-                          onClick={() => handleBookingFormChange('selectedSlot', `${formatDate(slot.date)} ${slot.time}`)}
-                          sx={{
-                            p: 2,
-                            textAlign: 'left',
-                            justifyContent: 'flex-start'
-                          }}
-                        >
-                          <Box>
-                            <Typography variant="body1" sx={{ fontWeight: 600 }}>
-                              {formatDate(slot.date)}
-                            </Typography>
-                            <Typography variant="body2">
-                              {slot.time} ({slot.duration} min)
-                            </Typography>
-                          </Box>
-                        </Button>
-                      </Grid>
-                      </React.Fragment>
-                    ))}
-                </Grid>
-              </Box>
+              {/* Time Slot Selection - Hidden until availableSlots are implemented */}
+              {selectedInterviewer?.availableSlots && selectedInterviewer.availableSlots.length > 0 && (
+                <Box>
+                  <Typography 
+                    variant="h6" 
+                    sx={{ 
+                      fontWeight: 600, 
+                      mb: 2,
+                      color: theme.palette.mode === 'dark' ? '#ffffff' : '#1e293b'
+                    }}
+                  >
+                    Select Time Slot
+                  </Typography>
+                  <Grid container spacing={2}>
+                    {selectedInterviewer.availableSlots
+                      .filter(slot => slot.isAvailable)
+                      .map((slot, index) => (
+                        <React.Fragment key={index}>
+                          {/* @ts-expect-error - Grid item prop works at runtime in MUI v7 */}
+                          <Grid item xs={12} sm={6}>
+                          <Button
+                            variant={bookingForm.selectedSlot === `${formatDate(slot.date)} ${slot.time}` ? 'contained' : 'outlined'}
+                            fullWidth
+                            onClick={() => handleBookingFormChange('selectedSlot', `${formatDate(slot.date)} ${slot.time}`)}
+                            sx={{
+                              p: 2,
+                              textAlign: 'left',
+                              justifyContent: 'flex-start',
+                              borderRadius: '0.5rem',
+                              ...(bookingForm.selectedSlot === `${formatDate(slot.date)} ${slot.time}` ? {
+                                background: '#0f766e',
+                                color: '#ffffff',
+                                '&:hover': {
+                                  background: '#0d9488',
+                                }
+                              } : {
+                                borderColor: theme.palette.mode === 'dark' ? '#334155' : '#cbd5e1',
+                                color: theme.palette.mode === 'dark' ? '#cbd5e1' : '#334155',
+                                '&:hover': {
+                                  borderColor: '#0f766e',
+                                  backgroundColor: theme.palette.mode === 'dark' ? '#334155' : '#f1f5f9'
+                                }
+                              })
+                            }}
+                          >
+                            <Box>
+                              <Typography 
+                                variant="body1" 
+                                sx={{ 
+                                  fontWeight: 600,
+                                  color: bookingForm.selectedSlot === `${formatDate(slot.date)} ${slot.time}` 
+                                    ? '#ffffff' 
+                                    : (theme.palette.mode === 'dark' ? '#ffffff' : '#1e293b')
+                                }}
+                              >
+                                {formatDate(slot.date)}
+                              </Typography>
+                              <Typography 
+                                variant="body2"
+                                sx={{
+                                  color: bookingForm.selectedSlot === `${formatDate(slot.date)} ${slot.time}` 
+                                    ? '#ffffff' 
+                                    : (theme.palette.mode === 'dark' ? '#94a3b8' : '#64748b')
+                                }}
+                              >
+                                {slot.time} ({slot.duration} min)
+                              </Typography>
+                            </Box>
+                          </Button>
+                        </Grid>
+                        </React.Fragment>
+                      ))}
+                  </Grid>
+                </Box>
+              )}
 
               {/* Resume Upload */}
               <Box>
-                <Typography variant="h6" sx={{ fontWeight: 600, mb: 2 }}>
+                <Typography 
+                  variant="h6" 
+                  sx={{ 
+                    fontWeight: 600, 
+                    mb: 2,
+                    color: theme.palette.mode === 'dark' ? '#ffffff' : '#1e293b'
+                  }}
+                >
                   Upload Resume (Optional)
                 </Typography>
                 <Button
@@ -753,7 +1040,17 @@ const HumanInterview: React.FC = () => {
                   component="label"
                   startIcon={<Upload size={20} />}
                   fullWidth
-                  sx={{ mb: 1 }}
+                  sx={{ 
+                    mb: 1,
+                    borderRadius: '0.5rem',
+                    borderColor: theme.palette.mode === 'dark' ? '#334155' : '#cbd5e1',
+                    color: theme.palette.mode === 'dark' ? '#cbd5e1' : '#334155',
+                    textTransform: 'none',
+                    '&:hover': {
+                      borderColor: '#0f766e',
+                      backgroundColor: theme.palette.mode === 'dark' ? '#334155' : '#f1f5f9'
+                    }
+                  }}
                 >
                   {bookingForm.resumeFile ? bookingForm.resumeFile.name : 'Choose Resume File'}
                   <input
@@ -763,7 +1060,12 @@ const HumanInterview: React.FC = () => {
                     onChange={handleFileUpload}
                   />
                 </Button>
-                <Typography variant="body2" color="text.secondary">
+                <Typography 
+                  variant="body2" 
+                  sx={{
+                    color: theme.palette.mode === 'dark' ? '#94a3b8' : '#64748b'
+                  }}
+                >
                   Help your interviewer prepare better questions
                 </Typography>
               </Box>
@@ -777,6 +1079,21 @@ const HumanInterview: React.FC = () => {
                 onChange={(e) => handleBookingFormChange('jobDescription', e.target.value)}
                 placeholder="Paste the job description here for more targeted questions..."
                 fullWidth
+                sx={{
+                  '& .MuiOutlinedInput-root': {
+                    borderRadius: '0.5rem',
+                    backgroundColor: theme.palette.mode === 'dark' ? '#020617' : '#f8fafc',
+                    '& fieldset': {
+                      borderColor: theme.palette.mode === 'dark' ? '#334155' : '#cbd5e1',
+                    },
+                    '&:hover fieldset': {
+                      borderColor: '#0f766e',
+                    },
+                    '&.Mui-focused fieldset': {
+                      borderColor: '#0f766e',
+                    },
+                  },
+                }}
               />
 
               {/* Special Requests */}
@@ -788,28 +1105,95 @@ const HumanInterview: React.FC = () => {
                 onChange={(e) => handleBookingFormChange('specialRequests', e.target.value)}
                 placeholder="Any specific areas you'd like to focus on..."
                 fullWidth
+                sx={{
+                  '& .MuiOutlinedInput-root': {
+                    borderRadius: '0.5rem',
+                    backgroundColor: theme.palette.mode === 'dark' ? '#020617' : '#f8fafc',
+                    '& fieldset': {
+                      borderColor: theme.palette.mode === 'dark' ? '#334155' : '#cbd5e1',
+                    },
+                    '&:hover fieldset': {
+                      borderColor: '#0f766e',
+                    },
+                    '&.Mui-focused fieldset': {
+                      borderColor: '#0f766e',
+                    },
+                  },
+                }}
               />
 
               {/* Pricing Summary */}
               {selectedInterviewer && (
-                <Paper sx={{ p: 3, background: '#f8fafc' }}>
-                  <Typography variant="h6" sx={{ fontWeight: 600, mb: 2 }}>
+                <Paper sx={{ 
+                  p: 3, 
+                  background: theme.palette.mode === 'dark' ? '#020617' : '#f8fafc',
+                  borderRadius: '0.5rem',
+                  border: `1px solid ${theme.palette.mode === 'dark' ? '#334155' : '#e2e8f0'}`
+                }}>
+                  <Typography 
+                    variant="h6" 
+                    sx={{ 
+                      fontWeight: 600, 
+                      mb: 2,
+                      color: theme.palette.mode === 'dark' ? '#ffffff' : '#1e293b'
+                    }}
+                  >
                     Pricing Summary
                   </Typography>
                   <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 1 }}>
-                    <Typography variant="body1">Session Duration:</Typography>
-                    <Typography variant="body1">45 minutes</Typography>
+                    <Typography 
+                      variant="body1"
+                      sx={{
+                        color: theme.palette.mode === 'dark' ? '#cbd5e1' : '#334155'
+                      }}
+                    >
+                      Session Duration:
+                    </Typography>
+                    <Typography 
+                      variant="body1"
+                      sx={{
+                        color: theme.palette.mode === 'dark' ? '#cbd5e1' : '#334155'
+                      }}
+                    >
+                      45 minutes
+                    </Typography>
                   </Box>
                   <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 1 }}>
-                    <Typography variant="body1">Hourly Rate:</Typography>
-                    <Typography variant="body1">${selectedInterviewer.hourlyRate}/hour</Typography>
+                    <Typography 
+                      variant="body1"
+                      sx={{
+                        color: theme.palette.mode === 'dark' ? '#cbd5e1' : '#334155'
+                      }}
+                    >
+                      Hourly Rate:
+                    </Typography>
+                    <Typography 
+                      variant="body1"
+                      sx={{
+                        color: theme.palette.mode === 'dark' ? '#cbd5e1' : '#334155'
+                      }}
+                    >
+                      ${selectedInterviewer.hourlyRate}/hour
+                    </Typography>
                   </Box>
-                  <Divider sx={{ my: 1 }} />
+                  <Divider sx={{ my: 1, borderColor: theme.palette.mode === 'dark' ? '#334155' : '#e2e8f0' }} />
                   <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
-                    <Typography variant="h6" sx={{ fontWeight: 600 }}>
+                    <Typography 
+                      variant="h6" 
+                      sx={{ 
+                        fontWeight: 600,
+                        color: theme.palette.mode === 'dark' ? '#ffffff' : '#1e293b'
+                      }}
+                    >
                       Total Cost:
                     </Typography>
-                    <Typography variant="h6" sx={{ fontWeight: 600, color: theme.palette.primary.main }}>
+                    <Typography 
+                      variant="h6" 
+                      sx={{ 
+                        fontWeight: 600, 
+                        color: '#0f766e'
+                      }}
+                    >
                       ${Math.round(selectedInterviewer.hourlyRate * 0.75)}
                     </Typography>
                   </Box>
@@ -818,31 +1202,242 @@ const HumanInterview: React.FC = () => {
             </Box>
           </DialogContent>
           
-          <DialogActions sx={{ p: { xs: 2, sm: 3 }, flexDirection: { xs: 'column', sm: 'row' }, gap: { xs: 1, sm: 0 } }}>
+          <DialogActions sx={{ p: { xs: 3, sm: 4 }, flexDirection: { xs: 'column', sm: 'row' }, gap: { xs: 1, sm: 2 } }}>
             <Button 
               onClick={() => setShowBookingDialog(false)}
               fullWidth={isMobile}
-              sx={{ fontSize: { xs: '0.875rem', sm: '1rem' }, order: { xs: 2, sm: 1 } }}
+              sx={{ 
+                fontSize: { xs: '0.875rem', sm: '1rem' }, 
+                order: { xs: 2, sm: 1 },
+                color: theme.palette.mode === 'dark' ? '#94a3b8' : '#475569',
+                textTransform: 'none',
+                '&:hover': {
+                  backgroundColor: theme.palette.mode === 'dark' ? '#334155' : '#f1f5f9'
+                }
+              }}
             >
               Cancel
             </Button>
             <Button
               variant="contained"
               onClick={confirmBooking}
-              disabled={!bookingForm.selectedSlot || !bookingForm.targetRole}
+              disabled={!bookingForm.targetRole}
               sx={{
-                background: `linear-gradient(135deg, ${theme.palette.primary.main}, ${theme.palette.secondary.main})`,
+                background: '#0f766e',
+                color: '#ffffff',
                 '&:hover': {
-                  background: `linear-gradient(135deg, ${theme.palette.primary.dark}, ${theme.palette.secondary.dark})`
+                  background: '#0d9488'
+                },
+                '&:disabled': {
+                  background: theme.palette.mode === 'dark' ? '#334155' : '#cbd5e1',
+                  color: theme.palette.mode === 'dark' ? '#64748b' : '#94a3b8'
                 },
                 fontSize: { xs: '0.875rem', sm: '1rem' },
-                order: { xs: 1, sm: 2 }
+                order: { xs: 1, sm: 2 },
+                borderRadius: '0.5rem',
+                textTransform: 'none',
+                fontWeight: 600
               }}
               fullWidth={isMobile}
             >
               Confirm Booking
             </Button>
           </DialogActions>
+        </Dialog>
+
+        {/* View More Dialog */}
+        <Dialog
+          open={showViewMoreDialog}
+          onClose={() => {
+            setShowViewMoreDialog(false);
+            setViewMoreInterviewer(null);
+          }}
+          maxWidth="sm"
+          fullWidth
+          PaperProps={{
+            sx: {
+              m: { xs: 1, sm: 2 },
+              maxHeight: { xs: '90vh', sm: '85vh' },
+              borderRadius: '0.5rem',
+              background: theme.palette.mode === 'dark' ? '#1e293b' : '#ffffff',
+              border: `1px solid ${theme.palette.mode === 'dark' ? '#334155' : '#e2e8f0'}`
+            }
+          }}
+        >
+          {viewMoreInterviewer && (
+            <>
+              <DialogTitle 
+                component="div"
+                sx={{ px: { xs: 3, sm: 4 }, pt: { xs: 3, sm: 4 }, pb: 2 }}
+              >
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 2 }}>
+                  {viewMoreInterviewer.avatar ? (
+                    <Avatar
+                      src={viewMoreInterviewer.avatar}
+                      alt={`Profile picture of ${viewMoreInterviewer.name}`}
+                      sx={{
+                        width: 64,
+                        height: 64,
+                        borderRadius: '50%',
+                        objectFit: 'cover',
+                        border: `4px solid ${theme.palette.mode === 'dark' ? 'rgba(15, 118, 110, 0.2)' : 'rgba(15, 118, 110, 0.2)'}`,
+                        boxShadow: `0 0 0 4px ${theme.palette.mode === 'dark' ? 'rgba(15, 118, 110, 0.1)' : 'rgba(15, 118, 110, 0.1)'}`
+                      }}
+                    />
+                  ) : (
+                    <Avatar
+                      sx={{
+                        width: 64,
+                        height: 64,
+                        background: theme.palette.mode === 'dark' ? '#334155' : '#e2e8f0',
+                        color: theme.palette.mode === 'dark' ? '#e2e8f0' : '#475569',
+                        fontSize: '1.5rem',
+                        fontWeight: 700,
+                        border: `4px solid ${theme.palette.mode === 'dark' ? 'rgba(15, 118, 110, 0.2)' : 'rgba(15, 118, 110, 0.2)'}`,
+                        boxShadow: `0 0 0 4px ${theme.palette.mode === 'dark' ? 'rgba(15, 118, 110, 0.1)' : 'rgba(15, 118, 110, 0.1)'}`
+                      }}
+                    >
+                      {viewMoreInterviewer.name.split(' ').map(n => n[0]).join('')}
+                    </Avatar>
+                  )}
+                  <Box>
+                    <Typography 
+                      component="h2"
+                      variant="h5" 
+                      sx={{ 
+                        fontWeight: 700,
+                        fontSize: { xs: '1.25rem', sm: '1.5rem' },
+                        color: theme.palette.mode === 'dark' ? '#ffffff' : '#1e293b',
+                        mb: 0.5,
+                        m: 0
+                      }}
+                    >
+                      {viewMoreInterviewer.name}
+                    </Typography>
+                    <Typography 
+                      variant="body2" 
+                      sx={{ 
+                        fontSize: { xs: '0.8125rem', sm: '0.875rem' },
+                        color: '#0f766e',
+                        fontWeight: 500
+                      }}
+                    >
+                      {viewMoreInterviewer.title} at {viewMoreInterviewer.company}
+                    </Typography>
+                  </Box>
+                </Box>
+              </DialogTitle>
+              
+              <DialogContent sx={{ px: { xs: 3, sm: 4 }, overflowY: 'auto' }}>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+                  {/* Expertise Section */}
+                  <Box>
+                    <Typography 
+                      variant="h6" 
+                      sx={{ 
+                        fontWeight: 600, 
+                        mb: 1.5,
+                        fontSize: { xs: '1rem', sm: '1.125rem' },
+                        color: theme.palette.mode === 'dark' ? '#cbd5e1' : '#334155'
+                      }}
+                    >
+                      Expertise
+                    </Typography>
+                    <Typography 
+                      variant="body2" 
+                      sx={{ 
+                        fontSize: { xs: '0.875rem', sm: '0.9375rem' },
+                        lineHeight: 1.6,
+                        color: theme.palette.mode === 'dark' ? '#94a3b8' : '#475569'
+                      }}
+                    >
+                      {viewMoreInterviewer.bio}
+                    </Typography>
+                  </Box>
+
+                  {/* Skills Section */}
+                  <Box>
+                    <Typography 
+                      variant="h6" 
+                      sx={{ 
+                        fontWeight: 600, 
+                        mb: 1.5,
+                        fontSize: { xs: '1rem', sm: '1.125rem' },
+                        color: theme.palette.mode === 'dark' ? '#cbd5e1' : '#334155'
+                      }}
+                    >
+                      Skills
+                    </Typography>
+                    <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
+                      {viewMoreInterviewer.specialties.map((specialty) => (
+                        <Chip
+                          key={specialty}
+                          label={specialty}
+                          size="small"
+                          sx={{
+                            background: theme.palette.mode === 'dark' 
+                              ? 'rgba(15, 118, 110, 0.2)' 
+                              : '#f0fdfa',
+                            color: theme.palette.mode === 'dark' 
+                              ? '#5eead4' 
+                              : '#0d9488',
+                            fontSize: { xs: '0.75rem', sm: '0.8125rem' },
+                            fontWeight: 500,
+                            height: '28px',
+                            borderRadius: '9999px',
+                            px: 2,
+                            '& .MuiChip-label': {
+                              px: 0
+                            }
+                          }}
+                        />
+                      ))}
+                    </Box>
+                  </Box>
+                </Box>
+              </DialogContent>
+
+              <DialogActions sx={{ px: { xs: 3, sm: 4 }, pb: { xs: 3, sm: 4 }, pt: 2, gap: 1 }}>
+                <Button
+                  onClick={() => {
+                    setShowViewMoreDialog(false);
+                    setViewMoreInterviewer(null);
+                  }}
+                  sx={{
+                    color: theme.palette.mode === 'dark' ? '#94a3b8' : '#64748b',
+                    fontSize: { xs: '0.875rem', sm: '1rem' },
+                    textTransform: 'none',
+                    fontWeight: 500
+                  }}
+                >
+                  Close
+                </Button>
+                <Button
+                  variant="contained"
+                  onClick={() => {
+                    setShowViewMoreDialog(false);
+                    openBookingDialog(viewMoreInterviewer);
+                  }}
+                  sx={{
+                    background: '#0f766e',
+                    color: '#ffffff',
+                    fontWeight: 600,
+                    py: 1,
+                    px: 3,
+                    borderRadius: '0.5rem',
+                    textTransform: 'none',
+                    fontSize: { xs: '0.875rem', sm: '1rem' },
+                    '&:hover': {
+                      background: '#0d9488',
+                    },
+                    transition: 'background-color 0.3s ease'
+                  }}
+                >
+                  Request Price and Availability
+                </Button>
+              </DialogActions>
+            </>
+          )}
         </Dialog>
       </Box>
     </Box>

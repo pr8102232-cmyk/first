@@ -22,6 +22,11 @@ import {
   ListItemIcon,
   Chip,
   CircularProgress,
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  DialogActions,
+  Alert,
 } from '@mui/material';
 import {
   Menu as MenuIcon,
@@ -455,7 +460,23 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
           </Typography>
         </Box>
       ) : isAuthenticated ? (
-        <List sx={{ px: 2, py: 2 }}>
+        <List sx={{ 
+          px: 2, 
+          py: 2,
+          backgroundColor: 'transparent',
+          '& .MuiListItem-root': {
+            backgroundColor: 'transparent',
+          },
+          '& .MuiListItemButton-root': {
+            backgroundColor: 'transparent !important',
+            '&.Mui-selected': {
+              backgroundColor: 'transparent !important',
+            },
+            '&.Mui-focusVisible': {
+              backgroundColor: 'transparent !important',
+            },
+          }
+        }}>
           {isDeterminingRole ? (
             <ListItem sx={{ justifyContent: 'center', py: 2 }}>
               <Typography variant="body2" color="text.secondary">
@@ -463,20 +484,81 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
               </Typography>
             </ListItem>
           ) : (
-            filteredNavItems.map((item) => {
-            const IconComponent = item.icon;
-            const isActive = location.pathname === item.path || (item.path === '/more' && moreMenuOpen);
-            return (
-              <ListItem key={item.label} disablePadding sx={{ mb: 1 }}>
-                <Tooltip title={item.label} placement="right">
+            <>
+              {/* Main Navigation Items - Exclude "More" on mobile */}
+              {filteredNavItems
+                .filter((item) => item.path !== '/more')
+                .map((item) => {
+                const IconComponent = item.icon;
+                const isActive = location.pathname === item.path;
+                return (
+                  <ListItem key={item.label} disablePadding sx={{ mb: 1 }}>
+                    <Tooltip title={item.label} placement="right">
+                      <ListItemButton
+                        onClick={(e) => handleNavigation(item.path, e)}
+                        sx={{
+                          borderRadius: 2,
+                          backgroundColor: isActive ? theme.palette.primary.main : 'transparent !important',
+                          color: isActive ? 'white' : theme.palette.text.primary,
+                          '&:hover': {
+                            backgroundColor: isActive ? theme.palette.primary.dark : theme.palette.action.hover,
+                          },
+                          '&.Mui-selected': {
+                            backgroundColor: isActive ? theme.palette.primary.main : 'transparent',
+                          },
+                          '&.Mui-focusVisible': {
+                            backgroundColor: 'transparent',
+                          },
+                          px: 2,
+                          py: 1.5,
+                          width: '100%',
+                        }}
+                      >
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, width: '100%' }}>
+                          {IconComponent && <IconComponent size={20} />}
+                          <ListItemText
+                            primary={item.label}
+                            primaryTypographyProps={{
+                              style: {
+                                textTransform: 'none',
+                                fontWeight: isActive ? 600 : 500
+                              }
+                            }}
+                          />
+                        </Box>
+                      </ListItemButton>
+                    </Tooltip>
+                  </ListItem>
+                );
+              })}
+              
+              {/* More Menu Items - Show directly on mobile */}
+              <Divider sx={{ my: 2 }} />
+              
+              {/* Intake Form - ONLY for Paid Users */}
+              {isPaidUser && (
+                <ListItem disablePadding sx={{ mb: 1, backgroundColor: 'transparent' }}>
                   <ListItemButton
-                    onClick={(e) => handleNavigation(item.path, e)}
+                    selected={false}
+                    onClick={() => {
+                      handleMoreMenuItemClick('intake-form');
+                      handleDrawerToggle();
+                    }}
                     sx={{
                       borderRadius: 2,
-                      backgroundColor: isActive ? theme.palette.primary.main : 'transparent',
-                      color: isActive ? 'white' : theme.palette.text.primary,
+                      backgroundColor: 'transparent !important',
+                      color: theme.palette.text.primary,
                       '&:hover': {
-                        backgroundColor: isActive ? theme.palette.primary.dark : theme.palette.action.hover,
+                        backgroundColor: `${theme.palette.action.hover} !important`,
+                      },
+                      '&.Mui-selected': {
+                        backgroundColor: 'transparent !important',
+                      },
+                      '&.Mui-focusVisible': {
+                        backgroundColor: 'transparent !important',
+                      },
+                      '&:focus': {
+                        backgroundColor: 'transparent !important',
                       },
                       px: 2,
                       py: 1.5,
@@ -484,22 +566,203 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
                     }}
                   >
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, width: '100%' }}>
-                      {IconComponent && <IconComponent size={20} />}
+                      <FileEdit size={20} />
                       <ListItemText
-                        primary={item.label}
+                        primary="Intake Form"
                         primaryTypographyProps={{
                           style: {
                             textTransform: 'none',
-                            fontWeight: isActive ? 600 : 500
+                            fontWeight: 500
                           }
                         }}
                       />
                     </Box>
                   </ListItemButton>
-                </Tooltip>
+                </ListItem>
+              )}
+
+              {/* Payment Details - ONLY for Paid Users */}
+              {isPaidUser && (
+                <ListItem disablePadding sx={{ mb: 1, backgroundColor: 'transparent' }}>
+                  <ListItemButton
+                    selected={false}
+                    onClick={() => {
+                      handleMoreMenuItemClick('payment-details');
+                      handleDrawerToggle();
+                    }}
+                    sx={{
+                      borderRadius: 2,
+                      backgroundColor: 'transparent !important',
+                      color: theme.palette.text.primary,
+                      '&:hover': {
+                        backgroundColor: `${theme.palette.action.hover} !important`,
+                      },
+                      '&.Mui-selected': {
+                        backgroundColor: 'transparent !important',
+                      },
+                      '&.Mui-focusVisible': {
+                        backgroundColor: 'transparent !important',
+                      },
+                      '&:focus': {
+                        backgroundColor: 'transparent !important',
+                      },
+                      px: 2,
+                      py: 1.5,
+                      width: '100%',
+                    }}
+                  >
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, width: '100%' }}>
+                      <CreditCard size={20} />
+                      <ListItemText
+                        primary="Payment Details"
+                        primaryTypographyProps={{
+                          style: {
+                            textTransform: 'none',
+                            fontWeight: 500
+                          }
+                        }}
+                      />
+                    </Box>
+                  </ListItemButton>
+                </ListItem>
+              )}
+
+              {/* Change Password - Available to Everyone */}
+              <ListItem disablePadding sx={{ mb: 1, backgroundColor: 'transparent' }}>
+                <ListItemButton
+                  selected={false}
+                  onClick={() => {
+                    handleMoreMenuItemClick('change-password');
+                    handleDrawerToggle();
+                  }}
+                  sx={{
+                    borderRadius: 2,
+                    backgroundColor: 'transparent !important',
+                    color: theme.palette.text.primary,
+                    '&:hover': {
+                      backgroundColor: `${theme.palette.action.hover} !important`,
+                    },
+                    '&.Mui-selected': {
+                      backgroundColor: 'transparent !important',
+                    },
+                    '&.Mui-focusVisible': {
+                      backgroundColor: 'transparent !important',
+                    },
+                    '&:focus': {
+                      backgroundColor: 'transparent !important',
+                    },
+                    px: 2,
+                    py: 1.5,
+                    width: '100%',
+                  }}
+                >
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, width: '100%' }}>
+                    <Lock size={20} />
+                    <ListItemText
+                      primary="Change Password"
+                      primaryTypographyProps={{
+                        style: {
+                          textTransform: 'none',
+                          fontWeight: 500
+                        }
+                      }}
+                    />
+                  </Box>
+                </ListItemButton>
               </ListItem>
-            );
-          })
+
+              {/* Notification Settings - ONLY for Paid Users */}
+              {isPaidUser && (
+                <ListItem disablePadding sx={{ mb: 1, backgroundColor: 'transparent' }}>
+                  <ListItemButton
+                    selected={false}
+                    onClick={() => {
+                      handleMoreMenuItemClick('notification-settings');
+                      handleDrawerToggle();
+                    }}
+                    sx={{
+                      borderRadius: 2,
+                      backgroundColor: 'transparent !important',
+                      color: theme.palette.text.primary,
+                      '&:hover': {
+                        backgroundColor: `${theme.palette.action.hover} !important`,
+                      },
+                      '&.Mui-selected': {
+                        backgroundColor: 'transparent !important',
+                      },
+                      '&.Mui-focusVisible': {
+                        backgroundColor: 'transparent !important',
+                      },
+                      '&:focus': {
+                        backgroundColor: 'transparent !important',
+                      },
+                      px: 2,
+                      py: 1.5,
+                      width: '100%',
+                    }}
+                  >
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, width: '100%' }}>
+                      <Settings size={20} />
+                      <ListItemText
+                        primary="Notification Settings"
+                        primaryTypographyProps={{
+                          style: {
+                            textTransform: 'none',
+                            fontWeight: 500
+                          }
+                        }}
+                      />
+                    </Box>
+                  </ListItemButton>
+                </ListItem>
+              )}
+
+              <Divider sx={{ my: 2 }} />
+
+              {/* Terms and Conditions - Available to Everyone */}
+              <ListItem disablePadding sx={{ mb: 1, backgroundColor: 'transparent' }}>
+                <ListItemButton
+                  selected={false}
+                  onClick={() => {
+                    handleMoreMenuItemClick('terms-and-conditions');
+                    handleDrawerToggle();
+                  }}
+                  sx={{
+                    borderRadius: 2,
+                    backgroundColor: 'transparent !important',
+                    color: theme.palette.text.primary,
+                    '&:hover': {
+                      backgroundColor: `${theme.palette.action.hover} !important`,
+                    },
+                    '&.Mui-selected': {
+                      backgroundColor: 'transparent !important',
+                    },
+                    '&.Mui-focusVisible': {
+                      backgroundColor: 'transparent !important',
+                    },
+                    '&:focus': {
+                      backgroundColor: 'transparent !important',
+                    },
+                    px: 2,
+                    py: 1.5,
+                    width: '100%',
+                  }}
+                >
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, width: '100%' }}>
+                    <FileTextIcon size={20} />
+                    <ListItemText
+                      primary="Terms and Conditions"
+                      primaryTypographyProps={{
+                        style: {
+                          textTransform: 'none',
+                          fontWeight: 500
+                        }
+                      }}
+                    />
+                  </Box>
+                </ListItemButton>
+              </ListItem>
+            </>
           )}
         </List>
       ) : (

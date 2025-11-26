@@ -18,13 +18,6 @@ import {
   DialogContent,
   DialogTitle,
   DialogActions,
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
-  TableRow,
-  Paper,
 } from '@mui/material';
 import { styled, keyframes } from '@mui/material/styles';
 import { 
@@ -34,10 +27,7 @@ import {
   X,
   CheckCircle,
   AlertTriangle,
-  Info,
-  FileText,
-  Download,
-  Eye
+  Info
 } from 'lucide-react';
 import { useSelector, useDispatch } from 'react-redux';
 import QuickActions from '../firstStepQuickActions/QuickActions';
@@ -49,8 +39,8 @@ import { FirstStepBannerService, Banner } from '../../../firstStepServices/first
 import { FirstStepUserDashboardService } from '../../../firstStepServices/firstStepAppliedJobService';
 import { setStats } from '../../../firstStepStore/firstStepReducer';
 import { getRecentActivity } from '../../../firstStepServices/firstStepRecentActivityService';
-import { getUserSubmissions, downloadSubmission, type SubmissionRecord } from '../../../firstStepServices/firstStepSubmissionService';
 import BannerComponent from '../../firstStepCommon/Banner';
+import FirstStepOverduePaymentsService, { UserOverdueStatusResponse } from '../../../firstStepServices/firstStepOverduePaymentsService';
 import Hero from '../../firstStepMarketing/Hero';
 import WhyFirstStep from '../../firstStepMarketing/WhyFirstStep';
 import KeyMetrics from '../../firstStepMarketing/KeyMetrics';
@@ -464,9 +454,6 @@ const StyledRibbon = styled(Box)(({ theme }) => ({
 
 
 const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (props: any) => {
-  console.log(" Dashboard rendered");
-  console.log(" Props:", props);
-  
   const theme = useTheme();
   const navigate = useNavigate();
   const dispatch = useDispatch();
@@ -498,23 +485,24 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
   const [applicationManagerLoading, setApplicationManagerLoading] = useState(false);
   const [applicationManagerError, setApplicationManagerError] = useState<string | null>(null);
   
+  // AIC Modal state
+  const [aicModalOpen, setAicModalOpen] = useState(false);
+  const [aicData, setAicData] = useState<any>(null);
+  const [aicLoading, setAicLoading] = useState(false);
+  
   // Banner state
   const [userBanners, setUserBanners] = useState<Banner[]>([]);
   const [bannersLoading, setBannersLoading] = useState(false);
   const [dismissedBanners, setDismissedBanners] = useState<Set<string>>(new Set());
   
+  // Overdue payment banner state
+  const [overdueStatus, setOverdueStatus] = useState<UserOverdueStatusResponse | null>(null);
+  const [isLoadingOverdueStatus, setIsLoadingOverdueStatus] = useState(false);
+  
   // Info dialog state
   const [infoDialogOpen, setInfoDialogOpen] = useState(false);
   const [infoDialogContent, setInfoDialogContent] = useState<{ title: string; description: string } | null>(null);
 
-  // Submission Proofs state (Premium/Premium+ only)
-  const [submissions, setSubmissions] = useState<SubmissionRecord[]>([]);
-  const [submissionsLoading, setSubmissionsLoading] = useState(false);
-  const [submissionsError, setSubmissionsError] = useState<string | null>(null);
-  const [selectedSubmission, setSelectedSubmission] = useState<SubmissionRecord | null>(null);
-  const [submissionViewerOpen, setSubmissionViewerOpen] = useState(false);
-  const [aicName, setAicName] = useState<string>('');
-  
   // Dashboard stats state
   const [dashboardStats, setDashboardStats] = useState<{
     jobsApplied: number;
@@ -563,6 +551,39 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
   const handleInfoClose = () => {
     setInfoDialogOpen(false);
     setInfoDialogContent(null);
+  };
+
+  // Handle AIC modal open
+  const handleOpenAICModal = async () => {
+    setAicModalOpen(true);
+    setAicLoading(true);
+    
+    try {
+      // Get AIC user ID from current user's application_representative_user_id
+      const applicationRepUserId = 
+        backendUser?.application_representative_user_id || 
+        reduxUserInformation?.user?.application_representative_user_id ||
+        reduxUserInformation?.user?.db_user?.application_representative_user_id ||
+        backendUser?.db_user?.application_representative_user_id;
+      
+      if (applicationRepUserId) {
+        const aicData = await getUserById(applicationRepUserId);
+        const userData = aicData?.user || aicData?.db_user || aicData;
+        setAicData(userData);
+      } else {
+        setAicData(null);
+      }
+    } catch (error) {
+      console.error('Error fetching AIC data:', error);
+      setAicData(null);
+    } finally {
+      setAicLoading(false);
+    }
+  };
+
+  const handleCloseAICModal = () => {
+    setAicModalOpen(false);
+    setAicData(null);
   };
   
   // Get backend data from Redux
@@ -725,28 +746,6 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
         reduxUserInformation?.user?.db_user?.application_representative_user_id ||
         backendUser?.db_user?.application_representative_user_id;
       
-      // Debug logging to help diagnose issues
-      console.log('🔍 Dashboard: Checking for Application Incharge:', {
-        isAuthenticated,
-        backendUser: backendUser ? {
-          user_id: backendUser.user_id,
-          id: backendUser.id,
-          application_representative_user_id: backendUser.application_representative_user_id,
-          hasDbUser: !!backendUser.db_user,
-          dbUserApplicationRepId: backendUser.db_user?.application_representative_user_id
-        } : null,
-        reduxUserInformation: reduxUserInformation?.user ? {
-          user_id: reduxUserInformation.user.user_id,
-          id: reduxUserInformation.user.id,
-          application_representative_user_id: reduxUserInformation.user.application_representative_user_id,
-          hasDbUser: !!reduxUserInformation.user.db_user,
-          dbUserApplicationRepId: reduxUserInformation.user.db_user?.application_representative_user_id
-        } : null,
-        applicationRepUserId,
-        hasApplicationManager: !!applicationManager,
-        applicationManagerLoading
-      });
-      
       // Check if user doesn't have an assigned Application Incharge (valid state, not an error)
       if (isAuthenticated && !applicationRepUserId) {
         // Only clear if we already have data (user's Application Incharge was removed)
@@ -755,7 +754,6 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
         }
         setApplicationManagerError(null);
         setApplicationManagerLoading(false);
-        console.log('ℹ️ Dashboard: User does not have an assigned Application Incharge');
         return;
       }
       
@@ -772,14 +770,11 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
         !applicationManagerLoading
       ) {
         try {
-          console.log('🔄 Dashboard: Fetching Application Incharge data for user ID:', applicationRepUserId);
           setApplicationManagerLoading(true);
           setApplicationManagerError(null);
           
           // Fetch Application Incharge details from backend
           const applicationInchargeData = await getUserById(applicationRepUserId);
-          
-          console.log('🔍 Dashboard: Application Incharge API response:', applicationInchargeData);
           
           // Handle different response formats - could be direct object, wrapped in user property, or db_user
           const userData = applicationInchargeData?.user || 
@@ -798,8 +793,6 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
                       userData.avatar || 
                       `https://ui-avatars.com/api/?name=${encodeURIComponent(userData.name || userData.email?.split('@')[0] || 'AI')}&background=random`
             };
-            
-            console.log('✅ Dashboard: Application Incharge data fetched and formatted:', managerData);
             
             // Update Redux state with fetched data
             dispatch(setApplicationManager(managerData as any));
@@ -841,28 +834,44 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
       
       if (isAuthenticated && userId) {
         try {
-          console.log('🔍 Dashboard: Fetching banners for user ID:', userId);
           setBannersLoading(true);
           const banners = await FirstStepBannerService.getUserBanners(userId);
-          console.log('✅ Dashboard: Banners fetched:', banners);
           setUserBanners(banners || []);
         } catch (error) {
           console.error('❌ Dashboard: Error fetching user banners:', error);
         } finally {
           setBannersLoading(false);
         }
-      } else {
-        console.log('⚠️ Dashboard: Cannot fetch banners - missing user ID', {
-          isAuthenticated,
-          hasBackendUser: !!backendUser,
-          backendUserId: backendUser?.user_id || backendUser?.id || backendUser?.sub,
-          auth0UserId: auth0User?.sub
-        });
       }
     };
     
     fetchBanners();
   }, [isAuthenticated, backendUser?.user_id, backendUser?.id, backendUser?.sub, auth0User?.sub, reduxUserInformation?.user?.user_id]);
+
+  // Fetch overdue payment status
+  useEffect(() => {
+    const fetchOverdueStatus = async () => {
+      const userId = backendUser?.user_id || backendUser?.id || backendUser?.sub || auth0User?.sub;
+      if (!userId) return;
+
+      try {
+        setIsLoadingOverdueStatus(true);
+        const status = await FirstStepOverduePaymentsService.getUserOverdueStatus(userId);
+        if (status.success && status.isOverdue && status.showBanner) {
+          setOverdueStatus(status);
+        } else {
+          setOverdueStatus(null);
+        }
+      } catch (error) {
+        console.error('❌ Error fetching overdue status:', error);
+        setOverdueStatus(null);
+      } finally {
+        setIsLoadingOverdueStatus(false);
+      }
+    };
+
+    fetchOverdueStatus();
+  }, [backendUser?.user_id, backendUser?.id, backendUser?.sub, auth0User?.sub]);
 
   // Block body scroll when banners are visible
   useEffect(() => {
@@ -891,13 +900,10 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
 
       if (isAuthenticated && userId) {
         try {
-          console.log('🔍 Dashboard: Fetching stats for user ID:', userId, 'isPremiumUser:', isPremiumUser);
           setStatsLoading(true);
           setStatsError(null);
           
           const result = await FirstStepUserDashboardService.getDashboardStats(userId);
-          
-          console.log('📊 Dashboard: Stats API response:', result);
           
           if (result.success && result.stats) {
             const { jobsApplied, responsesCount } = result.stats;
@@ -908,8 +914,6 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
               timeSaved,
               responsesCount: responsesCount || 0
             };
-            
-            console.log('✅ Dashboard: Stats processed:', statsData);
             
             setDashboardStats(statsData);
             
@@ -943,11 +947,6 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
           setStatsLoading(false);
         }
       } else {
-        console.log('ℹ️ Dashboard: Skipping stats fetch - not authenticated or no userId', {
-          isAuthenticated,
-          userId,
-          isPremiumUser
-        });
         // For non-premium users or when not authenticated, set default stats
         setDashboardStats({
           jobsApplied: 0,
@@ -973,13 +972,11 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
 
       if (isAuthenticated && userId) {
         try {
-          console.log('🔄 Dashboard: Fetching recent activity for user ID:', userId);
           setRecentActivityLoading(true);
           setRecentActivityError(null);
           
           const activities = await getRecentActivity(userId, 10);
           
-          console.log('✅ Dashboard: Recent activity fetched:', activities.length, 'items');
           setRecentActivityList(activities);
         } catch (error: any) {
           console.error('❌ Dashboard: Error fetching recent activity:', error);
@@ -989,7 +986,6 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
           setRecentActivityLoading(false);
         }
       } else {
-        console.log('ℹ️ Dashboard: Skipping recent activity fetch - not authenticated or no userId');
         setRecentActivityList([]);
       }
     };
@@ -1000,40 +996,6 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
     const interval = setInterval(fetchRecentActivity, 60000);
     return () => clearInterval(interval);
   }, [isAuthenticated, backendUser?.user_id, backendUser?.id, backendUser?.sub, auth0User?.sub, reduxUserInformation?.user?.user_id]);
-
-  // Fetch submissions for Premium/Premium+ users only
-  useEffect(() => {
-    const fetchSubmissions = async () => {
-      const userId = backendUser?.user_id || 
-                     backendUser?.id || 
-                     backendUser?.sub || 
-                     auth0User?.sub ||
-                     reduxUserInformation?.user?.user_id ||
-                     reduxUserInformation?.user?.id ||
-                     reduxUserInformation?.user?.sub;
-      
-      if (isAuthenticated && userId && isPremiumUser) {
-        try {
-          console.log('🔍 Dashboard: Fetching submissions for user ID:', userId);
-          setSubmissionsLoading(true);
-          setSubmissionsError(null);
-          const result = await getUserSubmissions(userId, 20, 0);
-          if (result.success && result.submissions) {
-            setSubmissions(result.submissions);
-          } else {
-            setSubmissionsError(result.error || 'Failed to fetch submissions');
-          }
-        } catch (error) {
-          console.error('❌ Dashboard: Error fetching submissions:', error);
-          setSubmissionsError('Failed to load submissions');
-        } finally {
-          setSubmissionsLoading(false);
-        }
-      }
-    };
-    
-    fetchSubmissions();
-  }, [isAuthenticated, isPremiumUser, backendUser?.user_id, backendUser?.id, backendUser?.sub, auth0User?.sub, reduxUserInformation?.user?.user_id, reduxUserInformation?.user?.id, reduxUserInformation?.user?.sub]);
 
   // Fetch user tasks from backend
   useEffect(() => {
@@ -1048,7 +1010,6 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
       
       if (isAuthenticated && userId && !isAdmin) {
         try {
-          console.log('🔍 Dashboard: Fetching tasks for user ID:', userId);
           setTasksLoading(true);
           setTasksError(null);
           
@@ -1067,7 +1028,6 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
           }
 
           const result = await response.json();
-          console.log('✅ Dashboard: Tasks fetched:', result);
           
           if (result.success && result.data) {
             setUserTasks(result.data || []);
@@ -1137,7 +1097,6 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
       }
 
       const result = await response.json();
-      console.log('✅ Form URL fetched from proxy:', result);
       
       if (result.success && result.data) {
         return {
@@ -1156,14 +1115,8 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
 
   // Function to handle task button click - opens iframe dialog
   const handleTaskButtonClick = async (task: any) => {
-    console.log('🔄 Task button clicked:', {
-      taskType: task.task_type,
-      taskTitle: task.task_title
-    });
-    
     try {
       const formData = await getTaskUrl(task);
-      console.log('🔄 Form data:', formData);
       
       if (formData && formData.url) {
         setSelectedTaskUrl(formData.url);
@@ -1171,7 +1124,6 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
         setSelectedTask(task);
         setSelectedTaskFormPerma(formData.formPerma || '');
         setShowTaskIframe(true);
-        console.log('✅ Task dialog opened with formPerma:', formData.formPerma);
       } else {
         alert('Task URL not available. Please contact support.');
       }
@@ -1208,7 +1160,6 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
       }
 
       const result = await response.json();
-      console.log('✅ Task marked as completed:', result);
 
       // Update local state - mark as completed (it will disappear from display)
       setUserTasks((prevTasks: any[]) =>
@@ -1263,8 +1214,6 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
           console.error('Error refreshing tasks:', refreshError);
         }
       }
-      
-      console.log('✅ Task completed and iframe closed');
     } catch (error: any) {
       console.error('❌ Failed to update task status:', error);
       // Don't show alert, just log the error
@@ -1282,17 +1231,13 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
       if (currentPath === '/') {
         if (finalUserInformation?.isAdmin) {
           if (finalUserInformation?.userRole === 'Application_Incharge') {
-            console.log(' Application Incharge user - redirecting to application incharge dashboard');
             navigate('/application-incharge/dashboard', { replace: true });
           } else if (finalUserInformation?.userRole === 'Job_Collector') {
-            console.log(' Job Collector user - redirecting to job collector dashboard');
             navigate('/job-collector/dashboard', { replace: true });
           } else if (finalUserInformation?.userRole === 'Super_Admin') {
-            console.log(' Super Admin user - redirecting to super admin dashboard');
             navigate('/super-admin/dashboard', { replace: true });
           }
         } else if (!finalUserInformation?.isAdmin && finalUserInformation?.userRole !== null) {
-          console.log(' Normal user - redirecting to dashboard');
           navigate('/dashboard', { replace: true });
         }
       }
@@ -1300,13 +1245,10 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
       // Handle wrong route redirects for admin users
       if (finalUserInformation?.isAdmin) {
         if (finalUserInformation?.userRole === 'Application_Incharge' && (currentPath.includes('/job-collector/') || currentPath.includes('/super-admin/'))) {
-          console.log(' Application Incharge user on wrong admin route - redirecting to application incharge dashboard');
           navigate('/application-incharge/dashboard', { replace: true });
         } else if (finalUserInformation?.userRole === 'Job_Collector' && (currentPath.includes('/application-incharge/') || currentPath.includes('/super-admin/'))) {
-          console.log(' Job Collector user on wrong admin route - redirecting to job collector dashboard');
           navigate('/job-collector/dashboard', { replace: true });
         } else if (finalUserInformation?.userRole === 'Super_Admin' && (currentPath.includes('/application-incharge/') || currentPath.includes('/job-collector/'))) {
-          console.log(' Super Admin user on wrong admin route - redirecting to super admin dashboard');
           navigate('/super-admin/dashboard', { replace: true });
         }
       }
@@ -1315,14 +1257,6 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
 
   // Debug admin role check
   const isWaitingForRole = isAuthenticated && finalUserInformation.userRole === null;
-  console.log(' Admin role check:', {
-    isAuthenticated,
-    isLoading,
-    isWaitingForRole,
-    reduxIsAdmin: finalUserInformation.isAdmin,
-    reduxUserRole: finalUserInformation.userRole,
-    isAdmin
-  });
 
   // Check if should show redirect loader
   const shouldShowRedirectLoader = isAuthenticated && window.location.pathname === '/' && 
@@ -1342,14 +1276,11 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
 
     // If no formPerma, use simple iframe approach
     if (!selectedTaskFormPerma) {
-      console.log('⚠️ No formPerma found, using simple iframe');
       return;
     }
 
     const formPerma = selectedTaskFormPerma;
     const containerId = `zf_div_${formPerma}`;
-
-    console.log('🔄 Creating iframe for form:', formPerma, 'Container ID:', containerId);
 
     // Wait for the container to be available in the DOM
     let retryCount = 0;
@@ -1368,8 +1299,6 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
         }
         return;
       }
-
-      console.log('✅ Container found, creating iframe');
 
       // Clear any existing iframe
       container.innerHTML = '';
@@ -1413,7 +1342,7 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
             }
           }
         } catch (e) {
-          console.log('UTM parameter handling error:', e);
+          // UTM parameter handling error - silently continue
         }
 
         iframe.src = ifrmSrc;
@@ -1425,7 +1354,6 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
         // Container styles are handled by Box CSS ('& > div')
 
         container.appendChild(iframe);
-        console.log('✅ Iframe created successfully for form:', formPerma);
       } catch (e) {
         console.error('❌ Error creating dynamic iframe:', e);
       }
@@ -1462,7 +1390,6 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
               );
               
               if (isCompleted) {
-                console.log('✅ Form completion detected via postMessage:', evntData);
                 // Auto-complete the task
                 handleTaskComplete();
                 return;
@@ -1514,14 +1441,13 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
         if (evntData && typeof evntData === 'object') {
           const data = evntData as any;
           if (data.type === 'form-submit' || data.type === 'form-complete' || data.status === 'completed' || data.status === 'submitted') {
-            console.log('✅ Form completion detected via JSON postMessage:', data);
             if (selectedTask) {
               handleTaskComplete();
             }
           }
         }
       } catch (e) {
-        console.log('PostMessage handling error:', e);
+        // PostMessage handling error - silently continue
       }
     };
 
@@ -1538,19 +1464,8 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
     };
   }, [showTaskIframe, selectedTaskFormPerma, selectedTaskUrl, selectedTaskTitle, selectedTask]);
   
-  console.log(' Loading conditions:', {
-    isLoading,
-    isAuthenticated,
-    isAdmin,
-    userRole: finalUserInformation.userRole,
-    shouldShowLoading,
-    shouldShowWelcome,
-    auth0Error: error
-  });
-  
   // Show redirect loader for authenticated users
   if (shouldShowRedirectLoader) {
-    console.log(' Showing redirect loader');
     return (
       <Box sx={{
         minHeight: 'calc(100vh - 80px)',
@@ -1610,7 +1525,6 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
   }
 
   if (shouldShowLoading) {
-    console.log(' Showing loading state');
     let loadingMessage = 'Loading...';
     
     if (finalUserInformation.isLoggingOut) {
@@ -1619,15 +1533,6 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
       loadingMessage = 'Determining user role...';
     } else if (isLoading) {
       loadingMessage = 'Signing in...';
-    }
-    
-    // Debug for role determination
-    if (isWaitingForRole) {
-      console.log(' Waiting for role determination:', {
-        isAuthenticated,
-        userRole: finalUserInformation.userRole,
-        isAdmin: finalUserInformation.isAdmin
-      });
     }
     
     return (
@@ -1691,15 +1596,7 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
   }
 
   // Show welcome page for non-authenticated users
-  console.log(' Welcome conditions:', {
-    isAuthenticated,
-    isLoading,
-    shouldShowWelcome
-  });
-  
   if (shouldShowWelcome) {
-    console.log(' Showing marketing page');
-    
     // Handle smooth scroll for hash links
     useEffect(() => {
       const handleHashChange = () => {
@@ -1742,7 +1639,6 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
 
   // Redirect admin users to the admin dashboard route
   if (isAuthenticated && isAdmin) {
-    console.log(' Admin User Detected - Redirecting to /application-incharge/dashboard');
     navigate('/application-incharge/dashboard');
     return null; // Prevent rendering while redirecting
   }
@@ -1775,6 +1671,156 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
       minHeight: 'calc(100vh - 80px)',
       background: '#ffffff',
     }}>
+      {/* Overdue Payment Banner - Non-dismissible after Day 35 */}
+      {isAuthenticated && !isLoadingOverdueStatus && overdueStatus && overdueStatus.showBanner && (
+        <Modal
+          open={true}
+          onClose={() => {}} // Non-dismissible
+          closeAfterTransition
+          slots={{ backdrop: Backdrop }}
+          slotProps={{
+            backdrop: {
+              timeout: 500,
+              sx: {
+                backgroundColor: 'rgba(0, 0, 0, 0.6)',
+                backdropFilter: 'blur(8px)',
+                WebkitBackdropFilter: 'blur(8px)',
+              }
+            }
+          }}
+          sx={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 10000, // Higher than regular banners
+          }}
+        >
+          <Box
+            onClick={(e) => e.stopPropagation()}
+            sx={{
+              position: 'relative',
+              width: { xs: '90%', sm: '80%', md: '70%' },
+              maxWidth: '900px',
+              outline: 'none',
+              display: 'flex',
+              flexDirection: 'column',
+            }}
+          >
+            <Box
+              sx={{
+                width: '100%',
+                borderRadius: 4,
+                background: 'linear-gradient(135deg, #ffffff 0%, #f8fafc 100%)',
+                position: 'relative',
+                overflow: 'hidden',
+                boxShadow: '0 20px 60px rgba(244, 67, 54, 0.3)',
+                animation: `${fadeIn} 0.6s ease-out`,
+                border: '2px solid #f44336',
+                '&::before': {
+                  content: '""',
+                  position: 'absolute',
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  height: '6px',
+                  background: 'linear-gradient(90deg, #f44336, #d32f2f)',
+                  borderRadius: '4px 4px 0 0',
+                },
+              }}
+            >
+              <Box sx={{ p: { xs: 3, sm: 4, md: 5 } }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 3 }}>
+                  <Box
+                    sx={{
+                      width: 56,
+                      height: 56,
+                      borderRadius: '50%',
+                      background: 'linear-gradient(135deg, #f44336, #d32f2f)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      flexShrink: 0,
+                    }}
+                  >
+                    <AlertTriangle size={28} color="white" />
+                  </Box>
+                  <Box sx={{ flex: 1 }}>
+                    <Typography
+                      variant="h4"
+                      sx={{
+                        fontFamily: "Rotunda Regular, sans-serif",
+                        fontWeight: 700,
+                        color: '#d32f2f',
+                        mb: 1,
+                        fontSize: { xs: '1.25rem', sm: '1.5rem', md: '1.75rem' }
+                      }}
+                    >
+                      Payment Overdue
+                    </Typography>
+                    <Typography variant="body2" color="text.secondary">
+                      Your payment is overdue. Please complete your payment to continue using premium features.
+                    </Typography>
+                  </Box>
+                </Box>
+
+                <Box
+                  sx={{
+                    p: 3,
+                    borderRadius: 2,
+                    background: 'rgba(244, 67, 54, 0.05)',
+                    border: '1px solid rgba(244, 67, 54, 0.2)',
+                    mb: 3,
+                  }}
+                >
+                  <Typography variant="h6" sx={{ fontWeight: 600, mb: 2, color: '#d32f2f' }}>
+                    Payment Details
+                  </Typography>
+                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+                    <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
+                      <Typography variant="body2" color="text.secondary">Payment Status:</Typography>
+                      <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                        {overdueStatus.paymentStatus}
+                      </Typography>
+                    </Box>
+                    <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
+                      <Typography variant="body2" color="text.secondary">Amount Owed:</Typography>
+                      <Typography variant="body2" sx={{ fontWeight: 600, color: '#d32f2f' }}>
+                        ${overdueStatus.amountOwed?.toFixed(2)}
+                      </Typography>
+                    </Box>
+                    <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
+                      <Typography variant="body2" color="text.secondary">Overdue Days:</Typography>
+                      <Typography variant="body2" sx={{ fontWeight: 600, color: '#d32f2f' }}>
+                        {overdueStatus.overdueDays} days
+                      </Typography>
+                    </Box>
+                  </Box>
+                </Box>
+
+                <Box sx={{ display: 'flex', gap: 2, justifyContent: 'flex-end' }}>
+                  <Button
+                    variant="contained"
+                    onClick={() => window.location.href = '/#pricing'}
+                    sx={{
+                      background: 'linear-gradient(135deg, #f44336, #d32f2f)',
+                      color: 'white',
+                      fontWeight: 600,
+                      px: 4,
+                      py: 1.5,
+                      '&:hover': {
+                        background: 'linear-gradient(135deg, #d32f2f, #b71c1c)',
+                      }
+                    }}
+                  >
+                    Make Payment
+                  </Button>
+                </Box>
+              </Box>
+            </Box>
+          </Box>
+        </Modal>
+      )}
+
       {/* Banner Overlay Modal - Blocks interaction with dashboard */}
       {isAuthenticated && !bannersLoading && visibleBanners.length > 0 && (
         <Modal
@@ -1892,6 +1938,7 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
               top: { xs: 12, sm: 16, md: 24 },
               right: { xs: 12, sm: 16, md: 24 },
               zIndex: 10,
+              display: { xs: 'none', sm: 'none', md: 'block' }, // Hide on mobile (≤ 600px)
             }}
           >
             <StyledRibbon>
@@ -3288,9 +3335,7 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
                             <Button 
                               variant="contained" 
                               size="small"
-                              onClick={() => {
-                                alert(`Application Incharge Details:\n\nName: ${applicationManager.name}\nEmail: ${applicationManager.email !== 'N/A' ? applicationManager.email : 'Not available'}\n\nThis is your assigned Application Incharge who will help you with your job search journey.`);
-                              }}
+                              onClick={handleOpenAICModal}
                               sx={{
                                 background: theme.palette.secondary.main,
                                 '&:hover': { 
@@ -3482,134 +3527,6 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
             </Box>
           )}
 
-          {/* Submission Proofs Section - Premium/Premium+ Only */}
-          {isAuthenticated && isPremiumUser && (
-            <Box sx={{ mt: { xs: 4, md: 6 } }}>
-              <StyledCard sx={{ p: { xs: 2, sm: 3, md: 4 }, background: 'white' }}>
-                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: { xs: 2, md: 3 } }}>
-                  <Typography
-                    variant="h5"
-                    sx={{
-                      fontFamily: "Rotunda Regular, sans-serif",
-                      fontWeight: 600,
-                      color: theme.palette.primary.main,
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: { xs: 1, sm: 2 },
-                      fontSize: { xs: '1.1rem', sm: '1.25rem', md: '1.5rem' }
-                    }}
-                  >
-                    <FileText size={20} style={{ width: 20, height: 20 }} />
-                    Submission Proofs
-                  </Typography>
-                </Box>
-
-                {submissionsLoading ? (
-                  <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
-                    <CircularProgress size={24} sx={{ color: theme.palette.secondary.main }} />
-                  </Box>
-                ) : submissionsError ? (
-                  <Box sx={{ 
-                    textAlign: 'center', 
-                    py: 4,
-                    color: theme.palette.error.main 
-                  }}>
-                    <Typography variant="body2">
-                      {submissionsError}
-                    </Typography>
-                  </Box>
-                ) : submissions.length === 0 ? (
-                  <Box sx={{ 
-                    textAlign: 'center', 
-                    py: 4,
-                    color: theme.palette.text.secondary 
-                  }}>
-                    <Typography variant="body2">
-                      No submission proofs available yet
-                    </Typography>
-                  </Box>
-                ) : (
-                  <TableContainer component={Paper} variant="outlined" sx={{ borderRadius: 2 }}>
-                    <Table>
-                      <TableHead>
-                        <TableRow sx={{ backgroundColor: theme.palette.grey[50] }}>
-                          <TableCell sx={{ fontWeight: 600, fontSize: { xs: '0.75rem', sm: '0.875rem' } }}>File Name</TableCell>
-                          <TableCell sx={{ fontWeight: 600, fontSize: { xs: '0.75rem', sm: '0.875rem' } }}>Added Date</TableCell>
-                          <TableCell sx={{ fontWeight: 600, fontSize: { xs: '0.75rem', sm: '0.875rem' } }} align="center">Actions</TableCell>
-                        </TableRow>
-                      </TableHead>
-                      <TableBody>
-                        {submissions.map((submission) => {
-                          // Convert UTC to EST
-                          const estDate = new Date(submission.created_at).toLocaleString('en-US', {
-                            timeZone: 'America/New_York',
-                            year: 'numeric',
-                            month: 'short',
-                            day: 'numeric',
-                            hour: '2-digit',
-                            minute: '2-digit'
-                          });
-
-                          return (
-                            <TableRow key={submission._id} hover>
-                              <TableCell sx={{ fontSize: { xs: '0.75rem', sm: '0.875rem' }, wordBreak: 'break-word' }}>
-                                {submission.file_name}
-                              </TableCell>
-                              <TableCell sx={{ fontSize: { xs: '0.75rem', sm: '0.875rem' } }}>
-                                {estDate}
-                              </TableCell>
-                              <TableCell align="center">
-                                <Box sx={{ display: 'flex', gap: 1, justifyContent: 'center' }}>
-                                  <Tooltip title="View">
-                                    <IconButton
-                                      size="small"
-                                      onClick={async () => {
-                                        // Fetch AIC name
-                                        if (submission.created_by) {
-                                          try {
-                                            const aicData = await getUserById(submission.created_by);
-                                            const aicUser = aicData?.user || aicData?.db_user || aicData;
-                                            setAicName(aicUser?.name || 'AIC');
-                                          } catch (error) {
-                                            setAicName('AIC');
-                                          }
-                                        } else {
-                                          setAicName('AIC');
-                                        }
-                                        setSelectedSubmission(submission);
-                                        setSubmissionViewerOpen(true);
-                                      }}
-                                      sx={{ color: theme.palette.primary.main }}
-                                    >
-                                      <Eye size={18} />
-                                    </IconButton>
-                                  </Tooltip>
-                                  <Tooltip title="Download">
-                                    <IconButton
-                                      size="small"
-                                      onClick={async () => {
-                                        const result = await downloadSubmission(submission._id, submission.file_name);
-                                        if (!result.success) {
-                                          console.error('Download failed:', result.error);
-                                        }
-                                      }}
-                                      sx={{ color: theme.palette.secondary.main }}
-                                    >
-                                      <Download size={18} />
-                                    </IconButton>
-                                  </Tooltip>
-                                </Box>
-                              </TableCell>
-                            </TableRow>
-                          );
-                        })}
-                      </TableBody>
-                    </Table>
-                  </TableContainer>
-                )}
-              </StyledCard>
-            </Box>
-          )}
         </Box>
       </Box>
 
@@ -3657,7 +3574,6 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
             },
           }}
           onClick={() => {
-            console.log('Create Ticket clicked');
             // Add your ticket creation logic here
             alert('Create Ticket functionality will be implemented here');
           }}
@@ -4047,172 +3963,191 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
         </DialogActions>
       </Dialog>
 
-      {/* Submission Viewer Modal */}
+      {/* About Application In-Charge Modal */}
       <Dialog
-        open={submissionViewerOpen}
-        onClose={() => {
-          setSubmissionViewerOpen(false);
-          setSelectedSubmission(null);
-        }}
-        maxWidth="lg"
+        open={aicModalOpen}
+        onClose={handleCloseAICModal}
+        maxWidth="sm"
         fullWidth
         PaperProps={{
           sx: {
             borderRadius: 3,
-            maxHeight: { xs: '90vh', sm: '85vh' },
-            m: { xs: 2, sm: 4 }
+            background: 'linear-gradient(135deg, #ffffff 0%, #f8fafc 100%)',
+            boxShadow: '0 20px 60px rgba(0, 0, 0, 0.15)',
+            m: { xs: 1, sm: 2 }
           }
         }}
       >
         <DialogTitle sx={{ 
           fontFamily: "Rotunda Regular, sans-serif",
-          fontWeight: 600,
+          fontWeight: 700,
           color: theme.palette.primary.main,
+          fontSize: { xs: '1.25rem', sm: '1.5rem' },
+          pb: 2,
           display: 'flex',
           alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: 1,
-          fontSize: { xs: '1.1rem', sm: '1.25rem', md: '1.5rem' },
-          px: { xs: 2, sm: 3 },
-          py: { xs: 1.5, sm: 2 }
+          justifyContent: 'space-between'
         }}>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 0.5, sm: 1 } }}>
-            <FileText size={20} />
-            Submission Proof
-          </Box>
+          About Application In-Charge
           <IconButton
-            onClick={() => {
-              setSubmissionViewerOpen(false);
-              setSelectedSubmission(null);
-            }}
+            onClick={handleCloseAICModal}
             size="small"
             sx={{
               color: theme.palette.text.secondary,
-              '&:hover': {
-                backgroundColor: 'rgba(0, 0, 0, 0.04)'
-              }
+              '&:hover': { backgroundColor: 'rgba(0, 0, 0, 0.04)' }
             }}
           >
             <X size={20} />
           </IconButton>
         </DialogTitle>
-        <DialogContent sx={{ p: { xs: 2, sm: 3 } }}>
-          {selectedSubmission && (
+        <DialogContent sx={{ px: { xs: 2, sm: 3 }, pb: { xs: 2, sm: 3 } }}>
+          {aicLoading ? (
+            <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', py: 4 }}>
+              <CircularProgress size={24} sx={{ color: theme.palette.secondary.main }} />
+            </Box>
+          ) : !aicData ? (
+            <Box sx={{ p: 2, textAlign: 'center' }}>
+              <Typography variant="body2" color="text.secondary">
+                No Application In-Charge assigned yet.
+              </Typography>
+            </Box>
+          ) : (
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-              {/* Image Preview */}
-              <Box sx={{ 
-                width: '100%', 
-                display: 'flex', 
-                justifyContent: 'center',
-                backgroundColor: theme.palette.grey[50],
-                borderRadius: 2,
-                p: 2,
-                minHeight: 300
-              }}>
-                <img
-                  src={selectedSubmission.file_url}
-                  alt={selectedSubmission.file_name}
-                  style={{
-                    maxWidth: '100%',
-                    maxHeight: '60vh',
-                    objectFit: 'contain',
-                    borderRadius: 8
+              {/* AIC Avatar and Name */}
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, pb: 2, borderBottom: '1px solid', borderColor: 'divider' }}>
+                <Avatar
+                  src={aicData.picture || aicData.avatar}
+                  sx={{
+                    width: { xs: 64, sm: 80 },
+                    height: { xs: 64, sm: 80 },
+                    border: `3px solid ${theme.palette.primary.main}`
                   }}
-                />
+                >
+                  {(aicData.name || aicData.email || 'AIC').charAt(0).toUpperCase()}
+                </Avatar>
+                <Box>
+                  <Typography
+                    variant="h5"
+                    sx={{
+                      fontFamily: "Rotunda Regular, sans-serif",
+                      fontWeight: 700,
+                      color: theme.palette.text.primary,
+                      fontSize: { xs: '1.1rem', sm: '1.5rem' }
+                    }}
+                  >
+                    {aicData.name || 
+                     `${aicData.given_name || ''} ${aicData.family_name || ''}`.trim() || 
+                     aicData.email?.split('@')[0] || 
+                     'Application In-Charge'}
+                  </Typography>
+                  {aicData.email && (
+                    <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+                      {aicData.email}
+                    </Typography>
+                  )}
+                </Box>
               </Box>
 
-              {/* Submission Details */}
-              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                <Box>
-                  <Typography variant="caption" color="text.secondary" sx={{ fontSize: { xs: '0.7rem', sm: '0.75rem' } }}>
-                    File Name
-                  </Typography>
-                  <Typography variant="body2" sx={{ fontWeight: 500, fontSize: { xs: '0.875rem', sm: '1rem' }, wordBreak: 'break-word' }}>
-                    {selectedSubmission.file_name}
-                  </Typography>
-                </Box>
+              {/* Short Bio */}
+              <Box>
+                <Typography
+                  variant="subtitle2"
+                  sx={{
+                    fontWeight: 600,
+                    color: theme.palette.text.primary,
+                    mb: 1,
+                    fontSize: { xs: '0.875rem', sm: '1rem' }
+                  }}
+                >
+                  Short Bio
+                </Typography>
+                <Typography
+                  variant="body2"
+                  sx={{
+                    color: theme.palette.text.secondary,
+                    whiteSpace: 'pre-wrap',
+                    wordBreak: 'break-word',
+                    fontSize: { xs: '0.875rem', sm: '1rem' },
+                    lineHeight: 1.6
+                  }}
+                >
+                  {aicData.profile?.bio || aicData.bio || 'No bio available yet.'}
+                </Typography>
+              </Box>
 
-                <Box>
-                  <Typography variant="caption" color="text.secondary" sx={{ fontSize: { xs: '0.7rem', sm: '0.75rem' } }}>
-                    Uploaded Date
-                  </Typography>
-                  <Typography variant="body2" sx={{ fontWeight: 500, fontSize: { xs: '0.875rem', sm: '1rem' } }}>
-                    {new Date(selectedSubmission.created_at).toLocaleString('en-US', {
-                      timeZone: 'America/New_York',
-                      year: 'numeric',
-                      month: 'long',
-                      day: 'numeric',
-                      hour: '2-digit',
-                      minute: '2-digit'
-                    })} (EST)
-                  </Typography>
-                </Box>
+              {/* Experience */}
+              <Box>
+                <Typography
+                  variant="subtitle2"
+                  sx={{
+                    fontWeight: 600,
+                    color: theme.palette.text.primary,
+                    mb: 1,
+                    fontSize: { xs: '0.875rem', sm: '1rem' }
+                  }}
+                >
+                  Experience
+                </Typography>
+                <Typography
+                  variant="body2"
+                  sx={{
+                    color: theme.palette.text.secondary,
+                    whiteSpace: 'pre-wrap',
+                    wordBreak: 'break-word',
+                    fontSize: { xs: '0.875rem', sm: '1rem' },
+                    lineHeight: 1.6
+                  }}
+                >
+                  {aicData.experience || aicData.profile?.experience || 'No experience information available yet.'}
+                </Typography>
+              </Box>
 
-                {selectedSubmission.notes && (
-                  <Box>
-                    <Typography variant="caption" color="text.secondary" sx={{ fontSize: { xs: '0.7rem', sm: '0.75rem' } }}>
-                      Notes
-                    </Typography>
-                    <Typography variant="body2" sx={{ fontSize: { xs: '0.875rem', sm: '1rem' }, wordBreak: 'break-word' }}>
-                      {selectedSubmission.notes}
-                    </Typography>
-                  </Box>
-                )}
-
-                <Box>
-                  <Typography variant="caption" color="text.secondary" sx={{ fontSize: { xs: '0.7rem', sm: '0.75rem' } }}>
-                    Uploaded By
-                  </Typography>
-                  <Typography variant="body2" sx={{ fontWeight: 500, fontSize: { xs: '0.875rem', sm: '1rem' } }}>
-                    {aicName || 'AIC'}
-                  </Typography>
-                </Box>
+              {/* Fun Fact or Interests */}
+              <Box>
+                <Typography
+                  variant="subtitle2"
+                  sx={{
+                    fontWeight: 600,
+                    color: theme.palette.text.primary,
+                    mb: 1,
+                    fontSize: { xs: '0.875rem', sm: '1rem' }
+                  }}
+                >
+                  Fun Fact or Interests
+                </Typography>
+                <Typography
+                  variant="body2"
+                  sx={{
+                    color: theme.palette.text.secondary,
+                    whiteSpace: 'pre-wrap',
+                    wordBreak: 'break-word',
+                    fontSize: { xs: '0.875rem', sm: '1rem' },
+                    lineHeight: 1.6
+                  }}
+                >
+                  {aicData.funFact || aicData.interests || aicData.profile?.funFact || aicData.profile?.interests || 'No fun facts or interests available yet.'}
+                </Typography>
               </Box>
             </Box>
           )}
         </DialogContent>
         <DialogActions sx={{ p: { xs: 2, sm: 3 }, pt: { xs: 1, sm: 1 } }}>
           <Button
-            onClick={() => {
-              setSubmissionViewerOpen(false);
-              setSelectedSubmission(null);
-            }}
+            onClick={handleCloseAICModal}
             sx={{
               color: theme.palette.text.secondary,
               fontWeight: 600,
-              borderRadius: 2
+              borderRadius: 2,
+              fontSize: { xs: '0.875rem', sm: '1rem' }
             }}
           >
             Close
-          </Button>
-          <Button
-            variant="contained"
-            startIcon={<Download size={16} />}
-            onClick={async () => {
-              if (selectedSubmission) {
-                const result = await downloadSubmission(selectedSubmission._id, selectedSubmission.file_name);
-                if (!result.success) {
-                  console.error('Download failed:', result.error);
-                }
-              }
-            }}
-            sx={{
-              background: theme.palette.primary.main,
-              '&:hover': {
-                background: theme.palette.primary.dark
-              },
-              fontWeight: 600,
-              borderRadius: 2
-            }}
-          >
-            Download
           </Button>
         </DialogActions>
       </Dialog>
 
     </Box>
   );
-  console.log(isAuthenticated);
 };
 
 // Removed mapStateToProps and mapDispatchToProps - now using hooks

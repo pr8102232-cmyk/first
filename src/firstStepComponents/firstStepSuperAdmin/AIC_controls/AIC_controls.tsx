@@ -188,9 +188,9 @@ const AICDashboard: React.FC = () => {
             fullWidth
           >
             <MenuItem value="all">All Subscriptions</MenuItem>
-            <MenuItem value="Normal Plan">Normal Plan</MenuItem>
             <MenuItem value="Essentials">Essentials</MenuItem>
             <MenuItem value="Elite">Elite</MenuItem>
+            <MenuItem value="Premium">Premium</MenuItem>
             <MenuItem value="Premium Plan">Premium Plan</MenuItem>
           </TextField>
 

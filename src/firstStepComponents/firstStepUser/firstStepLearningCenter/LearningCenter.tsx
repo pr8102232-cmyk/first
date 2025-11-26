@@ -49,6 +49,16 @@ const StyledHeroSection = styled(Box)(({ theme }) => ({
   animation: `${fadeIn} 0.8s ease-out`,
   position: 'relative',
   overflow: 'hidden',
+  width: '100%',
+  [theme.breakpoints.down('md')]: {
+    minHeight: 'auto',
+    paddingTop: theme.spacing(6),
+    padding: theme.spacing(6, 0, 3, 0),
+  },
+  [theme.breakpoints.down('sm')]: {
+    paddingTop: theme.spacing(4),
+    padding: theme.spacing(4, 0, 2, 0),
+  },
 }));
 
 const TrackCard = styled(Card)(({ theme }) => ({
@@ -162,6 +172,20 @@ const VisualCard = styled(Box)(({ theme }) => ({
   display: 'flex',
   alignItems: 'center',
   justifyContent: 'center',
+  [theme.breakpoints.down('sm')]: {
+    minHeight: '250px',
+    maxHeight: '350px',
+    borderRadius: 12,
+    boxShadow: '0 10px 30px rgba(0, 0, 0, 0.1)',
+  },
+  [theme.breakpoints.between('sm', 'md')]: {
+    minHeight: '300px',
+    maxHeight: '450px',
+  },
+  [theme.breakpoints.between('md', 'lg')]: {
+    minHeight: '350px',
+    maxHeight: '500px',
+  },
 }));
 
 const BlobShape = styled(Box)(({ theme }) => ({
@@ -299,27 +323,33 @@ const LearningCenter: React.FC = () => {
           sx={{ 
             position: 'relative', 
             zIndex: 1,
-            px: { xs: 2, sm: 3, md: 0 },
-            pl: { xs: 2, sm: 3, md: 0, lg: 0 },
-            pr: { md: 0 },
+            px: { xs: 2, sm: 2, md: 2.5, lg: 4 },
+            width: '100%',
+            overflow: { xs: 'hidden', sm: 'hidden', md: 'hidden', lg: 'visible' },
+            boxSizing: 'border-box',
           }}
         >
           <Box sx={{ 
             display: 'flex', 
-            flexDirection: { xs: 'column', md: 'row' },
-            gap: { xs: 3, md: 4 },
+            flexDirection: { xs: 'column', sm: 'row' },
+            gap: { xs: 3, sm: 1.5, md: 2, lg: 4 },
             alignItems: 'center',
-            justifyContent: 'flex-start',
+            justifyContent: { xs: 'center', sm: 'flex-start' },
+            width: '100%',
+            overflow: { xs: 'hidden', sm: 'hidden', md: 'hidden', lg: 'visible' },
           }}>
             {/* Left Column - Content */}
             <Box sx={{ 
-              flex: { xs: 1, md: '0 0 32%' },
-              width: { xs: '100%', md: '32%' },
-              maxWidth: { md: '420px' },
+              flex: { xs: 1, sm: '0 0 48%', md: '0 0 42%', lg: '0 0 32%' },
+              width: { xs: '100%', sm: '48%', md: '42%', lg: '32%' },
+              maxWidth: { sm: '400px', md: '450px', lg: '420px' },
               animation: `${fadeIn} 0.8s ease-out`,
-              pr: { md: 1 },
-              ml: { md: '-8%' },
-              mr: { md: 'auto' },
+              pr: { xs: 0, sm: 1, md: 2, lg: 1 },
+              ml: { xs: 0, sm: 0, md: 0, lg: '-4%' },
+              mr: { xs: 0, md: 'auto' },
+              textAlign: { xs: 'center', md: 'left' },
+              minWidth: 0,
+              pl: { xs: 0, sm: 0, md: 0, lg: '4%' },
             }}>
               <Typography
                 variant="h1"
@@ -329,10 +359,13 @@ const LearningCenter: React.FC = () => {
                   fontSize: { xs: '1.75rem', sm: '2.25rem', md: '2.75rem', lg: '3.25rem' },
                   lineHeight: 1.2,
                   color: theme.palette.text.primary,
-                  mb: 2.5,
+                  mb: { xs: 2, sm: 2.5 },
                   display: 'flex',
                   flexDirection: 'column',
-                  alignItems: 'flex-start',
+                  alignItems: { xs: 'center', md: 'flex-start' },
+                  wordBreak: 'break-word',
+                  overflowWrap: 'break-word',
+                  width: '100%',
                 }}
               >
                 <Box component="span" sx={{ whiteSpace: { xs: 'normal', sm: 'nowrap' } }}>
@@ -351,12 +384,16 @@ const LearningCenter: React.FC = () => {
                   lineHeight: 1.6,
                   mb: { xs: 2.5, md: 3.5 },
                   fontWeight: 400,
+                  textAlign: { xs: 'center', md: 'left' },
+                  wordBreak: 'break-word',
+                  overflowWrap: 'break-word',
+                  width: '100%',
                 }}
               >
                 Master in-demand skills in Data Science, Software Engineering, and more with our expert-led courses and hands-on projects.
               </Typography>
 
-              <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
+              <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap', justifyContent: { xs: 'center', md: 'flex-start' } }}>
                 <PrimaryButton
                   variant="contained"
                   size="large"
@@ -372,16 +409,22 @@ const LearningCenter: React.FC = () => {
 
             {/* Right Column - Visual */}
             <Box sx={{ 
-              flex: { xs: 1, md: '0 0 50%' },
-              width: { xs: '100%', md: '50%' },
+              flex: { xs: 1, sm: '0 0 52%', md: '0 0 58%', lg: '0 0 50%' },
+              width: { xs: '100%', sm: '52%', md: '58%', lg: '50%' },
               animation: `${fadeIn} 1s ease-out`, 
               animationDelay: '0.2s',
-              ml: { md: '30%' },
-              pl: { md: 4 },
-              pr: { md: 0 },
-              mt: { xs: 2, md: 0 }
+              ml: { xs: 0, sm: 0, md: 0, lg: '30%' },
+              pl: { xs: 0, sm: 1, md: 2, lg: 4 },
+              pr: { xs: 0, md: 0 },
+              mt: { xs: 3, sm: 4, md: 0 },
+              maxWidth: { sm: '100%', md: '100%' },
+              minWidth: 0,
             }}>
-              <VisualCard sx={{ minHeight: { xs: '300px', sm: '400px' } }}>
+              <VisualCard sx={{ 
+                minHeight: { xs: '250px', sm: '300px', md: '350px', lg: '400px' },
+                maxHeight: { xs: '350px', sm: '450px', md: '500px', lg: '600px' },
+                width: '100%',
+              }}>
                 <BlobShape />
                 <BlobShape />
                 <BlobShape />

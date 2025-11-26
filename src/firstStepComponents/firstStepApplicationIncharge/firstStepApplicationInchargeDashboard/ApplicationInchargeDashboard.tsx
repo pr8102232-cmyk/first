@@ -112,6 +112,12 @@ const AdminDashboard: React.FC = () => {
         color: 'white',
         fontWeight: 600
       };
+    } else if (lowerSub.includes('elite')) {
+      return {
+        backgroundColor: '#8b5cf6', // Purple
+        color: 'white',
+        fontWeight: 600
+      };
     } else if (lowerSub.includes('essentials')) {
       return {
         backgroundColor: '#3b82f6', // Blue
@@ -125,13 +131,12 @@ const AdminDashboard: React.FC = () => {
         fontWeight: 500
       };
     } else {
-      if (lowerSub.includes('li')) {
+      // Default styling for Free or unknown plans
       return {
         backgroundColor: '#6b7280', // Gray
-          color: 'white',
-          fontWeight: 500
-        };
-      }
+        color: 'white',
+        fontWeight: 500
+      };
     }
   };
   
@@ -221,6 +226,7 @@ const AdminDashboard: React.FC = () => {
     userAvatar: string;
     jobsAppliedToday: number;
     target: number;
+    subscriptionType?: string;
   }
   const [jobsAppliedTodayData, setJobsAppliedTodayData] = useState<UserJobCount[]>([]);
   const [jobsAppliedTodayLoading, setJobsAppliedTodayLoading] = useState(false);
@@ -616,6 +622,21 @@ const AdminDashboard: React.FC = () => {
         return;
       }
 
+      // Check total file count after adding new files (1-25 files required)
+      const totalFiles = newSubmission.files.length + files.length;
+      
+      // Check if total files exceed maximum
+      if (totalFiles > 25) {
+        setNotification({
+          open: true,
+          message: 'Maximum 25 files allowed. Please select fewer files.',
+          severity: 'error'
+        });
+        // Reset the input
+        event.target.value = '';
+        return;
+      }
+
       setNewSubmission(prev => ({
         ...prev,
         files: [...prev.files, ...files]
@@ -632,10 +653,29 @@ const AdminDashboard: React.FC = () => {
 
   const handleAddSubmissionsSubmit = async () => {
     // Validate form
-    if (!newSubmission.candidateId || newSubmission.files.length === 0) {
+    if (!newSubmission.candidateId) {
       setNotification({
         open: true,
-        message: 'Please select a user and upload at least one screenshot',
+        message: 'Please select a user',
+        severity: 'error'
+      });
+      return;
+    }
+
+    // Validate file count (1-25 files required)
+    if (newSubmission.files.length < 1) {
+      setNotification({
+        open: true,
+        message: 'Please upload at least 1 screenshot (minimum 1, maximum 25)',
+        severity: 'error'
+      });
+      return;
+    }
+
+    if (newSubmission.files.length > 25) {
+      setNotification({
+        open: true,
+        message: 'Maximum 25 files allowed. Please remove some files.',
         severity: 'error'
       });
       return;
@@ -1310,9 +1350,12 @@ const AdminDashboard: React.FC = () => {
             gap: { xs: 1.5, sm: 2 } 
           }}>
             {jobsAppliedTodayData.map((user) => {
-              const percentage = Math.min((user.jobsAppliedToday / user.target) * 100, 100);
-              const isOnTrack = user.jobsAppliedToday >= user.target;
-              const isWarning = user.jobsAppliedToday < user.target && user.jobsAppliedToday >= user.target * 0.5;
+              // Handle division by zero for users with no daily limit (Free/Normal plans)
+              const percentage = user.target > 0 
+                ? Math.min((user.jobsAppliedToday / user.target) * 100, 100)
+                : 0;
+              const isOnTrack = user.target > 0 && user.jobsAppliedToday >= user.target;
+              const isWarning = user.target > 0 && user.jobsAppliedToday < user.target && user.jobsAppliedToday >= user.target * 0.5;
 
               return (
                 <Box
@@ -1378,33 +1421,47 @@ const AdminDashboard: React.FC = () => {
                           color: '#10b981'
                         }}
                       >
-                        {user.jobsAppliedToday} / {user.target}
+                        {user.jobsAppliedToday} / {user.target > 0 ? user.target : 'N/A'}
                       </Typography>
+                      {user.subscriptionType && (
+                        <Chip
+                          label={user.subscriptionType}
+                          size="small"
+                          sx={{
+                            ...getSubscriptionChipStyle(user.subscriptionType),
+                            fontSize: { xs: '0.65rem', sm: '0.7rem' },
+                            height: { xs: 20, sm: 22 }
+                          }}
+                        />
+                      )}
+                    </Box>
+                    {user.target > 0 ? (
+                      <LinearProgress 
+                        variant="determinate" 
+                        value={percentage}
+                        sx={{
+                          height: 6,
+                          borderRadius: 3,
+                          backgroundColor: theme.palette.grey[200],
+                          '& .MuiLinearProgress-bar': {
+                            borderRadius: 3,
+                            backgroundColor: isOnTrack ? '#10b981' : isWarning ? '#f59e0b' : '#ef4444',
+                            transition: 'all 0.3s ease'
+                          }
+                        }}
+                      />
+                    ) : (
                       <Typography 
-                        variant="body2" 
+                        variant="caption" 
                         sx={{ 
                           color: theme.palette.text.secondary,
-                          fontSize: { xs: '0.875rem', sm: '1rem' },
-                          fontWeight: 500
+                          fontSize: { xs: '0.7rem', sm: '0.75rem' },
+                          fontStyle: 'italic'
                         }}
                       >
-                        
+                        No daily limit for this plan
                       </Typography>
-                    </Box>
-                    <LinearProgress 
-                      variant="determinate" 
-                      value={percentage}
-                      sx={{
-                        height: 6,
-                        borderRadius: 3,
-                        backgroundColor: theme.palette.grey[200],
-                        '& .MuiLinearProgress-bar': {
-                          borderRadius: 3,
-                          backgroundColor: '#10b981',
-                          transition: 'all 0.3s ease'
-                        }
-                      }}
-                    />
+                    )}
                   </Box>
 
                  
@@ -2512,7 +2569,7 @@ const AdminDashboard: React.FC = () => {
                   fontSize: { xs: '0.875rem', sm: '1rem' }
                 }}
               >
-                Upload Screenshots (PNG/JPG) ⚠ Required
+                Select Screenshots (PNG/JPG) ⚠ Required (1-25 files)
               </Typography>
               <input
                 type="file"
@@ -2548,8 +2605,12 @@ const AdminDashboard: React.FC = () => {
               </label>
               {newSubmission.files.length > 0 && (
                 <Box sx={{ mt: 2 }}>
-                  <Typography variant="caption" color="text.secondary" sx={{ mb: 1, display: 'block' }}>
-                    {newSubmission.files.length} file(s) selected
+                  <Typography 
+                    variant="caption" 
+                    color={newSubmission.files.length < 1 || newSubmission.files.length > 25 ? 'error' : 'text.secondary'} 
+                    sx={{ mb: 1, display: 'block', fontWeight: newSubmission.files.length < 1 || newSubmission.files.length > 25 ? 600 : 400 }}
+                  >
+                    {newSubmission.files.length} file(s) selected {newSubmission.files.length < 1 ? '(Minimum 1 required)' : newSubmission.files.length > 25 ? '(Maximum 25 allowed)' : ''}
                   </Typography>
                   <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, maxHeight: 200, overflowY: 'auto' }}>
                     {newSubmission.files.map((file, index) => (
@@ -2600,10 +2661,10 @@ const AdminDashboard: React.FC = () => {
               )}
             </Box>
 
-            {/* Optional Notes */}
+            {/* Notes (optional) */}
             <TextField
               fullWidth
-              label="Optional Notes"
+              label="Notes (optional)"
               placeholder="Add any notes about these submissions..."
               value={newSubmission.notes}
               onChange={(e) => handleSubmissionNotesChange(e.target.value)}
@@ -2663,7 +2724,7 @@ const AdminDashboard: React.FC = () => {
           <Button 
             onClick={handleAddSubmissionsSubmit}
             variant="contained"
-            disabled={isUploadingSubmissions || newSubmission.files.length === 0 || !newSubmission.candidateId}
+            disabled={isUploadingSubmissions || newSubmission.files.length < 1 || newSubmission.files.length > 25 || !newSubmission.candidateId}
             startIcon={isUploadingSubmissions ? <CircularProgress size={16} color="inherit" /> : <Upload size={16} />}
             sx={{
               background: '#8b5cf6',

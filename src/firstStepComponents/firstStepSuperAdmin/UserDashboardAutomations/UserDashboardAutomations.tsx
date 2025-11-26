@@ -32,6 +32,7 @@ import {
   CircularProgress,
   Snackbar,
   Alert,
+  Autocomplete,
 } from '@mui/material';
 import { styled } from '@mui/material/styles';
 import { 
@@ -933,44 +934,95 @@ const UserDashboardAutomations: React.FC = () => {
         <DialogContent sx={{ px: { xs: 2, sm: 3 }, pb: { xs: 2, sm: 3 } }}>
           <Box sx={{ mt: { xs: 1, sm: 2 }, display: 'flex', flexDirection: 'column', gap: { xs: 2, sm: 3 } }}>
             <FormControl fullWidth>
-              <InputLabel>Select Users</InputLabel>
-              <Select
+              <Autocomplete
                 multiple
-                value={selectedUsersForTask}
-                onChange={(e) => setSelectedUsersForTask(typeof e.target.value === 'string' ? e.target.value.split(',') : e.target.value)}
-                input={<OutlinedInput label="Select Users" />}
-                renderValue={(selected) => (
-                  <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
-                    {selected.map((userId) => {
-                      const user = availableUsers.find((u: any) => u.user_id === userId || u.id === userId);
-                      return <Chip key={userId} label={user?.name || user?.email || userId} size="small" />;
+                options={availableUsers}
+                value={availableUsers.filter((user: any) => {
+                  const userId = user.user_id || user.id;
+                  return selectedUsersForTask.includes(userId);
+                })}
+                onChange={(event, newValue) => {
+                  const selectedUserIds = newValue.map((user: any) => user.user_id || user.id);
+                  setSelectedUsersForTask(selectedUserIds);
+                }}
+                getOptionLabel={(option: any) => {
+                  const name = option.name || '';
+                  const email = option.email || '';
+                  return name && email ? `${name} (${email})` : name || email || 'Unknown User';
+                }}
+                isOptionEqualToValue={(option: any, value: any) => {
+                  const optionId = option.user_id || option.id;
+                  const valueId = value.user_id || value.id;
+                  return optionId === valueId;
+                }}
+                filterOptions={(options, { inputValue }) => {
+                  const searchTerm = inputValue.toLowerCase().trim();
+                  if (!searchTerm) return options;
+                  return options.filter((option: any) => {
+                    const name = (option.name || '').toLowerCase();
+                    const email = (option.email || '').toLowerCase();
+                    return name.includes(searchTerm) || email.includes(searchTerm);
+                  });
+                }}
+                loading={loadingUsers}
+                disabled={loadingUsers}
+                renderInput={(params) => (
+                  <TextField
+                    {...params}
+                    label="Select Users"
+                    placeholder="Search by name or email..."
+                    InputProps={{
+                      ...params.InputProps,
+                      endAdornment: (
+                        <>
+                          {loadingUsers ? <CircularProgress color="inherit" size={20} /> : null}
+                          {params.InputProps.endAdornment}
+                        </>
+                      ),
+                    }}
+                    sx={{
+                      '& .MuiOutlinedInput-root': {
+                        borderRadius: 2,
+                      }
+                    }}
+                  />
+                )}
+                renderTags={(value, getTagProps) => (
+                  <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5, mt: 1 }}>
+                    {value.map((user: any, index: number) => {
+                      const { key, ...tagProps } = getTagProps({ index });
+                      return (
+                        <Chip
+                          key={key}
+                          label={user.name || user.email || 'Unknown User'}
+                          size="small"
+                          {...tagProps}
+                        />
+                      );
                     })}
                   </Box>
                 )}
-                sx={{
-                  '& .MuiOutlinedInput-root': {
-                    borderRadius: 2,
-                  }
+                renderOption={(props, option: any) => {
+                  const userId = option.user_id || option.id;
+                  const isSelected = selectedUsersForTask.includes(userId);
+                  return (
+                    <Box component="li" {...props} key={userId}>
+                      <Checkbox checked={isSelected} />
+                      <ListItemText 
+                        primary={option.name || option.email || 'Unknown User'} 
+                        secondary={option.email && option.name ? option.email : undefined}
+                      />
+                    </Box>
+                  );
                 }}
-                disabled={loadingUsers}
-              >
-                {loadingUsers ? (
-                  <MenuItem disabled>
-                    <CircularProgress size={20} sx={{ mr: 1 }} />
-                    Loading users...
-                  </MenuItem>
-                ) : (
-                  availableUsers.map((user: any) => {
-                    const userId = user.user_id || user.id;
-                    return (
-                      <MenuItem key={userId} value={userId}>
-                        <Checkbox checked={selectedUsersForTask.indexOf(userId) > -1} />
-                        <ListItemText primary={user.name || user.email} secondary={user.email} />
-                      </MenuItem>
-                    );
-                  })
-                )}
-              </Select>
+                noOptionsText={
+                  loadingUsers 
+                    ? "Loading users..." 
+                    : availableUsers.length === 0
+                    ? "No users found"
+                    : "No users match your search"
+                }
+              />
             </FormControl>
 
             <TextField

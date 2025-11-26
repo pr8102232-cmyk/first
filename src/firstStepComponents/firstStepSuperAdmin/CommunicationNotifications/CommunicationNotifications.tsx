@@ -32,6 +32,7 @@ import {
   ListItemText,
   Checkbox,
   CircularProgress,
+  Autocomplete,
 } from '@mui/material';
 import { styled } from '@mui/material/styles';
 import { 
@@ -48,6 +49,7 @@ import {
   CheckCircle,
   XCircle,
   Calendar,
+  ChevronRight,
 } from 'lucide-react';
 import { useTheme } from '@mui/material/styles';
 import { useSelector } from 'react-redux';
@@ -55,9 +57,11 @@ import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
 import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns';
 import { FirstStepBannerService, Banner } from '../../../firstStepServices/firstStepBannerService';
-import { getAllUsers, transformUsersData } from '../../../firstStepServices/firstStepUserInfoService';
+import { getAllUsers, transformUsersData, getUserById } from '../../../firstStepServices/firstStepUserInfoService';
 import FirstJobSubscriptionDetailService from '../../../firstStepServices/firstStepSubscriptionDetailService';
 import { createNotificationAuditEntry, getNotificationsByCreator, deleteNotification, updateNotification } from '../../../firstStepServices/firstStepNotificationService';
+import FirstStepOverduePaymentsService, { OverduePaymentUser } from '../../../firstStepServices/firstStepOverduePaymentsService';
+import { Collapse } from '@mui/material';
 
 // Styled Card Component for consistent design
 const StyledCard = styled(Card)(({ theme }) => ({
@@ -136,6 +140,9 @@ const CommunicationNotifications: React.FC = () => {
   const [bannerLoading, setBannerLoading] = useState(false);
   const [availableUsers, setAvailableUsers] = useState<any[]>([]);
   const [loadingUsers, setLoadingUsers] = useState(false);
+  const [expandedPaymentsRows, setExpandedPaymentsRows] = useState<Set<string>>(new Set());
+  const [userPaymentsData, setUserPaymentsData] = useState<{[key: string]: any[]}>({});
+  const [loadingPayments, setLoadingPayments] = useState<{[key: string]: boolean}>({});
   const [notificationForm, setNotificationForm] = useState({
     type: '',
     title: '',
@@ -167,6 +174,9 @@ const CommunicationNotifications: React.FC = () => {
   const [filterStatus, setFilterStatus] = useState<string>('');
   const [selectedYear, setSelectedYear] = useState<string>(new Date().getFullYear().toString());
   const [selectedMonth, setSelectedMonth] = useState<string>('');
+  // Overdue payments from API
+  const [overdueUsers, setOverdueUsers] = useState<OverduePaymentUser[]>([]);
+  const [loadingOverdueUsers, setLoadingOverdueUsers] = useState(false);
 
   // Reset month and selected date when year changes
   React.useEffect(() => {
@@ -246,6 +256,33 @@ const CommunicationNotifications: React.FC = () => {
     
     fetchNotifications();
   }, [backendUser]);
+
+  // Fetch overdue payments from API
+  React.useEffect(() => {
+    const fetchOverduePayments = async () => {
+      try {
+        setLoadingOverdueUsers(true);
+        console.log('🔄 CommunicationNotifications: Fetching overdue payments from API...');
+        
+        const response = await FirstStepOverduePaymentsService.getOverduePayments();
+        
+        if (response.success && response.overdueUsers) {
+          console.log('✅ CommunicationNotifications: Fetched overdue users from API:', response.overdueUsers.length);
+          setOverdueUsers(response.overdueUsers);
+        } else {
+          console.warn('⚠️ CommunicationNotifications: No overdue users found');
+          setOverdueUsers([]);
+        }
+      } catch (error) {
+        console.error('❌ CommunicationNotifications: Error fetching overdue payments:', error);
+        setOverdueUsers([]);
+      } finally {
+        setLoadingOverdueUsers(false);
+      }
+    };
+    
+    fetchOverduePayments();
+  }, []);
 
   // Helper function to group notifications by title/type
   const groupNotificationsByTitle = (notifications: any[]) => {
@@ -1320,7 +1357,11 @@ const CommunicationNotifications: React.FC = () => {
               fontSize: { xs: '1.5rem', sm: '2rem' }
             }}
           >
-            {users.filter((u: any) => u.paymentStatus === 'overdue').length}
+            {loadingOverdueUsers ? (
+              <CircularProgress size={24} sx={{ color: '#ef4444' }} />
+            ) : (
+              overdueUsers.length
+            )}
           </Typography>
           <Typography 
             variant="body2" 
@@ -1344,7 +1385,11 @@ const CommunicationNotifications: React.FC = () => {
               fontSize: { xs: '1.5rem', sm: '2rem' }
             }}
           >
-            {users.filter((u: any) => calculateDaysOverdue(u) > 40).length}
+            {loadingOverdueUsers ? (
+              <CircularProgress size={24} sx={{ color: '#f59e0b' }} />
+            ) : (
+              overdueUsers.filter((u: OverduePaymentUser) => u.overdueDays > 40).length
+            )}
           </Typography>
           <Typography 
             variant="body2" 
@@ -1516,6 +1561,7 @@ const CommunicationNotifications: React.FC = () => {
           <Table>
             <TableHead>
               <TableRow sx={{ background: theme.palette.grey[50] }}>
+                <TableCell sx={{ fontWeight: 600, fontSize: { xs: '0.875rem', sm: '1rem' }, width: '40px' }}></TableCell>
                 <TableCell sx={{ fontWeight: 600, fontSize: { xs: '0.875rem', sm: '1rem' } }}>User</TableCell>
                 <TableCell sx={{ fontWeight: 600, fontSize: { xs: '0.875rem', sm: '1rem' } }}>Payment Status</TableCell>
                 <TableCell sx={{ fontWeight: 600, fontSize: { xs: '0.875rem', sm: '1rem' } }}>Amount</TableCell>
@@ -1525,86 +1571,243 @@ const CommunicationNotifications: React.FC = () => {
               </TableRow>
             </TableHead>
             <TableBody>
-              {users.filter((u: any) => u.paymentStatus === 'overdue').map((user: any) => (
-                <TableRow key={user.id} hover>
-                  <TableCell sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 1, sm: 2 } }}>
-                      <Avatar src={user.avatar} sx={{ width: { xs: 32, sm: 40 }, height: { xs: 32, sm: 40 } }} />
-                      <Box>
-                        <Typography 
-                          variant="body2" 
-                          sx={{ 
-                            fontWeight: 600,
-                            fontSize: { xs: '0.875rem', sm: '0.875rem' }
-                          }}
-                        >
-                          {user.name}
-                        </Typography>
-                        <Typography 
-                          variant="caption" 
-                          color="text.secondary"
-                          sx={{ fontSize: { xs: '0.75rem', sm: '0.75rem' } }}
-                        >
-                          {user.email}
-                        </Typography>
-                      </Box>
-                    </Box>
-                  </TableCell>
-                  <TableCell sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>
-                    <Chip
-                      label={user.paymentStatus}
-                      size="small"
-                      color={getPaymentStatusColor(user.paymentStatus)}
-                      sx={{ fontSize: { xs: '0.75rem', sm: '0.875rem' } }}
-                    />
-                  </TableCell>
-                  <TableCell sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>
-                    <Typography 
-                      variant="body2"
-                      sx={{ fontSize: { xs: '0.875rem', sm: '0.875rem' } }}
-                    >
-                      ${user.amountPaid} / ${user.requiredAmount}
-                    </Typography>
-                  </TableCell>
-                  <TableCell sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>
+              {loadingOverdueUsers ? (
+                <TableRow>
+                  <TableCell colSpan={7} align="center" sx={{ py: { xs: 3, sm: 4 } }}>
+                    <CircularProgress size={32} />
                     <Typography 
                       variant="body2" 
-                      color={calculateDaysOverdue(user) > 30 ? 'error' : 'warning'}
-                      sx={{ fontSize: { xs: '0.875rem', sm: '0.875rem' } }}
+                      color="text.secondary" 
+                      sx={{ 
+                        mt: 2,
+                        fontSize: { xs: '0.875rem', sm: '1rem' }
+                      }}
                     >
-                      {calculateDaysOverdue(user)} days
+                      Loading overdue payments...
                     </Typography>
                   </TableCell>
-                  <TableCell sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>
-                    <Chip
-                      label={calculateDaysOverdue(user) > 40 ? 'Mandatory' : calculateDaysOverdue(user) > 30 ? 'Dismissible' : 'None'}
-                      size="small"
-                      color={calculateDaysOverdue(user) > 40 ? 'error' : calculateDaysOverdue(user) > 30 ? 'warning' : 'default'}
-                      sx={{ fontSize: { xs: '0.75rem', sm: '0.875rem' } }}
-                    />
-                  </TableCell>
-                  <TableCell sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>
-                    <Box sx={{ display: 'flex', gap: { xs: 0.5, sm: 1 } }}>
-                      <Tooltip title="Update Payment">
-                        <IconButton
-                          size="small"
-                          sx={{ color: theme.palette.primary.main }}
-                        >
-                          <DollarSign size={16} />
-                        </IconButton>
-                      </Tooltip>
-                      <Tooltip title="Send Reminder">
-                        <IconButton
-                          size="small"
-                          sx={{ color: '#f59e0b' }}
-                        >
-                          <Send size={16} />
-                        </IconButton>
-                      </Tooltip>
-                    </Box>
+                </TableRow>
+              ) : overdueUsers.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={7} align="center" sx={{ py: { xs: 3, sm: 4 } }}>
+                    <Typography 
+                      variant="body2" 
+                      color="text.secondary"
+                      sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}
+                    >
+                      No overdue payments found. All Premium Grad Offer users are up to date.
+                    </Typography>
                   </TableCell>
                 </TableRow>
-              ))}
+              ) : (
+                overdueUsers.map((user: OverduePaymentUser) => {
+                  const userId = user.user_id;
+                  const isExpanded = expandedPaymentsRows.has(userId);
+                  const userPayments = userPaymentsData[userId] || [];
+                  const isLoading = loadingPayments[userId] || false;
+
+                  const handleTogglePayments = async () => {
+                    const newExpanded = new Set(expandedPaymentsRows);
+                    if (isExpanded) {
+                      newExpanded.delete(userId);
+                    } else {
+                      newExpanded.add(userId);
+                      // Fetch payments if not already loaded
+                      if (!userPaymentsData[userId]) {
+                        setLoadingPayments(prev => ({ ...prev, [userId]: true }));
+                        try {
+                          const userData = await getUserById(userId);
+                          if (userData?.payments) {
+                            setUserPaymentsData(prev => ({ ...prev, [userId]: userData.payments }));
+                          }
+                        } catch (error) {
+                          console.error('Error fetching payments:', error);
+                        } finally {
+                          setLoadingPayments(prev => ({ ...prev, [userId]: false }));
+                        }
+                      }
+                    }
+                    setExpandedPaymentsRows(newExpanded);
+                  };
+
+                  return (
+                    <React.Fragment key={user.user_id}>
+                      <TableRow hover>
+                        <TableCell sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>
+                          <IconButton
+                            size="small"
+                            onClick={handleTogglePayments}
+                            sx={{ 
+                              color: theme.palette.primary.main,
+                              transform: isExpanded ? 'rotate(90deg)' : 'rotate(0deg)',
+                              transition: 'transform 0.2s'
+                            }}
+                          >
+                            <ChevronRight size={16} />
+                          </IconButton>
+                        </TableCell>
+                        <TableCell sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>
+                          <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 1, sm: 2 } }}>
+                            <Avatar sx={{ width: { xs: 32, sm: 40 }, height: { xs: 32, sm: 40 }, bgcolor: theme.palette.primary.main }}>
+                              {user.userName?.charAt(0)?.toUpperCase() || 'U'}
+                            </Avatar>
+                            <Box>
+                              <Typography 
+                                variant="body2" 
+                                sx={{ 
+                                  fontWeight: 600,
+                                  fontSize: { xs: '0.875rem', sm: '0.875rem' }
+                                }}
+                              >
+                                {user.userName}
+                              </Typography>
+                              <Typography 
+                                variant="caption" 
+                                color="text.secondary"
+                                sx={{ fontSize: { xs: '0.75rem', sm: '0.75rem' } }}
+                              >
+                                {user.email}
+                              </Typography>
+                            </Box>
+                          </Box>
+                        </TableCell>
+                        <TableCell sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>
+                          <Chip
+                            label="overdue"
+                            size="small"
+                            color="error"
+                            sx={{ fontSize: { xs: '0.75rem', sm: '0.875rem' } }}
+                          />
+                        </TableCell>
+                        <TableCell sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>
+                          <Typography 
+                            variant="body2"
+                            sx={{ fontSize: { xs: '0.875rem', sm: '0.875rem' } }}
+                          >
+                            ${user.totalPaid.toFixed(2)} / $410
+                          </Typography>
+                          <Typography 
+                            variant="caption" 
+                            color="error"
+                            sx={{ fontSize: { xs: '0.7rem', sm: '0.75rem' }, display: 'block' }}
+                          >
+                            Owed: ${user.amountOwed.toFixed(2)}
+                          </Typography>
+                        </TableCell>
+                        <TableCell sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>
+                          <Typography 
+                            variant="body2" 
+                            color={user.overdueDays > 30 ? 'error' : 'warning'}
+                            sx={{ fontSize: { xs: '0.875rem', sm: '0.875rem' }, fontWeight: 600 }}
+                          >
+                            {user.overdueDays} days
+                          </Typography>
+                        </TableCell>
+                        <TableCell sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>
+                          <Chip
+                            label={user.overdueDays > 40 ? 'Mandatory' : user.overdueDays > 30 ? 'Dismissible' : 'None'}
+                            size="small"
+                            color={user.overdueDays > 40 ? 'error' : user.overdueDays > 30 ? 'warning' : 'default'}
+                            sx={{ fontSize: { xs: '0.75rem', sm: '0.875rem' } }}
+                          />
+                        </TableCell>
+                        <TableCell sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>
+                          <Box sx={{ display: 'flex', gap: { xs: 0.5, sm: 1 } }}>
+                            <Tooltip title="Update Payment">
+                              <IconButton
+                                size="small"
+                                sx={{ color: theme.palette.primary.main }}
+                              >
+                                <DollarSign size={16} />
+                              </IconButton>
+                            </Tooltip>
+                            <Tooltip title="Send Reminder">
+                              <IconButton
+                                size="small"
+                                sx={{ color: '#f59e0b' }}
+                              >
+                                <Send size={16} />
+                              </IconButton>
+                            </Tooltip>
+                          </Box>
+                        </TableCell>
+                      </TableRow>
+                    <TableRow>
+                      <TableCell colSpan={7} sx={{ py: 0, border: 0 }}>
+                        <Collapse in={isExpanded} timeout="auto" unmountOnExit>
+                          <Box sx={{ p: 2, backgroundColor: theme.palette.grey[50], borderRadius: 1 }}>
+                            <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 1.5 }}>
+                              Payment History ({userPayments.length} {userPayments.length === 1 ? 'payment' : 'payments'})
+                            </Typography>
+                            {isLoading ? (
+                              <Box sx={{ display: 'flex', justifyContent: 'center', p: 2 }}>
+                                <CircularProgress size={24} />
+                              </Box>
+                            ) : userPayments.length === 0 ? (
+                              <Alert severity="info" sx={{ borderRadius: 1 }}>
+                                No payments recorded yet.
+                              </Alert>
+                            ) : (
+                              <Table size="small">
+                                <TableHead>
+                                  <TableRow>
+                                    <TableCell sx={{ fontWeight: 600, fontSize: '0.75rem' }}>Date</TableCell>
+                                    <TableCell sx={{ fontWeight: 600, fontSize: '0.75rem' }}>Type</TableCell>
+                                    <TableCell sx={{ fontWeight: 600, fontSize: '0.75rem' }}>Amount</TableCell>
+                                    <TableCell sx={{ fontWeight: 600, fontSize: '0.75rem' }}>Attachment</TableCell>
+                                  </TableRow>
+                                </TableHead>
+                                <TableBody>
+                                  {userPayments.map((payment: any, index: number) => (
+                                    <TableRow key={payment.id || index}>
+                                      <TableCell sx={{ fontSize: '0.75rem' }}>
+                                        {payment.date ? new Date(payment.date).toLocaleDateString() : 'N/A'}
+                                      </TableCell>
+                                      <TableCell sx={{ fontSize: '0.75rem' }}>
+                                        <Chip
+                                          label={payment.type || 'N/A'}
+                                          size="small"
+                                          color="primary"
+                                          variant="outlined"
+                                          sx={{ fontSize: '0.7rem', height: '20px' }}
+                                        />
+                                      </TableCell>
+                                      <TableCell sx={{ fontSize: '0.75rem', fontWeight: 600 }}>
+                                        ${(payment.amount || 0).toFixed(2)}
+                                      </TableCell>
+                                      <TableCell sx={{ fontSize: '0.75rem' }}>
+                                        {payment.attachment ? (
+                                          <Chip
+                                            label={payment.attachment}
+                                            size="small"
+                                            icon={<DollarSign size={10} />}
+                                            variant="outlined"
+                                            sx={{ fontSize: '0.7rem', height: '20px' }}
+                                          />
+                                        ) : (
+                                          <Typography variant="caption" color="text.secondary">
+                                            No attachment
+                                          </Typography>
+                                        )}
+                                      </TableCell>
+                                    </TableRow>
+                                  ))}
+                                </TableBody>
+                              </Table>
+                            )}
+                            <Box sx={{ mt: 2, p: 1.5, backgroundColor: theme.palette.primary.light + '10', borderRadius: 1 }}>
+                              <Typography variant="body2" sx={{ fontWeight: 600, color: theme.palette.primary.main }}>
+                                Total Paid: ${userPayments.reduce((sum: number, p: any) => sum + (p.amount || 0), 0).toFixed(2)}
+                              </Typography>
+                            </Box>
+                          </Box>
+                        </Collapse>
+                      </TableCell>
+                    </TableRow>
+                    </React.Fragment>
+                  );
+                })
+              )}
             </TableBody>
           </Table>
         </TableContainer>
@@ -1913,41 +2116,97 @@ const CommunicationNotifications: React.FC = () => {
 
             {bannerForm.target_audience === 'particular' && (
               <FormControl fullWidth error={!!bannerErrors.user_ids}>
-                <InputLabel>Select Users</InputLabel>
-                <Select
+                <Autocomplete
                   multiple
-                  value={bannerForm.user_ids}
-                  onChange={(e) => setBannerForm(prev => ({ ...prev, user_ids: typeof e.target.value === 'string' ? e.target.value.split(',') : e.target.value }))}
-                  input={<OutlinedInput label="Select Users" />}
-                  renderValue={(selected) => (
-                    <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
-                      {selected.map((userId) => {
-                        const user = availableUsers.find((u: any) => u.user_id === userId || u.id === userId);
-                        return <Chip key={userId} label={user?.name || user?.email || userId} size="small" />;
+                  options={availableUsers}
+                  value={availableUsers.filter((user: any) => {
+                    const userId = user.user_id || user.id;
+                    return bannerForm.user_ids.includes(userId);
+                  })}
+                  onChange={(event, newValue) => {
+                    const selectedUserIds = newValue.map((user: any) => user.user_id || user.id);
+                    setBannerForm(prev => ({ ...prev, user_ids: selectedUserIds }));
+                  }}
+                  getOptionLabel={(option: any) => {
+                    const name = option.name || '';
+                    const email = option.email || '';
+                    return name && email ? `${name} (${email})` : name || email || 'Unknown User';
+                  }}
+                  isOptionEqualToValue={(option: any, value: any) => {
+                    const optionId = option.user_id || option.id;
+                    const valueId = value.user_id || value.id;
+                    return optionId === valueId;
+                  }}
+                  filterOptions={(options, { inputValue }) => {
+                    const searchTerm = inputValue.toLowerCase().trim();
+                    if (!searchTerm) return options;
+                    return options.filter((option: any) => {
+                      const name = (option.name || '').toLowerCase();
+                      const email = (option.email || '').toLowerCase();
+                      return name.includes(searchTerm) || email.includes(searchTerm);
+                    });
+                  }}
+                  loading={loadingUsers}
+                  disabled={loadingUsers || !!editingBanner}
+                  renderInput={(params) => (
+                    <TextField
+                      {...params}
+                      label="Select Users"
+                      error={!!bannerErrors.user_ids}
+                      helperText={bannerErrors.user_ids}
+                      placeholder="Search by name or email..."
+                      InputProps={{
+                        ...params.InputProps,
+                        endAdornment: (
+                          <>
+                            {loadingUsers ? <CircularProgress color="inherit" size={20} /> : null}
+                            {params.InputProps.endAdornment}
+                          </>
+                        ),
+                      }}
+                      sx={{
+                        '& .MuiOutlinedInput-root': {
+                          borderRadius: 2,
+                        }
+                      }}
+                    />
+                  )}
+                  renderTags={(value, getTagProps) => (
+                    <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5, mt: 1 }}>
+                      {value.map((user: any, index: number) => {
+                        const { key, ...tagProps } = getTagProps({ index });
+                        return (
+                          <Chip
+                            key={key}
+                            label={user.name || user.email || 'Unknown User'}
+                            size="small"
+                            {...tagProps}
+                          />
+                        );
                       })}
                     </Box>
                   )}
-                  sx={{
-                    '& .MuiOutlinedInput-root': {
-                      borderRadius: 2,
-                    }
+                  renderOption={(props, option: any) => {
+                    const userId = option.user_id || option.id;
+                    const isSelected = bannerForm.user_ids.includes(userId);
+                    return (
+                      <Box component="li" {...props} key={userId}>
+                        <Checkbox checked={isSelected} />
+                        <ListItemText 
+                          primary={option.name || option.email || 'Unknown User'} 
+                          secondary={option.email && option.name ? option.email : undefined}
+                        />
+                      </Box>
+                    );
                   }}
-                  disabled={loadingUsers || !!editingBanner}
-                >
-                  {loadingUsers ? (
-                    <MenuItem disabled>Loading users...</MenuItem>
-                  ) : (
-                    availableUsers.map((user: any) => {
-                      const userId = user.user_id || user.id;
-                      return (
-                        <MenuItem key={userId} value={userId}>
-                          <Checkbox checked={bannerForm.user_ids.indexOf(userId) > -1} />
-                          <ListItemText primary={user.name || user.email} secondary={user.email} />
-                        </MenuItem>
-                      );
-                    })
-                  )}
-                </Select>
+                  noOptionsText={
+                    loadingUsers 
+                      ? "Loading users..." 
+                      : availableUsers.length === 0
+                      ? "No users found"
+                      : "No users match your search"
+                  }
+                />
                 {bannerErrors.user_ids && (
                   <Typography variant="caption" color="error" sx={{ mt: 1, ml: 2 }}>
                     {bannerErrors.user_ids}

@@ -45,7 +45,6 @@ import {
 import { styled, keyframes } from '@mui/material/styles';
 import { 
   Activity,
-  Award,
   Users,
   UserPlus,
   Edit,
@@ -59,11 +58,10 @@ import {
   ChevronDown,
   Plus,
   Trash2,
-  Pause,
-  Play,
   Upload,
   Shield,
   X,
+  FileText,
 } from 'lucide-react';
 import { useTheme } from '@mui/material/styles';
 import { useSelector, useDispatch } from 'react-redux';
@@ -81,7 +79,6 @@ import {
   updateUser,
   addPaymentToUser,
   removePaymentFromUser,
-  updateTaskAssignment,
   addAttachmentToUser,
   removeAttachmentFromUser,
   updateAttachmentStatus,
@@ -212,13 +209,6 @@ const SuperAdminDashboard: React.FC = () => {
   // Local state for subscription modal and form data
   const [isSubscriptionModalOpen, setIsSubscriptionModalOpen] = useState(false);
   
-  // Local state for pause process modal
-  const [isPauseModalOpen, setIsPauseModalOpen] = useState(false);
-  const [pauseForm, setPauseForm] = useState({
-    pausedDays: '',
-    pauseReason: ''
-  });
-  
   // Enhanced edit form state
   const [editForm, setEditForm] = useState({
     name: '',
@@ -237,10 +227,7 @@ const SuperAdminDashboard: React.FC = () => {
       intakeFormEnabled: false,
       startDate: '',
       endDate: '',
-      addDays: 0,
-      isPaused: false,
-      pausedDays: 0,
-      pauseReason: ''
+      addDays: 0
     },
     attachments: {
       defaultAttachments: [] as any[],
@@ -275,6 +262,15 @@ const SuperAdminDashboard: React.FC = () => {
   const [validationErrors, setValidationErrors] = useState<{[key: string]: string}>({});
   const [editSuccess, setEditSuccess] = useState(false);
   
+  // Message modal state
+  const [messageModal, setMessageModal] = useState({
+    open: false,
+    type: 'success' as 'success' | 'error' | 'warning',
+    title: '',
+    message: '',
+    onClose: () => {}
+  });
+  
   // State for application incharge users dropdown
   const [applicationInchargeUsers, setApplicationInchargeUsers] = useState<any[]>([]);
   const [isLoadingApplicationIncharge, setIsLoadingApplicationIncharge] = useState(false);
@@ -283,6 +279,11 @@ const SuperAdminDashboard: React.FC = () => {
   const [userBanners, setUserBanners] = useState<Banner[]>([]);
   const [bannersLoading, setBannersLoading] = useState(false);
   const [dismissedBanners, setDismissedBanners] = useState<Set<string>>(new Set());
+  
+  // Notes modal state
+  const [isNotesModalOpen, setIsNotesModalOpen] = useState(false);
+  const [notesUser, setNotesUser] = useState<any>(null);
+  const [notes, setNotes] = useState<string>('');
   
   // Fetch real users from backend on component mount
   useEffect(() => {
@@ -454,7 +455,7 @@ const SuperAdminDashboard: React.FC = () => {
         console.log('⚠️ SuperAdminDashboard: Cannot fetch banners - missing user ID');
       }
     };
-    
+
     fetchBanners();
   }, [backendUser?.user_id, backendUser?.id, backendUser?.sub]);
 
@@ -645,7 +646,13 @@ const SuperAdminDashboard: React.FC = () => {
         subscriptionEndDate: subscriptionEndDate,
         applicationRep: applicationRepUserId, // Store the user_id of application representative
         domain: userDomain,
-        payments: backendUserData?.payments || user.payments || [],
+        payments: (backendUserData?.payments || user.payments || []).map((p: any) => ({
+          id: p.id || Date.now() + Math.random(),
+          date: p.date || '',
+          type: p.type || 'N/A',
+          amount: p.amount || 0,
+          attachment: p.attachment || ''
+        })),
         taskAssignment: backendUserData?.task_assignment || user.taskAssignment || {
           intakeFormEnabled: false,
           startDate: '',
@@ -685,7 +692,13 @@ const SuperAdminDashboard: React.FC = () => {
         subscriptionEndDate: '',
         applicationRep: user.applicationRep || '',
         domain: user.domain || '',
-        payments: user.payments || [],
+        payments: (user.payments || []).map((p: any) => ({
+          id: p.id || Date.now() + Math.random(),
+          date: p.date || '',
+          type: p.type || 'N/A',
+          amount: p.amount || 0,
+          attachment: p.attachment || ''
+        })),
         taskAssignment: user.taskAssignment || {
           intakeFormEnabled: false,
           startDate: '',
@@ -742,43 +755,98 @@ const SuperAdminDashboard: React.FC = () => {
     }
   };
 
-  const handleRemovePayment = (paymentId: number) => {
-    if (selectedUser) {
+  const handleRemovePayment = async (paymentId: number) => {
+    if (!selectedUser) return;
+
+    try {
+      // Remove from local state immediately for better UX
+      const updatedPayments = editForm.payments.filter(p => p.id !== paymentId);
+      
+      setEditForm(prev => ({
+        ...prev,
+        payments: updatedPayments
+      }));
+
+      // Update Redux state
       dispatch(removePaymentFromUser({ userId: selectedUser.id, paymentId }));
+
+      // Save to backend immediately
+      const userId = selectedUser.user_id || selectedUser.id;
+      if (userId) {
+        console.log('🗑️ Removing payment from backend:', { userId, paymentId, remainingPayments: updatedPayments.length });
+        await saveUserPayments(userId, updatedPayments);
+        console.log('✅ Payment removed successfully from backend');
+      }
+    } catch (error: any) {
+      console.error('❌ Error removing payment:', error);
+      // Revert the change if backend save failed
+      setEditForm(prev => ({
+        ...prev,
+        payments: editForm.payments // Restore original payments
+      }));
+      alert(`Error removing payment: ${error.message || 'Failed to remove payment. Please try again.'}`);
     }
-    
-    setEditForm(prev => ({
-      ...prev,
-      payments: prev.payments.filter(p => p.id !== paymentId)
-    }));
   };
 
   const calculateTotalPayments = () => {
-    return editForm.payments.reduce((total, payment) => total + payment.amount, 0);
+    return editForm.payments.reduce((total, payment) => total + (payment.amount || 0), 0);
   };
 
-  const handleTaskAssignmentChange = (field: string, value: any) => {
-    setEditForm(prev => ({
-      ...prev,
-      taskAssignment: {
-        ...prev.taskAssignment,
-        [field]: value
-      }
-    }));
-    
-    if (selectedUser) {
-      dispatch(updateTaskAssignment({ 
-        userId: selectedUser.id, 
-        taskAssignment: { [field]: value } 
+  // Function to save payments to backend
+  const saveUserPayments = async (userId: string, payments: any[]) => {
+    try {
+      const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
+      
+      // Format payments to ensure all required fields are present
+      const formattedPayments = payments.map(p => ({
+        id: p.id || Date.now() + Math.random(),
+        date: p.date || new Date().toISOString().split('T')[0],
+        type: p.type || 'N/A',
+        amount: p.amount || 0,
+        attachment: p.attachment || ''
       }));
-    }
-  };
 
-  const calculateEndDate = (startDate: string, addDays: number, pausedDays: number) => {
-    if (!startDate) return '';
-    const date = new Date(startDate);
-    date.setDate(date.getDate() + 100 + addDays + pausedDays);
-    return date.toISOString().split('T')[0];
+      console.log('💾 Saving payments to backend:', {
+        user_id: userId,
+        paymentsCount: formattedPayments.length,
+        payments: formattedPayments
+      });
+
+      const response = await fetch(`${API_BASE_URL}/firstStep/user/payments`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          user_id: userId,
+          payments: formattedPayments
+        }),
+      });
+
+      if (!response.ok) {
+        // Try to get error message from response
+        let errorMessage = 'Failed to save payments';
+        try {
+          const errorData = await response.json();
+          errorMessage = errorData.message || errorData.error || errorMessage;
+        } catch (e) {
+          errorMessage = `HTTP ${response.status}: ${response.statusText}`;
+        }
+        console.error('❌ Payment save failed:', {
+          status: response.status,
+          statusText: response.statusText,
+          error: errorMessage
+        });
+        throw new Error(errorMessage);
+      }
+
+      const result = await response.json();
+      console.log('✅ Payments saved successfully:', result);
+      return result;
+    } catch (error: any) {
+      console.error('❌ Error saving payments:', error);
+      throw error;
+    }
   };
 
   const calculateSubscriptionEndDate = (startDate: string) => {
@@ -786,32 +854,6 @@ const SuperAdminDashboard: React.FC = () => {
     const date = new Date(startDate);
     date.setDate(date.getDate() + 100); // 100 days validity
     return date.toISOString().split('T')[0];
-  };
-
-  const handlePauseProcess = () => {
-    setPauseForm({ pausedDays: '', pauseReason: '' });
-    setIsPauseModalOpen(true);
-  };
-
-  const handlePauseSubmit = () => {
-    if (pauseForm.pausedDays && !isNaN(Number(pauseForm.pausedDays)) && pauseForm.pauseReason.trim()) {
-      handleTaskAssignmentChange('isPaused', true);
-      handleTaskAssignmentChange('pausedDays', Number(pauseForm.pausedDays));
-      handleTaskAssignmentChange('pauseReason', pauseForm.pauseReason.trim());
-      setIsPauseModalOpen(false);
-      setPauseForm({ pausedDays: '', pauseReason: '' });
-    }
-  };
-
-  const handlePauseCancel = () => {
-    setIsPauseModalOpen(false);
-    setPauseForm({ pausedDays: '', pauseReason: '' });
-  };
-
-  const handleResumeProcess = () => {
-    handleTaskAssignmentChange('isPaused', false);
-    handleTaskAssignmentChange('pausedDays', 0);
-    handleTaskAssignmentChange('pauseReason', '');
   };
 
   // Attachment handler functions
@@ -1150,10 +1192,16 @@ const SuperAdminDashboard: React.FC = () => {
                 editForm.status // Send subscription_status from Account Active toggle
               );
               console.log('✅ SuperAdmin: Subscription updated successfully in database');
-            } catch (subscriptionError: any) {
-              console.error('❌ SuperAdmin: Error updating subscription:', subscriptionError);
-              alert(`Warning: Updates were saved but subscription update failed: ${subscriptionError.message}. Please try updating the subscription again.`);
-            }
+          } catch (subscriptionError: any) {
+            console.error('❌ SuperAdmin: Error updating subscription:', subscriptionError);
+            setMessageModal({
+              open: true,
+              type: 'warning',
+              title: 'Partial Update Warning',
+              message: `Other updates were saved but subscription update failed: ${subscriptionError.message}. Please try updating the subscription again.`,
+              onClose: () => setMessageModal(prev => ({ ...prev, open: false }))
+            });
+          }
         }
 
         // Assign Application Representative when role is User
@@ -1163,7 +1211,72 @@ const SuperAdminDashboard: React.FC = () => {
             console.log('✅ SuperAdmin: Application Representative assigned');
           } catch (repError: any) {
             console.error('❌ SuperAdmin: Error assigning Application Representative:', repError);
-            alert(`Warning: Updates were saved but assigning Application Representative failed: ${repError.message}.`);
+            setMessageModal({
+              open: true,
+              type: 'warning',
+              title: 'Partial Update Warning',
+              message: `Other updates were saved but assigning Application Representative failed: ${repError.message}.`,
+              onClose: () => setMessageModal(prev => ({ ...prev, open: false }))
+            });
+          }
+        }
+
+        // Save payments to backend (for User role)
+        if (editForm.role === 'User' && editForm.payments) {
+          try {
+            console.log('💳 SuperAdmin: Saving payments to backend...', {
+              user_id: auth0UserId,
+              paymentsCount: editForm.payments.length
+            });
+            await saveUserPayments(auth0UserId, editForm.payments);
+            console.log('✅ SuperAdmin: Payments saved successfully to backend');
+          } catch (paymentError: any) {
+            console.error('❌ SuperAdmin: Error saving payments:', paymentError);
+            setMessageModal({
+              open: true,
+              type: 'warning',
+              title: 'Partial Update Warning',
+              message: `Other updates were saved but payments update failed: ${paymentError.message}. Please try updating payments again.`,
+              onClose: () => setMessageModal(prev => ({ ...prev, open: false }))
+            });
+          }
+        }
+
+        // Save domain to backend (for User role)
+        if (editForm.role === 'User' && editForm.domain !== undefined) {
+          try {
+            console.log('🌐 SuperAdmin: Saving domain to backend...', {
+              user_id: auth0UserId,
+              domain: editForm.domain
+            });
+            const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
+            const response = await fetch(`${API_BASE_URL}/firstStep/user/updateProfile`, {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+              },
+              body: JSON.stringify({
+                user_id: auth0UserId,
+                domain: editForm.domain
+              })
+            });
+
+            if (!response.ok) {
+              const errorData = await response.json().catch(() => ({ error: 'Unknown error' }));
+              throw new Error(errorData.error || `HTTP error! status: ${response.status}`);
+            }
+
+            const result = await response.json();
+            console.log('✅ SuperAdmin: Domain saved successfully to backend', result);
+          } catch (domainError: any) {
+            console.error('❌ SuperAdmin: Error saving domain:', domainError);
+            setMessageModal({
+              open: true,
+              type: 'warning',
+              title: 'Partial Update Warning',
+              message: `Other updates were saved but domain update failed: ${domainError.message}. Please try updating domain again.`,
+              onClose: () => setMessageModal(prev => ({ ...prev, open: false }))
+            });
           }
         }
 
@@ -1189,37 +1302,58 @@ const SuperAdminDashboard: React.FC = () => {
           payments: editForm.payments,
           attachments: editForm.attachments
         };
-        
+       
         dispatch(updateUser(updatedUser));
         console.log('✅ SuperAdmin: Local state updated:', selectedUser.id, editForm);
         setEditSuccess(true);
         
-          // Show success message based on what was updated
-          if (roleChanged && (subscriptionChanged || statusChanged || datesChanged)) {
-            const changes = [];
-            if (subscriptionChanged) changes.push('subscription');
-            if (statusChanged) changes.push('status');
-            if (datesChanged) changes.push('dates');
-            alert(`Success! Role and subscription ${changes.join(', ')} updated. User must log out and log back in to see changes.`);
-          } else if (roleChanged) {
-            alert(`Success! Role updated to "${editForm.role}". User must log out and log back in for changes to take effect.`);
-          } else if (subscriptionChanged || statusChanged || datesChanged) {
-            const changes = [];
-            if (subscriptionChanged) changes.push('subscription');
-            if (statusChanged) changes.push('status');
-            if (datesChanged) changes.push('dates');
-            const statusMsg = statusChanged ? ` Account status set to "${editForm.status}".` : '';
-            const datesMsg = datesChanged ? ` Subscription dates updated.` : '';
-            alert(`Success! Subscription ${changes.join(', ')} updated.${statusMsg}${datesMsg} User must log out and log back in to see changes.`);
-          }
+        // Build success message based on what was updated
+        let successTitle = 'User Updated Successfully!';
+        let successMessage = '';
         
-        // Close modal after a short delay to show success message
-        setTimeout(() => {
-          handleCloseEditModal();
-        }, 2000);
+        if (roleChanged && (subscriptionChanged || statusChanged || datesChanged)) {
+          const changes = [];
+          if (subscriptionChanged) changes.push('subscription');
+          if (statusChanged) changes.push('status');
+          if (datesChanged) changes.push('dates');
+          successMessage = `Role and subscription ${changes.join(', ')} have been updated successfully. The user must log out and log back in to see the changes.`;
+        } else if (roleChanged) {
+          successMessage = `User role has been updated to "${editForm.role}". The user must log out and log back in for changes to take effect.`;
+        } else if (subscriptionChanged || statusChanged || datesChanged) {
+          const changes = [];
+          if (subscriptionChanged) changes.push('subscription');
+          if (statusChanged) changes.push('status');
+          if (datesChanged) changes.push('dates');
+          const statusMsg = statusChanged ? ` Account status set to "${editForm.status}".` : '';
+          const datesMsg = datesChanged ? ` Subscription dates updated.` : '';
+          successMessage = `Subscription ${changes.join(', ')} updated successfully.${statusMsg}${datesMsg} The user must log out and log back in to see changes.`;
+        } else {
+          successMessage = 'User information has been updated successfully.';
+        }
+        
+        // Show success modal
+        setMessageModal({
+          open: true,
+          type: 'success',
+          title: successTitle,
+          message: successMessage,
+          onClose: () => {
+            setMessageModal(prev => ({ ...prev, open: false }));
+            // Close edit modal after showing success message
+            setTimeout(() => {
+              handleCloseEditModal();
+            }, 300);
+          }
+        });
       } catch (error: any) {
         console.error('❌ SuperAdmin: Error updating user:', error);
-        alert(`Error updating user: ${error.message || 'Unknown error'}. Please try again.`);
+        setMessageModal({
+          open: true,
+          type: 'error',
+          title: 'Update Failed',
+          message: `Error updating user: ${error.message || 'Unknown error'}. Please try again.`,
+          onClose: () => setMessageModal(prev => ({ ...prev, open: false }))
+        });
       }
     }
   };
@@ -2156,6 +2290,7 @@ const SuperAdminDashboard: React.FC = () => {
                     </Typography>
                   </TableCell>
                   <TableCell>
+                    <Box sx={{ display: 'flex', gap: 0.5, alignItems: 'center' }}>
                       <Tooltip title="Edit User">
                         <IconButton
                           size="small"
@@ -2165,6 +2300,39 @@ const SuperAdminDashboard: React.FC = () => {
                           <Edit size={16} />
                         </IconButton>
                       </Tooltip>
+                      <Tooltip title="Note">
+                        <IconButton
+                          size="small"
+                          onClick={async () => {
+                            setNotesUser(user);
+                            // Fetch latest notes from backend
+                            try {
+                              const userId = user.user_id || user.id;
+                              const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
+                              const response = await fetch(`${API_BASE_URL}/firstStep/user/getById`, {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({ user_id: userId })
+                              });
+                              
+                              if (response.ok) {
+                                const result = await response.json();
+                                setNotes(result.user?.notes || user.notes || '');
+                              } else {
+                                setNotes(user.notes || '');
+                              }
+                            } catch (error) {
+                              console.warn('Could not fetch notes from backend, using local:', error);
+                              setNotes(user.notes || '');
+                            }
+                            setIsNotesModalOpen(true);
+                          }}
+                          sx={{ color: theme.palette.warning.main }}
+                        >
+                          <FileText size={16} />
+                        </IconButton>
+                      </Tooltip>
+                    </Box>
                   </TableCell>
                 </TableRow>
               ))}
@@ -2489,23 +2657,40 @@ const SuperAdminDashboard: React.FC = () => {
                     {/* Existing Payments */}
                     {editForm.payments.length > 0 && (
                       <List sx={{ mb: 3 }}>
-                        {editForm.payments.map((payment) => (
-                          <ListItem key={payment.id} sx={{ border: '1px solid #e0e0e0', borderRadius: 2, mb: 1 }}>
-                            <ListItemText
-                              primary={`${payment.type} - $${payment.amount}`}
-                              secondary={`Date: ${payment.date}${payment.attachment ? ` | Attachment: ${payment.attachment}` : ''}`}
-                            />
+                        {editForm.payments.map((payment) => {
+                          // Ensure payment has all required fields with defaults
+                          const paymentType = payment.type || 'N/A';
+                          const paymentDate = payment.date ? new Date(payment.date).toLocaleDateString() : 'N/A';
+                          const paymentAmount = payment.amount || 0;
+                          const paymentAttachment = payment.attachment || '';
+                          
+                          return (
+                            <ListItem key={payment.id || Date.now()} sx={{ border: '1px solid #e0e0e0', borderRadius: 2, mb: 1 }}>
+                              <ListItemText
+                                primary={`${paymentType} - $${paymentAmount.toFixed(2)}`}
+                                secondary={`Date: ${paymentDate}${paymentAttachment ? ` | Attachment: ${paymentAttachment}` : ''}`}
+                              />
                             <ListItemSecondaryAction>
-                              <IconButton
-                                edge="end"
-                                onClick={() => handleRemovePayment(payment.id)}
-                                sx={{ color: theme.palette.error.main }}
-                              >
-                                <Trash2 size={16} />
-                              </IconButton>
+                              <Tooltip title="Remove Payment">
+                                <IconButton
+                                  edge="end"
+                                  onClick={() => {
+                                    const paymentId = payment.id;
+                                    if (paymentId) {
+                                      handleRemovePayment(paymentId);
+                                    } else {
+                                      alert('Error: Payment ID not found. Please refresh and try again.');
+                                    }
+                                  }}
+                                  sx={{ color: theme.palette.error.main }}
+                                >
+                                  <Trash2 size={16} />
+                                </IconButton>
+                              </Tooltip>
                             </ListItemSecondaryAction>
                           </ListItem>
-                        ))}
+                          );
+                        })}
                       </List>
                     )}
 
@@ -3164,6 +3349,67 @@ const SuperAdminDashboard: React.FC = () => {
         </DialogActions>
       </Dialog>
 
+      {/* Message Modal for Success/Error/Warning */}
+      <Dialog
+        open={messageModal.open}
+        onClose={messageModal.onClose}
+        maxWidth="sm"
+        fullWidth
+        PaperProps={{
+          sx: {
+            borderRadius: 3,
+            boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)'
+          }
+        }}
+      >
+        <DialogTitle sx={{
+          fontFamily: "Rotunda Regular, sans-serif",
+          fontWeight: 700,
+          color: messageModal.type === 'error' ? '#ef4444' : messageModal.type === 'warning' ? '#f59e0b' : theme.palette.primary.main,
+          pb: 2,
+          display: 'flex',
+          alignItems: 'center',
+          gap: 1.5
+        }}>
+          {messageModal.type === 'error' && <AlertTriangle size={24} color="#ef4444" />}
+          {messageModal.type === 'warning' && <AlertTriangle size={24} color="#f59e0b" />}
+          {messageModal.type === 'success' && <CheckCircle size={24} color="#10b981" />}
+          {messageModal.title}
+        </DialogTitle>
+        <DialogContent>
+          <Typography variant="body1" sx={{ 
+            fontSize: { xs: '0.875rem', sm: '1rem' },
+            lineHeight: 1.6,
+            color: theme.palette.text.primary
+          }}>
+            {messageModal.message}
+          </Typography>
+        </DialogContent>
+        <DialogActions sx={{ p: 3, pt: 1 }}>
+          <Button
+            onClick={messageModal.onClose}
+            variant={messageModal.type === 'success' ? 'contained' : 'outlined'}
+            sx={{
+              background: messageModal.type === 'error' ? '#ef4444' : messageModal.type === 'warning' ? '#f59e0b' : theme.palette.primary.main,
+              color: messageModal.type === 'success' ? 'white' : 'inherit',
+              borderColor: messageModal.type === 'error' ? '#ef4444' : messageModal.type === 'warning' ? '#f59e0b' : theme.palette.primary.main,
+              '&:hover': { 
+                background: messageModal.type === 'error' ? '#dc2626' : messageModal.type === 'warning' ? '#d97706' : theme.palette.primary.dark 
+              },
+              px: 3,
+              py: 1,
+              fontWeight: 600,
+              borderRadius: 2,
+              width: { xs: '100%', sm: 'auto' },
+              fontSize: { xs: '0.875rem', sm: '1rem' }
+            }}
+            fullWidth={isMobile}
+          >
+            {messageModal.type === 'success' ? 'OK' : 'Close'}
+          </Button>
+        </DialogActions>
+      </Dialog>
+
       {/* Subscription Management Modal */}
       <Dialog
         open={isSubscriptionModalOpen}
@@ -3374,16 +3620,18 @@ const SuperAdminDashboard: React.FC = () => {
         </DialogActions>
       </Dialog>
 
-      {/* Pause Process Modal */}
+      {/* Notes Modal */}
       <Dialog
-        open={isPauseModalOpen}
-        onClose={handlePauseCancel}
-        maxWidth="sm"
+        open={isNotesModalOpen}
+        onClose={() => setIsNotesModalOpen(false)}
+        maxWidth="md"
         fullWidth
         PaperProps={{
           sx: {
             borderRadius: 3,
-            boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)'
+            boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)',
+            maxHeight: { xs: '95vh', sm: '90vh' },
+            m: { xs: 1, sm: 2 }
           }
         }}
       >
@@ -3391,51 +3639,41 @@ const SuperAdminDashboard: React.FC = () => {
           fontFamily: "Rotunda Regular, sans-serif",
           fontWeight: 700,
           color: theme.palette.primary.main,
-          pb: 2
+          pb: 2,
+          fontSize: { xs: '1.25rem', sm: '1.5rem' },
+          px: { xs: 2, sm: 3 },
+          display: 'flex',
+          alignItems: 'center',
+          gap: 1
         }}>
-          Pause Process
+          <FileText size={24} />
+          Notes for {notesUser?.name || 'User'}
         </DialogTitle>
-        <DialogContent>
-          <Box sx={{ mt: 2, display: 'flex', flexDirection: 'column', gap: 3 }}>
-            <TextField
-              fullWidth
-              label="Number of Days to Pause"
-              type="number"
-              value={pauseForm.pausedDays}
-              onChange={(e) => setPauseForm(prev => ({ ...prev, pausedDays: e.target.value }))}
-              placeholder="Enter number of days"
-              required
-              sx={{
-                '& .MuiOutlinedInput-root': {
-                  borderRadius: 2,
-                }
-              }}
-            />
-            <TextField
-              fullWidth
-              label="Reason for Pausing"
-              value={pauseForm.pauseReason}
-              onChange={(e) => setPauseForm(prev => ({ ...prev, pauseReason: e.target.value }))}
-              placeholder="e.g., Payment issue, Job mismatch, etc."
-              multiline
-              rows={3}
-              required
-              sx={{
-                '& .MuiOutlinedInput-root': {
-                  borderRadius: 2,
-                }
-              }}
-            />
-            <Alert severity="info" sx={{ borderRadius: 2 }}>
-              <Typography variant="body2">
-                <strong>Note:</strong> Both fields are required to pause the process. The reason will be visible to the user.
-              </Typography>
-            </Alert>
-          </Box>
+        <DialogContent sx={{ px: { xs: 2, sm: 3 } }}>
+          <TextField
+            fullWidth
+            multiline
+            rows={10}
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            placeholder="Enter notes about this user..."
+            variant="outlined"
+            sx={{
+              mt: 2,
+              '& .MuiOutlinedInput-root': {
+                borderRadius: 2,
+                fontSize: { xs: '0.875rem', sm: '1rem' },
+              },
+            }}
+          />
         </DialogContent>
         <DialogActions sx={{ p: 3, pt: 1 }}>
           <Button
-            onClick={handlePauseCancel}
+            onClick={() => {
+              setIsNotesModalOpen(false);
+              setNotes('');
+              setNotesUser(null);
+            }}
             sx={{
               color: theme.palette.text.secondary,
               fontWeight: 600,
@@ -3445,19 +3683,60 @@ const SuperAdminDashboard: React.FC = () => {
             Cancel
           </Button>
           <Button
-            onClick={handlePauseSubmit}
+            onClick={async () => {
+              try {
+                if (notesUser) {
+                  // Get the user_id (could be id or user_id field)
+                  const userId = notesUser.user_id || notesUser.id;
+                  
+                  // Save notes to backend
+                  const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
+                  const response = await fetch(`${API_BASE_URL}/firstStep/user/updateProfile`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ 
+                      user_id: userId, 
+                      notes: notes 
+                    })
+                  });
+
+                  if (!response.ok) {
+                    const errorData = await response.json().catch(() => ({ error: 'Unknown error' }));
+                    throw new Error(errorData.error || `HTTP error! status: ${response.status}`);
+                  }
+
+                  // Update local state
+                  const updatedUser = { ...notesUser, notes: notes };
+                  dispatch(updateUser(updatedUser));
+                  
+                  console.log('✅ Notes saved for user:', notesUser.name);
+                }
+                setIsNotesModalOpen(false);
+                setNotes('');
+                setNotesUser(null);
+              } catch (error: any) {
+                console.error('❌ Error saving notes:', error);
+                setMessageModal({
+                  open: true,
+                  type: 'error',
+                  title: 'Error Saving Notes',
+                  message: `Failed to save notes: ${error.message}`,
+                  onClose: () => setMessageModal(prev => ({ ...prev, open: false }))
+                });
+              }
+            }}
             variant="contained"
-            disabled={!pauseForm.pausedDays || !pauseForm.pauseReason.trim() || isNaN(Number(pauseForm.pausedDays))}
             sx={{
-              background: theme.palette.warning.main,
-              '&:hover': { background: theme.palette.warning.dark },
-              px: 3,
-              py: 1,
+              background: theme.palette.primary.main,
+              color: 'white',
               fontWeight: 600,
-              borderRadius: 2
+              borderRadius: 2,
+              '&:hover': {
+                background: theme.palette.primary.dark,
+              }
             }}
           >
-            Pause Process
+            Save Notes
           </Button>
         </DialogActions>
       </Dialog>
