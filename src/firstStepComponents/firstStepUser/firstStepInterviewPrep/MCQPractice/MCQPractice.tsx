@@ -80,10 +80,6 @@ const MCQPractice: React.FC = () => {
   const navigate = useNavigate();
   const userId = useSelector((state: any) => state?.userInformation?.user?.user_id);
   
-  // Debug: Log userId on component mount
-  useEffect(() => {
-    console.log('MCQ Practice - User ID:', userId);
-  }, [userId]);
   
   const [currentStep, setCurrentStep] = useState<'config' | 'quiz' | 'results'>('config');
   const [config, setConfig] = useState<MCQConfig>({
@@ -129,7 +125,6 @@ const MCQPractice: React.FC = () => {
         setTargetRoles(roles);
         setLoading(false);
       } catch (error: any) {
-        console.error('Error loading data:', error);
         setError(error.message || 'Failed to load tech stacks and target roles');
         setLoading(false);
       }
@@ -173,7 +168,6 @@ const MCQPractice: React.FC = () => {
       ? (typeof value === 'number' ? value : parseInt(value) || 10)
       : value;
     
-    console.log('⚙️ Config change:', { field, value, processedValue, type: typeof processedValue });
     setConfig(prev => ({ ...prev, [field]: processedValue }));
   };
 
@@ -182,14 +176,6 @@ const MCQPractice: React.FC = () => {
       setLoading(true);
       setError(null);
       
-      console.log('🎯 Starting quiz with config:', {
-        techStacks: config.techStacks,
-        targetRoles: config.targetRoles,
-        difficultyLevel: config.difficultyLevel,
-        questionCount: config.questionCount,
-        questionCountType: typeof config.questionCount
-      });
-      
       const fetchedQuestions = await mcqPracticeService.getQuestions({
         techStacks: config.techStacks, // Pass multiple tech stacks
         targetRoles: config.targetRoles, // Pass multiple target roles
@@ -197,12 +183,6 @@ const MCQPractice: React.FC = () => {
         count: config.questionCount,
         userId,
         excludeAnswered: true // Exclude questions the user has already answered
-      });
-      
-      console.log('📦 Received questions:', {
-        requested: config.questionCount,
-        received: fetchedQuestions.length,
-        questions: fetchedQuestions
       });
       
       if (fetchedQuestions.length === 0) {
@@ -221,16 +201,8 @@ const MCQPractice: React.FC = () => {
         if (!currentSessionSeenTexts.has(normalizedText)) {
           uniqueQuestions.push(question);
           currentSessionSeenTexts.add(normalizedText);
-        } else {
-          console.log('⚠️ Filtered duplicate question:', question.question.substring(0, 50));
         }
       }
-      
-      console.log('✅ Unique questions after filtering:', {
-        original: fetchedQuestions.length,
-        filtered: uniqueQuestions.length,
-        duplicatesRemoved: fetchedQuestions.length - uniqueQuestions.length
-      });
       
       if (uniqueQuestions.length === 0) {
         setError('All fetched questions were duplicates. Please try again or select different options.');
@@ -250,7 +222,6 @@ const MCQPractice: React.FC = () => {
       setQuestionStartTime(Date.now());
       setLoading(false);
     } catch (error: any) {
-      console.error('Error starting quiz:', error);
       setError(error.message || 'Failed to load questions');
       setLoading(false);
     }
@@ -295,10 +266,6 @@ const MCQPractice: React.FC = () => {
         }));
       
       // Validate answers - allow submission even if no questions answered
-      if (answers.length === 0) {
-        // If no answers provided, create a warning but still show results
-        console.warn('No questions answered, showing all as not attempted');
-      }
       
       // Submit to backend only for answered questions
       let detailedResults: MCQResult[] = [];
@@ -356,7 +323,6 @@ const MCQPractice: React.FC = () => {
       setQuizStarted(false);
       setLoading(false);
     } catch (error: any) {
-      console.error('Error submitting quiz:', error);
       setError(error.message || 'Failed to submit quiz');
       setLoading(false);
     }
@@ -412,13 +378,7 @@ const MCQPractice: React.FC = () => {
       // Expand the question
       setExpandedQuestions(prev => new Set(prev).add(questionId));
       
-      // Log token usage if available
-      if (response.tokenUsage) {
-        console.log('Token usage:', response.tokenUsage);
-      }
-      
     } catch (error: any) {
-      console.error('Error learning concept:', error);
       setError(error.message || 'Failed to load concept explanation');
     } finally {
       // Remove from loading

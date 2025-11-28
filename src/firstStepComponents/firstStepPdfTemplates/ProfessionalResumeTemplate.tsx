@@ -24,7 +24,7 @@ const styles = StyleSheet.create({
   name: {
     fontSize: 26,
     fontWeight: 700,
-    marginBottom: 6,
+    marginBottom: 12,
     letterSpacing: -0.5,
     color: '#111827',
   },
@@ -34,7 +34,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'center',
     gap: 6,
-    marginTop: 5,
+    marginTop: 8,
     color: '#4b5563',
   },
   contactItem: {

@@ -9,7 +9,7 @@ import { Dayjs } from 'dayjs';
 import dayjs from 'dayjs';
 import isSameOrAfter from 'dayjs/plugin/isSameOrAfter';
 import utc from 'dayjs/plugin/utc';
-import { ArrowLeft, Calendar, Crown, Eye, Download, MessageCircle, FileText, Building, MapPin, Clock } from 'lucide-react';
+import { ArrowLeft, Calendar, Crown, Eye, MessageCircle, FileText, Building, MapPin, Clock } from 'lucide-react';
 import { useNavigate, Outlet, useLocation } from 'react-router-dom';
 import { useSelector, useDispatch } from 'react-redux';
 import { useAuth0 } from '@auth0/auth0-react';
@@ -17,7 +17,6 @@ import Navbar from './firstStepNavbar';
 import { setUser as setUserAction, setLoggingOut as setLoggingOutAction, setUserRole as setUserRoleAction } from '../../firstStepStore/firstStepReducer';
 import type { AppDispatch } from '../../firstStepStore/firstStepStore';
 import { useUserInfoWithRedux } from '../../firstStepServices/firstStepUserInfoService';
-import { getUserResumesByDate } from '../../firstStepServices/firstStepResumeService';
 
 dayjs.extend(isSameOrAfter);
 dayjs.extend(utc);
@@ -51,9 +50,6 @@ interface PageLayoutProps {
   children?: React.ReactNode;
   showBackButton?: boolean;
   backButtonText?: string;
-  maxWidth?: string;
-  // Page type props
-  pageType?: 'resumes';
   // Calendar props
   showCalendar?: boolean;
   // Content display props
@@ -401,9 +397,6 @@ const FirstStepUnifiedLayout: React.FC<PageLayoutProps> = ({
   children,
   showBackButton = false,
   backButtonText = "Back to Dashboard",
-  maxWidth = '1400px',
-  // Page type props
-  pageType,
   // Calendar props
   showCalendar = false,
   // Content display props
@@ -411,11 +404,10 @@ const FirstStepUnifiedLayout: React.FC<PageLayoutProps> = ({
   // Support section props
   showSupportSection = false
 }) => {
-  console.log(' Unified layout rendering...');
   
   // Check if this is being used as a wrapper component (has explicit props) vs route component (via Outlet)
   // If used as wrapper, don't render Navbar and outer structure - just render the content
-  const isWrapperComponent = title !== undefined || showCalendar || showContentSection || pageType !== undefined;
+  const isWrapperComponent = title !== undefined || showCalendar || showContentSection;
 
   // Get Redux data
   const userInformation = useSelector((state: any) => state.userInformation);
@@ -442,11 +434,6 @@ const FirstStepUnifiedLayout: React.FC<PageLayoutProps> = ({
   // State for expanded descriptions
   const [expandedDescriptions, setExpandedDescriptions] = useState<Set<string>>(new Set());
 
-  // Resume data state (for pageType="resumes")
-  const [resumeData, setResumeData] = useState<any[]>([]);
-  const [isLoadingResumes, setIsLoadingResumes] = useState(false);
-  const [resumeError, setResumeError] = useState<string | null>(null);
-
   // Premium subscription dates
   const premiumStartDate = dayjs(userInformation?.premiumSubscription?.startDate);
   const premiumEndDate = dayjs(userInformation?.premiumSubscription?.endDate);
@@ -455,51 +442,6 @@ const FirstStepUnifiedLayout: React.FC<PageLayoutProps> = ({
   useEffect(() => {
     window.scrollTo(0, 0);
   }, []);
-
-  // Fetch resume data when pageType is "resumes" and date changes
-  useEffect(() => {
-    const fetchResumes = async () => {
-      const userId = userInformation?.user?.user_id || userInformation?.user?.sub;
-      
-      if (pageType === 'resumes' && selectedDate && userId) {
-        setIsLoadingResumes(true);
-        setResumeError(null);
-        
-        try {
-          const dateString = selectedDate.format('YYYY-MM-DD');
-          const result = await getUserResumesByDate(userId, dateString);
-          
-          if (result.success && result.resumes) {
-            // Transform resume data to match layout expectations
-            const transformedResumes = result.resumes.map((resume: any) => ({
-              id: resume._id,
-              name: resume.resume_name,
-              url: resume.resume_url,
-              uploadDate: dayjs(resume.selected_date).utc().format('YYYY-MM-DD'),
-              createdBy: resume.created_by,
-              createdAt: resume.created_at,
-              selectedDate: resume.selected_date
-            }));
-            setResumeData(transformedResumes);
-          } else {
-            setResumeError(result.error || 'Failed to fetch resumes');
-            setResumeData([]);
-          }
-        } catch (err) {
-          console.error('Error fetching resumes:', err);
-          setResumeError('An unexpected error occurred');
-          setResumeData([]);
-        } finally {
-          setIsLoadingResumes(false);
-        }
-      } else if (pageType === 'resumes') {
-        setResumeData([]);
-        setResumeError(null);
-      }
-    };
-
-    fetchResumes();
-  }, [pageType, selectedDate, userInformation?.user?.user_id, userInformation?.user?.sub]);
 
   // Handle Auth0 user data and role check
   useEffect(() => {
@@ -512,56 +454,22 @@ const FirstStepUnifiedLayout: React.FC<PageLayoutProps> = ({
         const userRole = authUser.user_metadata?.role || authUser.auth0_data?.user_metadata?.role;
         if (userRole) {
           dispatch(setUserRoleAction(userRole));
-          console.log(' Role set from Auth0:', {
-            role: userRole,
-            isAdmin: userRole === 'Application_Incharge' || userRole === 'Job_Collector' || userRole === 'Super_Admin',
-            source: 'auth0_fallback'
-          });
         } else {
           // Default role for normal users
           dispatch(setUserRoleAction('user'));
-          console.log(' Default role set:', {
-            role: 'user',
-            isAdmin: false,
-            source: 'default_role'
-          });
         }
-      } else {
-        console.log(' Role already set from backend:', {
-          existingRole: userInformation.userRole,
-          isAdmin: userInformation.isAdmin,
-          source: 'backend_priority'
-        });
       }
       
       // Reset logout flag
       if (userInformation.isLoggingOut) {
         dispatch(setLoggingOutAction(false));
       }
-      console.log(' Auth0 user authenticated:', {
-        user: authUser,
-        user_metadata: authUser.user_metadata,
-        auth0_data: authUser.auth0_data,
-        currentRole: userInformation.userRole,
-        currentIsAdmin: userInformation.isAdmin,
-        auth0Role: authUser.user_metadata?.role || authUser.auth0_data?.user_metadata?.role
-      });
     }
   }, [isAuthenticated, user, dispatch, userInformation.isLoggingOut, userInformation.userRole]);
 
   // Handle user info query states
   useEffect(() => {
-    if (userInfoQuery.isLoading) {
-      console.log(' Loading user info...');
-    }
-    
-    if (userInfoQuery.isError) {
-      console.error(' Error loading user info:', userInfoQuery.error);
-    }
-    
-    if (userInfoQuery.isSuccess && userInfoQuery.data) {
-      console.log(' User info loaded:', userInfoQuery.data);
-    }
+    // User info query state is handled by the query hook
   }, [userInfoQuery.isLoading, userInfoQuery.isError, userInfoQuery.isSuccess, userInfoQuery.data, userInfoQuery.error]);
 
   // Check route types
@@ -594,20 +502,16 @@ const FirstStepUnifiedLayout: React.FC<PageLayoutProps> = ({
       if (userInformation.isAdmin) {
         if (userInformation.userRole === 'Application_Incharge') {
           if (currentPath.includes('/job-collector/') || currentPath.includes('/super-admin/')) {
-            console.log(' Layout: Application Incharge user on wrong admin route - redirecting to application incharge dashboard');
             navigate('/application-incharge/dashboard', { replace: true });
           } else if (currentPath === '/profile') {
-            console.log(' Layout: Application Incharge user on regular profile route - redirecting to application incharge profile');
             navigate('/application-incharge/profile', { replace: true });
           }
         } else if (userInformation.userRole === 'Job_Collector') {
           if (currentPath.includes('/application-incharge/') || currentPath.includes('/super-admin/')) {
-            console.log(' Layout: Job Collector user on wrong admin route - redirecting to job collector dashboard');
             navigate('/job-collector/dashboard', { replace: true });
           }
         } else if (userInformation.userRole === 'Super_Admin') {
           if (currentPath.includes('/application-incharge/') || currentPath.includes('/job-collector/')) {
-            console.log(' Layout: Super Admin user on wrong admin route - redirecting to super admin dashboard');
             navigate('/super-admin/dashboard', { replace: true });
           }
         }
@@ -625,10 +529,7 @@ const FirstStepUnifiedLayout: React.FC<PageLayoutProps> = ({
     if (!date) return [];
     const dateString = date.format('YYYY-MM-DD');
     
-    // Use resumeData for pageType="resumes", otherwise use Redux store data
-    const dataSource = pageType === 'resumes' ? resumeData : (resumes || []);
-    
-    return dataSource.filter((item: any) => 
+    return (resumes || []).filter((item: any) => 
       item.uploadDate === dateString
     );
   };
@@ -665,43 +566,8 @@ const FirstStepUnifiedLayout: React.FC<PageLayoutProps> = ({
   };
 
   const handleViewItem = (item: any) => {
-    if (pageType === 'resumes') {
-      // For resumes, show a preview or open in new tab
-      try {
-        const newWindow = window.open(item.url, '_blank');
-        if (!newWindow) {
-          // If popup blocked, show info
-          alert(`Resume: ${item.name}\nDescription: ${item.description}\nUpload Date: ${item.uploadDate}\n\nPlease allow popups to view PDF files.`);
-        }
-      } catch (error) {
-        // Fallback: show alert with resume info
-        alert(`Resume: ${item.name}\nDescription: ${item.description}\nUpload Date: ${item.uploadDate}`);
-      }
-    } else {
-      // For jobs, open the application URL
-      window.open(item.url, '_blank');
-    }
-  };
-
-  const handleDownloadItem = async (item: any) => {
-    if (pageType === 'resumes') {
-      try {
-        // Import the download function dynamically to avoid circular imports
-        const { downloadResume } = await import('../../firstStepServices/firstStepResumeService');
-        const result = await downloadResume(item.id, item.name);
-        
-        if (!result.success) {
-          alert(`Download failed: ${result.error}`);
-        }
-      } catch (error) {
-        console.error('Download error:', error);
-        // Fallback: show alert with resume info
-        alert(`Download: ${item.name}\nDescription: ${item.description}\nUpload Date: ${item.uploadDate}`);
-      }
-    } else {
-      // For jobs, open the application URL
-      window.open(item.url, '_blank');
-    }
+    // Open the application URL
+    window.open(item.url, '_blank');
   };
 
   const handleContactClick = () => {
@@ -767,182 +633,112 @@ const FirstStepUnifiedLayout: React.FC<PageLayoutProps> = ({
   };
 
   const renderItemContent = (item: any) => {
-    if (pageType === 'resumes') {
-      return (
-        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 2 }}>
-          <Box>
-            <Typography variant="h6" sx={{ fontWeight: 600, mb: 1 }}>
-              {item.name}
-            </Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
-              {item.description}
-            </Typography>
-          </Box>
-          <Stack direction="row" spacing={1}>
-            <Button
-              variant="outlined"
-              size="small"
-              startIcon={<Eye size={16} />}
-              onClick={() => handleViewItem(item)}
-              sx={{ minWidth: 'auto' }}
-              title={`View ${item.name}`}
-            >
-              View
-            </Button>
-            <Button
-              variant="contained"
-              size="small"
-              startIcon={<Download size={16} />}
-              onClick={() => handleDownloadItem(item)}
-              sx={{ minWidth: 'auto' }}
-              title={`Download ${item.name}`}
-            >
-              Download
-            </Button>
-          </Stack>
-        </Box>
-      );
-    } else {
-      const isExpanded = expandedDescriptions.has(item.id);
-      const description = item.description || '';
-      const shouldTruncate = description.length > 200;
-      const displayDescription = shouldTruncate && !isExpanded 
-        ? truncateText(description, 200) 
-        : description;
+    const isExpanded = expandedDescriptions.has(item.id);
+    const description = item.description || '';
+    const shouldTruncate = description.length > 200;
+    const displayDescription = shouldTruncate && !isExpanded 
+      ? truncateText(description, 200) 
+      : description;
 
-      return (
-        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 2 }}>
-          <Box sx={{ flex: 1, pr: 2 }}>
-            <Typography variant="h6" sx={{ fontWeight: 600, mb: 1 }}>
-              {item.name}
-            </Typography>
-            
-            <Typography 
-              variant="body2" 
-              color="text.secondary" 
-              sx={{ 
+    return (
+      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 2 }}>
+        <Box sx={{ flex: 1, pr: 2 }}>
+          <Typography variant="h6" sx={{ fontWeight: 600, mb: 1 }}>
+            {item.name}
+          </Typography>
+          
+          <Typography 
+            variant="body2" 
+            color="text.secondary" 
+            sx={{ 
+              mb: 1,
+              lineHeight: 1.6,
+              whiteSpace: 'pre-line',
+              wordBreak: 'break-word'
+            }}
+          >
+            {displayDescription}
+          </Typography>
+          
+          {shouldTruncate && (
+            <Button
+              size="small"
+              onClick={() => toggleDescription(item.id)}
+              sx={{
+                textTransform: 'none',
+                p: 0,
+                minWidth: 'auto',
                 mb: 1,
-                lineHeight: 1.6,
-                whiteSpace: 'pre-line',
-                wordBreak: 'break-word'
+                fontWeight: 600,
+                fontSize: '0.875rem',
+                '&:hover': {
+                  backgroundColor: 'transparent',
+                  textDecoration: 'underline'
+                }
               }}
             >
-              {displayDescription}
-            </Typography>
-            
-            {shouldTruncate && (
-              <Button
-                size="small"
-                onClick={() => toggleDescription(item.id)}
-                sx={{
-                  textTransform: 'none',
-                  p: 0,
-                  minWidth: 'auto',
-                  mb: 1,
-                  fontWeight: 600,
-                  fontSize: '0.875rem',
-                  '&:hover': {
-                    backgroundColor: 'transparent',
-                    textDecoration: 'underline'
-                  }
-                }}
-              >
-                {isExpanded ? 'Read Less' : 'Read More'}
-              </Button>
-            )}
-            
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 1 }}>
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                <Building size={16} color={theme.palette.text.secondary} />
-                <Typography variant="body2" color="text.secondary">
-                  {item.companyName}
-                </Typography>
-              </Box>
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                <MapPin size={16} color={theme.palette.text.secondary} />
-                <Typography variant="body2" color="text.secondary">
-                  {item.location}
-                </Typography>
-              </Box>
-            </Box>
-            
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
-              <Clock size={16} color={theme.palette.text.secondary} />
+              {isExpanded ? 'Read Less' : 'Read More'}
+            </Button>
+          )}
+          
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 1 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+              <Building size={16} color={theme.palette.text.secondary} />
               <Typography variant="body2" color="text.secondary">
-                Applied: {dayjs(item.applicationDate).format('MMM DD, YYYY')}
+                {item.companyName}
               </Typography>
             </Box>
-            
-            <Chip 
-              label={item.status} 
-              size="small" 
-              color={getStatusColor(item.status) as any}
-              variant="outlined"
-            />
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+              <MapPin size={16} color={theme.palette.text.secondary} />
+              <Typography variant="body2" color="text.secondary">
+                {item.location}
+              </Typography>
+            </Box>
           </Box>
           
-          <Stack direction="row" spacing={1} sx={{ flexShrink: 0 }}>
-            <Button
-              variant="outlined"
-              size="small"
-              startIcon={<Building size={16} />}
-              onClick={() => window.open(`https://${item.companyName?.toLowerCase().replace(/\s+/g, '')}.com`, '_blank')}
-              sx={{ minWidth: 'auto' }}
-              title={`Visit ${item.companyName} website`}
-            >
-              Company
-            </Button>
-            <Button
-              variant="contained"
-              size="small"
-              startIcon={<Eye size={16} />}
-              onClick={() => handleViewItem(item)}
-              sx={{ minWidth: 'auto' }}
-              title={`View job post for ${item.position}`}
-            >
-              Job Post
-            </Button>
-          </Stack>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
+            <Clock size={16} color={theme.palette.text.secondary} />
+            <Typography variant="body2" color="text.secondary">
+              Applied: {dayjs(item.applicationDate).format('MMM DD, YYYY')}
+            </Typography>
+          </Box>
+          
+          <Chip 
+            label={item.status} 
+            size="small" 
+            color={getStatusColor(item.status) as any}
+            variant="outlined"
+          />
         </Box>
-      );
-    }
+        
+        <Stack direction="row" spacing={1} sx={{ flexShrink: 0 }}>
+          <Button
+            variant="outlined"
+            size="small"
+            startIcon={<Building size={16} />}
+            onClick={() => window.open(`https://${item.companyName?.toLowerCase().replace(/\s+/g, '')}.com`, '_blank')}
+            sx={{ minWidth: 'auto' }}
+            title={`Visit ${item.companyName} website`}
+          >
+            Company
+          </Button>
+          <Button
+            variant="contained"
+            size="small"
+            startIcon={<Eye size={16} />}
+            onClick={() => handleViewItem(item)}
+            sx={{ minWidth: 'auto' }}
+            title={`View job post for ${item.position}`}
+          >
+            Job Post
+          </Button>
+        </Stack>
+      </Box>
+    );
   };
 
   // Content configuration
   const getContentConfig = () => {
-    if (pageType === 'resumes') {
-      if (isLoadingResumes) {
-        return {
-          contentTitle: 'Loading resumes...',
-          contentIcon: <FileText size={24} />,
-          emptyStateIcon: <CircularProgress size={48} />,
-          emptyStateTitle: "Loading resumes",
-          emptyStateMessage: 'Please wait while we fetch your resumes...'
-        };
-      }
-      
-      if (resumeError) {
-        return {
-          contentTitle: 'Error loading resumes',
-          contentIcon: <FileText size={24} />,
-          emptyStateIcon: <FileText size={48} style={{ opacity: 0.5, marginBottom: '16px' }} />,
-          emptyStateTitle: "Error loading resumes",
-          emptyStateMessage: resumeError
-        };
-      }
-      
-      return {
-        contentTitle: selectedDate ? `Resumes for ${selectedDate.format('MMMM DD, YYYY')}` : 'Select a date to view resumes',
-        contentIcon: <FileText size={24} />,
-        emptyStateIcon: <FileText size={48} style={{ opacity: 0.5, marginBottom: '16px' }} />,
-        emptyStateTitle: "No resumes found",
-        emptyStateMessage: selectedDate 
-          ? `No resumes were uploaded on ${selectedDate.format('MMMM DD, YYYY')}`
-          : 'Please select a date to view uploaded resumes'
-      };
-    }
-    
-    // Default configuration for other page types
     return {
       contentTitle: selectedDate ? `Content for ${selectedDate.format('MMMM DD, YYYY')}` : 'Select a date to view content',
       contentIcon: <FileText size={24} />,
@@ -966,20 +762,6 @@ const FirstStepUnifiedLayout: React.FC<PageLayoutProps> = ({
     userInfoError: userInfoQuery.error
   };
 
-  // Check loader conditions
-  console.log(' Loader conditions:', {
-    shouldShowLoader,
-    isAuthenticated,
-    auth0Loading,
-    userInfoQueryIsLoading: userInfoQuery.isLoading,
-    userRole: userInformation.userRole,
-    mightBeAdmin,
-    isAdminRoute,
-    isJobCollectorRoute,
-    isSuperAdminRoute,
-    isRootRoute
-  });
-  
   if (shouldShowLoader) {
     let loadingMessage = "Loading...";
     
@@ -994,22 +776,6 @@ const FirstStepUnifiedLayout: React.FC<PageLayoutProps> = ({
     } else if (mightBeAdmin && userInformation.userRole !== 'Application_Incharge' && userInformation.userRole !== 'Job_Collector' && userInformation.userRole !== 'Super_Admin') {
       loadingMessage = "Verifying admin access...";
     }
-
-    
-    console.log(' Showing loader:', {
-      isAuthenticated,
-      userRole: userInformation.userRole,
-      isAdmin: userInformation.isAdmin,
-      auth0Loading,
-      isUserInfoLoading: userInfoQuery.isLoading,
-      mightBeAdmin,
-      isAdminRoute,
-      isJobCollectorRoute,
-      isSuperAdminRoute,
-      isRootRoute,
-      loadingMessage,
-      shouldShowLoader
-    });
 
     // For admin routes, job collector routes, and super admin routes, show loader only
     if (isAdminRoute || isJobCollectorRoute || isSuperAdminRoute) {
@@ -1083,20 +849,6 @@ const FirstStepUnifiedLayout: React.FC<PageLayoutProps> = ({
     // For normal routes, return null to let layout render
     return null;
   }
-
-  // Debug when loader is NOT shown
-  console.log(' NOT showing loader - rendering layout:', {
-    isAuthenticated,
-    userRole: userInformation.userRole,
-    isAdmin: userInformation.isAdmin,
-    auth0Loading,
-    isUserInfoLoading: userInfoQuery.isLoading,
-    mightBeAdmin,
-    isAdminRoute,
-    isJobCollectorRoute,
-    isRootRoute,
-    shouldShowLoader
-  });
 
   // If used as wrapper component (has explicit props), render only content without Navbar
   // This prevents duplicate Navbars when used inside the route layout
@@ -1258,7 +1010,7 @@ const FirstStepUnifiedLayout: React.FC<PageLayoutProps> = ({
                           color="text.secondary"
                           sx={{ fontSize: { xs: '0.8rem', sm: '0.875rem' } }}
                         >
-                          Resumes: {selectedDateItems.length}
+                          Items: {selectedDateItems.length}
                         </Typography>
                         {!isDateSelectable(selectedDate) && (
                           <Typography 
@@ -1521,7 +1273,7 @@ const FirstStepUnifiedLayout: React.FC<PageLayoutProps> = ({
                             Selected: {selectedDate.format('MMMM DD, YYYY')}
                           </Typography>
                           <Typography variant="body2" color="text.secondary">
-                            Resumes: {selectedDateItems.length}
+                            Items: {selectedDateItems.length}
                           </Typography>
                           {!isDateSelectable(selectedDate) && (
                             <Typography variant="caption" color="error" sx={{ mt: 1, display: 'block' }}>

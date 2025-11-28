@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   Box,
   Typography,
@@ -32,6 +32,7 @@ import {
   CircularProgress,
   Snackbar,
   Alert,
+  Autocomplete,
 } from '@mui/material';
 import { styled } from '@mui/material/styles';
 import { 
@@ -108,6 +109,10 @@ const UserDashboardAutomations: React.FC = () => {
   const [loadingUsersForUpload, setLoadingUsersForUpload] = useState(false);
   const [loadingUsersForCustomDoc, setLoadingUsersForCustomDoc] = useState(false);
   const [taskLoading, setTaskLoading] = useState(false);
+  const [taskUserDropdownOpen, setTaskUserDropdownOpen] = useState(false);
+  const [taskUserSearchTerm, setTaskUserSearchTerm] = useState('');
+  const [searchDropdownOpen, setSearchDropdownOpen] = useState(false);
+  const autocompleteRef = useRef<HTMLDivElement>(null);
   const [customDocumentForm, setCustomDocumentForm] = useState({
     documentName: '',
     file: null as File | null,
@@ -163,6 +168,34 @@ const UserDashboardAutomations: React.FC = () => {
     
     fetchUsers();
   }, [isTaskModalOpen]);
+
+  // Reset search term when modal closes
+  useEffect(() => {
+    if (!isTaskModalOpen) {
+      setTaskUserSearchTerm('');
+    }
+  }, [isTaskModalOpen]);
+
+  // Handle click outside to close dropdown
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (
+        taskUserDropdownOpen &&
+        autocompleteRef.current &&
+        !autocompleteRef.current.contains(event.target as Node)
+      ) {
+        setTaskUserDropdownOpen(false);
+      }
+    };
+
+    if (taskUserDropdownOpen) {
+      document.addEventListener('mousedown', handleClickOutside);
+    }
+
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [taskUserDropdownOpen]);
 
   // Fetch users when upload document modal opens
   useEffect(() => {
@@ -932,6 +965,71 @@ const UserDashboardAutomations: React.FC = () => {
         </DialogTitle>
         <DialogContent sx={{ px: { xs: 2, sm: 3 }, pb: { xs: 2, sm: 3 } }}>
           <Box sx={{ mt: { xs: 1, sm: 2 }, display: 'flex', flexDirection: 'column', gap: { xs: 2, sm: 3 } }}>
+            <Autocomplete
+              fullWidth
+              open={searchDropdownOpen}
+              onOpen={() => setSearchDropdownOpen(true)}
+              onClose={() => setSearchDropdownOpen(false)}
+              options={availableUsers}
+              getOptionLabel={(option: any) => {
+                const name = option.name || '';
+                const email = option.email || '';
+                return name && email ? `${name} (${email})` : name || email || 'Unknown User';
+              }}
+              isOptionEqualToValue={(option: any, value: any) => {
+                const optionId = option.user_id || option.id;
+                const valueId = value.user_id || value.id;
+                return optionId === valueId;
+              }}
+              filterOptions={(options, { inputValue }) => {
+                const searchTerm = inputValue.toLowerCase().trim();
+                if (!searchTerm) return [];
+                return options.filter((option: any) => {
+                  const name = (option.name || '').toLowerCase();
+                  const email = (option.email || '').toLowerCase();
+                  return name.includes(searchTerm) || email.includes(searchTerm);
+                });
+              }}
+              onChange={(event, newValue: any) => {
+                if (newValue) {
+                  const userId = newValue.user_id || newValue.id;
+                  if (!selectedUsersForTask.includes(userId)) {
+                    setSelectedUsersForTask([...selectedUsersForTask, userId]);
+                  }
+                  setTaskUserSearchTerm('');
+                  setSearchDropdownOpen(false);
+                }
+              }}
+              inputValue={taskUserSearchTerm}
+              onInputChange={(event, newInputValue) => {
+                setTaskUserSearchTerm(newInputValue);
+                if (newInputValue.trim()) {
+                  setSearchDropdownOpen(true);
+                }
+              }}
+              value={null}
+              loading={loadingUsers}
+              disabled={loadingUsers}
+              renderInput={(params) => (
+                <TextField
+                  {...params}
+                  label="Search by name or email"
+                  placeholder="Search by name or email..."
+                  sx={{
+                    '& .MuiOutlinedInput-root': {
+                      borderRadius: 2,
+                    }
+                  }}
+                />
+              )}
+              noOptionsText={
+                loadingUsers 
+                  ? "Loading users..." 
+                  : taskUserSearchTerm.trim()
+                  ? "No users match your search"
+                  : "Search"
+              }
+            />
             <FormControl fullWidth>
               <InputLabel>Select Users</InputLabel>
               <Select
@@ -972,6 +1070,8 @@ const UserDashboardAutomations: React.FC = () => {
                 )}
               </Select>
             </FormControl>
+
+            
 
             <TextField
               fullWidth

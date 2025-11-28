@@ -48,9 +48,11 @@ export class FirstStepApplicationInchargeService {
       const jobPromises = jobIds.map(jobId => this.getJobById(jobId));
       const results = await Promise.allSettled(jobPromises);
       
+      // Filter to only include active jobs
       const successfulJobs = results
         .filter((result): result is PromiseFulfilledResult<any> => result.status === 'fulfilled')
-        .map(result => result.value.data.job);
+        .map(result => result.value.data.job)
+        .filter((job: any) => job && job.status === 'active'); // Only active jobs
       
       const failedJobs = results
         .filter((result): result is PromiseRejectedResult => result.status === 'rejected')
@@ -244,8 +246,16 @@ export class FirstStepApplicationInchargeService {
       });
 
       if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.message || 'Failed to flag job');
+        let errorMessage = 'Failed to flag job';
+        try {
+          const errorData = await response.json();
+          // Backend sends { error: "message" } format
+          errorMessage = errorData.error || errorData.message || errorMessage;
+        } catch (parseError) {
+          // If response is not valid JSON, use status text
+          errorMessage = response.statusText || errorMessage;
+        }
+        throw new Error(errorMessage);
       }
 
       const data = await response.json();
@@ -278,8 +288,16 @@ export class FirstStepApplicationInchargeService {
       });
 
       if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.message || 'Failed to unflag job');
+        let errorMessage = 'Failed to unflag job';
+        try {
+          const errorData = await response.json();
+          // Backend sends { error: "message" } format
+          errorMessage = errorData.error || errorData.message || errorMessage;
+        } catch (parseError) {
+          // If response is not valid JSON, use status text
+          errorMessage = response.statusText || errorMessage;
+        }
+        throw new Error(errorMessage);
       }
 
       const data = await response.json();
@@ -307,8 +325,14 @@ export class FirstStepApplicationInchargeService {
       });
 
       if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.message || 'Failed to get flagged jobs');
+        let errorMessage = 'Failed to get flagged jobs';
+        try {
+          const errorData = await response.json();
+          errorMessage = errorData.error || errorData.message || errorMessage;
+        } catch (parseError) {
+          errorMessage = response.statusText || errorMessage;
+        }
+        throw new Error(errorMessage);
       }
 
       const data = await response.json();
@@ -343,8 +367,14 @@ export class FirstStepApplicationInchargeService {
       });
 
       if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.message || 'Failed to save job');
+        let errorMessage = 'Failed to save job';
+        try {
+          const errorData = await response.json();
+          errorMessage = errorData.error || errorData.message || errorMessage;
+        } catch (parseError) {
+          errorMessage = response.statusText || errorMessage;
+        }
+        throw new Error(errorMessage);
       }
 
       const data = await response.json();
@@ -377,8 +407,14 @@ export class FirstStepApplicationInchargeService {
       });
 
       if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.message || 'Failed to unsave job');
+        let errorMessage = 'Failed to unsave job';
+        try {
+          const errorData = await response.json();
+          errorMessage = errorData.error || errorData.message || errorMessage;
+        } catch (parseError) {
+          errorMessage = response.statusText || errorMessage;
+        }
+        throw new Error(errorMessage);
       }
 
       const data = await response.json();
@@ -406,8 +442,14 @@ export class FirstStepApplicationInchargeService {
       });
 
       if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.message || 'Failed to get saved jobs');
+        let errorMessage = 'Failed to get saved jobs';
+        try {
+          const errorData = await response.json();
+          errorMessage = errorData.error || errorData.message || errorMessage;
+        } catch (parseError) {
+          errorMessage = response.statusText || errorMessage;
+        }
+        throw new Error(errorMessage);
       }
 
       const data = await response.json();
@@ -442,8 +484,14 @@ export class FirstStepApplicationInchargeService {
       });
 
       if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.message || 'Failed to add job to dashboard');
+        let errorMessage = 'Failed to add job to dashboard';
+        try {
+          const errorData = await response.json();
+          errorMessage = errorData.error || errorData.message || errorMessage;
+        } catch (parseError) {
+          errorMessage = response.statusText || errorMessage;
+        }
+        throw new Error(errorMessage);
       }
 
       const data = await response.json();
@@ -476,8 +524,14 @@ export class FirstStepApplicationInchargeService {
       });
 
       if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.message || 'Failed to remove job from dashboard');
+        let errorMessage = 'Failed to remove job from dashboard';
+        try {
+          const errorData = await response.json();
+          errorMessage = errorData.error || errorData.message || errorMessage;
+        } catch (parseError) {
+          errorMessage = response.statusText || errorMessage;
+        }
+        throw new Error(errorMessage);
       }
 
       const data = await response.json();
@@ -505,8 +559,14 @@ export class FirstStepApplicationInchargeService {
       });
 
       if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.message || 'Failed to get dashboard jobs');
+        let errorMessage = 'Failed to get dashboard jobs';
+        try {
+          const errorData = await response.json();
+          errorMessage = errorData.error || errorData.message || errorMessage;
+        } catch (parseError) {
+          errorMessage = response.statusText || errorMessage;
+        }
+        throw new Error(errorMessage);
       }
 
       const data = await response.json();
@@ -537,8 +597,14 @@ export class FirstStepApplicationInchargeService {
       });
 
       if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.message || 'Failed to fetch jobs applied today');
+        let errorMessage = 'Failed to fetch jobs applied today';
+        try {
+          const errorData = await response.json();
+          errorMessage = errorData.error || errorData.message || errorMessage;
+        } catch (parseError) {
+          errorMessage = response.statusText || errorMessage;
+        }
+        throw new Error(errorMessage);
       }
 
       const data = await response.json();

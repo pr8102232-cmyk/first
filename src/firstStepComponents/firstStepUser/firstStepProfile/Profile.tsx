@@ -33,13 +33,14 @@ import {
   FileText,
   Phone,
   Home,
+  FolderKanban,
 } from 'lucide-react';
 import { useSelector } from 'react-redux';
 import { useAuth0 } from '@auth0/auth0-react';
 import { getProfiles } from '../../../firstStepServices/firstStepProfileService';
 import type { ProfileData } from '../../../firstStepServices/firstStepProfileService';
 
-const StyledCard = styled(Card)(({ theme }) => ({
+const StyledCard = styled(Card)(() => ({
   borderRadius: 12,
   background: 'linear-gradient(135deg, #ffffff 0%, #f8fafc 100%)',
   border: '1px solid rgba(226, 232, 240, 0.8)',
@@ -88,8 +89,9 @@ const Profile: React.FC = () => {
   const [profilesError, setProfilesError] = useState<string | null>(null);
   
   // Get user data from Redux
-  const backendUser = useSelector((state: any) => state.userInformation?.user);
-  const directPremiumSubscription = useSelector((state: any) => state.userInformation?.premiumSubscription);
+  const userInformation = useSelector((state: any) => state.userInformation);
+  const backendUser = userInformation?.user;
+  const directPremiumSubscription = userInformation?.premiumSubscription;
   
   // Check if user has premium subscription
   const isPremiumUser = ['Premium Plan', 'Elite', 'Essentials', 'Premium'].includes(directPremiumSubscription?.type);
@@ -99,6 +101,11 @@ const Profile: React.FC = () => {
   const userEmail = backendUser?.email || auth0User?.email || 'user@example.com';
   const userPicture = backendUser?.avatar || backendUser?.picture || auth0User?.picture || auth0User?.avatar;
 
+  // Helper function to get userId
+  const getUserId = () => {
+    return backendUser?.user_id || backendUser?.id || backendUser?.sub || auth0User?.sub;
+  };
+
   // Form state
   const [profileData, setProfileData] = useState({
     fullName: '',
@@ -107,6 +114,7 @@ const Profile: React.FC = () => {
     collegeName: '',
     linkedin: '',
     github: '',
+    personalProjects: '',
     jobExperience: [
       {
         id: 1,
@@ -124,7 +132,7 @@ const Profile: React.FC = () => {
       try {
         setIsLoading(true);
         
-        const userId = backendUser?.user_id || backendUser?.id || backendUser?.sub || auth0User?.sub;
+        const userId = getUserId();
         
         if (!userId) {
           setIsLoading(false);
@@ -133,7 +141,6 @@ const Profile: React.FC = () => {
         }
         
         try {
-          console.log('🔄 Profile: Fetching personal profile from Personal_profile collection for:', userId);
           const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
           const response = await fetch(`${API_BASE_URL}/firstStep/personal-profile/get`, {
             method: 'POST',
@@ -151,7 +158,6 @@ const Profile: React.FC = () => {
           const profile = result.profile;
           
           if (profile) {
-            console.log('✅ Profile: Fetched personal profile:', profile);
             setProfileData({
               fullName: profile.fullName || '',
               address: profile.address || '',
@@ -159,6 +165,7 @@ const Profile: React.FC = () => {
               collegeName: profile.collegeName || '',
               linkedin: profile.linkedin || '',
               github: profile.github || '',
+              personalProjects: profile.personalProjects || '',
               jobExperience: profile.jobExperience && profile.jobExperience.length > 0 
                 ? profile.jobExperience.map((job: any, index: number) => ({
                     id: job.id || Date.now() + index,
@@ -184,19 +191,17 @@ const Profile: React.FC = () => {
               profile.collegeName || 
               profile.linkedin || 
               profile.github || 
+              profile.personalProjects ||
               (profile.jobExperience && profile.jobExperience.length > 0 && profile.jobExperience[0].companyName)
             );
             setIsEditing(!hasData);
           } else {
-            console.log('ℹ️ Profile: No personal profile found, starting in edit mode');
             setIsEditing(true);
           }
         } catch (error) {
-          console.warn('⚠️ Profile: Failed to fetch personal profile, starting in edit mode:', error);
           setIsEditing(true);
         }
       } catch (error) {
-        console.error('Error loading profile data:', error);
         setIsEditing(true);
       } finally {
         setIsLoading(false);
@@ -211,7 +216,7 @@ const Profile: React.FC = () => {
     }
   }, [backendUser, auth0User]);
 
-  const handleTabChange = (event: React.SyntheticEvent, newValue: number) => {
+  const handleTabChange = (_event: React.SyntheticEvent, newValue: number) => {
     setTabValue(newValue);
     
     // Fetch profiles when Resume Engine Profile tab is selected
@@ -222,23 +227,19 @@ const Profile: React.FC = () => {
   
   // Fetch profiles created by Application Incharge
   const fetchResumeProfiles = async () => {
-    const userId = backendUser?.user_id || backendUser?.id || backendUser?.sub || auth0User?.sub;
+    const userId = getUserId();
     
     if (!userId) {
-      console.log('⚠️ Profile: User ID not available for fetching profiles');
       return;
     }
     
     try {
       setIsLoadingProfiles(true);
       setProfilesError(null);
-      console.log('🔄 Profile: Fetching resume profiles for user:', userId);
       
       const profiles = await getProfiles(userId);
-      console.log('✅ Profile: Fetched profiles:', profiles);
       setResumeProfiles(profiles || []);
     } catch (error: any) {
-      console.error('❌ Profile: Error fetching profiles:', error);
       setProfilesError(error.message || 'Failed to load profiles');
       setResumeProfiles([]);
     } finally {
@@ -248,7 +249,7 @@ const Profile: React.FC = () => {
 
   // Fetch profiles when Resume Engine Profile tab is active on mount
   useEffect(() => {
-    if (tabValue === 1 && (backendUser?.user_id || backendUser?.id || backendUser?.sub || auth0User?.sub)) {
+    if (tabValue === 1 && getUserId()) {
       fetchResumeProfiles();
     }
   }, [tabValue, backendUser?.user_id, backendUser?.id, backendUser?.sub, auth0User?.sub]);
@@ -297,7 +298,7 @@ const Profile: React.FC = () => {
     setSaveSuccess(false);
     
     try {
-      const userId = backendUser?.user_id || backendUser?.id || backendUser?.sub || auth0User?.sub;
+      const userId = getUserId();
       
       if (!userId) {
         throw new Error('User ID not available');
@@ -319,6 +320,7 @@ const Profile: React.FC = () => {
           collegeName: profileData.collegeName || undefined,
           linkedin: profileData.linkedin || undefined,
           github: profileData.github || undefined,
+          personalProjects: profileData.personalProjects || undefined,
           jobExperience: profileData.jobExperience || undefined
         }),
       });
@@ -328,8 +330,7 @@ const Profile: React.FC = () => {
         throw new Error(errorData.error?.message || errorData.message || 'Failed to save profile');
       }
 
-      const result = await response.json();
-      console.log('✅ Profile saved successfully:', result);
+      await response.json();
       
       setSaveSuccess(true);
       setTimeout(() => setSaveSuccess(false), 3000);
@@ -337,7 +338,6 @@ const Profile: React.FC = () => {
       // Reload profile data from Personal_profile collection to ensure UI is in sync
       if (userId) {
         try {
-          console.log('🔄 Profile: Reloading data after save');
           const reloadResponse = await fetch(`${API_BASE_URL}/firstStep/personal-profile/get`, {
             method: 'POST',
             headers: {
@@ -358,6 +358,7 @@ const Profile: React.FC = () => {
                 collegeName: profile.collegeName || '',
                 linkedin: profile.linkedin || '',
                 github: profile.github || '',
+                personalProjects: profile.personalProjects || '',
                 jobExperience: profile.jobExperience && profile.jobExperience.length > 0 
                   ? profile.jobExperience.map((job: any, index: number) => ({
                       id: job.id || Date.now() + index,
@@ -374,18 +375,16 @@ const Profile: React.FC = () => {
                       description: ''
                     }]
               });
-              console.log('✅ Profile: Data reloaded after save');
             }
           }
         } catch (reloadError) {
-          console.warn('⚠️ Profile: Failed to reload data after save:', reloadError);
+          // Silently handle reload error
         }
       }
       
       // Exit edit mode after successful save
       setIsEditing(false);
     } catch (error: any) {
-      console.error('Error saving profile:', error);
       alert(error.message || 'Failed to save profile. Please try again.');
     } finally {
       setIsSaving(false);
@@ -755,6 +754,80 @@ const Profile: React.FC = () => {
                   </Grid>
                 )}
 
+                {/* Personal Projects Section - Available for all users */}
+                {!isLoading && (
+                  <Box sx={{ mt: { xs: 4, sm: 6 } }}>
+                    <Typography
+                      variant="h5"
+                      sx={{
+                        fontFamily: "Rotunda Regular, sans-serif",
+                        color: theme.palette.primary.main,
+                        fontWeight: 700,
+                        mb: { xs: 2, sm: 3 },
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: { xs: 0.5, sm: 1 },
+                        fontSize: { xs: '1.25rem', sm: '1.5rem', md: '1.75rem' }
+                      }}
+                    >
+                      <FolderKanban size={24} />
+                      Personal Projects(Optional)
+                     
+                    </Typography>
+
+                    <Card
+                      sx={{
+                        p: { xs: 2, sm: 3 },
+                        border: '1px solid',
+                        borderColor: 'divider',
+                        borderRadius: 2,
+                      }}
+                    >
+                      <TextField
+                        fullWidth
+                        label="Personal Projects"
+                        value={profileData.personalProjects}
+                        onChange={(e) => handleInputChange('personalProjects', e.target.value)}
+                        multiline
+                        rows={6}
+                        placeholder="Describe your personal projects, side projects, or portfolio work..."
+                        disabled={!isEditing}
+                        InputProps={{
+                          startAdornment: (
+                            <Box 
+                              sx={{ 
+                                mr: 1, 
+                                mt: 1.5, 
+                                display: 'flex', 
+                                alignItems: 'flex-start',
+                                alignSelf: 'flex-start'
+                              }}
+                            >
+                              <FolderKanban size={20} color={theme.palette.text.secondary} />
+                            </Box>
+                          ),
+                        }}
+                        sx={{
+                          '& .MuiOutlinedInput-root': {
+                            borderRadius: 2,
+                            alignItems: 'flex-start',
+                            fontSize: { xs: '0.875rem', sm: '1rem' },
+                            '& textarea': {
+                              paddingTop: '14px',
+                            }
+                          },
+                          '& .MuiInputBase-inputMultiline': {
+                            paddingTop: '14px',
+                          },
+                          '& .MuiInputLabel-root': {
+                            fontSize: { xs: '0.875rem', sm: '1rem' }
+                          }
+                        }}
+                      />
+                    </Card>
+                  </Box>
+                )}
+
                 {/* Job Experience Section - Available for all users */}
                 {!isLoading && (
                   <Box sx={{ mt: { xs: 4, sm: 6 } }}>
@@ -906,8 +979,7 @@ const Profile: React.FC = () => {
                           </Grid>
 
                           {/* Description / Points */}
-                          {/* @ts-expect-error - Grid item prop works at runtime in MUI v7 */}
-                          <Grid item xs={12}>
+                          <Box sx={{ width: '100%' }}>
                             <TextField
                               fullWidth
                               label="Points / Description"
@@ -921,7 +993,7 @@ const Profile: React.FC = () => {
                                 startAdornment: (
                                   <Box 
                                     sx={{ 
-                                      mr: { xs: 1, sm: 100 }, 
+                                      mr: 1, 
                                       mt: 1.5, 
                                       display: 'flex', 
                                       alignItems: 'flex-start',
@@ -949,7 +1021,7 @@ const Profile: React.FC = () => {
                                 }
                               }}
                             />
-                          </Grid>
+                          </Box>
                         </Grid>
                       </Card>
                     ))}
@@ -1401,7 +1473,6 @@ const Profile: React.FC = () => {
                             startIcon={<Edit size={18} />}
                             onClick={() => {
                               // Simple action - can be extended later
-                              console.log('Request edit for profile:', profile.profileType);
                               alert(`Edit request for "${profile.profileType}" profile has been sent to your Application Incharge.`);
                             }}
                             sx={{

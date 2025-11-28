@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { uploadResumeComplete } from '../../../firstStepServices/firstStepResumeService';
 import { addUserResponse } from '../../../firstStepServices/firstStepResponseService';
+import { uploadSubmissions } from '../../../firstStepServices/firstStepSubmissionService';
 import {
   Box,
   Typography,
@@ -111,6 +112,12 @@ const AdminDashboard: React.FC = () => {
         color: 'white',
         fontWeight: 600
       };
+    } else if (lowerSub.includes('elite')) {
+      return {
+        backgroundColor: '#8b5cf6', // Purple
+        color: 'white',
+        fontWeight: 600
+      };
     } else if (lowerSub.includes('essentials')) {
       return {
         backgroundColor: '#3b82f6', // Blue
@@ -124,13 +131,12 @@ const AdminDashboard: React.FC = () => {
         fontWeight: 500
       };
     } else {
-      if (lowerSub.includes('li')) {
+      // Default styling for Free or unknown plans
       return {
         backgroundColor: '#6b7280', // Gray
-          color: 'white',
-          fontWeight: 500
-        };
-      }
+        color: 'white',
+        fontWeight: 500
+      };
     }
   };
   
@@ -187,6 +193,19 @@ const AdminDashboard: React.FC = () => {
     jobIds: ''
   });
 
+  // Add Submissions form state
+  const [isAddSubmissionsModalOpen, setIsAddSubmissionsModalOpen] = useState(false);
+  const [newSubmission, setNewSubmission] = useState({
+    candidateId: '',
+    notes: '',
+    files: [] as File[]
+  });
+  const [isUploadingSubmissions, setIsUploadingSubmissions] = useState(false);
+  const [submissionUploadProgress, setSubmissionUploadProgress] = useState({
+    completed: 0,
+    total: 0
+  });
+
   // Notification state
   const [notification, setNotification] = useState({
     open: false,
@@ -207,6 +226,7 @@ const AdminDashboard: React.FC = () => {
     userAvatar: string;
     jobsAppliedToday: number;
     target: number;
+    subscriptionType?: string;
   }
   const [jobsAppliedTodayData, setJobsAppliedTodayData] = useState<UserJobCount[]>([]);
   const [jobsAppliedTodayLoading, setJobsAppliedTodayLoading] = useState(false);
@@ -526,6 +546,187 @@ const AdminDashboard: React.FC = () => {
       file: null
     });
     setUploadProgress(0);
+  };
+
+  const handleAddSubmissions = () => {
+    // Only open modal if a candidate is selected
+    if (!selectedCandidateId) {
+      setNotification({
+        open: true,
+        message: 'Please select a candidate first',
+        severity: 'warning'
+      });
+      return;
+    }
+    
+    setIsAddSubmissionsModalOpen(true);
+    // Reset form
+    setNewSubmission({
+      candidateId: selectedCandidateId.toString(),
+      notes: '',
+      files: []
+    });
+  };
+
+  const handleCloseAddSubmissionsModal = () => {
+    setIsAddSubmissionsModalOpen(false);
+    setNewSubmission({
+      candidateId: '',
+      notes: '',
+      files: []
+    });
+    setIsUploadingSubmissions(false);
+    setSubmissionUploadProgress({ completed: 0, total: 0 });
+  };
+
+  const handleSubmissionCandidateChange = (candidateId: string) => {
+    setNewSubmission(prev => ({
+      ...prev,
+      candidateId
+    }));
+  };
+
+  const handleSubmissionNotesChange = (notes: string) => {
+    setNewSubmission(prev => ({
+      ...prev,
+      notes
+    }));
+  };
+
+  const handleSubmissionFilesUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(event.target.files || []);
+    if (files.length > 0) {
+      // Validate file types (PNG/JPG only)
+      const allowedTypes = ['image/png', 'image/jpeg', 'image/jpg'];
+      const invalidFiles = files.filter(file => !allowedTypes.includes(file.type));
+      
+      if (invalidFiles.length > 0) {
+        setNotification({
+          open: true,
+          message: 'Please upload only PNG, JPG, or JPEG files',
+          severity: 'error'
+        });
+        return;
+      }
+
+      // Validate file sizes (10MB per file)
+      const maxSize = 10 * 1024 * 1024; // 10MB
+      const oversizedFiles = files.filter(file => file.size > maxSize);
+      
+      if (oversizedFiles.length > 0) {
+        setNotification({
+          open: true,
+          message: 'File size must be less than 10MB per file',
+          severity: 'error'
+        });
+        return;
+      }
+
+      // Check total file count after adding new files (1-25 files required)
+      const totalFiles = newSubmission.files.length + files.length;
+      
+      // Check if total files exceed maximum
+      if (totalFiles > 25) {
+        setNotification({
+          open: true,
+          message: 'Maximum 25 files allowed. Please select fewer files.',
+          severity: 'error'
+        });
+        // Reset the input
+        event.target.value = '';
+        return;
+      }
+
+      setNewSubmission(prev => ({
+        ...prev,
+        files: [...prev.files, ...files]
+      }));
+    }
+  };
+
+  const handleRemoveSubmissionFile = (index: number) => {
+    setNewSubmission(prev => ({
+      ...prev,
+      files: prev.files.filter((_, i) => i !== index)
+    }));
+  };
+
+  const handleAddSubmissionsSubmit = async () => {
+    // Validate form
+    if (!newSubmission.candidateId) {
+      setNotification({
+        open: true,
+        message: 'Please select a user',
+        severity: 'error'
+      });
+      return;
+    }
+
+    // Validate file count (1-25 files required)
+    if (newSubmission.files.length < 1) {
+      setNotification({
+        open: true,
+        message: 'Please upload at least 1 screenshot (minimum 1, maximum 25)',
+        severity: 'error'
+      });
+      return;
+    }
+
+    if (newSubmission.files.length > 25) {
+      setNotification({
+        open: true,
+        message: 'Maximum 25 files allowed. Please remove some files.',
+        severity: 'error'
+      });
+      return;
+    }
+
+    // Get the current user ID (Application Incharge)
+    const currentUserId = backendUser?.user_id || backendUser?.id || 'auth0|68bb21fe7636702154e68483';
+    
+    try {
+      setIsUploadingSubmissions(true);
+      setSubmissionUploadProgress({ completed: 0, total: newSubmission.files.length });
+      
+      // Upload submissions to backend
+      const result = await uploadSubmissions(
+        newSubmission.files,
+        newSubmission.candidateId,
+        currentUserId,
+        newSubmission.notes || undefined
+      );
+
+      if (result.success) {
+        setSubmissionUploadProgress({ completed: result.uploaded || 0, total: result.total || 0 });
+        setNotification({
+          open: true,
+          message: result.errors && result.errors.length > 0
+            ? `Uploaded ${result.uploaded} of ${result.total} submission(s). Some files failed.`
+            : `Successfully uploaded ${result.uploaded} submission(s)!`,
+          severity: result.errors && result.errors.length > 0 ? 'warning' : 'success'
+        });
+        
+        // Close modal after a short delay
+        setTimeout(() => {
+          handleCloseAddSubmissionsModal();
+        }, 1000);
+      } else {
+        setNotification({
+          open: true,
+          message: result.error || 'Failed to upload submissions',
+          severity: 'error'
+        });
+        setIsUploadingSubmissions(false);
+      }
+    } catch (error) {
+      console.error('Error uploading submissions:', error);
+      setNotification({
+        open: true,
+        message: 'Upload process failed. Please try again.',
+        severity: 'error'
+      });
+      setIsUploadingSubmissions(false);
+    }
   };
 
   const handleCloseAddResponseModal = () => {
@@ -1046,36 +1247,8 @@ const AdminDashboard: React.FC = () => {
                   fontSize: { xs: '0.8rem', sm: '0.9rem' }
                 }}
               />
-              <Button 
-                variant="contained" 
-                startIcon={<Activity size={16} />}
-                sx={{
-                  background: theme.palette.secondary.main,
-                  fontSize: { xs: '0.8rem', sm: '0.875rem' },
-                  px: { xs: 2, sm: 3 },
-                  py: { xs: 0.75, sm: 1 },
-                  '&:hover': { background: theme.palette.secondary.dark }
-                }}
-              >
-                Update Profile
-              </Button>
-              <Button 
-                variant="outlined" 
-                startIcon={<Award size={16} />}
-                sx={{
-                  borderColor: theme.palette.secondary.main,
-                  color: theme.palette.secondary.main,
-                  fontSize: { xs: '0.8rem', sm: '0.875rem' },
-                  px: { xs: 2, sm: 3 },
-                  py: { xs: 0.75, sm: 1 },
-                  '&:hover': { 
-                    borderColor: theme.palette.secondary.dark,
-                    background: `${theme.palette.secondary.main}10`
-                  }
-                }}
-              >
-                View Achievements
-              </Button>
+            
+             
             </Box>
           </Box>
         </Box>
@@ -1149,9 +1322,12 @@ const AdminDashboard: React.FC = () => {
             gap: { xs: 1.5, sm: 2 } 
           }}>
             {jobsAppliedTodayData.map((user) => {
-              const percentage = Math.min((user.jobsAppliedToday / user.target) * 100, 100);
-              const isOnTrack = user.jobsAppliedToday >= user.target;
-              const isWarning = user.jobsAppliedToday < user.target && user.jobsAppliedToday >= user.target * 0.5;
+              // Handle division by zero for users with no daily limit (Free/Normal plans)
+              const percentage = user.target > 0 
+                ? Math.min((user.jobsAppliedToday / user.target) * 100, 100)
+                : 0;
+              const isOnTrack = user.target > 0 && user.jobsAppliedToday >= user.target;
+              const isWarning = user.target > 0 && user.jobsAppliedToday < user.target && user.jobsAppliedToday >= user.target * 0.5;
 
               return (
                 <Box
@@ -1217,33 +1393,47 @@ const AdminDashboard: React.FC = () => {
                           color: '#10b981'
                         }}
                       >
-                        {user.jobsAppliedToday} / {user.target}
+                        {user.jobsAppliedToday} / {user.target > 0 ? user.target : 'N/A'}
                       </Typography>
+                      {user.subscriptionType && (
+                        <Chip
+                          label={user.subscriptionType}
+                          size="small"
+                          sx={{
+                            ...getSubscriptionChipStyle(user.subscriptionType),
+                            fontSize: { xs: '0.65rem', sm: '0.7rem' },
+                            height: { xs: 20, sm: 22 }
+                          }}
+                        />
+                      )}
+                    </Box>
+                    {user.target > 0 ? (
+                      <LinearProgress 
+                        variant="determinate" 
+                        value={percentage}
+                        sx={{
+                          height: 6,
+                          borderRadius: 3,
+                          backgroundColor: theme.palette.grey[200],
+                          '& .MuiLinearProgress-bar': {
+                            borderRadius: 3,
+                            backgroundColor: isOnTrack ? '#10b981' : isWarning ? '#f59e0b' : '#ef4444',
+                            transition: 'all 0.3s ease'
+                          }
+                        }}
+                      />
+                    ) : (
                       <Typography 
-                        variant="body2" 
+                        variant="caption" 
                         sx={{ 
                           color: theme.palette.text.secondary,
-                          fontSize: { xs: '0.875rem', sm: '1rem' },
-                          fontWeight: 500
+                          fontSize: { xs: '0.7rem', sm: '0.75rem' },
+                          fontStyle: 'italic'
                         }}
                       >
-                        
+                        No daily limit for this plan
                       </Typography>
-                    </Box>
-                    <LinearProgress 
-                      variant="determinate" 
-                      value={percentage}
-                      sx={{
-                        height: 6,
-                        borderRadius: 3,
-                        backgroundColor: theme.palette.grey[200],
-                        '& .MuiLinearProgress-bar': {
-                          borderRadius: 3,
-                          backgroundColor: '#10b981',
-                          transition: 'all 0.3s ease'
-                        }
-                      }}
-                    />
+                    )}
                   </Box>
 
                  
@@ -1735,6 +1925,63 @@ const AdminDashboard: React.FC = () => {
               </Typography>
             </Box>
           </StyledCard>
+
+          {/* Add Submissions Tile */}
+          <StyledCard 
+            sx={{ 
+              p: { xs: 2, sm: 3, md: 4 }, 
+              textAlign: 'center', 
+              cursor: 'pointer',
+              background: 'linear-gradient(135deg, #ffffff 0%, #f8fafc 100%)',
+              border: `2px solid #8b5cf6`,
+              transition: 'all 0.4s cubic-bezier(0.4, 0, 0.2, 1)',
+              '&:hover': {
+                transform: 'translateY(-8px) scale(1.02)',
+                boxShadow: '0 20px 60px rgba(0, 0, 0, 0.15)',
+                borderColor: '#7c3aed',
+              }
+            }}
+            onClick={handleAddSubmissions}
+          >
+            <Box sx={{ position: 'relative', zIndex: 2 }}>
+              <Box sx={{ 
+                width: { xs: 60, sm: 70, md: 80 }, 
+                height: { xs: 60, sm: 70, md: 80 }, 
+                borderRadius: '50%', 
+                background: 'linear-gradient(135deg, #8b5cf6, #7c3aed)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                mx: 'auto',
+                mb: { xs: 2, md: 3 },
+                boxShadow: '0 8px 30px rgba(0, 0, 0, 0.12)'
+              }}>
+                <FileText size={24} style={{ width: 24, height: 24 }} color="white" />
+              </Box>
+              <Typography 
+                variant="h5" 
+                sx={{
+                  fontFamily: "Rotunda Regular, sans-serif",
+                  fontWeight: 700, 
+                  mb: { xs: 1, md: 2 },
+                  color: '#8b5cf6',
+                  fontSize: { xs: '1.1rem', sm: '1.25rem', md: '1.5rem' }
+                }}
+              >
+                Add Submissions
+              </Typography>
+              <Typography 
+                variant="body1" 
+                color="text.secondary" 
+                sx={{ 
+                  fontWeight: 500,
+                  fontSize: { xs: '0.875rem', sm: '1rem' }
+                }}
+              >
+                Upload submission proof screenshots
+              </Typography>
+            </Box>
+          </StyledCard>
         </Box>
       </StyledCard>
 
@@ -2220,6 +2467,258 @@ const AdminDashboard: React.FC = () => {
             }}
           >
             {isUploading ? 'Uploading...' : 'Upload Resumes'}
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      {/* Add Submissions Modal */}
+      <Dialog 
+        open={isAddSubmissionsModalOpen} 
+        onClose={handleCloseAddSubmissionsModal}
+        maxWidth="md"
+        fullWidth
+        PaperProps={{
+          sx: {
+            borderRadius: 3,
+            boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)',
+            m: { xs: 2, sm: 4 },
+            maxHeight: { xs: '90vh', sm: 'auto' }
+          }
+        }}
+      >
+        <DialogTitle sx={{ 
+          fontFamily: "Rotunda Regular, sans-serif",
+          fontWeight: 700,
+          color: theme.palette.primary.main,
+          pb: 2,
+          fontSize: { xs: '1.1rem', sm: '1.25rem', md: '1.5rem' },
+          px: { xs: 2, sm: 3 },
+          pt: { xs: 2, sm: 3 }
+        }}>
+          Add Submissions
+        </DialogTitle>
+        <DialogContent sx={{ px: { xs: 2, sm: 3 }, pb: { xs: 2, sm: 3 } }}>
+          <Box sx={{ mt: { xs: 1, sm: 2 }, display: 'flex', flexDirection: 'column', gap: { xs: 2, sm: 3 } }}>
+            {/* User Selection */}
+            <FormControl fullWidth>
+              <InputLabel sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>Select User ⚠ Required</InputLabel>
+              <Select
+                value={newSubmission.candidateId}
+                label="Select User ⚠ Required"
+                onChange={(e) => handleSubmissionCandidateChange(e.target.value)}
+                sx={{
+                  '& .MuiOutlinedInput-root': {
+                    borderRadius: 2,
+                  }
+                }}
+              >
+                {users.map((candidate: any) => (
+                  <MenuItem key={candidate.id} value={candidate.id.toString()}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, width: '100%' }}>
+                      <Avatar src={candidate.avatar} sx={{ width: 32, height: 32 }} />
+                      <Box sx={{ flexGrow: 1 }}>
+                        <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                          {candidate.name}
+                        </Typography>
+                        <Typography variant="caption" color="text.secondary">
+                          {candidate.email}
+                        </Typography>
+                      </Box>
+                    </Box>
+                  </MenuItem>
+                ))}
+              </Select>
+            </FormControl>
+
+            {/* Upload Screenshots */}
+            <Box>
+              <Typography 
+                variant="body2" 
+                sx={{ 
+                  mb: 1, 
+                  fontWeight: 600, 
+                  color: theme.palette.text.primary,
+                  fontSize: { xs: '0.875rem', sm: '1rem' }
+                }}
+              >
+                Select Screenshots (PNG/JPG) ⚠ Required (1-25 files)
+              </Typography>
+              <input
+                type="file"
+                accept=".png,.jpg,.jpeg"
+                multiple
+                onChange={handleSubmissionFilesUpload}
+                style={{ display: 'none' }}
+                id="submission-files-upload"
+              />
+              <label htmlFor="submission-files-upload" style={{ width: '100%', display: 'block' }}>
+                <Button
+                  variant="outlined"
+                  component="span"
+                  startIcon={<Upload size={18} />}
+                  sx={{
+                    borderColor: theme.palette.grey[400],
+                    color: theme.palette.text.primary,
+                    '&:hover': {
+                      borderColor: theme.palette.primary.main,
+                      backgroundColor: theme.palette.primary.light + '10'
+                    },
+                    borderRadius: 2,
+                    px: { xs: 2, sm: 3 },
+                    py: { xs: 0.75, sm: 1 },
+                    fontSize: { xs: '0.8rem', sm: '0.875rem' },
+                    fontWeight: 600,
+                    transition: 'all 0.2s ease-in-out',
+                    width: { xs: '100%', sm: 'auto' }
+                  }}
+                >
+                  Select Screenshots
+                </Button>
+              </label>
+              {newSubmission.files.length > 0 && (
+                <Box sx={{ mt: 2 }}>
+                  <Typography 
+                    variant="caption" 
+                    color={newSubmission.files.length < 1 || newSubmission.files.length > 25 ? 'error' : 'text.secondary'} 
+                    sx={{ mb: 1, display: 'block', fontWeight: newSubmission.files.length < 1 || newSubmission.files.length > 25 ? 600 : 400 }}
+                  >
+                    {newSubmission.files.length} file(s) selected {newSubmission.files.length < 1 ? '(Minimum 1 required)' : newSubmission.files.length > 25 ? '(Maximum 25 allowed)' : ''}
+                  </Typography>
+                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, maxHeight: 200, overflowY: 'auto' }}>
+                    {newSubmission.files.map((file, index) => (
+                      <Box 
+                        key={index}
+                        sx={{ 
+                          p: { xs: 1, sm: 1.5 }, 
+                          backgroundColor: theme.palette.grey[50], 
+                          borderRadius: 2,
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          gap: 2
+                        }}
+                      >
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flex: 1, minWidth: 0 }}>
+                          <FileText size={16} color={theme.palette.text.secondary} />
+                          <Typography 
+                            variant="body2" 
+                            sx={{ 
+                              fontWeight: 500,
+                              fontSize: { xs: '0.8rem', sm: '0.875rem' },
+                              wordBreak: 'break-word',
+                              flex: 1
+                            }}
+                          >
+                            {file.name}
+                          </Typography>
+                          <Typography 
+                            variant="caption" 
+                            color="text.secondary"
+                            sx={{ fontSize: { xs: '0.7rem', sm: '0.75rem' }, ml: 'auto' }}
+                          >
+                            {(file.size / 1024 / 1024).toFixed(2)} MB
+                          </Typography>
+                        </Box>
+                        <IconButton
+                          size="small"
+                          onClick={() => handleRemoveSubmissionFile(index)}
+                          sx={{ color: theme.palette.error.main }}
+                        >
+                          <X size={16} />
+                        </IconButton>
+                      </Box>
+                    ))}
+                  </Box>
+                </Box>
+              )}
+            </Box>
+
+            {/* Notes (optional) */}
+            <TextField
+              fullWidth
+              label="Notes (optional)"
+              placeholder="Add any notes about these submissions..."
+              value={newSubmission.notes}
+              onChange={(e) => handleSubmissionNotesChange(e.target.value)}
+              multiline
+              rows={3}
+              sx={{
+                '& .MuiOutlinedInput-root': {
+                  borderRadius: 2,
+                },
+                '& .MuiInputLabel-root': {
+                  fontSize: { xs: '0.875rem', sm: '1rem' }
+                },
+                '& .MuiInputBase-input': {
+                  fontSize: { xs: '0.875rem', sm: '1rem' }
+                }
+              }}
+            />
+
+            {/* Upload Progress */}
+            {isUploadingSubmissions && (
+              <Box>
+                <Typography variant="body2" sx={{ mb: 1 }}>
+                  Uploading submissions...
+                </Typography>
+                <Typography variant="caption" sx={{ mb: 1, display: 'block' }}>
+                  {submissionUploadProgress.completed} of {submissionUploadProgress.total} files uploaded
+                </Typography>
+                <LinearProgress 
+                  variant="determinate" 
+                  value={submissionUploadProgress.total > 0 ? (submissionUploadProgress.completed / submissionUploadProgress.total) * 100 : 0} 
+                />
+              </Box>
+            )}
+          </Box>
+        </DialogContent>
+        <DialogActions sx={{ 
+          p: { xs: 2, sm: 3 }, 
+          pt: { xs: 1, sm: 1 }, 
+          gap: { xs: 1, sm: 2 },
+          flexDirection: { xs: 'column', sm: 'row' }
+        }}>
+          <Button 
+            onClick={handleCloseAddSubmissionsModal}
+            disabled={isUploadingSubmissions}
+            sx={{ 
+              color: theme.palette.text.secondary,
+              fontWeight: 600,
+              borderRadius: 2,
+              fontSize: { xs: '0.8rem', sm: '0.875rem' },
+              px: { xs: 2, sm: 3 },
+              py: { xs: 0.75, sm: 1 },
+              width: { xs: '100%', sm: 'auto' }
+            }}
+          >
+            Cancel
+          </Button>
+          <Button 
+            onClick={handleAddSubmissionsSubmit}
+            variant="contained"
+            disabled={isUploadingSubmissions || newSubmission.files.length < 1 || newSubmission.files.length > 25 || !newSubmission.candidateId}
+            startIcon={isUploadingSubmissions ? <CircularProgress size={16} color="inherit" /> : <Upload size={16} />}
+            sx={{
+              background: '#8b5cf6',
+              '&:hover': { 
+                background: '#7c3aed',
+                transform: 'translateY(-1px)',
+                boxShadow: '0 4px 12px rgba(0, 0, 0, 0.15)'
+              },
+              '&:disabled': {
+                background: theme.palette.grey[300],
+                color: theme.palette.grey[500]
+              },
+              px: { xs: 2, sm: 3 },
+              py: { xs: 0.75, sm: 1 },
+              fontWeight: 600,
+              borderRadius: 2,
+              fontSize: { xs: '0.8rem', sm: '0.875rem' },
+              transition: 'all 0.2s ease-in-out',
+              width: { xs: '100%', sm: 'auto' }
+            }}
+          >
+            {isUploadingSubmissions ? 'Uploading...' : 'Upload Submissions'}
           </Button>
         </DialogActions>
       </Dialog>

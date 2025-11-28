@@ -1,25 +1,30 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Box, Typography, Button, useTheme, Tooltip, Dialog, DialogContent, IconButton } from '@mui/material';
+import { Box, Typography, Button, useTheme, Tooltip, Dialog, DialogContent, IconButton, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Paper, CircularProgress, Alert, DialogTitle } from '@mui/material';
 import { 
   FileText,
   Briefcase,
   Calendar,
-  Users,
   Share2,
   MessageCircle,
   Crown,
   X,
   Lock,
-  Zap
+  Zap,
+  Image,
+  Eye,
+  Download
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { connect } from 'react-redux';
+import { useAuth0 } from '@auth0/auth0-react';
 import Responses from './firstStepResponses/Responses';
+import { getUserSubmissions, downloadSubmission, type SubmissionRecord } from '../../../firstStepServices/firstStepSubmissionService';
+import { getUserById } from '../../../firstStepServices/firstStepUserInfoService';
 
 // Mock Interview & LinkedIn Workshop form configuration
 const MOCK_INTERVIEW_FORM = {
-  url: 'https://forms.firststepjob.com/FirstStep/form/AppointmentBookingForm/formperma/2XyA0ykuOL-N-fCvGTsIV4LXCr3PMMS3pHH-f-ilHtY',
-  formPerma: '2XyA0ykuOL-N-fCvGTsIV4LXCr3PMMS3pHH-f-ilHtY'
+  url: 'https://forms.firststepjob.com/FirstStep/form/CopyMockInterviewLinkedInWorkshop/formperma/gkM2s7R9Cr3JdUaR7tPsY4p5pZah0EVsRD5HtU8Wruo',
+  formPerma: 'gkM2s7R9Cr3JdUaR7tPsY4p5pZah0EVsRD5HtU8Wruo'
 };
 
 const QuickActions: React.FC = (props: any) => {
@@ -40,13 +45,41 @@ const QuickActions: React.FC = (props: any) => {
   
   // State for Zoho form modal
   const [showZohoForm, setShowZohoForm] = useState(false);
+  const [contactFormUrl, setContactFormUrl] = useState<string>(
+    'https://forms.firststepjob.com/FirstStep/form/FirstStepContactSupport/formperma/IdtmFfJnWH4G-dpSy8eoFPCjWKgn_e5Javb4IjCnyIk'
+  );
+  const contactFormBackupUrl = 'https://zfrmz.in/gQR8a8WvzvuoIZq6C46K';
+  const contactFormIframeRef = useRef<HTMLIFrameElement>(null);
   
   // State for Mock Interview & LinkedIn Workshop form modal
   const [showMockInterviewLinkedInForm, setShowMockInterviewLinkedInForm] = useState(false);
+  const [mockInterviewFormUrl, setMockInterviewFormUrl] = useState<string>(
+    'https://forms.firststepjob.com/FirstStep/form/CopyMockInterviewLinkedInWorkshop/formperma/gkM2s7R9Cr3JdUaR7tPsY4p5pZah0EVsRD5HtU8Wruo'
+  );
+  const mockInterviewFormBackupUrl = 'https://zfrmz.in/uKZAURfZuXZRs9cEAXHu';
   const iframeRef = useRef<HTMLIFrameElement>(null);
+  
+  // State for Referral form modal
+  const [showReferralForm, setShowReferralForm] = useState(false);
+  const [referralFormUrl, setReferralFormUrl] = useState<string>(
+    'https://forms.firststepjob.com/FirstStep/form/FirstStepReferralForm/formperma/S7lnXpURqsrZlZeyRIS-LV_gszqcO4GbavOk1_dV72E'
+  );
+  const referralFormBackupUrl = 'https://zfrmz.in/wFmLc5jlXij0rPnDJyTa';
+  const referralFormIframeRef = useRef<HTMLIFrameElement>(null);
   
   // State for Responses modal
   const [showResponsesModal, setShowResponsesModal] = useState(false);
+  
+  // State for Submissions modal
+  const [showSubmissionsModal, setShowSubmissionsModal] = useState(false);
+  const [submissions, setSubmissions] = useState<SubmissionRecord[]>([]);
+  const [submissionsLoading, setSubmissionsLoading] = useState(false);
+  const [submissionsError, setSubmissionsError] = useState<string | null>(null);
+  const [selectedSubmission, setSelectedSubmission] = useState<SubmissionRecord | null>(null);
+  const [submissionViewerOpen, setSubmissionViewerOpen] = useState(false);
+  const [aicName, setAicName] = useState<string>('AIC');
+  
+  const { user: auth0User } = useAuth0();
 
   const handleAccessResume = () => {
     navigate('/resume-access');
@@ -57,11 +90,42 @@ const QuickActions: React.FC = (props: any) => {
   };
 
   const handleScheduleAppointment = () => {
+    // Reset to primary URL when opening modal
+    setContactFormUrl('https://forms.firststepjob.com/FirstStep/form/FirstStepContactSupport/formperma/IdtmFfJnWH4G-dpSy8eoFPCjWKgn_e5Javb4IjCnyIk');
     setShowZohoForm(true);
   };
 
+  const handleContactFormError = () => {
+    // Switch to backup URL if primary fails
+    if (contactFormUrl !== contactFormBackupUrl) {
+      setContactFormUrl(contactFormBackupUrl);
+    }
+  };
+
   const handleMockInterviewLinkedIn = () => {
+    // Reset to primary URL when opening modal
+    setMockInterviewFormUrl('https://forms.firststepjob.com/FirstStep/form/CopyMockInterviewLinkedInWorkshop/formperma/gkM2s7R9Cr3JdUaR7tPsY4p5pZah0EVsRD5HtU8Wruo');
     setShowMockInterviewLinkedInForm(true);
+  };
+
+  const handleMockInterviewFormError = () => {
+    // Switch to backup URL if primary fails
+    if (mockInterviewFormUrl !== mockInterviewFormBackupUrl) {
+      setMockInterviewFormUrl(mockInterviewFormBackupUrl);
+    }
+  };
+
+  const handleReferralForm = () => {
+    // Reset to primary URL when opening modal
+    setReferralFormUrl('https://forms.firststepjob.com/FirstStep/form/FirstStepReferralForm/formperma/S7lnXpURqsrZlZeyRIS-LV_gszqcO4GbavOk1_dV72E');
+    setShowReferralForm(true);
+  };
+
+  const handleReferralFormError = () => {
+    // Switch to backup URL if primary fails
+    if (referralFormUrl !== referralFormBackupUrl) {
+      setReferralFormUrl(referralFormBackupUrl);
+    }
   };
 
   const handleAccessResponses = () => {
@@ -70,6 +134,37 @@ const QuickActions: React.FC = (props: any) => {
     } else {
       setLockedFeature('Access Responses');
       setShowUpgradeModal(true);
+    }
+  };
+
+  const handleAccessSubmissions = () => {
+    if (isPremiumUser) {
+      setShowSubmissionsModal(true);
+      fetchSubmissions();
+    } else {
+      setLockedFeature('View Submissions');
+      setShowUpgradeModal(true);
+    }
+  };
+
+  const fetchSubmissions = async () => {
+    const userId = auth0User?.sub || userInformation?.user?.user_id || userInformation?.user?.id;
+    if (!userId) return;
+
+    setSubmissionsLoading(true);
+    setSubmissionsError(null);
+    try {
+      const result = await getUserSubmissions(userId, 50, 0);
+      if (result.success && result.submissions) {
+        setSubmissions(result.submissions);
+      } else {
+        setSubmissionsError(result.error || 'Failed to fetch submissions');
+      }
+    } catch (error) {
+      console.error('Error fetching submissions:', error);
+      setSubmissionsError('Failed to load submissions');
+    } finally {
+      setSubmissionsLoading(false);
     }
   };
 
@@ -126,6 +221,102 @@ const QuickActions: React.FC = (props: any) => {
     };
   }, [showMockInterviewLinkedInForm]);
 
+  // Contact form fallback mechanism
+  useEffect(() => {
+    if (!showZohoForm) return;
+
+    // Set a timeout to check if we should fallback to backup URL
+    // If primary URL doesn't load within 5 seconds, switch to backup
+    const fallbackTimeout = setTimeout(() => {
+      if (contactFormUrl !== contactFormBackupUrl) {
+        // Check if iframe has loaded content (basic check)
+        const iframe = contactFormIframeRef.current;
+        if (iframe) {
+          try {
+            // Try to access iframe content (will fail for cross-origin, but that's okay)
+            // If we're still on primary URL after timeout, switch to backup
+            if (iframe.src === contactFormUrl && contactFormUrl !== contactFormBackupUrl) {
+              setContactFormUrl(contactFormBackupUrl);
+            }
+          } catch (error) {
+            // Cross-origin error is expected, switch to backup anyway
+            if (contactFormUrl !== contactFormBackupUrl) {
+              setContactFormUrl(contactFormBackupUrl);
+            }
+          }
+        }
+      }
+    }, 5000); // 5 second timeout
+
+    return () => {
+      clearTimeout(fallbackTimeout);
+    };
+  }, [showZohoForm, contactFormUrl, contactFormBackupUrl]);
+
+  // Referral form fallback mechanism
+  useEffect(() => {
+    if (!showReferralForm) return;
+
+    // Set a timeout to check if we should fallback to backup URL
+    // If primary URL doesn't load within 5 seconds, switch to backup
+    const fallbackTimeout = setTimeout(() => {
+      if (referralFormUrl !== referralFormBackupUrl) {
+        // Check if iframe has loaded content (basic check)
+        const iframe = referralFormIframeRef.current;
+        if (iframe) {
+          try {
+            // Try to access iframe content (will fail for cross-origin, but that's okay)
+            // If we're still on primary URL after timeout, switch to backup
+            if (iframe.src === referralFormUrl && referralFormUrl !== referralFormBackupUrl) {
+              setReferralFormUrl(referralFormBackupUrl);
+            }
+          } catch (error) {
+            // Cross-origin error is expected, switch to backup anyway
+            if (referralFormUrl !== referralFormBackupUrl) {
+              setReferralFormUrl(referralFormBackupUrl);
+            }
+          }
+        }
+      }
+    }, 5000); // 5 second timeout
+
+    return () => {
+      clearTimeout(fallbackTimeout);
+    };
+  }, [showReferralForm, referralFormUrl, referralFormBackupUrl]);
+
+  // Mock Interview form fallback mechanism
+  useEffect(() => {
+    if (!showMockInterviewLinkedInForm) return;
+
+    // Set a timeout to check if we should fallback to backup URL
+    // If primary URL doesn't load within 5 seconds, switch to backup
+    const fallbackTimeout = setTimeout(() => {
+      if (mockInterviewFormUrl !== mockInterviewFormBackupUrl) {
+        // Check if iframe has loaded content (basic check)
+        const iframe = iframeRef.current;
+        if (iframe) {
+          try {
+            // Try to access iframe content (will fail for cross-origin, but that's okay)
+            // If we're still on primary URL after timeout, switch to backup
+            if (iframe.src === mockInterviewFormUrl && mockInterviewFormUrl !== mockInterviewFormBackupUrl) {
+              setMockInterviewFormUrl(mockInterviewFormBackupUrl);
+            }
+          } catch (error) {
+            // Cross-origin error is expected, switch to backup anyway
+            if (mockInterviewFormUrl !== mockInterviewFormBackupUrl) {
+              setMockInterviewFormUrl(mockInterviewFormBackupUrl);
+            }
+          }
+        }
+      }
+    }, 5000); // 5 second timeout
+
+    return () => {
+      clearTimeout(fallbackTimeout);
+    };
+  }, [showMockInterviewLinkedInForm, mockInterviewFormUrl, mockInterviewFormBackupUrl]);
+
   const handlePremiumFeatureClick = (featureName: string, displayName: string) => {
     if (isPremiumUser) {
       // Handle specific features for premium users
@@ -133,7 +324,9 @@ const QuickActions: React.FC = (props: any) => {
         handleAccessResume();
       } else if (featureName === 'appliedJobs') {
         handleAccessAppliedJobs();
-      } else if (featureName === 'interviews' || featureName === 'linkedin') {
+      } else if (featureName === 'submissions') {
+        handleAccessSubmissions();
+      } else if (featureName === 'interviews' || featureName === 'linkedin' || featureName === 'workshop') {
         // Mock Interview and LinkedIn Workshop open the specific form
         handleMockInterviewLinkedIn();
       } else {
@@ -172,7 +365,37 @@ const QuickActions: React.FC = (props: any) => {
           }
         }}
       >
-        <DialogContent sx={{ p: 0, position: 'relative', height: '100%' }}>
+        <DialogContent sx={{ 
+          p: 0,
+          height: '100%',
+          overflowY: 'auto',
+          overflowX: 'hidden',
+          position: 'relative',
+          background: '#ffffff',
+          // Strictly hide scrollbar but keep scrolling functionality
+          '&::-webkit-scrollbar': {
+            display: 'none !important',
+            width: '0 !important',
+            height: '0 !important',
+            background: 'transparent !important',
+            appearance: 'none !important',
+            WebkitAppearance: 'none !important',
+          },
+          '&::-webkit-scrollbar-track': {
+            display: 'none !important',
+            width: '0 !important',
+            height: '0 !important',
+            background: 'transparent !important',
+          },
+          '&::-webkit-scrollbar-thumb': {
+            display: 'none !important',
+            width: '0 !important',
+            height: '0 !important',
+            background: 'transparent !important',
+          },
+          scrollbarWidth: 'none !important', // Firefox
+          msOverflowStyle: 'none !important', // IE and Edge
+        }}>
           {/* Close Button */}
           <IconButton
             onClick={() => setShowZohoForm(false)}
@@ -180,7 +403,7 @@ const QuickActions: React.FC = (props: any) => {
               position: 'absolute',
               top: { xs: 8, sm: 16 },
               right: { xs: 8, sm: 16 },
-              zIndex: 1,
+              zIndex: 1000,
               background: 'rgba(0, 0, 0, 0.7)',
               color: 'white',
               width: { xs: 32, sm: 40 },
@@ -198,27 +421,90 @@ const QuickActions: React.FC = (props: any) => {
           {/* Iframe */}
           <Box 
             sx={{ 
-              width: '100%', 
+              flex: 1,
+              width: '100%',
               height: '100%',
-              overflow: 'hidden',
+              p: 0,
+              m: 0,
+              overflowY: 'auto',
+              overflowX: 'hidden',
+              background: '#ffffff',
+              display: 'flex',
+              flexDirection: 'column',
+              // Strictly hide scrollbar but keep scrolling functionality
+              '&::-webkit-scrollbar': {
+                display: 'none !important',
+                width: '0 !important',
+                height: '0 !important',
+                background: 'transparent !important',
+                appearance: 'none !important',
+                WebkitAppearance: 'none !important',
+              },
+              '&::-webkit-scrollbar-track': {
+                display: 'none !important',
+                width: '0 !important',
+                height: '0 !important',
+                background: 'transparent !important',
+              },
+              '&::-webkit-scrollbar-thumb': {
+                display: 'none !important',
+                width: '0 !important',
+                height: '0 !important',
+                background: 'transparent !important',
+              },
+              scrollbarWidth: 'none !important', // Firefox
+              msOverflowStyle: 'none !important', // IE and Edge
+              '& > div': {
+                margin: 0,
+                padding: 0,
+                width: '100%',
+                height: 'auto',
+                minHeight: '100%',
+                display: 'block',
+                '&::-webkit-scrollbar': {
+                  display: 'none !important',
+                  width: '0 !important',
+                  height: '0 !important',
+                },
+                scrollbarWidth: 'none !important',
+                msOverflowStyle: 'none !important',
+              },
               '& iframe': {
-                overflow: 'hidden',
-              }
+                width: '100%',
+                height: 'auto',
+                minHeight: '100%',
+                border: 'none',
+                margin: 0,
+                padding: 0,
+                display: 'block',
+                verticalAlign: 'top',
+                background: '#ffffff',
+                '&::-webkit-scrollbar': {
+                  display: 'none !important',
+                  width: '0 !important',
+                  height: '0 !important',
+                },
+              },
             }}
           >
             <iframe
-              src="https://forms.zohopublic.in/afirststep993firsts1/form/AppointmentBookingForm/formperma/2XyA0ykuOL-N-fCvGTsIV4LXCr3PMMS3pHH-f-ilHtY"
-              width="100%"
-              height="100%"
-              scrolling="no"
+              ref={contactFormIframeRef}
+              src={contactFormUrl}
+              title="Contact Support Form"
+              allow="geolocation;"
+              scrolling="yes"
+              onError={handleContactFormError}
               style={{
+                width: '100%',
+                height: '100%',
                 border: 'none',
-                borderRadius: '12px',
-                overflow: 'hidden',
-                msOverflowStyle: 'none',
-                scrollbarWidth: 'none',
+                margin: 0,
+                padding: 0,
+                display: 'block',
+                verticalAlign: 'top',
+                overflow: 'auto',
+                background: '#ffffff',
               }}
-              title="Appointment Booking Form"
             />
           </Box>
         </DialogContent>
@@ -250,12 +536,35 @@ const QuickActions: React.FC = (props: any) => {
         }}
       >
         <DialogContent sx={{ 
-          p: 0, 
-          position: 'relative', 
+          p: 0,
           height: '100%',
-          display: 'flex',
-          flexDirection: 'column',
-          overflow: 'hidden',
+          overflowY: 'auto',
+          overflowX: 'hidden',
+          position: 'relative',
+          background: '#ffffff',
+          // Strictly hide scrollbar but keep scrolling functionality
+          '&::-webkit-scrollbar': {
+            display: 'none !important',
+            width: '0 !important',
+            height: '0 !important',
+            background: 'transparent !important',
+            appearance: 'none !important',
+            WebkitAppearance: 'none !important',
+          },
+          '&::-webkit-scrollbar-track': {
+            display: 'none !important',
+            width: '0 !important',
+            height: '0 !important',
+            background: 'transparent !important',
+          },
+          '&::-webkit-scrollbar-thumb': {
+            display: 'none !important',
+            width: '0 !important',
+            height: '0 !important',
+            background: 'transparent !important',
+          },
+          scrollbarWidth: 'none !important', // Firefox
+          msOverflowStyle: 'none !important', // IE and Edge
         }}>
           {/* Close Button */}
           <IconButton
@@ -264,7 +573,7 @@ const QuickActions: React.FC = (props: any) => {
               position: 'absolute',
               top: { xs: 8, sm: 16 },
               right: { xs: 8, sm: 16 },
-              zIndex: 1,
+              zIndex: 1000,
               background: 'rgba(0, 0, 0, 0.7)',
               color: 'white',
               width: { xs: 32, sm: 40 },
@@ -282,8 +591,14 @@ const QuickActions: React.FC = (props: any) => {
           {/* Iframe Container */}
           <Box 
             sx={{ 
-              width: '100%', 
+              flex: 1,
+              width: '100%',
               height: '100%',
+              p: 0,
+              m: 0,
+              overflowY: 'auto',
+              overflowX: 'hidden',
+              background: '#ffffff',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -325,6 +640,202 @@ const QuickActions: React.FC = (props: any) => {
         open={showResponsesModal} 
         onClose={() => setShowResponsesModal(false)} 
       />
+
+      {/* Submissions Modal */}
+      <Dialog
+        open={showSubmissionsModal}
+        onClose={() => setShowSubmissionsModal(false)}
+        maxWidth="md"
+        fullWidth
+        PaperProps={{
+          sx: {
+            borderRadius: 3,
+            background: 'linear-gradient(135deg, #ffffff 0%, #f8fafc 100%)',
+            boxShadow: '0 20px 60px rgba(0, 0, 0, 0.15)',
+            m: { xs: 1, sm: 2 }
+          }
+        }}
+      >
+        <DialogTitle sx={{ 
+          fontFamily: "Rotunda Regular, sans-serif",
+          fontWeight: 700,
+          color: theme.palette.primary.main,
+          fontSize: { xs: '1.25rem', sm: '1.5rem' },
+          pb: 2,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between'
+        }}>
+          View Submissions
+          <IconButton
+            onClick={() => setShowSubmissionsModal(false)}
+            size="small"
+            sx={{
+              color: theme.palette.text.secondary,
+              '&:hover': { backgroundColor: 'rgba(0, 0, 0, 0.04)' }
+            }}
+          >
+            <X size={20} />
+          </IconButton>
+        </DialogTitle>
+        <DialogContent sx={{ p: { xs: 2, sm: 3 }, pt: 0 }}>
+          {submissionsLoading ? (
+            <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
+              <CircularProgress size={24} sx={{ color: theme.palette.secondary.main }} />
+            </Box>
+          ) : submissionsError ? (
+            <Alert severity="error" sx={{ mb: 2 }}>
+              {submissionsError}
+            </Alert>
+          ) : submissions.length === 0 ? (
+            <Alert severity="info" sx={{ mb: 2 }}>
+              No submission proofs available yet
+            </Alert>
+          ) : (
+            <TableContainer component={Paper} variant="outlined" sx={{ borderRadius: 2, boxShadow: 'none' }}>
+              <Table>
+                <TableHead>
+                  <TableRow sx={{ backgroundColor: theme.palette.grey[50] }}>
+                    <TableCell sx={{ fontWeight: 600, fontSize: { xs: '0.75rem', sm: '0.875rem' } }}>File Name</TableCell>
+                    <TableCell sx={{ fontWeight: 600, fontSize: { xs: '0.75rem', sm: '0.875rem' } }}>Added Date</TableCell>
+                    <TableCell sx={{ fontWeight: 600, fontSize: { xs: '0.75rem', sm: '0.875rem' } }} align="center" width="100px">View</TableCell>
+                    <TableCell sx={{ fontWeight: 600, fontSize: { xs: '0.75rem', sm: '0.875rem' } }} align="center" width="100px">Download</TableCell>
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {submissions.map((submission) => {
+                    // Format date only (no time)
+                    const addedDate = new Date(submission.created_at).toLocaleDateString('en-US', {
+                      timeZone: 'America/New_York',
+                      year: 'numeric',
+                      month: 'short',
+                      day: 'numeric'
+                    });
+
+                    return (
+                      <TableRow key={submission._id} hover>
+                        <TableCell sx={{ fontSize: { xs: '0.75rem', sm: '0.875rem' }, wordBreak: 'break-word' }}>
+                          {submission.file_name}
+                        </TableCell>
+                        <TableCell sx={{ fontSize: { xs: '0.75rem', sm: '0.875rem' } }}>
+                          {addedDate}
+                        </TableCell>
+                        <TableCell align="center">
+                          <Tooltip title="View">
+                            <IconButton
+                              size="small"
+                              onClick={async () => {
+                                if (submission.created_by) {
+                                  try {
+                                    const aicData = await getUserById(submission.created_by);
+                                    const aicUser = aicData?.user || aicData?.db_user || aicData;
+                                    setAicName(aicUser?.name || 'AIC');
+                                  } catch (error) {
+                                    setAicName('AIC');
+                                  }
+                                } else {
+                                  setAicName('AIC');
+                                }
+                                setSelectedSubmission(submission);
+                                setSubmissionViewerOpen(true);
+                              }}
+                              sx={{ color: theme.palette.primary.main }}
+                            >
+                              <Eye size={18} />
+                            </IconButton>
+                          </Tooltip>
+                        </TableCell>
+                        <TableCell align="center">
+                          <Tooltip title="Download">
+                            <IconButton
+                              size="small"
+                              onClick={async () => {
+                                const result = await downloadSubmission(submission._id, submission.file_name);
+                                if (!result.success) {
+                                  console.error('Download failed:', result.error);
+                                }
+                              }}
+                              sx={{ color: theme.palette.secondary.main }}
+                            >
+                              <Download size={18} />
+                            </IconButton>
+                          </Tooltip>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+            </TableContainer>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      {/* Submission Viewer Dialog */}
+      <Dialog
+        open={submissionViewerOpen}
+        onClose={() => {
+          setSubmissionViewerOpen(false);
+          setSelectedSubmission(null);
+        }}
+        maxWidth="lg"
+        fullWidth
+        PaperProps={{
+          sx: {
+            borderRadius: 3,
+            background: '#ffffff',
+            boxShadow: '0 20px 60px rgba(0, 0, 0, 0.3)',
+            m: { xs: 1, sm: 2 }
+          }
+        }}
+      >
+        <DialogContent sx={{ p: 0, position: 'relative' }}>
+          <IconButton
+            onClick={() => {
+              setSubmissionViewerOpen(false);
+              setSelectedSubmission(null);
+            }}
+            sx={{
+              position: 'absolute',
+              top: { xs: 8, sm: 16 },
+              right: { xs: 8, sm: 16 },
+              zIndex: 1,
+              background: 'rgba(0, 0, 0, 0.7)',
+              color: 'white',
+              width: { xs: 32, sm: 40 },
+              height: { xs: 32, sm: 40 },
+              '&:hover': { background: 'rgba(0, 0, 0, 0.9)' }
+            }}
+          >
+            <X size={20} />
+          </IconButton>
+
+          {selectedSubmission && (
+            <Box>
+              <Box sx={{ p: { xs: 2, sm: 3 }, textAlign: 'center' }}>
+                <img
+                  src={selectedSubmission.file_url}
+                  alt={selectedSubmission.file_name}
+                  style={{
+                    maxWidth: '100%',
+                    maxHeight: '70vh',
+                    borderRadius: '8px',
+                    objectFit: 'contain'
+                  }}
+                />
+              </Box>
+              <Box sx={{ p: { xs: 2, sm: 3 }, borderTop: '1px solid', borderColor: 'divider' }}>
+                <Typography variant="body2" sx={{ mb: 1, fontWeight: 600 }}>
+                  {selectedSubmission.file_name}
+                </Typography>
+                <Typography variant="caption" color="text.secondary">
+                  Uploaded by {aicName}
+                </Typography>
+              </Box>
+            </Box>
+          )}
+        </DialogContent>
+      </Dialog>
 
       {/* Upgrade Modal */}
       <Dialog
@@ -476,415 +987,430 @@ const QuickActions: React.FC = (props: any) => {
         </Typography>
         
         <Box sx={{ 
-          display: 'grid', 
-          gridTemplateColumns: { xs: 'repeat(2, 1fr)', sm: 'repeat(2, 1fr)', md: 'repeat(4, 1fr)' },
-          gap: { xs: 1.5, sm: 2, md: 3 },
+          display: 'flex',
+          flexDirection: 'column',
+          gap: { xs: 3, sm: 4 },
           maxWidth: '1200px',
           mx: 'auto'
         }}>
-          <Tooltip 
-            title="View and download the resumes we use to apply for jobs on your behalf." 
-            arrow 
-            placement="top"
-            slotProps={{
-              tooltip: {
-                sx: {
-                  fontSize: { xs: '0.8rem', sm: '0.9rem' },
-                  padding: { xs: '8px 12px', sm: '12px 16px' },
-                  maxWidth: { xs: '250px', sm: '400px' },
-                  lineHeight: 1.5
-                }
-              }
-            }}
-          >
-            <Button
-              variant="contained"
-              startIcon={<FileText size={18} style={{ width: '18px', height: '18px' }} />}
-              onClick={() => handlePremiumFeatureClick('resume', 'View Resumes')}
-              sx={{
-                py: { xs: 2, sm: 3 },
-                px: { xs: 1.5, sm: 2 },
-                borderRadius: 2,
-                background: 'rgba(255, 255, 255, 0.12)',
-                backdropFilter: 'blur(20px)',
-                border: '1px solid rgba(255, 255, 255, 0.25)',
-                color: 'white',
-                fontWeight: 600,
-                fontSize: { xs: '0.75rem', sm: '0.85rem' },
-                textTransform: 'none',
-                justifyContent: 'center',
-                minHeight: { xs: '56px', sm: '64px' },
-                transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
-                boxShadow: '0 4px 15px rgba(0, 0, 0, 0.1)',
-                '&:hover': {
-                  background: 'rgba(255, 255, 255, 0.22)',
-                  transform: 'translateY(-3px)',
-                  boxShadow: '0 8px 25px rgba(0, 0, 0, 0.2)',
-                  borderColor: 'rgba(255, 255, 255, 0.4)',
-                },
-                '& .MuiButton-startIcon': {
-                  marginRight: { xs: 0.5, sm: 1 }
-                }
-              }}
-            >
-              View Resumes
-            </Button>
-          </Tooltip>
-          
-          <Tooltip 
-            title="View the complete list of jobs applied on your behalf" 
-            arrow 
-            placement="top"
-            slotProps={{
-              tooltip: {
-                sx: {
-                  fontSize: { xs: '0.8rem', sm: '0.9rem' },
-                  padding: { xs: '8px 12px', sm: '12px 16px' },
-                  maxWidth: { xs: '250px', sm: '400px' },
-                  lineHeight: 1.5
-                }
-              }
-            }}
-          >
-            <Button
-              variant="contained"
-              startIcon={<Briefcase size={18} style={{ width: '18px', height: '18px' }} />}
-              onClick={() => handlePremiumFeatureClick('appliedJobs', 'View Applied Jobs')}
-              sx={{
-                py: { xs: 2, sm: 3 },
-                px: { xs: 1.5, sm: 2 },
-                borderRadius: 2,
-                background: 'rgba(255, 255, 255, 0.12)',
-                backdropFilter: 'blur(20px)',
-                border: '1px solid rgba(255, 255, 255, 0.25)',
-                color: 'white',
-                fontWeight: 600,
-                fontSize: { xs: '0.75rem', sm: '0.85rem' },
-                textTransform: 'none',
-                justifyContent: 'center',
-                minHeight: { xs: '56px', sm: '64px' },
-                transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
-                boxShadow: '0 4px 15px rgba(0, 0, 0, 0.1)',
-                '&:hover': {
-                  background: 'rgba(255, 255, 255, 0.22)',
-                  transform: 'translateY(-3px)',
-                  boxShadow: '0 8px 25px rgba(0, 0, 0, 0.2)',
-                  borderColor: 'rgba(255, 255, 255, 0.4)',
-                },
-                '& .MuiButton-startIcon': {
-                  marginRight: { xs: 0.5, sm: 1 }
-                }
-              }}
-            >
-              View Applied Jobs
-            </Button>
-          </Tooltip>
-          
-          <Tooltip 
-            title="Book mock interviews. Premium and above plans only" 
-            arrow 
-            placement="top"
-            slotProps={{
-              tooltip: {
-                sx: {
-                  fontSize: { xs: '0.8rem', sm: '0.9rem' },
-                  padding: { xs: '8px 12px', sm: '12px 16px' },
-                  maxWidth: { xs: '250px', sm: '400px' },
-                  lineHeight: 1.5
-                }
-              }
-            }}
-          >
-            <Button
-              variant="contained"
-              startIcon={<Calendar size={18} style={{ width: '18px', height: '18px' }} />}
-              onClick={() => handlePremiumFeatureClick('interviews', 'Schedule Mock Interviews')}
-              sx={{
-                py: { xs: 2, sm: 3 },
-                px: { xs: 1.5, sm: 2 },
-                borderRadius: 2,
-                background: 'rgba(255, 255, 255, 0.12)',
-                backdropFilter: 'blur(20px)',
-                border: '1px solid rgba(255, 255, 255, 0.25)',
-                color: 'white',
-                fontWeight: 600,
-                fontSize: { xs: '0.75rem', sm: '0.85rem' },
-                textTransform: 'none',
-                justifyContent: 'center',
-                minHeight: { xs: '56px', sm: '64px' },
-                transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
-                boxShadow: '0 4px 15px rgba(0, 0, 0, 0.1)',
-                '&:hover': {
-                  background: 'rgba(255, 255, 255, 0.22)',
-                  transform: 'translateY(-3px)',
-                  boxShadow: '0 8px 25px rgba(0, 0, 0, 0.2)',
-                  borderColor: 'rgba(255, 255, 255, 0.4)',
-                },
-                '& .MuiButton-startIcon': {
-                  marginRight: { xs: 0.5, sm: 1 }
-                }
-              }}
-            >
-              Schedule Mock Interviews
-            </Button>
-          </Tooltip>
-          
-          <Tooltip 
-            title="View responses from companies including interviews, phone calls, and other communications" 
-            arrow 
-            placement="top"
-            slotProps={{
-              tooltip: {
-                sx: {
-                  fontSize: { xs: '0.8rem', sm: '0.9rem' },
-                  padding: { xs: '8px 12px', sm: '12px 16px' },
-                  maxWidth: { xs: '250px', sm: '400px' },
-                  lineHeight: 1.5
-                }
-              }
-            }}
-          >
-            <Button
-              variant="contained"
-              startIcon={<MessageCircle size={18} style={{ width: '18px', height: '18px' }} />}
-              onClick={handleAccessResponses}
-              sx={{
-                py: { xs: 2, sm: 3 },
-                px: { xs: 1.5, sm: 2 },
-                borderRadius: 2,
-                background: 'rgba(255, 255, 255, 0.12)',
-                backdropFilter: 'blur(20px)',
-                border: '1px solid rgba(255, 255, 255, 0.25)',
-                color: 'white',
-                fontWeight: 600,
-                fontSize: { xs: '0.75rem', sm: '0.85rem' },
-                textTransform: 'none',
-                justifyContent: 'center',
-                minHeight: { xs: '56px', sm: '64px' },
-                transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
-                boxShadow: '0 4px 15px rgba(0, 0, 0, 0.1)',
-                '&:hover': {
-                  background: 'rgba(255, 255, 255, 0.22)',
-                  transform: 'translateY(-3px)',
-                  boxShadow: '0 8px 25px rgba(0, 0, 0, 0.2)',
-                  borderColor: 'rgba(255, 255, 255, 0.4)',
-                },
-                '& .MuiButton-startIcon': {
-                  marginRight: { xs: 0.5, sm: 1 }
-                }
-              }}
-            >
-              Access Responses
-            </Button>
-          </Tooltip>
-          
-          <Tooltip 
-            title="Book LinkedIn workshop. Premium and above plans only" 
-            arrow 
-            placement="bottom-end"
-            slotProps={{
-              tooltip: {
-                sx: {
-                  fontSize: { xs: '0.8rem', sm: '0.9rem' },
-                  padding: { xs: '8px 12px', sm: '12px 16px' },
-                  maxWidth: { xs: '250px', sm: '400px' },
-                  lineHeight: 1.5
-                }
-              }
-            }}
-          >
-            <Button
-              variant="contained"
-              startIcon={<Users size={18} style={{ width: '18px', height: '18px' }} />}
-              onClick={() => handlePremiumFeatureClick('linkedin', 'Schedule LinkedIn Workshop')}
-              sx={{
-                py: { xs: 2, sm: 3 },
-                px: { xs: 1.5, sm: 2 },
-                borderRadius: 2,
-                background: 'rgba(255, 255, 255, 0.12)',
-                backdropFilter: 'blur(20px)',
-                border: '1px solid rgba(255, 255, 255, 0.25)',
-                color: 'white',
-                fontWeight: 600,
-                fontSize: { xs: '0.75rem', sm: '0.85rem' },
-                textTransform: 'none',
-                justifyContent: 'center',
-                minHeight: { xs: '56px', sm: '64px' },
-                transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
-                boxShadow: '0 4px 15px rgba(0, 0, 0, 0.1)',
-                '&:hover': {
-                  background: 'rgba(255, 255, 255, 0.22)',
-                  transform: 'translateY(-3px)',
-                  boxShadow: '0 8px 25px rgba(0, 0, 0, 0.2)',
-                  borderColor: 'rgba(255, 255, 255, 0.4)',
-                },
-                '& .MuiButton-startIcon': {
-                  marginRight: { xs: 0.5, sm: 1 }
-                }
-              }}
-            >
-              Schedule LinkedIn Workshop
-            </Button>
-          </Tooltip>
-          
-          <Tooltip 
-            title="Refer friends & get a $15 gift card." 
-            arrow 
-            placement="top"
-            slotProps={{
-              tooltip: {
-                sx: {
-                  fontSize: { xs: '0.8rem', sm: '0.9rem' },
-                  padding: { xs: '8px 12px', sm: '12px 16px' },
-                  maxWidth: { xs: '250px', sm: '400px' },
-                  lineHeight: 1.5
-                }
-              }
-            }}
-          >
-            <Button
-              variant="contained"
-              startIcon={<Share2 size={18} style={{ width: '18px', height: '18px' }} />}
-              sx={{
-                py: { xs: 2, sm: 3 },
-                px: { xs: 1.5, sm: 2 },
-                borderRadius: 2,
-                background: 'rgba(255, 255, 255, 0.12)',
-                backdropFilter: 'blur(20px)',
-                border: '1px solid rgba(255, 255, 255, 0.25)',
-                color: 'white',
-                fontWeight: 600,
-                fontSize: { xs: '0.75rem', sm: '0.85rem' },
-                textTransform: 'none',
-                justifyContent: 'center',
-                minHeight: { xs: '56px', sm: '64px' },
-                transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
-                boxShadow: '0 4px 15px rgba(0, 0, 0, 0.1)',
-                '&:hover': {
-                  background: 'rgba(255, 255, 255, 0.22)',
-                  transform: 'translateY(-3px)',
-                  boxShadow: '0 8px 25px rgba(0, 0, 0, 0.2)',
-                  borderColor: 'rgba(255, 255, 255, 0.4)',
-                },
-                '& .MuiButton-startIcon': {
-                  marginRight: { xs: 0.5, sm: 1 }
-                }
-              }}
-            >
-              Refer a Friend
-            </Button>
-          </Tooltip>
-          
-          <Tooltip 
-            title="Contact Support" 
-            arrow 
-            placement="top"
-            slotProps={{
-              tooltip: {
-                sx: {
-                  fontSize: { xs: '0.8rem', sm: '0.9rem' },
-                  padding: { xs: '8px 12px', sm: '12px 16px' },
-                  maxWidth: { xs: '250px', sm: '400px' },
-                  lineHeight: 1.5
-                }
-              }
-            }}
-          >
-            <Button
-              variant="contained"
-              startIcon={<MessageCircle size={18} style={{ width: '18px', height: '18px' }} />}
-              onClick={handleScheduleAppointment}
-              sx={{
-                py: { xs: 2, sm: 3 },
-                px: { xs: 1.5, sm: 2 },
-                borderRadius: 2,
-                background: 'rgba(255, 255, 255, 0.12)',
-                backdropFilter: 'blur(20px)',
-                border: '1px solid rgba(255, 255, 255, 0.25)',
-                color: 'white',
-                fontWeight: 600,
-                fontSize: { xs: '0.75rem', sm: '0.85rem' },
-                textTransform: 'none',
-                justifyContent: 'center',
-                minHeight: { xs: '56px', sm: '64px' },
-                transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
-                boxShadow: '0 4px 15px rgba(0, 0, 0, 0.1)',
-                '&:hover': {
-                  background: 'rgba(255, 255, 255, 0.22)',
-                  transform: 'translateY(-3px)',
-                  boxShadow: '0 8px 25px rgba(0, 0, 0, 0.2)',
-                  borderColor: 'rgba(255, 255, 255, 0.4)',
-                },
-                '& .MuiButton-startIcon': {
-                  marginRight: { xs: 0.5, sm: 1 }
-                }
-              }}
-            >
-              Contact Support
-            </Button>
-          </Tooltip>
-          
-          <Tooltip 
-            title="Upgrade Plan" 
-            arrow 
-            placement="top"
-            slotProps={{
-              tooltip: {
-                sx: {
-                  fontSize: { xs: '0.8rem', sm: '0.9rem' },
-                  padding: { xs: '8px 12px', sm: '12px 16px' },
-                  maxWidth: { xs: '250px', sm: '400px' },
-                  lineHeight: 1.5
-                }
-              }
-            }}
-          >
-            <Button
-              variant="contained"
-              startIcon={<Crown size={18} style={{ width: '18px', height: '18px' }} />}
-              onClick={() => {
-                if (isPremiumUser) {
-                  // Premium users can also access Zoho form for additional services
-                  handleScheduleAppointment();
-                } else {
-                  // Normal users see upgrade modal
-                  setLockedFeature('Premium Plan');
-                  setShowUpgradeModal(true);
-                }
-              }}
-              sx={{
-                py: { xs: 2, sm: 3 },
-                px: { xs: 1.5, sm: 2 },
-                borderRadius: 2,
-                background: currentPlan === 'Premium Plan' 
-                  ? 'rgba(255, 255, 255, 0.3)' 
-                  : 'rgba(255, 255, 255, 0.2)',
-                backdropFilter: 'blur(20px)',
-                border: '2px solid rgba(255, 255, 255, 0.4)',
-                color: 'white',
-                fontWeight: 700,
-                fontSize: { xs: '0.75rem', sm: '0.85rem' },
-                textTransform: 'none',
-                justifyContent: 'center',
-                minHeight: { xs: '56px', sm: '64px' },
-                transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
-                boxShadow: '0 4px 15px rgba(0, 0, 0, 0.15)',
-                '&:hover': {
-                  background: currentPlan === 'Premium Plan' 
-                    ? 'rgba(255, 255, 255, 0.4)' 
-                    : 'rgba(255, 255, 255, 0.3)',
-                  transform: 'translateY(-3px)',
-                  boxShadow: '0 8px 25px rgba(0, 0, 0, 0.25)',
-                  borderColor: 'rgba(255, 255, 255, 0.6)',
-                },
-                '& .MuiButton-startIcon': {
-                  marginRight: { xs: 0.5, sm: 1 }
-                }
-              }}
-            >
-              Upgrade Plan
-            </Button>
-          </Tooltip>
+          {/* View Actions Row */}
+          <Box sx={{ 
+            display: 'grid', 
+            gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', md: 'repeat(4, 1fr)' },
+            gap: { xs: 1.5, sm: 2 }
+          }}>
+              <Tooltip 
+                title="View the complete list of jobs applied on your behalf" 
+                arrow 
+                placement="top"
+                slotProps={{
+                  tooltip: {
+                    sx: {
+                      fontSize: { xs: '0.8rem', sm: '0.9rem' },
+                      padding: { xs: '8px 12px', sm: '12px 16px' },
+                      maxWidth: { xs: '250px', sm: '400px' },
+                      lineHeight: 1.5
+                    }
+                  }
+                }}
+              >
+                <Button
+                  variant="contained"
+                  startIcon={<Briefcase size={18} style={{ width: '18px', height: '18px' }} />}
+                  onClick={() => handlePremiumFeatureClick('appliedJobs', 'View Applied Jobs')}
+                  sx={{
+                    py: { xs: 2, sm: 3 },
+                    px: { xs: 1.5, sm: 2 },
+                    borderRadius: 2,
+                    background: 'rgba(255, 255, 255, 0.12)',
+                    backdropFilter: 'blur(20px)',
+                    border: '1px solid rgba(255, 255, 255, 0.25)',
+                    color: 'white',
+                    fontWeight: 600,
+                    fontSize: { xs: '0.75rem', sm: '0.85rem' },
+                    textTransform: 'none',
+                    justifyContent: 'center',
+                    minHeight: { xs: '56px', sm: '64px' },
+                    transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+                    boxShadow: '0 4px 15px rgba(0, 0, 0, 0.1)',
+                    '&:hover': {
+                      background: 'rgba(255, 255, 255, 0.22)',
+                      transform: 'translateY(-3px)',
+                      boxShadow: '0 8px 25px rgba(0, 0, 0, 0.2)',
+                      borderColor: 'rgba(255, 255, 255, 0.4)',
+                    },
+                    '& .MuiButton-startIcon': {
+                      marginRight: { xs: 0.5, sm: 1 }
+                    }
+                  }}
+                >
+                  View Applied Jobs
+                </Button>
+              </Tooltip>
+              
+              <Tooltip 
+                title="View and download the resumes we use to apply for jobs on your behalf." 
+                arrow 
+                placement="top"
+                slotProps={{
+                  tooltip: {
+                    sx: {
+                      fontSize: { xs: '0.8rem', sm: '0.9rem' },
+                      padding: { xs: '8px 12px', sm: '12px 16px' },
+                      maxWidth: { xs: '250px', sm: '400px' },
+                      lineHeight: 1.5
+                    }
+                  }
+                }}
+              >
+                <Button
+                  variant="contained"
+                  startIcon={<FileText size={18} style={{ width: '18px', height: '18px' }} />}
+                  onClick={() => handlePremiumFeatureClick('resume', 'View Resumes')}
+                  sx={{
+                    py: { xs: 2, sm: 3 },
+                    px: { xs: 1.5, sm: 2 },
+                    borderRadius: 2,
+                    background: 'rgba(255, 255, 255, 0.12)',
+                    backdropFilter: 'blur(20px)',
+                    border: '1px solid rgba(255, 255, 255, 0.25)',
+                    color: 'white',
+                    fontWeight: 600,
+                    fontSize: { xs: '0.75rem', sm: '0.85rem' },
+                    textTransform: 'none',
+                    justifyContent: 'center',
+                    minHeight: { xs: '56px', sm: '64px' },
+                    transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+                    boxShadow: '0 4px 15px rgba(0, 0, 0, 0.1)',
+                    '&:hover': {
+                      background: 'rgba(255, 255, 255, 0.22)',
+                      transform: 'translateY(-3px)',
+                      boxShadow: '0 8px 25px rgba(0, 0, 0, 0.2)',
+                      borderColor: 'rgba(255, 255, 255, 0.4)',
+                    },
+                    '& .MuiButton-startIcon': {
+                      marginRight: { xs: 0.5, sm: 1 }
+                    }
+                  }}
+                >
+                  View Resumes
+                </Button>
+              </Tooltip>
+              
+              <Tooltip 
+                title="View uploaded screenshots and submission proofs" 
+                arrow 
+                placement="top"
+                slotProps={{
+                  tooltip: {
+                    sx: {
+                      fontSize: { xs: '0.8rem', sm: '0.9rem' },
+                      padding: { xs: '8px 12px', sm: '12px 16px' },
+                      maxWidth: { xs: '250px', sm: '400px' },
+                      lineHeight: 1.5
+                    }
+                  }
+                }}
+              >
+                <Button
+                  variant="contained"
+                  startIcon={<Image size={18} style={{ width: '18px', height: '18px' }} />}
+                  onClick={() => handlePremiumFeatureClick('submissions', 'View Submissions')}
+                  sx={{
+                    py: { xs: 2, sm: 3 },
+                    px: { xs: 1.5, sm: 2 },
+                    borderRadius: 2,
+                    background: 'rgba(255, 255, 255, 0.12)',
+                    backdropFilter: 'blur(20px)',
+                    border: '1px solid rgba(255, 255, 255, 0.25)',
+                    color: 'white',
+                    fontWeight: 600,
+                    fontSize: { xs: '0.75rem', sm: '0.85rem' },
+                    textTransform: 'none',
+                    justifyContent: 'center',
+                    minHeight: { xs: '56px', sm: '64px' },
+                    transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+                    boxShadow: '0 4px 15px rgba(0, 0, 0, 0.1)',
+                    '&:hover': {
+                      background: 'rgba(255, 255, 255, 0.22)',
+                      transform: 'translateY(-3px)',
+                      boxShadow: '0 8px 25px rgba(0, 0, 0, 0.2)',
+                      borderColor: 'rgba(255, 255, 255, 0.4)',
+                    },
+                    '& .MuiButton-startIcon': {
+                      marginRight: { xs: 0.5, sm: 1 }
+                    }
+                  }}
+                >
+                  View Submissions
+                </Button>
+              </Tooltip>
+              
+              <Tooltip 
+                title="View responses from companies including interviews, phone calls, and other communications" 
+                arrow 
+                placement="top"
+                slotProps={{
+                  tooltip: {
+                    sx: {
+                      fontSize: { xs: '0.8rem', sm: '0.9rem' },
+                      padding: { xs: '8px 12px', sm: '12px 16px' },
+                      maxWidth: { xs: '250px', sm: '400px' },
+                      lineHeight: 1.5
+                    }
+                  }
+                }}
+              >
+                <Button
+                  variant="contained"
+                  startIcon={<MessageCircle size={18} style={{ width: '18px', height: '18px' }} />}
+                  onClick={handleAccessResponses}
+                  sx={{
+                    py: { xs: 2, sm: 3 },
+                    px: { xs: 1.5, sm: 2 },
+                    borderRadius: 2,
+                    background: 'rgba(255, 255, 255, 0.12)',
+                    backdropFilter: 'blur(20px)',
+                    border: '1px solid rgba(255, 255, 255, 0.25)',
+                    color: 'white',
+                    fontWeight: 600,
+                    fontSize: { xs: '0.75rem', sm: '0.85rem' },
+                    textTransform: 'none',
+                    justifyContent: 'center',
+                    minHeight: { xs: '56px', sm: '64px' },
+                    transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+                    boxShadow: '0 4px 15px rgba(0, 0, 0, 0.1)',
+                    '&:hover': {
+                      background: 'rgba(255, 255, 255, 0.22)',
+                      transform: 'translateY(-3px)',
+                      boxShadow: '0 8px 25px rgba(0, 0, 0, 0.2)',
+                      borderColor: 'rgba(255, 255, 255, 0.4)',
+                    },
+                    '& .MuiButton-startIcon': {
+                      marginRight: { xs: 0.5, sm: 1 }
+                    }
+                  }}
+                >
+                  View Responses
+                </Button>
+              </Tooltip>
+          </Box>
+
+          {/* Functional Actions Row */}
+          <Box sx={{ 
+            display: 'grid', 
+            gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', md: 'repeat(4, 1fr)' },
+            gap: { xs: 1.5, sm: 2 }
+          }}>
+              <Tooltip 
+                title="Book workshops and mock interviews" 
+                arrow 
+                placement="top"
+                slotProps={{
+                  tooltip: {
+                    sx: {
+                      fontSize: { xs: '0.8rem', sm: '0.9rem' },
+                      padding: { xs: '8px 12px', sm: '12px 16px' },
+                      maxWidth: { xs: '250px', sm: '400px' },
+                      lineHeight: 1.5
+                    }
+                  }
+                }}
+              >
+                <Button
+                  variant="contained"
+                  startIcon={<Calendar size={18} style={{ width: '18px', height: '18px' }} />}
+                  onClick={() => handlePremiumFeatureClick('workshop', 'Workshop / Mock Interview')}
+                  sx={{
+                    py: { xs: 2, sm: 3 },
+                    px: { xs: 1.5, sm: 2 },
+                    borderRadius: 2,
+                    background: 'rgba(255, 255, 255, 0.12)',
+                    backdropFilter: 'blur(20px)',
+                    border: '1px solid rgba(255, 255, 255, 0.25)',
+                    color: 'white',
+                    fontWeight: 600,
+                    fontSize: { xs: '0.75rem', sm: '0.85rem' },
+                    textTransform: 'none',
+                    justifyContent: 'center',
+                    minHeight: { xs: '56px', sm: '64px' },
+                    transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+                    boxShadow: '0 4px 15px rgba(0, 0, 0, 0.1)',
+                    '&:hover': {
+                      background: 'rgba(255, 255, 255, 0.22)',
+                      transform: 'translateY(-3px)',
+                      boxShadow: '0 8px 25px rgba(0, 0, 0, 0.2)',
+                      borderColor: 'rgba(255, 255, 255, 0.4)',
+                    },
+                    '& .MuiButton-startIcon': {
+                      marginRight: { xs: 0.5, sm: 1 }
+                    }
+                  }}
+                >
+                  Workshop / Mock Interview
+                </Button>
+              </Tooltip>
+              
+              <Tooltip 
+                title="Refer friends & get a $15 gift card." 
+                arrow 
+                placement="top"
+                slotProps={{
+                  tooltip: {
+                    sx: {
+                      fontSize: { xs: '0.8rem', sm: '0.9rem' },
+                      padding: { xs: '8px 12px', sm: '12px 16px' },
+                      maxWidth: { xs: '250px', sm: '400px' },
+                      lineHeight: 1.5
+                    }
+                  }
+                }}
+              >
+                <Button
+                  variant="contained"
+                  startIcon={<Share2 size={18} style={{ width: '18px', height: '18px' }} />}
+                  onClick={handleReferralForm}
+                  sx={{
+                    py: { xs: 2, sm: 3 },
+                    px: { xs: 1.5, sm: 2 },
+                    borderRadius: 2,
+                    background: 'rgba(255, 255, 255, 0.12)',
+                    backdropFilter: 'blur(20px)',
+                    border: '1px solid rgba(255, 255, 255, 0.25)',
+                    color: 'white',
+                    fontWeight: 600,
+                    fontSize: { xs: '0.75rem', sm: '0.85rem' },
+                    textTransform: 'none',
+                    justifyContent: 'center',
+                    minHeight: { xs: '56px', sm: '64px' },
+                    transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+                    boxShadow: '0 4px 15px rgba(0, 0, 0, 0.1)',
+                    '&:hover': {
+                      background: 'rgba(255, 255, 255, 0.22)',
+                      transform: 'translateY(-3px)',
+                      boxShadow: '0 8px 25px rgba(0, 0, 0, 0.2)',
+                      borderColor: 'rgba(255, 255, 255, 0.4)',
+                    },
+                    '& .MuiButton-startIcon': {
+                      marginRight: { xs: 0.5, sm: 1 }
+                    }
+                  }}
+                >
+                  Refer a Friend
+                </Button>
+              </Tooltip>
+              
+              <Tooltip 
+                title="Contact Support" 
+                arrow 
+                placement="top"
+                slotProps={{
+                  tooltip: {
+                    sx: {
+                      fontSize: { xs: '0.8rem', sm: '0.9rem' },
+                      padding: { xs: '8px 12px', sm: '12px 16px' },
+                      maxWidth: { xs: '250px', sm: '400px' },
+                      lineHeight: 1.5
+                    }
+                  }
+                }}
+              >
+                <Button
+                  variant="contained"
+                  startIcon={<MessageCircle size={18} style={{ width: '18px', height: '18px' }} />}
+                  onClick={handleScheduleAppointment}
+                  sx={{
+                    py: { xs: 2, sm: 3 },
+                    px: { xs: 1.5, sm: 2 },
+                    borderRadius: 2,
+                    background: 'rgba(255, 255, 255, 0.12)',
+                    backdropFilter: 'blur(20px)',
+                    border: '1px solid rgba(255, 255, 255, 0.25)',
+                    color: 'white',
+                    fontWeight: 600,
+                    fontSize: { xs: '0.75rem', sm: '0.85rem' },
+                    textTransform: 'none',
+                    justifyContent: 'center',
+                    minHeight: { xs: '56px', sm: '64px' },
+                    transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+                    boxShadow: '0 4px 15px rgba(0, 0, 0, 0.1)',
+                    '&:hover': {
+                      background: 'rgba(255, 255, 255, 0.22)',
+                      transform: 'translateY(-3px)',
+                      boxShadow: '0 8px 25px rgba(0, 0, 0, 0.2)',
+                      borderColor: 'rgba(255, 255, 255, 0.4)',
+                    },
+                    '& .MuiButton-startIcon': {
+                      marginRight: { xs: 0.5, sm: 1 }
+                    }
+                  }}
+                >
+                  Contact Support
+                </Button>
+              </Tooltip>
+              
+              <Tooltip 
+                title="Upgrade Plan" 
+                arrow 
+                placement="top"
+                slotProps={{
+                  tooltip: {
+                    sx: {
+                      fontSize: { xs: '0.8rem', sm: '0.9rem' },
+                      padding: { xs: '8px 12px', sm: '12px 16px' },
+                      maxWidth: { xs: '250px', sm: '400px' },
+                      lineHeight: 1.5
+                    }
+                  }
+                }}
+              >
+                <Button
+                  variant="contained"
+                  startIcon={<Crown size={18} style={{ width: '18px', height: '18px' }} />}
+                  onClick={() => {
+                    if (isPremiumUser) {
+                      // Premium users can also access Zoho form for additional services
+                      handleScheduleAppointment();
+                    } else {
+                      // Normal users see upgrade modal
+                      setLockedFeature('Premium Plan');
+                      setShowUpgradeModal(true);
+                    }
+                  }}
+                  sx={{
+                    py: { xs: 2, sm: 3 },
+                    px: { xs: 1.5, sm: 2 },
+                    borderRadius: 2,
+                    background: currentPlan === 'Premium Plan' 
+                      ? 'rgba(255, 255, 255, 0.3)' 
+                      : 'rgba(255, 255, 255, 0.2)',
+                    backdropFilter: 'blur(20px)',
+                    border: '2px solid rgba(255, 255, 255, 0.4)',
+                    color: 'white',
+                    fontWeight: 700,
+                    fontSize: { xs: '0.75rem', sm: '0.85rem' },
+                    textTransform: 'none',
+                    justifyContent: 'center',
+                    minHeight: { xs: '56px', sm: '64px' },
+                    transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+                    boxShadow: '0 4px 15px rgba(0, 0, 0, 0.15)',
+                    '&:hover': {
+                      background: currentPlan === 'Premium Plan' 
+                        ? 'rgba(255, 255, 255, 0.4)' 
+                        : 'rgba(255, 255, 255, 0.3)',
+                      transform: 'translateY(-3px)',
+                      boxShadow: '0 8px 25px rgba(0, 0, 0, 0.25)',
+                      borderColor: 'rgba(255, 255, 255, 0.6)',
+                    },
+                    '& .MuiButton-startIcon': {
+                      marginRight: { xs: 0.5, sm: 1 }
+                    }
+                  }}
+                >
+                  Upgrade Plan
+                </Button>
+              </Tooltip>
+          </Box>
         </Box>
       </Box>
       </Box>

@@ -8,9 +8,8 @@ import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
 import { Dayjs } from 'dayjs';
 import dayjs from 'dayjs';
 import isSameOrAfter from 'dayjs/plugin/isSameOrAfter';
-import { Calendar, Crown, Eye, Briefcase, Building, MapPin, Clock } from 'lucide-react';
+import { Calendar, Crown, Eye, Briefcase, Building, Clock } from 'lucide-react';
 import { useSelector, useDispatch } from 'react-redux';
-import { useAuth0 } from '@auth0/auth0-react';
 import { fetchAppliedJobsWithDetails } from '../../../../firstStepStore/firstStepReducer';
 import type { AppDispatch } from '../../../../firstStepStore/firstStepStore';
 
@@ -20,7 +19,6 @@ const AppliedJobs: React.FC = () => {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
   const dispatch = useDispatch<AppDispatch>();
-  const { user } = useAuth0();
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   
   // Redux state
@@ -48,29 +46,20 @@ const AppliedJobs: React.FC = () => {
   useEffect(() => {
     const userId = userInformation?.user?.user_id || 
                    userInformation?.user?.sub || 
-                   userInformation?.user?.id ||
-                   user?.sub;
+                   userInformation?.user?.id;
     
     if (!selectedDate || !userId) {
-      console.log('🔍 Skipping fetch - missing requirements:', { 
-        hasSelectedDate: !!selectedDate,
-        userId,
-        userInfo: userInformation?.user
-      });
       return;
     }
 
     if (!userInformation?.premiumSubscription) {
-      console.log('ℹ️ User does not have premium subscription');
       return;
     }
 
     const dateStr = selectedDate.format('YYYY-MM-DD');
     
-    console.log('🔄 Dispatching fetchAppliedJobsWithDetails Redux thunk:', { userId, appliedAt: dateStr });
-    
     dispatch(fetchAppliedJobsWithDetails({ userId, appliedAt: dateStr }));
-  }, [selectedDate, userInformation?.user?.user_id, userInformation?.user?.sub, userInformation?.user?.id, userInformation?.premiumSubscription, user?.sub, dispatch]);
+  }, [selectedDate, userInformation?.user?.user_id, userInformation?.user?.sub, userInformation?.user?.id, userInformation?.premiumSubscription, dispatch]);
 
   // Date selection logic
   const isDateSelectable = (date: Dayjs) => {
@@ -193,12 +182,6 @@ const AppliedJobs: React.FC = () => {
                 <Building size={14} />
                 <Typography variant="body2" color="text.secondary" sx={{ fontSize: { xs: '0.75rem', sm: '0.875rem' } }}>
                   {job.companyName || job.company || 'N/A'}
-                </Typography>
-              </Box>
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                <MapPin size={14} />
-                <Typography variant="body2" color="text.secondary" sx={{ fontSize: { xs: '0.75rem', sm: '0.875rem' } }}>
-                  {job.location || 'Remote'}
                 </Typography>
               </Box>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
@@ -475,20 +458,13 @@ const AppliedJobs: React.FC = () => {
                         maxHeight: { xs: '600px', md: '880px' },
                         overflowY: 'auto',
                         pr: 1,
+                        // Hide scrollbar but keep scrollable behavior
                         '&::-webkit-scrollbar': {
-                          width: '8px',
+                          display: 'none',
+                          width: 0,
                         },
-                        '&::-webkit-scrollbar-track': {
-                          background: '#f1f1f1',
-                          borderRadius: '10px',
-                        },
-                        '&::-webkit-scrollbar-thumb': {
-                          background: '#888',
-                          borderRadius: '10px',
-                          '&:hover': {
-                            background: '#555',
-                          }
-                        },
+                        scrollbarWidth: 'none', // Firefox
+                        msOverflowStyle: 'none', // IE and Edge
                       }}
                     >
                       <Stack spacing={2}>

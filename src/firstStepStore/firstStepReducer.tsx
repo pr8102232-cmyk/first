@@ -1513,8 +1513,8 @@ const userManagement = createSlice({
         isEditModalOpen: false
     },
     reducers: {
-        setUsers: (state: any, action: any) => {
-            if(action.payload) {
+        setUsers: (state: any, action: { payload: any[] }) => {
+            if(action.payload && Array.isArray(action.payload)) {
                 state.users = action.payload;
             }
         },
