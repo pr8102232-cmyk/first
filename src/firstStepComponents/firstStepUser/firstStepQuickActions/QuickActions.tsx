@@ -600,220 +600,37 @@ const QuickActions: React.FC = (props: any) => {
               overflowX: 'hidden',
               background: '#ffffff',
               display: 'flex',
-              flexDirection: 'column',
-              // Strictly hide scrollbar but keep scrolling functionality
-              '&::-webkit-scrollbar': {
-                display: 'none !important',
-                width: '0 !important',
-                height: '0 !important',
-                background: 'transparent !important',
-                appearance: 'none !important',
-                WebkitAppearance: 'none !important',
-              },
-              '&::-webkit-scrollbar-track': {
-                display: 'none !important',
-                width: '0 !important',
-                height: '0 !important',
-                background: 'transparent !important',
-              },
-              '&::-webkit-scrollbar-thumb': {
-                display: 'none !important',
-                width: '0 !important',
-                height: '0 !important',
-                background: 'transparent !important',
-              },
-              scrollbarWidth: 'none !important', // Firefox
-              msOverflowStyle: 'none !important', // IE and Edge
-              '& > div': {
-                margin: 0,
-                padding: 0,
-                width: '100%',
-                height: 'auto',
-                minHeight: '100%',
-                display: 'block',
-                '&::-webkit-scrollbar': {
-                  display: 'none !important',
-                  width: '0 !important',
-                  height: '0 !important',
-                },
-                scrollbarWidth: 'none !important',
-                msOverflowStyle: 'none !important',
-              },
-              '& iframe': {
-                width: '100%',
-                height: 'auto',
-                minHeight: '100%',
-                border: 'none',
-                margin: 0,
-                padding: 0,
-                display: 'block',
-                verticalAlign: 'top',
-                background: '#ffffff',
-                '&::-webkit-scrollbar': {
-                  display: 'none !important',
-                  width: '0 !important',
-                  height: '0 !important',
-                },
-              },
-            }}
-          >
-            <iframe
-              ref={iframeRef}
-              src={mockInterviewFormUrl}
-              title="Mock Interview & LinkedIn Workshop"
-              allow="geolocation;"
-              scrolling="yes"
-              onError={handleMockInterviewFormError}
-              style={{
-                width: '100%',
-                height: '100%',
-                border: 'none',
-                margin: 0,
-                padding: 0,
-                display: 'block',
-                verticalAlign: 'top',
-                overflow: 'auto',
-                background: '#ffffff',
-              }}
-            />
-          </Box>
-        </DialogContent>
-      </Dialog>
-
-      {/* Referral Form Modal */}
-      <Dialog
-        open={showReferralForm}
-        onClose={() => setShowReferralForm(false)}
-        maxWidth="lg"
-        fullWidth
-        PaperProps={{
-          sx: {
-            borderRadius: 3,
-            background: '#ffffff',
-            boxShadow: '0 20px 60px rgba(0, 0, 0, 0.3)',
-            height: { xs: '95vh', sm: '90vh' },
-            maxHeight: { xs: '95vh', sm: '900px' },
-            m: { xs: 1, sm: 2 }
-          }
-        }}
-        BackdropProps={{
-          sx: {
-            backdropFilter: 'blur(10px)',
-            backgroundColor: 'rgba(0, 0, 0, 0.5)',
-          }
-        }}
-      >
-        <DialogContent sx={{ 
-          p: 0,
-          height: '100%',
-          overflow: 'auto',
-          position: 'relative',
-          background: '#ffffff',
-          // Hide scrollbar but keep scrolling functionality
-          '&::-webkit-scrollbar': {
-            display: 'none',
-            width: 0,
-            height: 0,
-            background: 'transparent',
-          },
-          scrollbarWidth: 'none', // Firefox
-          msOverflowStyle: 'none', // IE and Edge
-        }}>
-          {/* Close Button */}
-          <IconButton
-            onClick={() => setShowReferralForm(false)}
-            sx={{
-              position: 'absolute',
-              top: { xs: 8, sm: 16 },
-              right: { xs: 8, sm: 16 },
-              zIndex: 1000,
-              background: 'rgba(0, 0, 0, 0.7)',
-              color: 'white',
-              width: { xs: 32, sm: 40 },
-              height: { xs: 32, sm: 40 },
-              '&:hover': { 
-                background: 'rgba(0, 0, 0, 0.9)',
-                transform: 'scale(1.1)',
-              },
-              transition: 'all 0.2s ease-in-out',
-            }}
-          >
-            <X size={20} style={{ width: '20px', height: '20px' }} />
-          </IconButton>
-
-          {/* Iframe */}
-          <Box 
-            sx={{ 
-              flex: 1,
-              width: '100%',
-              height: '100%',
-              p: 0,
-              m: 0,
+              alignItems: 'center',
+              justifyContent: 'center',
+              padding: { xs: '10px', sm: '20px' },
+              boxSizing: 'border-box',
               overflow: 'auto',
-              background: '#ffffff',
-              display: 'flex',
-              flexDirection: 'column',
-              // Hide scrollbar but keep scrolling functionality
-              '&::-webkit-scrollbar': {
-                display: 'none',
-                width: 0,
-                height: 0,
-                background: 'transparent',
-              },
-              scrollbarWidth: 'none', // Firefox
-              msOverflowStyle: 'none', // IE and Edge
-              '& > div': {
-                margin: 0,
-                padding: 0,
-                width: '100%',
-                height: 'auto',
-                minHeight: '100%',
-                display: 'block',
-                '&::-webkit-scrollbar': {
-                  display: 'none',
-                  width: 0,
-                  height: 0,
-                },
-                scrollbarWidth: 'none',
-                msOverflowStyle: 'none',
-              },
-              '& iframe': {
-                width: '100%',
-                height: 'auto',
-                minHeight: '100%',
-                border: 'none',
-                margin: 0,
-                padding: 0,
-                display: 'block',
-                verticalAlign: 'top',
-                background: '#ffffff',
-                '&::-webkit-scrollbar': {
-                  display: 'none',
-                  width: 0,
-                  height: 0,
-                },
-              },
             }}
           >
-            <iframe
-              ref={referralFormIframeRef}
-              src={referralFormUrl}
-              title="Referral Form"
-              allow="geolocation;"
-              scrolling="no"
-              onError={handleReferralFormError}
-              style={{
-                width: '100%',
-                height: '100%',
-                border: 'none',
-                margin: 0,
-                padding: 0,
-                display: 'block',
-                verticalAlign: 'top',
-                overflow: 'hidden',
-                background: '#ffffff',
+            <Box
+              sx={{
+                width: '99%',
+                height: { xs: '400px', sm: '500px' },
+                minHeight: { xs: '400px', sm: '500px' },
+                maxWidth: '100%',
               }}
-            />
+            >
+              <iframe
+                ref={iframeRef}
+                src={`${MOCK_INTERVIEW_FORM.url}?`}
+                style={{
+                  width: '100%',
+                  height: '100%',
+                  border: 'none',
+                  borderRadius: '12px',
+                  overflow: 'hidden',
+                  transition: 'all 0.5s ease',
+                }}
+                aria-label="Mock Interview & LinkedIn Workshop"
+                allow="geolocation;"
+                title="Mock Interview & LinkedIn Workshop"
+              />
+            </Box>
           </Box>
         </DialogContent>
       </Dialog>
