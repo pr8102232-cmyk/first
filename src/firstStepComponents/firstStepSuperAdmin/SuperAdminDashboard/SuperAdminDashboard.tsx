@@ -222,6 +222,7 @@ const SuperAdminDashboard: React.FC = () => {
     subscriptionEndDate: '',
     applicationRep: '',
     domain: '',
+    notes: '',
     payments: [] as any[],
     taskAssignment: {
       intakeFormEnabled: false,
@@ -633,6 +634,19 @@ const SuperAdminDashboard: React.FC = () => {
         console.warn(`⚠️ Could not fetch subscription details for user ${userId}:`, subscriptionError);
       }
       
+      // Get notes from backend data (already fetched)
+      // The backend returns the user object directly, so notes should be at backendUserData.notes
+      const userNotes = backendUserData?.notes || user.notes || '';
+      
+      console.log('📝 Notes fetched for Edit User modal:', {
+        userId,
+        hasBackendData: !!backendUserData,
+        notesFromBackend: backendUserData?.notes,
+        notesFromUser: user.notes,
+        finalNotes: userNotes,
+        backendUserDataType: typeof backendUserData
+      });
+      
       // Populate form with fetched data
       setEditForm({
         name: backendUserData?.name || user.name || '',
@@ -646,6 +660,7 @@ const SuperAdminDashboard: React.FC = () => {
         subscriptionEndDate: subscriptionEndDate,
         applicationRep: applicationRepUserId, // Store the user_id of application representative
         domain: userDomain,
+        notes: userNotes,
         payments: (backendUserData?.payments || user.payments || []).map((p: any) => ({
           id: p.id || Date.now() + Math.random(),
           date: p.date || '',
@@ -1280,6 +1295,44 @@ const SuperAdminDashboard: React.FC = () => {
           }
         }
 
+        // Save notes to backend (for User role)
+        if (editForm.role === 'User' && editForm.notes !== undefined) {
+          try {
+            console.log('📝 SuperAdmin: Saving notes to backend...', {
+              user_id: auth0UserId,
+              notes: editForm.notes
+            });
+            const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
+            const response = await fetch(`${API_BASE_URL}/firstStep/user/updateProfile`, {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+              },
+              body: JSON.stringify({
+                user_id: auth0UserId,
+                notes: editForm.notes
+              })
+            });
+
+            if (!response.ok) {
+              const errorData = await response.json().catch(() => ({ error: 'Unknown error' }));
+              throw new Error(errorData.error || `HTTP error! status: ${response.status}`);
+            }
+
+            const result = await response.json();
+            console.log('✅ SuperAdmin: Notes saved successfully to backend', result);
+          } catch (notesError: any) {
+            console.error('❌ SuperAdmin: Error saving notes:', notesError);
+            setMessageModal({
+              open: true,
+              type: 'warning',
+              title: 'Partial Update Warning',
+              message: `Other updates were saved but notes update failed: ${notesError.message}. Please try updating notes again.`,
+              onClose: () => setMessageModal(prev => ({ ...prev, open: false }))
+            });
+          }
+        }
+
         // Update local Redux state
         const updatedUser = {
           id: selectedUser.id,
@@ -1298,6 +1351,7 @@ const SuperAdminDashboard: React.FC = () => {
             }
           })(),
           domain: editForm.domain,
+          notes: editForm.notes,
           taskAssignment: editForm.taskAssignment,
           payments: editForm.payments,
           attachments: editForm.attachments
@@ -2305,7 +2359,7 @@ const SuperAdminDashboard: React.FC = () => {
                           size="small"
                           onClick={async () => {
                             setNotesUser(user);
-                            // Fetch latest notes from backend
+                            // Fetch existing notes from backend to append new notes
                             try {
                               const userId = user.user_id || user.id;
                               const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
@@ -2317,7 +2371,9 @@ const SuperAdminDashboard: React.FC = () => {
                               
                               if (response.ok) {
                                 const result = await response.json();
-                                setNotes(result.user?.notes || user.notes || '');
+                                const existingNotes = result?.notes || user.notes || '';
+                                // Pre-fill with existing notes so user can add new notes below
+                                setNotes(existingNotes);
                               } else {
                                 setNotes(user.notes || '');
                               }
@@ -2787,6 +2843,51 @@ const SuperAdminDashboard: React.FC = () => {
                           </Box>
                         </Box>
                       </Box>
+                    )}
+                  </Box>
+                </AccordionDetails>
+              </Accordion>
+            )}
+
+            {/* Notes Section - Only show for User role */}
+            {editForm.role === 'User' && (
+              <Accordion>
+                <AccordionSummary expandIcon={<ChevronDown />}>
+                  <Typography variant="h6" sx={{ fontWeight: 600, fontSize: { xs: '1rem', sm: '1.25rem' } }}>
+                    Notes
+                  </Typography>
+                </AccordionSummary>
+                <AccordionDetails sx={{ px: { xs: 1, sm: 2 } }}>
+                  <Box sx={{ mb: 2 }}>
+                    <TextField
+                      fullWidth
+                      multiline
+                      rows={6}
+                      label="Saved Notes"
+                      value={editForm.notes}
+                      onChange={(e) => setEditForm(prev => ({ ...prev, notes: e.target.value }))}
+                      disabled={editForm.status === 'inactive'}
+                      placeholder="No notes saved for this user"
+                      sx={{
+                        '& .MuiOutlinedInput-root': {
+                          borderRadius: 2,
+                          ...(editForm.status === 'inactive' ? getConditionalDisabledStyles(theme, true) : {})
+                        },
+                        '& .MuiInputLabel-root': {
+                          fontSize: { xs: '0.875rem', sm: '1rem' }
+                        },
+                        '& .MuiInputBase-input': {
+                          fontSize: { xs: '0.875rem', sm: '1rem' }
+                        }
+                      }}
+                      InputProps={{
+                        readOnly: false
+                      }}
+                    />
+                    {!editForm.notes && (
+                      <Typography variant="caption" color="text.secondary" sx={{ mt: 1, display: 'block', fontSize: { xs: '0.75rem', sm: '0.875rem' } }}>
+                        Add notes about this user that will be saved and displayed here
+                      </Typography>
                     )}
                   </Box>
                 </AccordionDetails>
@@ -3656,8 +3757,9 @@ const SuperAdminDashboard: React.FC = () => {
             rows={10}
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
-            placeholder="Enter notes about this user..."
+            placeholder={notes ? "Add new notes below existing notes..." : "Enter notes about this user..."}
             variant="outlined"
+            helperText={notes ? "Existing notes are shown above. Add new notes below and they will be appended on save." : "New notes will be saved and appended to any existing notes."}
             sx={{
               mt: 2,
               '& .MuiOutlinedInput-root': {
@@ -3689,14 +3791,61 @@ const SuperAdminDashboard: React.FC = () => {
                   // Get the user_id (could be id or user_id field)
                   const userId = notesUser.user_id || notesUser.id;
                   
-                  // Save notes to backend
+                  // Get existing notes from backend first
+                  let existingNotes = '';
+                  try {
+                    const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
+                    const getResponse = await fetch(`${API_BASE_URL}/firstStep/user/getById`, {
+                      method: 'POST',
+                      headers: { 'Content-Type': 'application/json' },
+                      body: JSON.stringify({ user_id: userId })
+                    });
+                    
+                    if (getResponse.ok) {
+                      const result = await getResponse.json();
+                      existingNotes = result?.notes || notesUser.notes || '';
+                    } else {
+                      existingNotes = notesUser.notes || '';
+                    }
+                  } catch (fetchError) {
+                    console.warn('Could not fetch existing notes, using local:', fetchError);
+                    existingNotes = notesUser.notes || '';
+                  }
+                  
+                  // Combine existing notes with new notes (append new notes on next line)
+                  let combinedNotes = '';
+                  const newNotesText = notes.trim();
+                  const existingNotesTrimmed = existingNotes ? existingNotes.trim() : '';
+                  
+                  if (existingNotesTrimmed) {
+                    // If there are existing notes
+                    if (newNotesText) {
+                      // Check if the current notes field already contains the existing notes
+                      // (meaning user is viewing existing and adding new below)
+                      if (notes.includes(existingNotesTrimmed)) {
+                        // Field contains existing notes, save as is (existing + new)
+                        combinedNotes = notes;
+                      } else {
+                        // Field doesn't contain existing (user cleared and typed new), append new to existing
+                        combinedNotes = existingNotesTrimmed + '\n\n' + newNotesText;
+                      }
+                    } else {
+                      // No new notes entered, keep existing
+                      combinedNotes = existingNotesTrimmed;
+                    }
+                  } else {
+                    // No existing notes, just use the new notes
+                    combinedNotes = newNotesText;
+                  }
+                  
+                  // Save combined notes to backend
                   const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
                   const response = await fetch(`${API_BASE_URL}/firstStep/user/updateProfile`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ 
                       user_id: userId, 
-                      notes: notes 
+                      notes: combinedNotes 
                     })
                   });
 
@@ -3706,10 +3855,10 @@ const SuperAdminDashboard: React.FC = () => {
                   }
 
                   // Update local state
-                  const updatedUser = { ...notesUser, notes: notes };
+                  const updatedUser = { ...notesUser, notes: combinedNotes };
                   dispatch(updateUser(updatedUser));
                   
-                  console.log('✅ Notes saved for user:', notesUser.name);
+                  console.log('✅ Notes saved for user:', notesUser.name, 'Combined notes length:', combinedNotes.length);
                 }
                 setIsNotesModalOpen(false);
                 setNotes('');

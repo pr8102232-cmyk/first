@@ -2010,10 +2010,10 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
                   size="large"
                   endIcon={<ArrowRight size={18} />}
                   onClick={() => {
-                    const profileSection = document.getElementById('profile-section');
-                    if (profileSection) {
+                    const dashboardSection = document.getElementById('dashboard-metrics-section');
+                    if (dashboardSection) {
                       const offset = 80;
-                      const elementPosition = profileSection.getBoundingClientRect().top;
+                      const elementPosition = dashboardSection.getBoundingClientRect().top;
                       const offsetPosition = elementPosition + window.pageYOffset - offset;
                       window.scrollTo({
                         top: offsetPosition,
@@ -2862,12 +2862,14 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
 
           {/* Stats Overview - Website Style Cards - Only show when authenticated */}
           {isAuthenticated && (
-            <Box sx={{ 
-              display: 'grid', 
-              gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr', md: 'repeat(3, 1fr)' },
-              gap: 4,
-              mb: 6 
-            }}>
+            <Box 
+              id="dashboard-metrics-section"
+              sx={{ 
+                display: 'grid', 
+                gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr', md: 'repeat(3, 1fr)' },
+                gap: 4,
+                mb: 6 
+              }}>
               {/* Jobs Applied - Premium Feature */}
               <Box sx={{ position: 'relative' }}>
                 <IconButton

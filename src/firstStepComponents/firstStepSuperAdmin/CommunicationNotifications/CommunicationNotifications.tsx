@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Box,
   Typography,
@@ -140,6 +140,8 @@ const CommunicationNotifications: React.FC = () => {
   const [bannerLoading, setBannerLoading] = useState(false);
   const [availableUsers, setAvailableUsers] = useState<any[]>([]);
   const [loadingUsers, setLoadingUsers] = useState(false);
+  const [bannerUserSearchTerm, setBannerUserSearchTerm] = useState('');
+  const [bannerSearchDropdownOpen, setBannerSearchDropdownOpen] = useState(false);
   const [expandedPaymentsRows, setExpandedPaymentsRows] = useState<Set<string>>(new Set());
   const [userPaymentsData, setUserPaymentsData] = useState<{[key: string]: any[]}>({});
   const [loadingPayments, setLoadingPayments] = useState<{[key: string]: boolean}>({});
@@ -353,6 +355,13 @@ const CommunicationNotifications: React.FC = () => {
     
     fetchUsers();
   }, [bannerForm.target_audience]);
+
+  // Reset search term when banner modal closes
+  useEffect(() => {
+    if (!isBannerModalOpen) {
+      setBannerUserSearchTerm('');
+    }
+  }, [isBannerModalOpen]);
 
   // Fetch users when "particular" is selected for notification
   React.useEffect(() => {
@@ -2115,18 +2124,13 @@ const CommunicationNotifications: React.FC = () => {
             </FormControl>
 
             {bannerForm.target_audience === 'particular' && (
-              <FormControl fullWidth error={!!bannerErrors.user_ids}>
+              <>
                 <Autocomplete
-                  multiple
+                  fullWidth
+                  open={bannerSearchDropdownOpen}
+                  onOpen={() => setBannerSearchDropdownOpen(true)}
+                  onClose={() => setBannerSearchDropdownOpen(false)}
                   options={availableUsers}
-                  value={availableUsers.filter((user: any) => {
-                    const userId = user.user_id || user.id;
-                    return bannerForm.user_ids.includes(userId);
-                  })}
-                  onChange={(event, newValue) => {
-                    const selectedUserIds = newValue.map((user: any) => user.user_id || user.id);
-                    setBannerForm(prev => ({ ...prev, user_ids: selectedUserIds }));
-                  }}
                   getOptionLabel={(option: any) => {
                     const name = option.name || '';
                     const email = option.email || '';
@@ -2139,31 +2143,38 @@ const CommunicationNotifications: React.FC = () => {
                   }}
                   filterOptions={(options, { inputValue }) => {
                     const searchTerm = inputValue.toLowerCase().trim();
-                    if (!searchTerm) return options;
+                    if (!searchTerm) return [];
                     return options.filter((option: any) => {
                       const name = (option.name || '').toLowerCase();
                       const email = (option.email || '').toLowerCase();
                       return name.includes(searchTerm) || email.includes(searchTerm);
                     });
                   }}
+                  onChange={(event, newValue: any) => {
+                    if (newValue) {
+                      const userId = newValue.user_id || newValue.id;
+                      if (!bannerForm.user_ids.includes(userId)) {
+                        setBannerForm(prev => ({ ...prev, user_ids: [...prev.user_ids, userId] }));
+                      }
+                      setBannerUserSearchTerm('');
+                      setBannerSearchDropdownOpen(false);
+                    }
+                  }}
+                  inputValue={bannerUserSearchTerm}
+                  onInputChange={(event, newInputValue) => {
+                    setBannerUserSearchTerm(newInputValue);
+                    if (newInputValue.trim()) {
+                      setBannerSearchDropdownOpen(true);
+                    }
+                  }}
+                  value={null}
                   loading={loadingUsers}
                   disabled={loadingUsers || !!editingBanner}
                   renderInput={(params) => (
                     <TextField
                       {...params}
-                      label="Select Users"
-                      error={!!bannerErrors.user_ids}
-                      helperText={bannerErrors.user_ids}
+                      label="Search by name or email"
                       placeholder="Search by name or email..."
-                      InputProps={{
-                        ...params.InputProps,
-                        endAdornment: (
-                          <>
-                            {loadingUsers ? <CircularProgress color="inherit" size={20} /> : null}
-                            {params.InputProps.endAdornment}
-                          </>
-                        ),
-                      }}
                       sx={{
                         '& .MuiOutlinedInput-root': {
                           borderRadius: 2,
@@ -2171,48 +2182,60 @@ const CommunicationNotifications: React.FC = () => {
                       }}
                     />
                   )}
-                  renderTags={(value, getTagProps) => (
-                    <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5, mt: 1 }}>
-                      {value.map((user: any, index: number) => {
-                        const { key, ...tagProps } = getTagProps({ index });
-                        return (
-                          <Chip
-                            key={key}
-                            label={user.name || user.email || 'Unknown User'}
-                            size="small"
-                            {...tagProps}
-                          />
-                        );
-                      })}
-                    </Box>
-                  )}
-                  renderOption={(props, option: any) => {
-                    const userId = option.user_id || option.id;
-                    const isSelected = bannerForm.user_ids.includes(userId);
-                    return (
-                      <Box component="li" {...props} key={userId}>
-                        <Checkbox checked={isSelected} />
-                        <ListItemText 
-                          primary={option.name || option.email || 'Unknown User'} 
-                          secondary={option.email && option.name ? option.email : undefined}
-                        />
-                      </Box>
-                    );
-                  }}
                   noOptionsText={
                     loadingUsers 
                       ? "Loading users..." 
-                      : availableUsers.length === 0
-                      ? "No users found"
-                      : "No users match your search"
+                      : bannerUserSearchTerm.trim()
+                      ? "No users match your search"
+                      : "Search"
                   }
                 />
-                {bannerErrors.user_ids && (
-                  <Typography variant="caption" color="error" sx={{ mt: 1, ml: 2 }}>
-                    {bannerErrors.user_ids}
-                  </Typography>
-                )}
-              </FormControl>
+                <FormControl fullWidth error={!!bannerErrors.user_ids}>
+                  <InputLabel>Select Users</InputLabel>
+                  <Select
+                    multiple
+                    value={bannerForm.user_ids}
+                    onChange={(e) => setBannerForm(prev => ({ ...prev, user_ids: typeof e.target.value === 'string' ? e.target.value.split(',') : e.target.value }))}
+                    input={<OutlinedInput label="Select Users" />}
+                    renderValue={(selected) => (
+                      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
+                        {selected.map((userId) => {
+                          const user = availableUsers.find((u: any) => u.user_id === userId || u.id === userId);
+                          return <Chip key={userId} label={user?.name || user?.email || userId} size="small" />;
+                        })}
+                      </Box>
+                    )}
+                    sx={{
+                      '& .MuiOutlinedInput-root': {
+                        borderRadius: 2,
+                      }
+                    }}
+                    disabled={loadingUsers || !!editingBanner}
+                  >
+                    {loadingUsers ? (
+                      <MenuItem disabled>
+                        <CircularProgress size={20} sx={{ mr: 1 }} />
+                        Loading users...
+                      </MenuItem>
+                    ) : (
+                      availableUsers.map((user: any) => {
+                        const userId = user.user_id || user.id;
+                        return (
+                          <MenuItem key={userId} value={userId}>
+                            <Checkbox checked={bannerForm.user_ids.indexOf(userId) > -1} />
+                            <ListItemText primary={user.name || user.email} secondary={user.email} />
+                          </MenuItem>
+                        );
+                      })
+                    )}
+                  </Select>
+                  {bannerErrors.user_ids && (
+                    <Typography variant="caption" color="error" sx={{ mt: 1, ml: 2 }}>
+                      {bannerErrors.user_ids}
+                    </Typography>
+                  )}
+                </FormControl>
+              </>
             )}
 
             <LocalizationProvider dateAdapter={AdapterDateFns}>

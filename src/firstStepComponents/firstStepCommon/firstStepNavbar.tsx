@@ -42,7 +42,6 @@ import {
   X,
   FileEdit,
   CreditCard,
-  Lock,
   Settings,
   FileText as FileTextIcon,
   Users,
@@ -327,10 +326,6 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
         break;
       case 'payment-details':
         console.log('Navigate to Payment Details');
-        // Add navigation logic here
-        break;
-      case 'change-password':
-        console.log('Navigate to Change Password');
         // Add navigation logic here
         break;
       case 'notification-settings':
@@ -626,50 +621,6 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
                   </ListItemButton>
                 </ListItem>
               )}
-
-              {/* Change Password - Available to Everyone */}
-              <ListItem disablePadding sx={{ mb: 1, backgroundColor: 'transparent' }}>
-                <ListItemButton
-                  selected={false}
-                  onClick={() => {
-                    handleMoreMenuItemClick('change-password');
-                    handleDrawerToggle();
-                  }}
-                  sx={{
-                    borderRadius: 2,
-                    backgroundColor: 'transparent !important',
-                    color: theme.palette.text.primary,
-                    '&:hover': {
-                      backgroundColor: `${theme.palette.action.hover} !important`,
-                    },
-                    '&.Mui-selected': {
-                      backgroundColor: 'transparent !important',
-                    },
-                    '&.Mui-focusVisible': {
-                      backgroundColor: 'transparent !important',
-                    },
-                    '&:focus': {
-                      backgroundColor: 'transparent !important',
-                    },
-                    px: 2,
-                    py: 1.5,
-                    width: '100%',
-                  }}
-                >
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, width: '100%' }}>
-                    <Lock size={20} />
-                    <ListItemText
-                      primary="Change Password"
-                      primaryTypographyProps={{
-                        style: {
-                          textTransform: 'none',
-                          fontWeight: 500
-                        }
-                      }}
-                    />
-                  </Box>
-                </ListItemButton>
-              </ListItem>
 
               {/* Notification Settings - ONLY for Paid Users */}
               {isPaidUser && (
@@ -1549,24 +1500,6 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
                 </MenuItem>
               )}
 
-              {/* Change Password - Available to Everyone */}
-              <MenuItem
-                onClick={() => handleMoreMenuItemClick('change-password')}
-                sx={{
-                  px: { xs: 2, sm: 3 },
-                  py: { xs: 1.5, sm: 2 },
-                  gap: { xs: 1.5, sm: 2 },
-                  '&:hover': {
-                    backgroundColor: 'rgba(2, 51, 69, 0.08)',
-                  },
-                }}
-              >
-                <Lock size={20} color={theme.palette.text.secondary} />
-                <Typography variant="body1" sx={{ fontWeight: 500, fontSize: { xs: '0.9rem', sm: '1rem' } }}>
-                  Change Password
-                </Typography>
-              </MenuItem>
-
               {/* Notification Settings - ONLY for Paid Users (Essentials/Elite/Premium Plans) */}
               {isPaidUser && (
                 <MenuItem
@@ -1613,40 +1546,82 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
               anchorEl={notificationAnchor}
               open={notificationOpen}
               onClose={handleNotificationClose}
+              anchorOrigin={{
+                vertical: 'bottom',
+                horizontal: 'right',
+              }}
+              transformOrigin={{
+                vertical: 'top',
+                horizontal: 'right',
+              }}
               PaperProps={{
                 elevation: 8,
                 sx: {
-                  borderRadius: 3,
-                  minWidth: { xs: 300, sm: 380 },
-                  maxWidth: { xs: '90vw', sm: 'none' },
-                  mt: 1,
-                  maxHeight: { xs: '70vh', sm: 500 },
-                  border: '1px solid #e2e8f0'
+                  borderRadius: { xs: 2, sm: 3 },
+                  minWidth: { xs: 'calc(100vw - 32px)', sm: 300, md: 380 },
+                  maxWidth: { xs: 'calc(100vw - 32px)', sm: 380, md: 450 },
+                  width: { xs: 'calc(100vw - 32px)', sm: 'auto' },
+                  mt: { xs: 1, sm: 1 },
+                  maxHeight: { xs: 'calc(100vh - 140px)', sm: 500 },
+                  border: '1px solid #e2e8f0',
+                  '@media (max-width: 600px)': {
+                    position: 'fixed !important',
+                    left: '16px !important',
+                    right: '16px !important',
+                    top: 'auto !important',
+                    bottom: '80px !important',
+                    transform: 'none !important',
+                  },
                 },
               }}
             >
-              <Box sx={{ px: { xs: 2, sm: 3 }, py: { xs: 1.5, sm: 2 }, borderBottom: '1px solid #e2e8f0' }}>
+              <Box sx={{ 
+                px: { xs: 1.5, sm: 3 }, 
+                py: { xs: 1, sm: 2 }, 
+                borderBottom: '1px solid #e2e8f0',
+                position: 'sticky',
+                top: 0,
+                backgroundColor: 'white',
+                zIndex: 1
+              }}>
                 <Typography 
                   variant="h6" 
                   sx={{ 
                     fontWeight: 600,
-                    fontSize: { xs: '1rem', sm: '1.25rem' }
+                    fontSize: { xs: '0.875rem', sm: '1.25rem' }
                   }}
                 >
                   Notifications
                 </Typography>
               </Box>
 
-              <Box sx={{ maxHeight: { xs: '50vh', sm: 350 }, overflow: 'auto' }}>
+              <Box sx={{ 
+                maxHeight: { xs: 'calc(100vh - 160px)', sm: 350 }, 
+                overflowY: 'auto',
+                overflowX: 'hidden',
+                '&::-webkit-scrollbar': {
+                  width: { xs: '4px', sm: '6px' },
+                },
+                '&::-webkit-scrollbar-track': {
+                  backgroundColor: '#f1f1f1',
+                },
+                '&::-webkit-scrollbar-thumb': {
+                  backgroundColor: '#c1c1c1',
+                  borderRadius: '3px',
+                },
+                '&::-webkit-scrollbar-thumb:hover': {
+                  backgroundColor: '#a8a8a8',
+                },
+              }}>
                 {notificationsLoading ? (
-                  <Box sx={{ px: { xs: 2, sm: 3 }, py: { xs: 3, sm: 4 }, textAlign: 'center' }}>
-                    <Typography variant="body2" color="text.secondary" sx={{ fontSize: { xs: '0.875rem', sm: '0.875rem' } }}>
+                  <Box sx={{ px: { xs: 1.5, sm: 3 }, py: { xs: 2, sm: 4 }, textAlign: 'center' }}>
+                    <Typography variant="body2" color="text.secondary" sx={{ fontSize: { xs: '0.75rem', sm: '0.875rem' } }}>
                       Loading notifications...
                     </Typography>
                   </Box>
                 ) : notifications.length === 0 ? (
-                  <Box sx={{ px: { xs: 2, sm: 3 }, py: { xs: 3, sm: 4 }, textAlign: 'center' }}>
-                    <Typography variant="body2" color="text.secondary" sx={{ fontSize: { xs: '0.875rem', sm: '0.875rem' } }}>
+                  <Box sx={{ px: { xs: 1.5, sm: 3 }, py: { xs: 2, sm: 4 }, textAlign: 'center' }}>
+                    <Typography variant="body2" color="text.secondary" sx={{ fontSize: { xs: '0.75rem', sm: '0.875rem' } }}>
                       No notifications yet
                     </Typography>
                   </Box>
@@ -1655,28 +1630,48 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
                     <MenuItem 
                       key={notification._id}
                       sx={{ 
-                        px: { xs: 2, sm: 3 }, 
-                        py: { xs: 1.5, sm: 2 }, 
+                        px: { xs: 1, sm: 3 }, 
+                        py: { xs: 0.75, sm: 2 }, 
                         alignItems: 'flex-start',
+                        flexDirection: 'row',
+                        whiteSpace: 'normal',
+                        wordBreak: 'break-word',
+                        minHeight: { xs: 'auto', sm: 'auto' },
                         '&:hover': {
                           backgroundColor: 'rgba(0, 0, 0, 0.04)',
                         }
                       }}
                     >
-                      <ListItemIcon sx={{ minWidth: { xs: 32, sm: 40 }, mt: 0.5 }}>
-                        <Typography variant="h6" sx={{ fontSize: { xs: '1rem', sm: '1.25rem' } }}>
+                      <ListItemIcon sx={{ 
+                        minWidth: { xs: 24, sm: 40 }, 
+                        mt: { xs: 0, sm: 0.5 },
+                        flexShrink: 0,
+                        mr: { xs: 0.75, sm: 1 }
+                      }}>
+                        <Typography variant="h6" sx={{ fontSize: { xs: '0.75rem', sm: '1.25rem' } }}>
                           {getNotificationIcon(notification.actionType)}
                         </Typography>
                       </ListItemIcon>
-                      <Box sx={{ flexGrow: 1, minWidth: 0 }}>
+                      <Box sx={{ 
+                        flexGrow: 1, 
+                        minWidth: 0,
+                        width: { xs: 'calc(100% - 32px)', sm: 'auto' },
+                        overflow: 'hidden'
+                      }}>
                         <Typography 
                           variant="body2" 
                           sx={{ 
                             fontWeight: 500, 
-                            mb: 0.5,
+                            mb: { xs: 0.25, sm: 0.5 },
                             color: 'text.primary',
-                            fontSize: { xs: '0.8rem', sm: '0.875rem' },
-                            wordBreak: 'break-word'
+                            fontSize: { xs: '0.7rem', sm: '0.875rem' },
+                            wordBreak: 'break-word',
+                            lineHeight: { xs: 1.3, sm: 1.5 },
+                            overflowWrap: 'break-word',
+                            display: '-webkit-box',
+                            WebkitLineClamp: { xs: 3, sm: 999 },
+                            WebkitBoxOrient: 'vertical',
+                            overflow: 'hidden'
                           }}
                         >
                           {formatNotificationMessage(notification)}
@@ -1685,21 +1680,41 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
                           variant="caption" 
                           color="text.secondary" 
                           sx={{ 
-                            mb: 1, 
+                            mb: { xs: 0.25, sm: 1 }, 
                             display: 'block',
-                            fontSize: { xs: '0.7rem', sm: '0.75rem' }
+                            fontSize: { xs: '0.6rem', sm: '0.75rem' },
+                            lineHeight: { xs: 1.2, sm: 1.4 }
                           }}
                         >
                           {formatRelativeTime(notification.createdAt)}
                         </Typography>
                         {notification.metadata && (
-                          <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
+                          <Box sx={{ 
+                            display: 'flex', 
+                            gap: { xs: 0.375, sm: 1 }, 
+                            flexWrap: 'wrap',
+                            mt: { xs: 0.25, sm: 0 }
+                          }}>
                             {notification.metadata.jobTitle && (
                               <Chip 
                                 label={notification.metadata.jobTitle} 
                                 size="small" 
                                 variant="outlined"
-                                sx={{ fontSize: { xs: '0.6rem', sm: '0.65rem' }, height: { xs: 18, sm: 20 } }}
+                                sx={{ 
+                                  fontSize: { xs: '0.5rem', sm: '0.65rem' }, 
+                                  height: { xs: 14, sm: 20 },
+                                  maxWidth: { xs: '100%', sm: 'none' },
+                                  '& .MuiChip-label': {
+                                    overflow: 'hidden',
+                                    textOverflow: 'ellipsis',
+                                    whiteSpace: 'nowrap',
+                                    maxWidth: { xs: '100px', sm: 'none' },
+                                    px: { xs: 0.5, sm: 1 }
+                                  },
+                                  '& .MuiChip-root': {
+                                    height: { xs: 14, sm: 20 }
+                                  }
+                                }}
                               />
                             )}
                             {notification.metadata.companyName && (
@@ -1707,7 +1722,21 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
                                 label={notification.metadata.companyName} 
                                 size="small" 
                                 variant="outlined"
-                                sx={{ fontSize: { xs: '0.6rem', sm: '0.65rem' }, height: { xs: 18, sm: 20 } }}
+                                sx={{ 
+                                  fontSize: { xs: '0.5rem', sm: '0.65rem' }, 
+                                  height: { xs: 14, sm: 20 },
+                                  maxWidth: { xs: '100%', sm: 'none' },
+                                  '& .MuiChip-label': {
+                                    overflow: 'hidden',
+                                    textOverflow: 'ellipsis',
+                                    whiteSpace: 'nowrap',
+                                    maxWidth: { xs: '100px', sm: 'none' },
+                                    px: { xs: 0.5, sm: 1 }
+                                  },
+                                  '& .MuiChip-root': {
+                                    height: { xs: 14, sm: 20 }
+                                  }
+                                }}
                               />
                             )}
                           </Box>
@@ -1721,13 +1750,25 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
               {notifications.length > 0 && (
                 <>
                   <Divider />
-                  <Box sx={{ px: { xs: 2, sm: 3 }, py: { xs: 1.5, sm: 2 }, textAlign: 'center' }}>
+                  <Box sx={{ 
+                    px: { xs: 1.5, sm: 3 }, 
+                    py: { xs: 1, sm: 2 }, 
+                    textAlign: 'center',
+                    position: 'sticky',
+                    bottom: 0,
+                    backgroundColor: 'white',
+                    borderTop: '1px solid #e2e8f0'
+                  }}>
                     <Button
                       size="small"
+                      fullWidth={false}
                       sx={{ 
                         textTransform: 'none',
                         color: theme.palette.primary.main,
-                        fontSize: { xs: '0.75rem', sm: '0.8rem' }
+                        fontSize: { xs: '0.7rem', sm: '0.8rem' },
+                        px: { xs: 1.5, sm: 3 },
+                        py: { xs: 0.5, sm: 1 },
+                        minHeight: { xs: 28, sm: 'auto' }
                       }}
                     >
                       View all notifications

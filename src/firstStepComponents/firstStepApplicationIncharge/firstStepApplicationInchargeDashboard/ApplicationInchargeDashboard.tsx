@@ -1247,36 +1247,8 @@ const AdminDashboard: React.FC = () => {
                   fontSize: { xs: '0.8rem', sm: '0.9rem' }
                 }}
               />
-              <Button 
-                variant="contained" 
-                startIcon={<Activity size={16} />}
-                sx={{
-                  background: theme.palette.secondary.main,
-                  fontSize: { xs: '0.8rem', sm: '0.875rem' },
-                  px: { xs: 2, sm: 3 },
-                  py: { xs: 0.75, sm: 1 },
-                  '&:hover': { background: theme.palette.secondary.dark }
-                }}
-              >
-                Update Profile
-              </Button>
-              <Button 
-                variant="outlined" 
-                startIcon={<Award size={16} />}
-                sx={{
-                  borderColor: theme.palette.secondary.main,
-                  color: theme.palette.secondary.main,
-                  fontSize: { xs: '0.8rem', sm: '0.875rem' },
-                  px: { xs: 2, sm: 3 },
-                  py: { xs: 0.75, sm: 1 },
-                  '&:hover': { 
-                    borderColor: theme.palette.secondary.dark,
-                    background: `${theme.palette.secondary.main}10`
-                  }
-                }}
-              >
-                View Achievements
-              </Button>
+            
+             
             </Box>
           </Box>
         </Box>
