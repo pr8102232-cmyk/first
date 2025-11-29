@@ -463,12 +463,12 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
             backgroundColor: 'transparent',
           },
           '& .MuiListItemButton-root': {
-            backgroundColor: 'transparent !important',
+            backgroundColor: 'transparent',
             '&.Mui-selected': {
-              backgroundColor: 'transparent !important',
+              backgroundColor: 'transparent',
             },
             '&.Mui-focusVisible': {
-              backgroundColor: 'transparent !important',
+              backgroundColor: 'transparent',
             },
           }
         }}>
@@ -493,16 +493,17 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
                         onClick={(e) => handleNavigation(item.path, e)}
                         sx={{
                           borderRadius: 2,
-                          backgroundColor: isActive ? theme.palette.primary.main : 'transparent !important',
-                          color: isActive ? 'white' : theme.palette.text.primary,
+                          backgroundColor: isActive ? `${theme.palette.primary.main} !important` : 'transparent',
+                          color: isActive ? 'white !important' : theme.palette.text.primary,
                           '&:hover': {
-                            backgroundColor: isActive ? theme.palette.primary.dark : theme.palette.action.hover,
+                            backgroundColor: isActive ? `${theme.palette.primary.dark} !important` : theme.palette.action.hover,
                           },
                           '&.Mui-selected': {
-                            backgroundColor: isActive ? theme.palette.primary.main : 'transparent',
+                            backgroundColor: isActive ? `${theme.palette.primary.main} !important` : 'transparent',
+                            color: isActive ? 'white !important' : theme.palette.text.primary,
                           },
                           '&.Mui-focusVisible': {
-                            backgroundColor: 'transparent',
+                            backgroundColor: isActive ? `${theme.palette.primary.main} !important` : 'transparent',
                           },
                           px: 2,
                           py: 1.5,
@@ -510,13 +511,21 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
                         }}
                       >
                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, width: '100%' }}>
-                          {IconComponent && <IconComponent size={20} />}
+                          {IconComponent && (
+                            <IconComponent 
+                              size={20} 
+                              style={{ 
+                                color: isActive ? 'white' : 'inherit' 
+                              }} 
+                            />
+                          )}
                           <ListItemText
                             primary={item.label}
                             primaryTypographyProps={{
                               style: {
                                 textTransform: 'none',
-                                fontWeight: isActive ? 600 : 500
+                                fontWeight: isActive ? 600 : 500,
+                                color: isActive ? 'white' : 'inherit'
                               }
                             }}
                           />
