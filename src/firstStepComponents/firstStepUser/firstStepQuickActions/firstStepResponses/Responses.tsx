@@ -18,6 +18,10 @@ import {
   TableRow,
   Paper,
   useTheme,
+  useMediaQuery,
+  Card,
+  CardContent,
+  Stack,
 } from '@mui/material';
 import { 
   X, 
@@ -46,6 +50,7 @@ interface Response {
 
 const Responses: React.FC<{ open: boolean; onClose: () => void }> = ({ open, onClose }) => {
   const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
   const { user: auth0User } = useAuth0();
   const userInformation = useSelector((state: any) => state.userInformation);
   const backendUser = useSelector((state: any) => state.userInformation?.user);
@@ -170,14 +175,15 @@ const Responses: React.FC<{ open: boolean; onClose: () => void }> = ({ open, onC
       onClose={onClose}
       maxWidth="lg"
       fullWidth
+      fullScreen={isMobile}
       PaperProps={{
         sx: {
-          borderRadius: 3,
+          borderRadius: { xs: 0, sm: 3 },
           background: '#ffffff',
           boxShadow: '0 20px 60px rgba(0, 0, 0, 0.3)',
-          height: { xs: '95vh', sm: '90vh' },
-          maxHeight: { xs: '95vh', sm: '900px' },
-          m: { xs: 1, sm: 2 }
+          height: { xs: '100vh', sm: '90vh' },
+          maxHeight: { xs: '100vh', sm: '900px' },
+          m: { xs: 0, sm: 2 }
         }
       }}
       BackdropProps={{
@@ -224,193 +230,267 @@ const Responses: React.FC<{ open: boolean; onClose: () => void }> = ({ open, onC
         </IconButton>
       </DialogTitle>
 
-      <DialogContent sx={{ p: { xs: 2, sm: 3 }, position: 'relative', overflowY: 'auto' }}>
+      <DialogContent sx={{ p: { xs: 1.5, sm: 3 }, position: 'relative', overflowY: 'auto' }}>
         {isLoading ? (
           <Box sx={{ 
             textAlign: 'center', 
-            py: 8,
+            py: { xs: 6, sm: 8 },
             color: 'text.secondary'
           }}>
-            <CircularProgress size={48} sx={{ mb: 2 }} />
-            <Typography variant="h6" sx={{ mb: 1 }}>
+            <CircularProgress size={isMobile ? 36 : 48} sx={{ mb: 2 }} />
+            <Typography variant="h6" sx={{ mb: 1, fontSize: { xs: '1rem', sm: '1.25rem' } }}>
               Loading responses...
             </Typography>
-            <Typography variant="body2">
+            <Typography variant="body2" sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>
               Fetching your responses from the server
             </Typography>
           </Box>
         ) : error ? (
           <Box sx={{ 
             textAlign: 'center', 
-            py: 8
+            py: { xs: 6, sm: 8 }
           }}>
             <Alert severity="error" sx={{ mb: 2 }}>
-              <Typography variant="body1" sx={{ fontWeight: 600, mb: 1 }}>
+              <Typography variant="body1" sx={{ fontWeight: 600, mb: 1, fontSize: { xs: '0.875rem', sm: '1rem' } }}>
                 Failed to load responses
               </Typography>
-              <Typography variant="body2">
+              <Typography variant="body2" sx={{ fontSize: { xs: '0.75rem', sm: '0.875rem' } }}>
                 {error}
               </Typography>
             </Alert>
-            <Typography variant="body2" color="text.secondary">
+            <Typography variant="body2" color="text.secondary" sx={{ fontSize: { xs: '0.75rem', sm: '0.875rem' } }}>
               Please try again later or contact support if the issue persists.
             </Typography>
           </Box>
         ) : responses.length > 0 ? (
-          <TableContainer
-            component={Paper}
-            elevation={0}
-            sx={{
-              maxHeight: { xs: 'calc(95vh - 250px)', sm: 'calc(90vh - 200px)' },
-              overflowY: 'auto',
-              overflowX: 'auto',
-              border: `1px solid ${theme.palette.divider}`,
-              borderRadius: 2,
-              '&::-webkit-scrollbar': {
-                width: '8px',
-              },
-              '&::-webkit-scrollbar-track': {
-                background: '#f1f1f1',
-                borderRadius: '10px',
-              },
-              '&::-webkit-scrollbar-thumb': {
-                background: '#888',
-                borderRadius: '10px',
-                '&:hover': {
-                  background: '#555',
-                }
-              },
-            }}
-          >
-            <Table stickyHeader sx={{ minWidth: { xs: 600, sm: 650 } }}>
-              <TableHead>
-                <TableRow>
-                  <TableCell
-                    sx={{
-                      fontWeight: 700,
-                      backgroundColor: theme.palette.grey[50],
-                      borderBottom: `2px solid ${theme.palette.divider}`,
-                      fontFamily: "Rotunda Regular, sans-serif",
-                      fontSize: { xs: '0.75rem', sm: '0.875rem', md: '1rem' },
-                      py: { xs: 1, md: 1.5 }
-                    }}
-                  >
-                    Company
-                  </TableCell>
-                  <TableCell
-                    sx={{
-                      fontWeight: 700,
-                      backgroundColor: theme.palette.grey[50],
-                      borderBottom: `2px solid ${theme.palette.divider}`,
-                      fontFamily: "Rotunda Regular, sans-serif",
-                      fontSize: { xs: '0.75rem', sm: '0.875rem', md: '1rem' },
-                      py: { xs: 1, md: 1.5 }
-                    }}
-                  >
-                    Response Type
-                  </TableCell>
-                  <TableCell
-                    sx={{
-                      fontWeight: 700,
-                      backgroundColor: theme.palette.grey[50],
-                      borderBottom: `2px solid ${theme.palette.divider}`,
-                      fontFamily: "Rotunda Regular, sans-serif",
-                      fontSize: { xs: '0.75rem', sm: '0.875rem', md: '1rem' },
-                      py: { xs: 1, md: 1.5 },
-                      display: { xs: 'none', sm: 'table-cell' }
-                    }}
-                  >
-                    Date
-                  </TableCell>
-                  <TableCell
-                    sx={{
-                      fontWeight: 700,
-                      backgroundColor: theme.palette.grey[50],
-                      borderBottom: `2px solid ${theme.palette.divider}`,
-                      fontFamily: "Rotunda Regular, sans-serif",
-                      fontSize: { xs: '0.75rem', sm: '0.875rem', md: '1rem' },
-                      py: { xs: 1, md: 1.5 }
-                    }}
-                  >
-                    View Attachment
-                  </TableCell>
-                </TableRow>
-              </TableHead>
-              <TableBody>
+          <>
+            {/* Mobile Card Layout */}
+            {isMobile ? (
+              <Stack spacing={1.5}>
                 {responses.map((response) => (
-                  <TableRow
+                  <Card
                     key={response._id}
+                    elevation={2}
                     sx={{
+                      borderRadius: 2,
                       '&:hover': {
-                        backgroundColor: theme.palette.action.hover,
-                      },
-                      '&:last-child td': {
-                        borderBottom: 0,
+                        boxShadow: 4,
                       },
                     }}
                   >
-                    <TableCell sx={{ py: { xs: 1, md: 1.5 } }}>
-                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                        <Building size={16} color={theme.palette.text.secondary} />
-                        <Typography variant="body2" sx={{ fontWeight: 600, fontSize: { xs: '0.75rem', sm: '0.875rem' } }}>
-                          {response.companyName}
-                        </Typography>
+                    <CardContent sx={{ p: 2 }}>
+                      <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', mb: 1.5, gap: 1 }}>
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flex: 1, minWidth: 0 }}>
+                          <Building size={18} color={theme.palette.primary.main} />
+                          <Typography 
+                            variant="body1" 
+                            sx={{ 
+                              fontWeight: 600, 
+                              fontSize: '0.875rem',
+                              wordBreak: 'break-word'
+                            }}
+                          >
+                            {response.companyName}
+                          </Typography>
+                        </Box>
+                        <Chip
+                          icon={getResponseTypeIcon(response.responseType)}
+                          label={formatResponseType(response.responseType)}
+                          color={getResponseTypeColor(response.responseType)}
+                          size="small"
+                          sx={{ fontWeight: 600, fontSize: '0.7rem', flexShrink: 0 }}
+                        />
                       </Box>
-                    </TableCell>
-                    <TableCell sx={{ py: { xs: 1, md: 1.5 } }}>
-                      <Chip
-                        icon={getResponseTypeIcon(response.responseType)}
-                        label={formatResponseType(response.responseType)}
-                        color={getResponseTypeColor(response.responseType)}
-                        size="small"
-                        sx={{ fontWeight: 600, fontSize: { xs: '0.7rem', sm: '0.75rem' } }}
-                      />
-                    </TableCell>
-                    <TableCell sx={{ py: { xs: 1, md: 1.5 }, display: { xs: 'none', sm: 'table-cell' } }}>
-                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                      
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mb: 1.5 }}>
                         <Calendar size={14} color={theme.palette.text.secondary} />
-                        <Typography variant="body2" color="text.secondary" sx={{ fontSize: { xs: '0.75rem', sm: '0.875rem' } }}>
+                        <Typography variant="body2" color="text.secondary" sx={{ fontSize: '0.75rem' }}>
                           {dayjs(response.dateAdded).format('MMM DD, YYYY')}
                         </Typography>
                       </Box>
-                    </TableCell>
-                    <TableCell sx={{ py: { xs: 1, md: 1.5 } }}>
+
                       {response.attachmentUrl ? (
                         <Button
                           variant="outlined"
                           size="small"
-                          startIcon={<Download size={14} />}
+                          fullWidth
+                          startIcon={<Download size={16} />}
                           onClick={() => handleDownloadAttachment(response)}
                           sx={{
                             textTransform: 'none',
                             fontWeight: 600,
-                            fontSize: { xs: '0.75rem', sm: '0.875rem' }
+                            fontSize: '0.75rem',
+                            py: 0.75
                           }}
                         >
-                          Download
+                          Download Attachment
                         </Button>
                       ) : (
-                        <Typography variant="body2" color="text.disabled" sx={{ fontSize: { xs: '0.75rem', sm: '0.875rem' } }}>
-                          No attachment
+                        <Typography variant="body2" color="text.disabled" sx={{ fontSize: '0.75rem', textAlign: 'center', py: 1 }}>
+                          No attachment available
                         </Typography>
                       )}
-                    </TableCell>
-                  </TableRow>
+                    </CardContent>
+                  </Card>
                 ))}
-              </TableBody>
-            </Table>
-          </TableContainer>
+              </Stack>
+            ) : (
+              /* Desktop Table Layout */
+              <TableContainer
+                component={Paper}
+                elevation={0}
+                sx={{
+                  maxHeight: { xs: 'calc(95vh - 250px)', sm: 'calc(90vh - 200px)' },
+                  overflowY: 'auto',
+                  overflowX: 'auto',
+                  border: `1px solid ${theme.palette.divider}`,
+                  borderRadius: 2,
+                  '&::-webkit-scrollbar': {
+                    width: '8px',
+                  },
+                  '&::-webkit-scrollbar-track': {
+                    background: '#f1f1f1',
+                    borderRadius: '10px',
+                  },
+                  '&::-webkit-scrollbar-thumb': {
+                    background: '#888',
+                    borderRadius: '10px',
+                    '&:hover': {
+                      background: '#555',
+                    }
+                  },
+                }}
+              >
+                <Table stickyHeader sx={{ minWidth: 650 }}>
+                  <TableHead>
+                    <TableRow>
+                      <TableCell
+                        sx={{
+                          fontWeight: 700,
+                          backgroundColor: theme.palette.grey[50],
+                          borderBottom: `2px solid ${theme.palette.divider}`,
+                          fontFamily: "Rotunda Regular, sans-serif",
+                          fontSize: { sm: '0.875rem', md: '1rem' },
+                          py: { sm: 1.25, md: 1.5 }
+                        }}
+                      >
+                        Company
+                      </TableCell>
+                      <TableCell
+                        sx={{
+                          fontWeight: 700,
+                          backgroundColor: theme.palette.grey[50],
+                          borderBottom: `2px solid ${theme.palette.divider}`,
+                          fontFamily: "Rotunda Regular, sans-serif",
+                          fontSize: { sm: '0.875rem', md: '1rem' },
+                          py: { sm: 1.25, md: 1.5 }
+                        }}
+                      >
+                        Response Type
+                      </TableCell>
+                      <TableCell
+                        sx={{
+                          fontWeight: 700,
+                          backgroundColor: theme.palette.grey[50],
+                          borderBottom: `2px solid ${theme.palette.divider}`,
+                          fontFamily: "Rotunda Regular, sans-serif",
+                          fontSize: { sm: '0.875rem', md: '1rem' },
+                          py: { sm: 1.25, md: 1.5 }
+                        }}
+                      >
+                        Date
+                      </TableCell>
+                      <TableCell
+                        sx={{
+                          fontWeight: 700,
+                          backgroundColor: theme.palette.grey[50],
+                          borderBottom: `2px solid ${theme.palette.divider}`,
+                          fontFamily: "Rotunda Regular, sans-serif",
+                          fontSize: { sm: '0.875rem', md: '1rem' },
+                          py: { sm: 1.25, md: 1.5 }
+                        }}
+                      >
+                        View Attachment
+                      </TableCell>
+                    </TableRow>
+                  </TableHead>
+                  <TableBody>
+                    {responses.map((response) => (
+                      <TableRow
+                        key={response._id}
+                        sx={{
+                          '&:hover': {
+                            backgroundColor: theme.palette.action.hover,
+                          },
+                          '&:last-child td': {
+                            borderBottom: 0,
+                          },
+                        }}
+                      >
+                        <TableCell sx={{ py: { sm: 1.25, md: 1.5 } }}>
+                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                            <Building size={16} color={theme.palette.text.secondary} />
+                            <Typography variant="body2" sx={{ fontWeight: 600, fontSize: { sm: '0.875rem', md: '1rem' } }}>
+                              {response.companyName}
+                            </Typography>
+                          </Box>
+                        </TableCell>
+                        <TableCell sx={{ py: { sm: 1.25, md: 1.5 } }}>
+                          <Chip
+                            icon={getResponseTypeIcon(response.responseType)}
+                            label={formatResponseType(response.responseType)}
+                            color={getResponseTypeColor(response.responseType)}
+                            size="small"
+                            sx={{ fontWeight: 600, fontSize: { sm: '0.75rem', md: '0.875rem' } }}
+                          />
+                        </TableCell>
+                        <TableCell sx={{ py: { sm: 1.25, md: 1.5 } }}>
+                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                            <Calendar size={14} color={theme.palette.text.secondary} />
+                            <Typography variant="body2" color="text.secondary" sx={{ fontSize: { sm: '0.875rem', md: '1rem' } }}>
+                              {dayjs(response.dateAdded).format('MMM DD, YYYY')}
+                            </Typography>
+                          </Box>
+                        </TableCell>
+                        <TableCell sx={{ py: { sm: 1.25, md: 1.5 } }}>
+                          {response.attachmentUrl ? (
+                            <Button
+                              variant="outlined"
+                              size="small"
+                              startIcon={<Download size={14} />}
+                              onClick={() => handleDownloadAttachment(response)}
+                              sx={{
+                                textTransform: 'none',
+                                fontWeight: 600,
+                                fontSize: { sm: '0.875rem', md: '1rem' }
+                              }}
+                            >
+                              Download
+                            </Button>
+                          ) : (
+                            <Typography variant="body2" color="text.disabled" sx={{ fontSize: { sm: '0.875rem', md: '1rem' } }}>
+                              No attachment
+                            </Typography>
+                          )}
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </TableContainer>
+            )}
+          </>
         ) : (
           <Box sx={{ 
             textAlign: 'center', 
-            py: 8,
+            py: { xs: 6, sm: 8 },
             color: 'text.secondary'
           }}>
-            <MessageSquare size={48} style={{ opacity: 0.5, marginBottom: '16px' }} />
-            <Typography variant="h6" sx={{ mb: 1 }}>
+            <MessageSquare size={isMobile ? 36 : 48} style={{ opacity: 0.5, marginBottom: '16px' }} />
+            <Typography variant="h6" sx={{ mb: 1, fontSize: { xs: '1rem', sm: '1.25rem' } }}>
               No responses yet
             </Typography>
-            <Typography variant="body2">
+            <Typography variant="body2" sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>
               Responses from companies will appear here once they are received.
             </Typography>
           </Box>

@@ -8,8 +8,9 @@ import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
 import { Dayjs } from 'dayjs';
 import dayjs from 'dayjs';
 import isSameOrAfter from 'dayjs/plugin/isSameOrAfter';
-import { Calendar, Crown, Eye, Briefcase, Building, Clock } from 'lucide-react';
+import { Calendar, Crown, Eye, Briefcase, Building, Clock, ArrowLeft } from 'lucide-react';
 import { useSelector, useDispatch } from 'react-redux';
+import { useNavigate } from 'react-router-dom';
 import { fetchAppliedJobsWithDetails } from '../../../../firstStepStore/firstStepReducer';
 import type { AppDispatch } from '../../../../firstStepStore/firstStepStore';
 
@@ -18,6 +19,7 @@ dayjs.extend(isSameOrAfter);
 const AppliedJobs: React.FC = () => {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
+  const navigate = useNavigate();
   const dispatch = useDispatch<AppDispatch>();
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   
@@ -319,6 +321,27 @@ const AppliedJobs: React.FC = () => {
       width: '100%',
       p: { xs: 1.5, sm: 2, md: 3 }
     }}>
+          {/* Header */}
+          <Box sx={{ mb: { xs: 3, sm: 4 } }}>
+            <Button
+              startIcon={<ArrowLeft size={isMobile ? 18 : 20} />}
+              onClick={() => navigate('/dashboard')}
+              sx={{
+                mb: { xs: 1.5, sm: 2 },
+                color: theme.palette.mode === 'dark' ? '#94a3b8' : '#475569',
+                fontSize: { xs: '0.8rem', sm: '0.875rem' },
+                fontWeight: 500,
+                textTransform: 'none',
+                '&:hover': {
+                  backgroundColor: 'transparent',
+                  color: theme.palette.primary.main,
+                },
+              }}
+            >
+              Back to Dashboard
+            </Button>
+          </Box>
+
           {/* Page Header */}
           <Box sx={{ mb: { xs: 3, md: 4 } }}>
             <Typography

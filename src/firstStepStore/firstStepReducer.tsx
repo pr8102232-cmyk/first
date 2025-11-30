@@ -500,7 +500,7 @@ export const fetchProfiles = createAsyncThunk(
 
 export const createProfile = createAsyncThunk(
     'userInformation/createProfile',
-    async (data: { user_id: string; profileType: string; summary: string; skills: string; experience: string }) => {
+    async (data: { user_id: string; profileType: string; summary: string; skills: string; experience: string; techStack?: string; certifications?: string }) => {
         try {
             const response = await profileService.createProfile(data);
             return response;
@@ -512,7 +512,7 @@ export const createProfile = createAsyncThunk(
 
 export const updateProfile = createAsyncThunk(
     'userInformation/updateProfile',
-    async (data: { user_id: string; profile_id: string; profileType?: string; summary?: string; skills?: string; experience?: string }) => {
+    async (data: { user_id: string; profile_id: string; profileType?: string; summary?: string; skills?: string; experience?: string; techStack?: string; certifications?: string }) => {
         try {
             const response = await profileService.updateProfile(data);
             return response;

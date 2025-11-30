@@ -215,7 +215,7 @@ const ResumeAccess: React.FC = () => {
         <Box sx={{ mb: { xs: 3, sm: 4 } }}>
           <Button
             startIcon={<ArrowLeft size={isMobile ? 18 : 20} />}
-            onClick={() => navigate('/quick-actions')}
+            onClick={() => navigate('/dashboard')}
             sx={{
               mb: { xs: 1.5, sm: 2 },
               color: theme.palette.mode === 'dark' ? '#94a3b8' : '#475569',
@@ -228,7 +228,7 @@ const ResumeAccess: React.FC = () => {
               },
             }}
           >
-            Back to Quick Actions
+            Back to Dashboard
           </Button>
 
           <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 1.5, sm: 2 }, mb: 1 }}>
@@ -260,8 +260,8 @@ const ResumeAccess: React.FC = () => {
 
         {/* Calendar Section - Mobile: Top, Desktop: Side */}
         <Box sx={{ 
-          mb: { xs: 2, lg: 0 },
-          display: { xs: 'block', lg: 'none' }
+          mb: { xs: 2, md: 0 },
+          display: { xs: 'block', md: 'none' }
         }}>
           <Card elevation={2} sx={{ borderRadius: 1.5, overflow: 'visible' }}>
             <CardContent sx={{ 
@@ -376,9 +376,9 @@ const ResumeAccess: React.FC = () => {
         {/* Calendar and Content Layout - Desktop */}
         <Box
           sx={{
-            display: { xs: 'none', lg: 'grid' },
-            gridTemplateColumns: '1fr 2fr',
-            gap: 4,
+            display: { xs: 'none', md: 'grid' },
+            gridTemplateColumns: { md: '1fr 2fr', lg: '1fr 2.5fr' },
+            gap: { md: 3, lg: 4 },
             alignItems: 'start',
           }}
         >
@@ -541,7 +541,7 @@ const ResumeAccess: React.FC = () => {
             </Card>
 
             {/* Support Section - Desktop Only */}
-            <Box sx={{ mt: 3, display: { xs: 'none', lg: 'block' } }}>
+            <Box sx={{ mt: 3, display: { xs: 'none', md: 'block' } }}>
               <Card elevation={3} sx={{ borderRadius: 3, overflow: 'hidden', width: '100%' }}>
                 <CardContent sx={{ p: { sm: 1.5, md: 2 } }}>
                   <Typography
@@ -591,7 +591,7 @@ const ResumeAccess: React.FC = () => {
           </Box>
 
           {/* Content Section - Mobile */}
-          <Box sx={{ display: { xs: 'block', lg: 'none' } }}>
+          <Box sx={{ display: { xs: 'block', md: 'none' } }}>
             <Card elevation={3} sx={{ borderRadius: 3, overflow: 'hidden' }}>
               <CardContent sx={{ p: { xs: 1.5, sm: 2 } }}>
                 {isLoadingResumes ? (
@@ -695,7 +695,7 @@ const ResumeAccess: React.FC = () => {
                       ref={scrollContainerRef}
                       onScroll={handleScroll}
                       sx={{
-                        maxHeight: { xs: '500px', sm: '600px' },
+                        maxHeight: { xs: 'calc(100vh - 400px)', sm: '600px', md: '70vh' },
                         overflowY: 'auto',
                         pr: { xs: 0.5, sm: 1 },
                         '&::-webkit-scrollbar': {
@@ -743,18 +743,26 @@ const ResumeAccess: React.FC = () => {
                                   Uploaded: {dayjs(item.uploadDate).format('MMMM DD, YYYY')}
                                 </Typography>
                               </Box>
-                              <Stack direction={{ xs: 'row', sm: 'row' }} spacing={1} sx={{ width: { xs: '100%', sm: 'auto' } }}>
+                              <Stack 
+                                direction="row" 
+                                spacing={{ xs: 1, sm: 1.5 }} 
+                                sx={{ 
+                                  width: { xs: '100%', sm: 'auto' },
+                                  mt: { xs: 1, sm: 0 }
+                                }}
+                              >
                                 <Button
                                   variant="outlined"
                                   size="small"
-                                  startIcon={<Eye size={isMobile ? 12 : 16} />}
+                                  startIcon={<Eye size={isMobile ? 14 : 16} />}
                                   onClick={() => handleViewItem(item)}
                                   sx={{ 
-                                    minWidth: 'auto',
+                                    minWidth: { xs: 'auto', sm: '100px' },
                                     fontSize: { xs: '0.7rem', sm: '0.75rem', md: '0.875rem' },
                                     py: { xs: 0.75, sm: 1 },
-                                    px: { xs: 1.5, sm: 2 },
-                                    flex: { xs: 1, sm: 'none' }
+                                    px: { xs: 1, sm: 2 },
+                                    flex: { xs: 1, sm: 'none' },
+                                    whiteSpace: 'nowrap'
                                   }}
                                   title={`View ${item.name}`}
                                 >
@@ -763,14 +771,15 @@ const ResumeAccess: React.FC = () => {
                                 <Button
                                   variant="contained"
                                   size="small"
-                                  startIcon={<Download size={isMobile ? 12 : 16} />}
+                                  startIcon={<Download size={isMobile ? 14 : 16} />}
                                   onClick={() => handleDownloadItem(item)}
                                   sx={{ 
-                                    minWidth: 'auto',
+                                    minWidth: { xs: 'auto', sm: '120px' },
                                     fontSize: { xs: '0.7rem', sm: '0.75rem', md: '0.875rem' },
                                     py: { xs: 0.75, sm: 1 },
-                                    px: { xs: 1.5, sm: 2 },
-                                    flex: { xs: 1, sm: 'none' }
+                                    px: { xs: 1, sm: 2 },
+                                    flex: { xs: 1, sm: 'none' },
+                                    whiteSpace: 'nowrap'
                                   }}
                                   title={`Download ${item.name}`}
                                 >
@@ -789,7 +798,7 @@ const ResumeAccess: React.FC = () => {
           </Box>
 
           {/* Content Section - Desktop */}
-          <Box sx={{ display: { xs: 'none', lg: 'block' } }}>
+          <Box sx={{ display: { xs: 'none', md: 'block' } }}>
             <Card elevation={3} sx={{ borderRadius: 3, overflow: 'hidden', minHeight: '400px' }}>
               <CardContent sx={{ p: { sm: 2, md: 3 } }}>
                 {isLoadingResumes ? (

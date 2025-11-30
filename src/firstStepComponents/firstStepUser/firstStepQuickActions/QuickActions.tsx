@@ -358,7 +358,7 @@ const QuickActions: React.FC = (props: any) => {
             height: { xs: '100vh', sm: '90vh' },
             maxHeight: { xs: '100vh', sm: '900px' },
             width: { xs: '100%', sm: 'auto' },
-            maxWidth: { xs: '100%', sm: '900px' },
+            maxWidth: { xs: '100%', sm: '1300px' },
             margin: { xs: 0, sm: 2 },
             display: 'flex',
             flexDirection: 'column',
@@ -405,15 +405,13 @@ const QuickActions: React.FC = (props: any) => {
           {/* Close Button */}
           <IconButton
             onClick={() => setShowZohoForm(false)}
+            size="small"
             sx={{
               position: 'absolute',
               top: { xs: 8, sm: 16 },
               right: { xs: 8, sm: 16 },
               zIndex: 1000,
               background: 'rgba(0, 0, 0, 0.7)',
-              color: 'white',
-              width: { xs: 36, sm: 40 },
-              height: { xs: 36, sm: 40 },
               '&:hover': { 
                 background: 'rgba(0, 0, 0, 0.9)',
                 transform: 'scale(1.1)',
@@ -421,7 +419,7 @@ const QuickActions: React.FC = (props: any) => {
               transition: 'all 0.2s ease-in-out',
             }}
           >
-            <X size={isMobile ? 18 : 20} style={{ width: isMobile ? '18px' : '20px', height: isMobile ? '18px' : '20px' }} />
+            <X size={20} />
           </IconButton>
 
           {/* Iframe */}
@@ -433,10 +431,12 @@ const QuickActions: React.FC = (props: any) => {
               p: 0,
               m: 0,
               overflowY: 'auto',
-              overflowX: 'hidden',
+              overflowX: { xs: 'hidden', sm: 'auto' },
               background: '#ffffff',
               display: 'flex',
               flexDirection: 'column',
+              alignItems: { xs: 'stretch', sm: 'center' },
+              justifyContent: 'flex-start',
               padding: { xs: '8px', sm: 0 },
               paddingTop: { xs: '48px', sm: 0 },
               boxSizing: 'border-box',
@@ -479,9 +479,10 @@ const QuickActions: React.FC = (props: any) => {
                 msOverflowStyle: 'none !important',
               },
               '& iframe': {
-                width: '100%',
-                height: { xs: 'calc(100vh - 64px)', sm: 'auto' },
+                width: { xs: '100%', sm: '1200px' },
+                height: { xs: 'calc(100vh - 64px)', sm: '100%' },
                 minHeight: { xs: 'calc(100vh - 64px)', sm: '100%' },
+                maxHeight: { xs: 'none', sm: '100%' },
                 border: 'none',
                 margin: 0,
                 padding: 0,
@@ -489,6 +490,7 @@ const QuickActions: React.FC = (props: any) => {
                 verticalAlign: 'top',
                 background: '#ffffff',
                 borderRadius: isMobile ? '0' : '12px',
+                overflow: { xs: 'auto' },
                 '&::-webkit-scrollbar': {
                   display: 'none !important',
                   width: '0 !important',
@@ -505,14 +507,13 @@ const QuickActions: React.FC = (props: any) => {
               scrolling="yes"
               onError={handleContactFormError}
               style={{
-                width: '100%',
                 height: '100%',
                 border: 'none',
                 margin: 0,
                 padding: 0,
                 display: 'block',
                 verticalAlign: 'top',
-                overflow: 'auto',
+                overflow: isMobile ? 'auto' : 'hidden',
                 background: '#ffffff',
               }}
             />
@@ -535,7 +536,7 @@ const QuickActions: React.FC = (props: any) => {
             height: { xs: '100vh', sm: '90vh' },
             maxHeight: { xs: '100vh', sm: '900px' },
             width: { xs: '100%', sm: 'auto' },
-            maxWidth: { xs: '100%', sm: '900px' },
+            maxWidth: { xs: '100%', sm: '1300px' },
             margin: { xs: 0, sm: 2 },
             display: 'flex',
             flexDirection: 'column',
@@ -582,23 +583,21 @@ const QuickActions: React.FC = (props: any) => {
           {/* Close Button */}
           <IconButton
             onClick={() => setShowMockInterviewLinkedInForm(false)}
+            size="small"
             sx={{
               position: 'absolute',
               top: { xs: 8, sm: 16 },
               right: { xs: 8, sm: 16 },
               zIndex: 1000,
-              background: 'rgba(0, 0, 0, 0.7)',
-              color: 'white',
-              width: { xs: 36, sm: 40 },
-              height: { xs: 36, sm: 40 },
+              background: 'rgba(0, 0, 0, 0.05)',
               '&:hover': { 
-                background: 'rgba(0, 0, 0, 0.9)',
+                background: 'rgba(0, 0, 0, 0.1)',
                 transform: 'scale(1.1)',
               },
               transition: 'all 0.2s ease-in-out',
             }}
           >
-            <X size={isMobile ? 18 : 20} style={{ width: isMobile ? '18px' : '20px', height: isMobile ? '18px' : '20px' }} />
+            <X size={20} />
           </IconButton>
 
           {/* Iframe Container */}
@@ -609,42 +608,91 @@ const QuickActions: React.FC = (props: any) => {
               height: '100%',
               p: 0,
               m: 0,
-              overflowY: 'auto',
-              overflowX: 'hidden',
+              overflow: 'auto',
               background: '#ffffff',
               display: 'flex',
-              alignItems: { xs: 'flex-start', sm: 'center' },
-              justifyContent: 'center',
-              padding: { xs: '8px', sm: '20px' },
-              paddingTop: { xs: '48px', sm: '20px' },
+              flexDirection: 'column',
+              alignItems: { xs: 'stretch', sm: 'center' },
+              justifyContent: 'flex-start',
+              padding: { xs: '8px', sm: 0 },
+              paddingTop: { xs: '48px', sm: 0 },
               boxSizing: 'border-box',
-              overflow: 'auto',
+              // Hide scrollbar but keep scrolling functionality
+              '&::-webkit-scrollbar': {
+                display: 'none !important',
+                width: '0 !important',
+                height: '0 !important',
+                background: 'transparent !important',
+                appearance: 'none !important',
+                WebkitAppearance: 'none !important',
+              },
+              '&::-webkit-scrollbar-track': {
+                display: 'none !important',
+                width: '0 !important',
+                height: '0 !important',
+                background: 'transparent !important',
+              },
+              '&::-webkit-scrollbar-thumb': {
+                display: 'none !important',
+                width: '0 !important',
+                height: '0 !important',
+                background: 'transparent !important',
+              },
+              scrollbarWidth: 'none !important', // Firefox
+              msOverflowStyle: 'none !important', // IE and Edge
+              '& > div': {
+                margin: 0,
+                padding: 0,
+                width: '100%',
+                height: 'auto',
+                minHeight: '100%',
+                display: 'block',
+                '&::-webkit-scrollbar': {
+                  display: 'none !important',
+                  width: '0 !important',
+                  height: '0 !important',
+                },
+                scrollbarWidth: 'none !important',
+                msOverflowStyle: 'none !important',
+              },
+              '& iframe': {
+                width: { xs: '100%', sm: '1200px' },
+                height: { xs: 'calc(100vh - 64px)', sm: '100%' },
+                minHeight: { xs: 'calc(100vh - 64px)', sm: '100%' },
+                maxHeight: { xs: 'none', sm: '100%' },
+                border: 'none',
+                margin: 0,
+                padding: 0,
+                display: 'block',
+                verticalAlign: 'top',
+                background: '#ffffff',
+                borderRadius: isMobile ? '0' : '12px',
+                overflow: { xs: 'auto' },
+                '&::-webkit-scrollbar': {
+                  display: 'none !important',
+                  width: '0 !important',
+                  height: '0 !important',
+                },
+              },
             }}
           >
-            <Box
-              sx={{
-                width: '100%',
-                height: { xs: 'calc(100vh - 64px)', sm: '500px' },
-                minHeight: { xs: 'calc(100vh - 64px)', sm: '500px' },
-                maxWidth: '100%',
+            <iframe
+              ref={iframeRef}
+              src={`${MOCK_INTERVIEW_FORM.url}?`}
+              style={{
+                height: '100%',
+                border: 'none',
+                margin: 0,
+                padding: 0,
+                display: 'block',
+                verticalAlign: 'top',
+                overflow: isMobile ? 'auto' : 'hidden',
+                background: '#ffffff',
               }}
-            >
-              <iframe
-                ref={iframeRef}
-                src={`${MOCK_INTERVIEW_FORM.url}?`}
-                style={{
-                  width: '100%',
-                  height: '100%',
-                  border: 'none',
-                  borderRadius: isMobile ? '0' : '12px',
-                  overflow: 'hidden',
-                  transition: 'all 0.5s ease',
-                }}
-                aria-label="Mock Interview & LinkedIn Workshop"
-                allow="geolocation;"
-                title="Mock Interview & LinkedIn Workshop"
-              />
-            </Box>
+              aria-label="Mock Interview & LinkedIn Workshop"
+              allow="geolocation;"
+              title="Mock Interview & LinkedIn Workshop"
+            />
           </Box>
         </DialogContent>
       </Dialog>
@@ -664,7 +712,7 @@ const QuickActions: React.FC = (props: any) => {
             height: { xs: '100vh', sm: '90vh' },
             maxHeight: { xs: '100vh', sm: '900px' },
             width: { xs: '100%', sm: 'auto' },
-            maxWidth: { xs: '100%', sm: '900px' },
+            maxWidth: { xs: '100%', sm: '1300px' },
             margin: { xs: 0, sm: 2 },
             display: 'flex',
             flexDirection: 'column',
@@ -711,23 +759,21 @@ const QuickActions: React.FC = (props: any) => {
           {/* Close Button */}
           <IconButton
             onClick={() => setShowReferralForm(false)}
+            size="small"
             sx={{
               position: 'absolute',
               top: { xs: 8, sm: 16 },
               right: { xs: 8, sm: 16 },
               zIndex: 1000,
-              background: 'rgba(0, 0, 0, 0.7)',
-              color: 'white',
-              width: { xs: 36, sm: 40 },
-              height: { xs: 36, sm: 40 },
+              background: 'rgba(0, 0, 0, 0.05)',
               '&:hover': { 
-                background: 'rgba(0, 0, 0, 0.9)',
+                background: 'rgba(0, 0, 0, 0.1)',
                 transform: 'scale(1.1)',
               },
               transition: 'all 0.2s ease-in-out',
             }}
           >
-            <X size={isMobile ? 18 : 20} style={{ width: isMobile ? '18px' : '20px', height: isMobile ? '18px' : '20px' }} />
+            <X size={20} />
           </IconButton>
 
           {/* Iframe */}
@@ -739,10 +785,12 @@ const QuickActions: React.FC = (props: any) => {
               p: 0,
               m: 0,
               overflowY: 'auto',
-              overflowX: 'hidden',
+              overflowX: { xs: 'hidden', sm: 'auto' },
               background: '#ffffff',
               display: 'flex',
               flexDirection: 'column',
+              alignItems: { xs: 'stretch', sm: 'center' },
+              justifyContent: 'flex-start',
               padding: { xs: '8px', sm: 0 },
               paddingTop: { xs: '48px', sm: 0 },
               boxSizing: 'border-box',
@@ -785,9 +833,10 @@ const QuickActions: React.FC = (props: any) => {
                 msOverflowStyle: 'none !important',
               },
               '& iframe': {
-                width: '100%',
-                height: { xs: 'calc(100vh - 64px)', sm: 'auto' },
+                width: { xs: '100%', sm: '1200px' },
+                height: { xs: 'calc(100vh - 64px)', sm: '100%' },
                 minHeight: { xs: 'calc(100vh - 64px)', sm: '100%' },
+                maxHeight: { xs: 'none', sm: '100%' },
                 border: 'none',
                 margin: 0,
                 padding: 0,
@@ -795,6 +844,7 @@ const QuickActions: React.FC = (props: any) => {
                 verticalAlign: 'top',
                 background: '#ffffff',
                 borderRadius: isMobile ? '0' : '12px',
+                overflow: { xs: 'auto', sm: 'hidden' },
                 '&::-webkit-scrollbar': {
                   display: 'none !important',
                   width: '0 !important',
@@ -808,17 +858,16 @@ const QuickActions: React.FC = (props: any) => {
               src={referralFormUrl}
               title="Referral Form"
               allow="geolocation;"
-              scrolling="yes"
+              scrolling={isMobile ? "yes" : "no"}
               onError={handleReferralFormError}
               style={{
-                width: '100%',
                 height: '100%',
                 border: 'none',
                 margin: 0,
                 padding: 0,
                 display: 'block',
                 verticalAlign: 'top',
-                overflow: 'auto',
+                overflow: isMobile ? 'auto' : 'hidden',
                 background: '#ffffff',
               }}
             />

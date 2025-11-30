@@ -117,6 +117,8 @@ const ApplicationInchargeProfile: React.FC = () => {
   const [summary, setSummary] = useState('');
   const [skills, setSkills] = useState('');
   const [professionalExperience, setProfessionalExperience] = useState('');
+  const [techStack, setTechStack] = useState('');
+  const [certifications, setCertifications] = useState('');
   
   // UI state
   const [isSaving, setIsSaving] = useState(false);
@@ -173,6 +175,8 @@ const ApplicationInchargeProfile: React.FC = () => {
         setSummary(profile.summary);
         setSkills(profile.skills);
         setProfessionalExperience(profile.experience);
+        setTechStack(profile.techStack || '');
+        setCertifications(profile.certifications || '');
       }
     } else {
       resetForm();
@@ -187,6 +191,8 @@ const ApplicationInchargeProfile: React.FC = () => {
     setSummary('');
     setSkills('');
     setProfessionalExperience('');
+    setTechStack('');
+    setCertifications('');
     setSelectedProfileId('');
   };
   
@@ -268,6 +274,8 @@ const ApplicationInchargeProfile: React.FC = () => {
           summary: summary.trim(),
           skills: skills.trim(),
           experience: professionalExperience.trim(),
+          techStack: techStack.trim() || undefined,
+          certifications: certifications.trim() || undefined,
         })).unwrap();
         
         showNotification('Profile updated successfully', 'success');
@@ -279,6 +287,8 @@ const ApplicationInchargeProfile: React.FC = () => {
           summary: summary.trim(),
           skills: skills.trim(),
           experience: professionalExperience.trim(),
+          techStack: techStack.trim() || undefined,
+          certifications: certifications.trim() || undefined,
         })).unwrap();
         
         showNotification('Profile created successfully', 'success');
@@ -655,6 +665,42 @@ const ApplicationInchargeProfile: React.FC = () => {
               }}
             />
 
+            {/* Tech Stack */}
+            <FormControl fullWidth>
+              <InputLabel>Tech Stack/Domain</InputLabel>
+              <Select
+                value={techStack}
+                onChange={(e) => setTechStack(e.target.value)}
+                label="Tech Stack/Domain"
+                sx={{
+                  borderRadius: 2,
+                  '&:hover .MuiOutlinedInput-notchedOutline': {
+                    borderColor: theme.palette.primary.main,
+                  },
+                }}
+              >
+                <MenuItem value="">None</MenuItem>
+                <MenuItem value="Technology">Technology</MenuItem>
+                <MenuItem value="Finance">Finance</MenuItem>
+                <MenuItem value="Healthcare">Healthcare</MenuItem>
+                <MenuItem value="Education">Education</MenuItem>
+                <MenuItem value="Marketing">Marketing</MenuItem>
+                <MenuItem value="Sales">Sales</MenuItem>
+                <MenuItem value="Operations">Operations</MenuItem>
+                <MenuItem value="Design">Design</MenuItem>
+                <MenuItem value="Data Analytics">Data Analytics</MenuItem>
+                <MenuItem value="Engineering">Engineering</MenuItem>
+                <MenuItem value="data analyst">data analyst</MenuItem>
+                <MenuItem value="data engineer">data engineer</MenuItem>
+                <MenuItem value="ai/ml">ai/ml</MenuItem>
+                <MenuItem value="full stack">full stack</MenuItem>
+                <MenuItem value="data scientist">data scientist</MenuItem>
+                <MenuItem value="software engineer">software engineer</MenuItem>
+                <MenuItem value="devops">devops</MenuItem>
+                <MenuItem value="cybersecurity">cybersecurity</MenuItem>
+              </Select>
+            </FormControl>
+
             {/* Summary Textarea */}
             <TextField
               label="Summary"
@@ -705,6 +751,24 @@ const ApplicationInchargeProfile: React.FC = () => {
               fullWidth
               required
               helperText="Detail work experience, projects, and achievements"
+              sx={{
+                '& .MuiOutlinedInput-root': {
+                  borderRadius: 2,
+                }
+              }}
+            />
+
+            {/* Certifications Textarea */}
+            <TextField
+              label="Certifications"
+              multiline
+              rows={4}
+              value={certifications}
+              onChange={(e) => setCertifications(e.target.value)}
+              placeholder="Enter certifications (e.g., AWS Certified Solutions Architect, Google Cloud Professional, etc.)..."
+              variant="outlined"
+              fullWidth
+              helperText="List certifications - will be automatically added to resume template"
               sx={{
                 '& .MuiOutlinedInput-root': {
                   borderRadius: 2,

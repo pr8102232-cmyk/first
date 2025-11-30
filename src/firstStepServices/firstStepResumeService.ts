@@ -379,6 +379,7 @@ export interface GenerateResumeRequest {
   existingResume?: string;
   atsFeedback?: string;
   customUserPrompts?: string;
+  techStack?: string;
   improvementType?: 'initial' | 'ats_improvement' | 'custom_improvement' | 'full_regeneration';
 }
 
