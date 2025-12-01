@@ -666,40 +666,20 @@ const ApplicationInchargeProfile: React.FC = () => {
             />
 
             {/* Tech Stack */}
-            <FormControl fullWidth>
-              <InputLabel>Tech Stack/Domain</InputLabel>
-              <Select
-                value={techStack}
-                onChange={(e) => setTechStack(e.target.value)}
-                label="Tech Stack/Domain"
-                sx={{
+            <TextField
+              label="Tech Stack/Domain"
+              value={techStack}
+              onChange={(e) => setTechStack(e.target.value)}
+              placeholder="e.g., Full Stack, DevOps, Data Science, AI/ML, etc."
+              variant="outlined"
+              fullWidth
+              helperText="Enter the tech stack or domain for this profile (e.g., Full Stack, DevOps, Data Science, AI/ML)"
+              sx={{
+                '& .MuiOutlinedInput-root': {
                   borderRadius: 2,
-                  '&:hover .MuiOutlinedInput-notchedOutline': {
-                    borderColor: theme.palette.primary.main,
-                  },
-                }}
-              >
-                <MenuItem value="">None</MenuItem>
-                <MenuItem value="Technology">Technology</MenuItem>
-                <MenuItem value="Finance">Finance</MenuItem>
-                <MenuItem value="Healthcare">Healthcare</MenuItem>
-                <MenuItem value="Education">Education</MenuItem>
-                <MenuItem value="Marketing">Marketing</MenuItem>
-                <MenuItem value="Sales">Sales</MenuItem>
-                <MenuItem value="Operations">Operations</MenuItem>
-                <MenuItem value="Design">Design</MenuItem>
-                <MenuItem value="Data Analytics">Data Analytics</MenuItem>
-                <MenuItem value="Engineering">Engineering</MenuItem>
-                <MenuItem value="data analyst">data analyst</MenuItem>
-                <MenuItem value="data engineer">data engineer</MenuItem>
-                <MenuItem value="ai/ml">ai/ml</MenuItem>
-                <MenuItem value="full stack">full stack</MenuItem>
-                <MenuItem value="data scientist">data scientist</MenuItem>
-                <MenuItem value="software engineer">software engineer</MenuItem>
-                <MenuItem value="devops">devops</MenuItem>
-                <MenuItem value="cybersecurity">cybersecurity</MenuItem>
-              </Select>
-            </FormControl>
+                }
+              }}
+            />
 
             {/* Summary Textarea */}
             <TextField
