@@ -278,7 +278,8 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
           { label: 'Dashboard', icon: Home, path: '/super-admin/dashboard', segment: 'dashboard' },
           { label: 'Automations', icon: FileText, path: '/super-admin/automations', segment: 'automations' },
           { label: 'Communications', icon: MessageSquare, path: '/super-admin/communications', segment: 'communications' },
-          { label: 'AIC', icon: Users, path: '/super-admin/aic-dashboard', segment: 'aic-dashboard' }
+          { label: 'AIC', icon: Users, path: '/super-admin/aic-dashboard', segment: 'aic-dashboard' },
+          { label: 'JAC', icon: Users, path: '/super-admin/jac-dashboard', segment: 'jac-dashboard' }
         ]
       : navItems
     : isPaidUser
