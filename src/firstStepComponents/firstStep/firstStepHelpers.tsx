@@ -19,7 +19,7 @@ import SuperAdminDashboard from "../firstStepSuperAdmin/SuperAdminDashboard/Supe
 import UserDashboardAutomations from "../firstStepSuperAdmin/UserDashboardAutomations/UserDashboardAutomations";
 import CommunicationNotifications from "../firstStepSuperAdmin/CommunicationNotifications/CommunicationNotifications";
 import AICDashboard from "../firstStepSuperAdmin/AIC_controls/AIC_controls";
-import JACDashboard from "../firstStepSuperAdmin/JAC_controls/JAC_controls";
+import UDC from "../firstStepSuperAdmin/UDC/UDC";
 import ApplyJobsPage from "../firstStepApplicationIncharge/firstStepApplyJobs/ApplyJobsPage";
 import ResumeAccess from "../firstStepUser/firstStepQuickActions/firstStepResumeAccess/ResumeAccess";
 import AppliedJobs from "../firstStepUser/firstStepQuickActions/firstStepAppliedJobs/AppliedJobs";
@@ -156,9 +156,9 @@ console.log(' AuthGuard:', typeof FirstStepAuthGuard !== 'undefined');
             errorElement: <div>Error loading AIC dashboard</div>,
           },
           {
-            path: "super-admin/jac-dashboard",
-            Component: () => <FirstStepAuthGuard Component={JACDashboard} />,
-            errorElement: <div>Error loading JAC dashboard</div>,
+            path: "super-admin/udc-dashboard",
+            Component: () => <FirstStepAuthGuard Component={UDC} />,
+            errorElement: <div>Error loading UDC dashboard</div>,
           },
           {
             path: "interview-prep",

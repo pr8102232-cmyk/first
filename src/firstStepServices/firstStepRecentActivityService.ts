@@ -136,31 +136,7 @@ const fetchResponses = async (userId: string): Promise<any[]> => {
     });
 
     if (!response.ok) {
-      // If endpoint doesn't exist or returns 404, return dummy data for demo
-      if (response.status === 404) {
-        // Return a few dummy responses for demonstration
-        const now = new Date();
-        return [
-          {
-            _id: '1',
-            companyName: 'Google',
-            responseType: 'Interview',
-            dateAdded: new Date(now.getTime() - 2 * 24 * 60 * 60 * 1000).toISOString(),
-          },
-          {
-            _id: '2',
-            companyName: 'Microsoft',
-            responseType: 'Phone Call',
-            dateAdded: new Date(now.getTime() - 5 * 24 * 60 * 60 * 1000).toISOString(),
-          },
-          {
-            _id: '3',
-            companyName: 'Netflix',
-            responseType: 'Offer',
-            dateAdded: new Date(now.getTime() - 1 * 24 * 60 * 60 * 1000).toISOString(),
-          },
-        ];
-      }
+      // Return empty array if endpoint doesn't exist or returns an error
       return [];
     }
 
@@ -199,17 +175,33 @@ export const getRecentActivity = async (
 
     // Add notifications as activities
     if (notificationsData && notificationsData.notifications) {
-      const notificationActivities = notificationsData.notifications.map((notification: Notification) => {
-        const activityDate = new Date(notification.createdAt);
-        
-        return {
-          id: notification._id,
-          action: formatActivityMessage(notification),
-          time: formatTimeAgo(activityDate),
-          type: notification.actionType,
-          timestamp: activityDate
-        };
-      });
+      const notificationActivities = notificationsData.notifications
+        // Filter JOB_APPLY notifications: only include if isDashboard is true
+        .filter((notification: Notification) => {
+          if (notification.actionType === 'JOB_APPLY') {
+            // Only show JOB_APPLY notifications where isDashboard is true
+            return notification.metadata?.isDashboard === true;
+          }
+          // Include all other notification types
+          return true;
+        })
+        .map((notification: Notification) => {
+          // For JOB_APPLY notifications, use dashboardAt from metadata if available, otherwise use createdAt
+          let activityDate: Date;
+          if (notification.actionType === 'JOB_APPLY' && notification.metadata?.dashboardAt) {
+            activityDate = new Date(notification.metadata.dashboardAt);
+          } else {
+            activityDate = new Date(notification.createdAt);
+          }
+          
+          return {
+            id: notification._id,
+            action: formatActivityMessage(notification),
+            time: formatTimeAgo(activityDate),
+            type: notification.actionType,
+            timestamp: activityDate
+          };
+        });
       
       activities.push(...notificationActivities);
     }

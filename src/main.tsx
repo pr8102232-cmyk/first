@@ -2,6 +2,7 @@ import React, { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { RouterProvider } from 'react-router-dom';
 import { Auth0Provider } from '@auth0/auth0-react';
+import { CircularProgress, Box, Typography, Fade } from '@mui/material';
 import { FIRSTSTEP_ROUTER } from './firstStepComponents/firstStep/firstStepHelpers';
 import './index.css';
 
@@ -58,11 +59,77 @@ try {
   
   console.log(' Rendering app...');
   
-  // Test render first
-  console.log(' Testing render...');
+  // Show loading screen first
+  console.log(' Showing loading screen...');
   try {
-    root.render(<div>Test render working!</div>);
-    console.log(' Test render OK');
+    root.render(
+      <Fade in={true} timeout={800}>
+        <Box
+          sx={{
+            minHeight: '100vh',
+            width: '100%',
+            display: 'flex',
+            flexDirection: 'column',
+            justifyContent: 'center',
+            alignItems: 'center',
+            background: 'linear-gradient(135deg, #f8fafc 0%, #ffffff 100%)',
+            gap: 3,
+            p: 4,
+            position: 'fixed',
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            zIndex: 99999
+          }}
+        >
+          <CircularProgress 
+            size={60} 
+            thickness={4}
+            sx={{ 
+              color: '#023345',
+              mb: 1
+            }} 
+          />
+          <Typography 
+            variant="h4" 
+            sx={{ 
+              textAlign: 'center',
+              fontWeight: 600,
+              maxWidth: '500px',
+              mb: 1,
+              color: '#1e293b'
+            }}
+          >
+            Initializing FirstStep...
+          </Typography>
+          <Typography 
+            variant="h6" 
+            sx={{ 
+              textAlign: 'center',
+              maxWidth: '600px',
+              fontWeight: 400,
+              color: '#6b7280'
+            }}
+          >
+            Please wait while we set up your experience...
+          </Typography>
+          <Box sx={{
+            mt: 4,
+            display: 'flex',
+            alignItems: 'center',
+            gap: 1,
+            color: '#023345',
+            opacity: 0.7
+          }}>
+            <Typography variant="body2" sx={{ fontWeight: 500 }}>
+              FirstStep
+            </Typography>
+          </Box>
+        </Box>
+      </Fade>
+    );
+    console.log(' Loading screen rendered');
     
     // Render full app
     setTimeout(() => {
