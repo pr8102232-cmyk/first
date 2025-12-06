@@ -425,10 +425,10 @@ const AdminDashboard: React.FC = () => {
       return;
     }
 
-    if (newResume.files.length < 20) {
+    if (newResume.files.length < 1) {
       setNotification({
         open: true,
-        message: 'Please upload at least 20 resumes',
+        message: 'Please upload at least 1 resumes',
         severity: 'error'
       });
       return;
@@ -2305,7 +2305,7 @@ const AdminDashboard: React.FC = () => {
                   fontSize: { xs: '0.875rem', sm: '1rem' }
                 }}
               >
-                Upload Resumes (20-25 files) *
+                Upload Resumes (1-25 files) *
               </Typography>
               <Typography 
                 variant="caption" 
@@ -2316,7 +2316,7 @@ const AdminDashboard: React.FC = () => {
                   fontSize: { xs: '0.7rem', sm: '0.75rem' }
                 }}
               >
-                Supported formats: PDF, DOC, DOCX. Minimum 20 files, maximum 25 files.
+                Supported formats: PDF, DOC, DOCX. Minimum 1 files, maximum 25 files.
               </Typography>
               <input
                 type="file"
