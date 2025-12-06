@@ -26,7 +26,6 @@ import {
   DialogTitle,
   DialogContent,
   DialogActions,
-  Alert,
 } from '@mui/material';
 import {
   Menu as MenuIcon,
@@ -40,12 +39,10 @@ import {
   FileText,
   Plus,
   X,
-  FileEdit,
   CreditCard,
-  Settings,
-  FileText as FileTextIcon,
   Users,
-  Mail,
+  Download,
+  ExternalLink,
 } from 'lucide-react';
 import { useSelector } from 'react-redux';
 import { useNavigate, useLocation } from 'react-router-dom';
@@ -60,7 +57,7 @@ import {
   Notification
 } from '../../firstStepServices/firstStepNotificationService';
 import FAQModal from '../firstStepMarketing/FAQModal';
-import { downloadUserAttachment } from '../../firstStepServices/firstStepUserAttachmentService';
+import { downloadUserAttachment, getUserAttachments, type UserAttachments } from '../../firstStepServices/firstStepUserAttachmentService';
 
 interface NavbarProps {
   windowProp?: () => Window;   
@@ -178,6 +175,9 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [faqModalOpen, setFaqModalOpen] = useState(false);
+  const [documentModalOpen, setDocumentModalOpen] = useState(false);
+  const [documentAttachments, setDocumentAttachments] = useState<UserAttachments | null>(null);
+  const [documentLoading, setDocumentLoading] = useState(false);
   const [notificationAnchor, setNotificationAnchor] = useState<null | HTMLElement>(null);
   const [moreMenuAnchor, setMoreMenuAnchor] = useState<null | HTMLElement>(null);
   const [hasCompletedInitialAuthCheck, setHasCompletedInitialAuthCheck] = useState(false);
@@ -326,6 +326,20 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
     setMoreMenuAnchor(null);
   };
 
+  // Fetch document attachments
+  const handleFetchDocumentAttachments = async (userId: string) => {
+    try {
+      setDocumentLoading(true);
+      const attachments = await getUserAttachments(userId);
+      setDocumentAttachments(attachments);
+    } catch (error: any) {
+      console.error('Error fetching document attachments:', error);
+      setDocumentAttachments({ defaultAttachments: [], additionalDocuments: [] });
+    } finally {
+      setDocumentLoading(false);
+    }
+  };
+
   // Handle More menu item click
   const handleMoreMenuItemClick = async (action: string) => {
     handleMoreMenuClose();
@@ -352,10 +366,6 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
         console.log('Navigate to Payment Details');
         // Add navigation logic here
         break;
-      case 'notification-settings':
-        console.log('Navigate to Notification Settings');
-        // Add navigation logic here
-        break;
       case 'welcome-letter':
         try {
           await downloadUserAttachment(userId, 'Welcome Letter');
@@ -371,6 +381,11 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
           console.error('Error downloading Terms & Conditions:', error);
           alert(`Failed to download Terms & Conditions: ${error.message || 'File not found'}`);
         }
+        break;
+      case 'document':
+        setDocumentModalOpen(true);
+        // Fetch user attachments when opening the modal
+        handleFetchDocumentAttachments(userId);
         break;
       default:
         break;
@@ -575,52 +590,6 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
               {/* More Menu Items - Show directly on mobile */}
               <Divider sx={{ my: 2 }} />
               
-              {/* Intake Form - ONLY for Paid Users */}
-              {isPaidUser && (
-                <ListItem disablePadding sx={{ mb: 1, backgroundColor: 'transparent' }}>
-                  <ListItemButton
-                    selected={false}
-                    onClick={() => {
-                      handleMoreMenuItemClick('intake-form');
-                      handleDrawerToggle();
-                    }}
-                    sx={{
-                      borderRadius: 2,
-                      backgroundColor: 'transparent !important',
-                      color: theme.palette.text.primary,
-                      '&:hover': {
-                        backgroundColor: `${theme.palette.action.hover} !important`,
-                      },
-                      '&.Mui-selected': {
-                        backgroundColor: 'transparent !important',
-                      },
-                      '&.Mui-focusVisible': {
-                        backgroundColor: 'transparent !important',
-                      },
-                      '&:focus': {
-                        backgroundColor: 'transparent !important',
-                      },
-                      px: 2,
-                      py: 1.5,
-                      width: '100%',
-                    }}
-                  >
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, width: '100%' }}>
-                      <FileEdit size={20} />
-                      <ListItemText
-                        primary="Intake Form"
-                        primaryTypographyProps={{
-                          style: {
-                            textTransform: 'none',
-                            fontWeight: 500
-                          }
-                        }}
-                      />
-                    </Box>
-                  </ListItemButton>
-                </ListItem>
-              )}
-
               {/* Payment Details - ONLY for Paid Users */}
               {isPaidUser && (
                 <ListItem disablePadding sx={{ mb: 1, backgroundColor: 'transparent' }}>
@@ -667,60 +636,14 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
                 </ListItem>
               )}
 
-              {/* Notification Settings - ONLY for Paid Users */}
-              {isPaidUser && (
-                <ListItem disablePadding sx={{ mb: 1, backgroundColor: 'transparent' }}>
-                  <ListItemButton
-                    selected={false}
-                    onClick={() => {
-                      handleMoreMenuItemClick('notification-settings');
-                      handleDrawerToggle();
-                    }}
-                    sx={{
-                      borderRadius: 2,
-                      backgroundColor: 'transparent !important',
-                      color: theme.palette.text.primary,
-                      '&:hover': {
-                        backgroundColor: `${theme.palette.action.hover} !important`,
-                      },
-                      '&.Mui-selected': {
-                        backgroundColor: 'transparent !important',
-                      },
-                      '&.Mui-focusVisible': {
-                        backgroundColor: 'transparent !important',
-                      },
-                      '&:focus': {
-                        backgroundColor: 'transparent !important',
-                      },
-                      px: 2,
-                      py: 1.5,
-                      width: '100%',
-                    }}
-                  >
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, width: '100%' }}>
-                      <Settings size={20} />
-                      <ListItemText
-                        primary="Notification Settings"
-                        primaryTypographyProps={{
-                          style: {
-                            textTransform: 'none',
-                            fontWeight: 500
-                          }
-                        }}
-                      />
-                    </Box>
-                  </ListItemButton>
-                </ListItem>
-              )}
-
               <Divider sx={{ my: 2 }} />
 
-              {/* Welcome Letter - Available to Everyone */}
+              {/* Document - Available to Everyone */}
               <ListItem disablePadding sx={{ mb: 1, backgroundColor: 'transparent' }}>
                 <ListItemButton
                   selected={false}
                   onClick={() => {
-                    handleMoreMenuItemClick('welcome-letter');
+                    handleMoreMenuItemClick('document');
                     handleDrawerToggle();
                   }}
                   sx={{
@@ -745,53 +668,9 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
                   }}
                 >
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, width: '100%' }}>
-                    <Mail size={20} />
+                    <FileText size={20} />
                     <ListItemText
-                      primary="Welcome Letter"
-                      primaryTypographyProps={{
-                        style: {
-                          textTransform: 'none',
-                          fontWeight: 500
-                        }
-                      }}
-                    />
-                  </Box>
-                </ListItemButton>
-              </ListItem>
-
-              {/* Terms and Conditions - Available to Everyone */}
-              <ListItem disablePadding sx={{ mb: 1, backgroundColor: 'transparent' }}>
-                <ListItemButton
-                  selected={false}
-                  onClick={() => {
-                    handleMoreMenuItemClick('terms-and-conditions');
-                    handleDrawerToggle();
-                  }}
-                  sx={{
-                    borderRadius: 2,
-                    backgroundColor: 'transparent !important',
-                    color: theme.palette.text.primary,
-                    '&:hover': {
-                      backgroundColor: `${theme.palette.action.hover} !important`,
-                    },
-                    '&.Mui-selected': {
-                      backgroundColor: 'transparent !important',
-                    },
-                    '&.Mui-focusVisible': {
-                      backgroundColor: 'transparent !important',
-                    },
-                    '&:focus': {
-                      backgroundColor: 'transparent !important',
-                    },
-                    px: 2,
-                    py: 1.5,
-                    width: '100%',
-                  }}
-                >
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, width: '100%' }}>
-                    <FileTextIcon size={20} />
-                    <ListItemText
-                      primary="Terms and Conditions"
+                      primary="Document"
                       primaryTypographyProps={{
                         style: {
                           textTransform: 'none',
@@ -1549,26 +1428,6 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
                 </Typography>
               </Box>
               
-              {/* Intake Form - ONLY for Paid Users (Essentials/Elite/Premium Plans) */}
-              {isPaidUser && (
-                <MenuItem
-                  onClick={() => handleMoreMenuItemClick('intake-form')}
-                  sx={{
-                    px: { xs: 2, sm: 3 },
-                    py: { xs: 1.5, sm: 2 },
-                    gap: { xs: 1.5, sm: 2 },
-                    '&:hover': {
-                      backgroundColor: 'rgba(2, 51, 69, 0.08)',
-                    },
-                  }}
-                >
-                  <FileEdit size={20} color={theme.palette.text.secondary} />
-                  <Typography variant="body1" sx={{ fontWeight: 500, fontSize: { xs: '0.9rem', sm: '1rem' } }}>
-                    Intake Form
-                  </Typography>
-                </MenuItem>
-              )}
-
               {/* Payment Details - ONLY for Paid Users (Essentials/Elite/Premium Plans) */}
               {isPaidUser && (
                 <MenuItem
@@ -1589,31 +1448,11 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
                 </MenuItem>
               )}
 
-              {/* Notification Settings - ONLY for Paid Users (Essentials/Elite/Premium Plans) */}
-              {isPaidUser && (
-                <MenuItem
-                  onClick={() => handleMoreMenuItemClick('notification-settings')}
-                  sx={{
-                    px: { xs: 2, sm: 3 },
-                    py: { xs: 1.5, sm: 2 },
-                    gap: { xs: 1.5, sm: 2 },
-                    '&:hover': {
-                      backgroundColor: 'rgba(2, 51, 69, 0.08)',
-                    },
-                  }}
-                >
-                  <Settings size={20} color={theme.palette.text.secondary} />
-                  <Typography variant="body1" sx={{ fontWeight: 500, fontSize: { xs: '0.9rem', sm: '1rem' } }}>
-                    Notification Settings
-                  </Typography>
-                </MenuItem>
-              )}
-
               <Divider />
 
-              {/* Welcome Letter - Available to Everyone */}
+              {/* Document - Available to Everyone */}
               <MenuItem
-                onClick={() => handleMoreMenuItemClick('welcome-letter')}
+                onClick={() => handleMoreMenuItemClick('document')}
                 sx={{
                   px: { xs: 2, sm: 3 },
                   py: { xs: 1.5, sm: 2 },
@@ -1623,27 +1462,9 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
                   },
                 }}
               >
-                <Mail size={20} color={theme.palette.text.secondary} />
+                <FileText size={20} color={theme.palette.text.secondary} />
                 <Typography variant="body1" sx={{ fontWeight: 500, fontSize: { xs: '0.9rem', sm: '1rem' } }}>
-                  Welcome Letter
-                </Typography>
-              </MenuItem>
-
-              {/* Terms and Conditions - Available to Everyone */}
-              <MenuItem
-                onClick={() => handleMoreMenuItemClick('terms-and-conditions')}
-                sx={{
-                  px: { xs: 2, sm: 3 },
-                  py: { xs: 1.5, sm: 2 },
-                  gap: { xs: 1.5, sm: 2 },
-                  '&:hover': {
-                    backgroundColor: 'rgba(2, 51, 69, 0.08)',
-                  },
-                }}
-              >
-                <FileTextIcon size={20} color={theme.palette.text.secondary} />
-                <Typography variant="body1" sx={{ fontWeight: 500, fontSize: { xs: '0.9rem', sm: '1rem' } }}>
-                  Terms and Conditions
+                  Document
                 </Typography>
               </MenuItem>
             </Menu>
@@ -1899,6 +1720,258 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
       >
         {drawer}
       </Drawer>
+
+      {/* Document Modal */}
+      <Dialog
+        open={documentModalOpen}
+        onClose={() => setDocumentModalOpen(false)}
+        maxWidth="md"
+        fullWidth
+        PaperProps={{
+          sx: {
+            borderRadius: 3,
+            p: 1,
+            m: { xs: 2, sm: 4 },
+            maxHeight: { xs: '90vh', sm: 'auto' }
+          }
+        }}
+      >
+        <DialogTitle sx={{ 
+          textAlign: 'center', 
+          fontFamily: "Rotunda Regular, sans-serif",
+          fontWeight: 600,
+          color: 'primary.main',
+          pb: 1,
+          fontSize: { xs: '1rem', sm: '1.25rem' },
+          px: { xs: 2, sm: 3 },
+          pt: { xs: 2, sm: 3 }
+        }}>
+          Document
+        </DialogTitle>
+        <DialogContent sx={{ pt: { xs: 1.5, sm: 2 }, px: { xs: 2, sm: 3 } }}>
+          {documentLoading ? (
+            <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', py: 4 }}>
+              <CircularProgress size={40} />
+            </Box>
+          ) : (() => {
+            // Show documents that have a fileUrl (regardless of isUploaded flag)
+            // This ensures all uploaded documents are shown, including Intake Form
+            const defaultDocs = documentAttachments?.defaultAttachments?.filter((doc: any) => doc.fileUrl) || [];
+            const additionalDocs = documentAttachments?.additionalDocuments?.filter((doc: any) => doc.fileUrl) || [];
+            const allDocs = [...defaultDocs, ...additionalDocs];
+            
+            return allDocs.length > 0 ? (
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 1.5, sm: 2 } }}>
+                {defaultDocs.length > 0 && (
+                  <>
+                    <Typography variant="body2" color="text.secondary" sx={{ mb: 1, fontSize: { xs: '0.8rem', sm: '0.875rem' }, fontWeight: 600 }}>
+                      Default Documents:
+                    </Typography>
+                    {defaultDocs.map((doc: any) => (
+                      <Box
+                        key={doc.id}
+                        sx={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          p: { xs: 1.5, sm: 2 },
+                          border: '1px solid',
+                          borderColor: 'divider',
+                          borderRadius: 2,
+                          '&:hover': {
+                            backgroundColor: 'action.hover',
+                            borderColor: 'primary.main',
+                          },
+                        }}
+                      >
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, flex: 1 }}>
+                          <FileText size={24} color={theme.palette.primary.main} />
+                          <Box sx={{ flex: 1 }}>
+                            <Typography variant="body1" sx={{ fontWeight: 500, fontSize: { xs: '0.875rem', sm: '1rem' } }}>
+                              {doc.title}
+                            </Typography>
+                            {doc.fileName && (
+                              <Typography variant="caption" color="text.secondary" sx={{ fontSize: { xs: '0.7rem', sm: '0.75rem' } }}>
+                                {doc.fileName}
+                              </Typography>
+                            )}
+                          </Box>
+                        </Box>
+                        <Box sx={{ display: 'flex', gap: 1 }}>
+                          <Button
+                            size="small"
+                            variant="outlined"
+                            startIcon={<ExternalLink size={16} />}
+                            onClick={() => {
+                              if (doc.fileUrl) {
+                                window.open(doc.fileUrl, '_blank');
+                              }
+                            }}
+                            sx={{
+                              textTransform: 'none',
+                              fontSize: { xs: '0.75rem', sm: '0.875rem' },
+                              minWidth: 'auto',
+                            }}
+                          >
+                            View
+                          </Button>
+                          <Button
+                            size="small"
+                            variant="contained"
+                            startIcon={<Download size={16} />}
+                            onClick={async () => {
+                              try {
+                                const userId = userInformation?.user?.user_id || userInformation?.user?.sub || userInformation?.user_id;
+                                if (userId) {
+                                  await downloadUserAttachment(userId, doc.title);
+                                } else {
+                                  // Fallback to direct download
+                                  if (doc.fileUrl) {
+                                    const link = document.createElement('a');
+                                    link.href = doc.fileUrl;
+                                    link.download = doc.fileName || doc.title || 'document.pdf';
+                                    document.body.appendChild(link);
+                                    link.click();
+                                    document.body.removeChild(link);
+                                  }
+                                }
+                              } catch (error: any) {
+                                console.error('Error downloading document:', error);
+                                alert(`Failed to download document: ${error.message || 'Unknown error'}`);
+                              }
+                            }}
+                            sx={{
+                              textTransform: 'none',
+                              fontSize: { xs: '0.75rem', sm: '0.875rem' },
+                              minWidth: 'auto',
+                            }}
+                          >
+                            Download
+                          </Button>
+                        </Box>
+                      </Box>
+                    ))}
+                  </>
+                )}
+                
+                {additionalDocs.length > 0 && (
+                  <>
+                    {defaultDocs.length > 0 && <Divider sx={{ my: 1 }} />}
+                    <Typography variant="body2" color="text.secondary" sx={{ mb: 1, fontSize: { xs: '0.8rem', sm: '0.875rem' }, fontWeight: 600 }}>
+                      Additional Documents:
+                    </Typography>
+                    {additionalDocs.map((doc: any) => (
+                      <Box
+                        key={doc.id}
+                        sx={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          p: { xs: 1.5, sm: 2 },
+                          border: '1px solid',
+                          borderColor: 'divider',
+                          borderRadius: 2,
+                          '&:hover': {
+                            backgroundColor: 'action.hover',
+                            borderColor: 'primary.main',
+                          },
+                        }}
+                      >
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, flex: 1 }}>
+                          <FileText size={24} color={theme.palette.primary.main} />
+                          <Box sx={{ flex: 1 }}>
+                            <Typography variant="body1" sx={{ fontWeight: 500, fontSize: { xs: '0.875rem', sm: '1rem' } }}>
+                              {doc.title}
+                            </Typography>
+                            {doc.fileName && (
+                              <Typography variant="caption" color="text.secondary" sx={{ fontSize: { xs: '0.7rem', sm: '0.75rem' } }}>
+                                {doc.fileName}
+                              </Typography>
+                            )}
+                          </Box>
+                        </Box>
+                        <Box sx={{ display: 'flex', gap: 1 }}>
+                          <Button
+                            size="small"
+                            variant="outlined"
+                            startIcon={<ExternalLink size={16} />}
+                            onClick={() => {
+                              if (doc.fileUrl) {
+                                window.open(doc.fileUrl, '_blank');
+                              }
+                            }}
+                            sx={{
+                              textTransform: 'none',
+                              fontSize: { xs: '0.75rem', sm: '0.875rem' },
+                              minWidth: 'auto',
+                            }}
+                          >
+                            View
+                          </Button>
+                          <Button
+                            size="small"
+                            variant="contained"
+                            startIcon={<Download size={16} />}
+                            onClick={async () => {
+                              try {
+                                if (doc.fileUrl) {
+                                  const link = document.createElement('a');
+                                  link.href = doc.fileUrl;
+                                  link.download = doc.fileName || doc.title || 'document.pdf';
+                                  document.body.appendChild(link);
+                                  link.click();
+                                  document.body.removeChild(link);
+                                }
+                              } catch (error: any) {
+                                console.error('Error downloading document:', error);
+                                alert(`Failed to download document: ${error.message || 'Unknown error'}`);
+                              }
+                            }}
+                            sx={{
+                              textTransform: 'none',
+                              fontSize: { xs: '0.75rem', sm: '0.875rem' },
+                              minWidth: 'auto',
+                            }}
+                          >
+                            Download
+                          </Button>
+                        </Box>
+                      </Box>
+                    ))}
+                  </>
+                )}
+              </Box>
+            ) : (
+              <Box sx={{ textAlign: 'center', py: 4 }}>
+                <FileText size={48} style={{ opacity: 0.3, marginBottom: '16px' }} />
+                <Typography variant="body1" color="text.secondary" sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>
+                  No documents available
+                </Typography>
+                <Typography variant="body2" color="text.secondary" sx={{ mt: 1, fontSize: { xs: '0.75rem', sm: '0.875rem' } }}>
+                  Documents will appear here once uploaded
+                </Typography>
+              </Box>
+            );
+          })()}
+        </DialogContent>
+        <DialogActions sx={{ p: { xs: 2, sm: 2 }, pt: 0, gap: { xs: 1, sm: 2 } }}>
+          <Button 
+            onClick={() => setDocumentModalOpen(false)}
+            variant="outlined"
+            sx={{
+              borderRadius: 2,
+              textTransform: 'none',
+              fontWeight: 600,
+              fontSize: { xs: '0.8rem', sm: '0.875rem' },
+              px: { xs: 2, sm: 3 },
+              py: { xs: 0.75, sm: 1 },
+              width: { xs: '100%', sm: 'auto' }
+            }}
+          >
+            Close
+          </Button>
+        </DialogActions>
+      </Dialog>
     </>
   );
 };

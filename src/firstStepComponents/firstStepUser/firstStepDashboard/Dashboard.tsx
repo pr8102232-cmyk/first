@@ -1983,7 +1983,7 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
                 }}
               >
                 <Box component="span" sx={{ whiteSpace: { xs: 'normal', sm: 'nowrap' } }}>
-                  Welcome back,
+                  Welcome,
                 </Box>
                 <Box component="span" sx={{ color: theme.palette.primary.main, whiteSpace: { xs: 'normal', sm: 'nowrap' } }}>
                   {userName.split(' ')[0]}!
@@ -3534,56 +3534,6 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
 
       {/* QuickActions Component - Only show when authenticated */}
       {isAuthenticated && <QuickActions />}
-
-
-      {/* Floating Create Ticket Button - Only for Premium Users */}
-      {isAuthenticated && isPremiumUser && (
-        <Button
-          variant="contained"
-          sx={{
-            position: 'fixed',
-            bottom: 24,
-            right: 24,
-            minWidth: 140,
-            height: 48,
-            borderRadius: 8,
-            background: `linear-gradient(135deg, #2D5A6B 0%, #1A3A47 100%)`,
-            color: 'white',
-            zIndex: theme.zIndex.speedDial,
-            padding: '0 16px',
-            fontFamily: "Rotunda Regular, sans-serif",
-            fontWeight: 700,
-            fontSize: '0.9rem',
-            textTransform: 'none',
-            letterSpacing: '0.6px',
-            overflow: 'hidden',
-            '&:hover': {
-              background: `linear-gradient(135deg, #1A3A47 0%, #0F252E 100%)`,
-              transform: 'translateY(-3px) scale(1.02)',
-              boxShadow: `0 12px 32px rgba(0, 0, 0, 0.18), 0 4px 16px rgba(0, 0, 0, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.2)`,
-              border: `1px solid rgba(255, 255, 255, 0.2)`,
-            },
-            '&:active': {
-              transform: 'translateY(-1px) scale(0.98)',
-              boxShadow: `0 6px 20px rgba(0, 0, 0, 0.15), 0 2px 8px rgba(0, 0, 0, 0.1)`,
-            },
-            transition: theme.transitions.create(['transform', 'box-shadow', 'background', 'border'], {
-              duration: theme.transitions.duration.standard,
-              easing: theme.transitions.easing.easeInOut,
-            }),
-            '& .MuiTouchRipple-root': {
-              borderRadius: 8,
-            },
-          }}
-          onClick={() => {
-            // Add your ticket creation logic here
-            alert('Create Ticket functionality will be implemented here');
-          }}
-          aria-label="Create Support Ticket"
-        >
-          Create Ticket
-        </Button>
-      )}
 
       {/* Task Iframe Dialog - Similar to QuickActions */}
       <Dialog

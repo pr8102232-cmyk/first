@@ -1022,43 +1022,78 @@ const SuperAdminDashboard: React.FC = () => {
           }
 
           // Only upload Welcome Letter, Terms & Conditions, and Intake Form
+          // Map form titles to backend attachment types
+          // The form uses "Client Submitted Intake Form" but backend expects "Intake Form"
+          const attachmentTitleMap: { [key: string]: string } = {
+            'Client Submitted Intake Form': 'Intake Form',
+            'Intake Form': 'Intake Form',
+            'Welcome Letter': 'Welcome Letter',
+            'Terms & Conditions': 'Terms & Conditions'
+          };
+          
+          const backendAttachmentType = attachmentTitleMap[attachment.title] || attachment.title;
           const uploadableTypes = ['Welcome Letter', 'Terms & Conditions', 'Intake Form'];
-          if (uploadableTypes.includes(attachment.title)) {
-            // Upload to backend
+          
+          if (uploadableTypes.includes(backendAttachmentType)) {
+            // Upload to backend using the mapped attachment type (this saves directly to database)
             const uploadedAttachment = await uploadUserAttachment(
               userId,
-              attachment.title,
+              backendAttachmentType,
               file,
               backendUser?.user_id || backendUser?.sub
             );
 
             // Update the form with uploaded attachment data
+            let updatedFormAttachments;
             if (isRequired) {
               const updatedAttachments = editForm.attachments.defaultAttachments.map((a: any) => 
                 a.id === attachmentId 
-                  ? { ...a, fileName: uploadedAttachment.fileName, fileUrl: uploadedAttachment.fileUrl, isUploaded: true }
+                  ? { 
+                      ...a, 
+                      fileName: uploadedAttachment.fileName, 
+                      fileUrl: uploadedAttachment.fileUrl, 
+                      isUploaded: true,
+                      uploadedAt: uploadedAttachment.uploadedAt || new Date().toISOString()
+                    }
                   : a
               );
-              setEditForm(prev => ({
-                ...prev,
-                attachments: {
-                  ...prev.attachments,
-                  defaultAttachments: updatedAttachments
-                }
-              }));
+              updatedFormAttachments = {
+                ...editForm.attachments,
+                defaultAttachments: updatedAttachments
+              };
             } else {
               const updatedDocuments = editForm.attachments.additionalDocuments.map((doc: any) => 
                 doc.id === attachmentId 
-                  ? { ...doc, fileName: uploadedAttachment.fileName, fileUrl: uploadedAttachment.fileUrl, isUploaded: true }
+                  ? { 
+                      ...doc, 
+                      fileName: uploadedAttachment.fileName, 
+                      fileUrl: uploadedAttachment.fileUrl, 
+                      isUploaded: true,
+                      uploadedAt: uploadedAttachment.uploadedAt || new Date().toISOString()
+                    }
                   : doc
               );
-              setEditForm(prev => ({
-                ...prev,
-                attachments: {
-                  ...prev.attachments,
-                  additionalDocuments: updatedDocuments
-                }
-              }));
+              updatedFormAttachments = {
+                ...editForm.attachments,
+                additionalDocuments: updatedDocuments
+              };
+            }
+
+            // Update form state
+            setEditForm(prev => ({
+              ...prev,
+              attachments: updatedFormAttachments
+            }));
+
+            // Immediately save the updated attachments to ensure database sync
+            // This is important because uploadUserAttachment saves to DB, but we want to ensure
+            // the form state is also persisted
+            try {
+              await updateUserAttachments(userId, updatedFormAttachments);
+              console.log('✅ Attachments synced to database after upload');
+            } catch (syncError: any) {
+              console.error('⚠️ Warning: Attachment uploaded but sync to form state failed:', syncError);
+              // Don't show error to user since the upload itself succeeded
             }
 
             alert('File uploaded successfully!');
