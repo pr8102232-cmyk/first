@@ -8,6 +8,8 @@ export interface ProfileData {
   summary: string;
   skills: string;
   experience: string;
+  techStack?: string;
+  certifications?: string;
   createdAt?: Date;
   updatedAt?: Date;
 }
@@ -18,6 +20,8 @@ export interface CreateProfileRequest {
   summary: string;
   skills: string;
   experience: string;
+  techStack?: string;
+  certifications?: string;
 }
 
 export interface UpdateProfileRequest {
@@ -27,6 +31,8 @@ export interface UpdateProfileRequest {
   summary?: string;
   skills?: string;
   experience?: string;
+  techStack?: string;
+  certifications?: string;
 }
 
 export interface DeleteProfileRequest {

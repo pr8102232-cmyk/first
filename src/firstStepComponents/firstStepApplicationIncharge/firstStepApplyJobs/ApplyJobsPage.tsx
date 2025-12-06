@@ -1559,17 +1559,24 @@ const ApplyJobsPage: React.FC = () => {
       html += `</div>`;
     }
     
-    // Certifications - Enhanced Professional Layout
+    // Certifications - Enhanced Professional Layout (matching other sections)
     if (output.certifications && output.certifications.length > 0) {
       html += `<div class="section">`;
       html += `<h2>Certifications</h2>`;
       
       output.certifications.forEach((cert: any) => {
-        html += `<div class="cert-item">`;
-        html += `<div class="cert-name">${cert.name || 'Certification'}`;
-        if (cert.date) html += ` | ${cert.date}`;
+        html += `<div class="item">`;
+        html += `<div class="header-row">`;
+        html += `<div style="flex: 1;">`;
+        html += `<div><strong>${cert.name || 'Certification'}</strong></div>`;
+        if (cert.issuer) {
+          html += `<div class="company-info">${cert.issuer}`;
+          if (cert.credentialUrl) html += ` | <a href="${cert.credentialUrl}" target="_blank">View Credential</a>`;
+          html += `</div>`;
+        }
         html += `</div>`;
-        html += `<div class="cert-issuer">${cert.issuer || ''}</div>`;
+        if (cert.date) html += `<div class="duration">${cert.date}</div>`;
+        html += `</div>`;
         html += `</div>`;
       });
       
@@ -2551,7 +2558,7 @@ const ApplyJobsPage: React.FC = () => {
       });
     }
     
-    // Certifications
+    // Certifications (matching achievements style)
     if (output.certifications && Array.isArray(output.certifications) && output.certifications.length > 0) {
       html += '<h2>Certifications</h2>';
       output.certifications.forEach((cert: any) => {
@@ -2648,6 +2655,52 @@ const ApplyJobsPage: React.FC = () => {
     
     return '';
   };
+
+  // Helper function to parse certifications text into array format
+  const parseCertifications = (certificationsText: string): any[] => {
+    if (!certificationsText || !certificationsText.trim()) {
+      return [];
+    }
+
+    const lines = certificationsText.split('\n').filter(line => line.trim());
+    const certifications: any[] = [];
+
+    lines.forEach((line) => {
+      const trimmed = line.trim();
+      if (!trimmed) return;
+
+      // Try to parse formats like:
+      // "Certification Name - Issuer - Date"
+      // "Certification Name | Issuer | Date"
+      // "Certification Name"
+      const dashMatch = trimmed.match(/^(.+?)\s*-\s*(.+?)\s*-\s*(.+)$/);
+      const pipeMatch = trimmed.match(/^(.+?)\s*\|\s*(.+?)\s*\|\s*(.+)$/);
+
+      if (dashMatch) {
+        certifications.push({
+          name: dashMatch[1].trim(),
+          issuer: dashMatch[2].trim(),
+          date: dashMatch[3].trim()
+        });
+      } else if (pipeMatch) {
+        certifications.push({
+          name: pipeMatch[1].trim(),
+          issuer: pipeMatch[2].trim(),
+          date: pipeMatch[3].trim()
+        });
+      } else {
+        // Just the name, use defaults
+        certifications.push({
+          name: trimmed,
+          issuer: '',
+          date: ''
+        });
+      }
+    });
+
+    return certifications;
+  };
+
   const handleCreateResume = async () => {
     if (!selectedJobForResume || !selectedCandidateId) {
       showNotification('Please select a job and candidate', 'error');
@@ -2725,10 +2778,7 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
         candidateExperience += `ACHIEVEMENTS:\n${selectedProfile.achievements}\n\n`;
       }
       
-      // Certifications
-      if (selectedProfile.certifications) {
-        candidateExperience += `CERTIFICATIONS:\n${selectedProfile.certifications}\n\n`;
-      }
+      // Certifications - NOT sent to LLM, will be injected directly into resume output
       
       // Additional Info (Coursework, Problem Solving Stats, etc.)
       if (selectedProfile.coursework) {
@@ -2744,12 +2794,26 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
         jobDescription,
         candidateExperience,
         customUserPrompts: extraKeywords || undefined,
+        techStack: selectedProfile?.techStack || undefined,
         improvementType: 'initial'
       });
       
       if (result.success && result.resume) {
+        // Parse certifications from profile and inject directly into output
+        const profileCertifications = selectedProfile.certifications 
+          ? parseCertifications(selectedProfile.certifications)
+          : [];
+
+        // Merge certifications: profile certifications take precedence
+        const mergedOutput = {
+          ...result.resume.output,
+          certifications: profileCertifications.length > 0 
+            ? profileCertifications 
+            : ((result.resume.output as any).certifications || [])
+        };
+
         // Generate professional LaTeX-quality HTML for preview and editing
-        const htmlContent = generateStyledHTMLForEditor(result.resume.output);
+        const htmlContent = generateStyledHTMLForEditor(mergedOutput);
         
         setGeneratedResume({
           ...result.resume,
@@ -2757,7 +2821,7 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
           jobId: selectedJobForResume.id,
           profileType: selectedProfile.profileType,
           output: {
-            ...result.resume.output,
+            ...mergedOutput,
             htmlContent,
             isCustom: false
           }
@@ -2851,10 +2915,7 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
         candidateExperience += `ACHIEVEMENTS:\n${selectedProfile.achievements}\n\n`;
       }
       
-      // Certifications
-      if (selectedProfile.certifications) {
-        candidateExperience += `CERTIFICATIONS:\n${selectedProfile.certifications}\n\n`;
-      }
+      // Certifications - NOT sent to LLM, will be injected directly into resume output
       
       // Additional Info (Coursework, Problem Solving Stats, etc.)
       if (selectedProfile.coursework) {
@@ -2873,12 +2934,26 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
         candidateExperience,
         existingResume: existingResumeText,
         improvementType: 'full_regeneration',
-        customUserPrompts: extraKeywords || undefined
+        customUserPrompts: extraKeywords || undefined,
+        techStack: selectedProfile?.techStack || undefined
       });
       
       if (result.success && result.resume) {
+        // Parse certifications from profile and inject directly into output
+        const profileCertifications = selectedProfile.certifications 
+          ? parseCertifications(selectedProfile.certifications)
+          : [];
+
+        // Merge certifications: profile certifications take precedence
+        const mergedOutput = {
+          ...result.resume.output,
+          certifications: profileCertifications.length > 0 
+            ? profileCertifications 
+            : ((result.resume.output as any).certifications || [])
+        };
+
         // Generate professional LaTeX-quality HTML for preview and editing
-        const htmlContent = generateStyledHTMLForEditor(result.resume.output);
+        const htmlContent = generateStyledHTMLForEditor(mergedOutput);
         
         setGeneratedResume({
           ...result.resume,
@@ -2886,7 +2961,7 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
           jobId: selectedJobForResume.id,
           profileType: selectedProfile.profileType,
           output: {
-            ...result.resume.output,
+            ...mergedOutput,
             htmlContent,
             isCustom: false
           }
@@ -4328,6 +4403,55 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
                     }}>
                       {profiles.find((p: any) => p._id === selectedProfileId)?.experience}
                     </Typography>
+
+                    {profiles.find((p: any) => p._id === selectedProfileId)?.techStack && (
+                      <>
+                        <Typography variant="h6" sx={{ fontWeight: 600, mb: 2, color: theme.palette.primary.main }}>
+                          Tech Stack
+                        </Typography>
+                        <Box sx={{ 
+                          backgroundColor: 'white',
+                          p: 2,
+                          borderRadius: 2,
+                          border: `1px solid ${theme.palette.grey[200]}`,
+                          mb: 3,
+                        }}>
+                          <Chip 
+                            label={profiles.find((p: any) => p._id === selectedProfileId)?.techStack} 
+                            color="primary" 
+                            variant="outlined"
+                            sx={{ 
+                              fontWeight: 600,
+                              borderWidth: 1.5,
+                              fontSize: '0.95rem',
+                              px: 1,
+                              py: 2.5
+                            }} 
+                          />
+                        </Box>
+                      </>
+                    )}
+
+                    {profiles.find((p: any) => p._id === selectedProfileId)?.certifications && (
+                      <>
+                        <Typography variant="h6" sx={{ fontWeight: 600, mb: 2, color: theme.palette.primary.main }}>
+                          Certifications
+                        </Typography>
+                        <Typography variant="body2" sx={{ 
+                          lineHeight: 1.6, 
+                          color: theme.palette.text.primary,
+                          backgroundColor: 'white',
+                          p: 2,
+                          borderRadius: 2,
+                          border: `1px solid ${theme.palette.grey[200]}`,
+                          mb: 3,
+                          whiteSpace: 'pre-wrap',
+                          wordBreak: 'break-word',
+                        }}>
+                          {profiles.find((p: any) => p._id === selectedProfileId)?.certifications}
+                        </Typography>
+                      </>
+                    )}
                   </>
                 )}
 

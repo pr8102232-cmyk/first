@@ -13,6 +13,7 @@ import {
   DialogTitle,
   DialogContent,
   DialogActions,
+  useMediaQuery,
 } from '@mui/material';
 import { DateCalendar } from '@mui/x-date-pickers/DateCalendar';
 import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
@@ -42,6 +43,7 @@ interface ResumeItem {
 
 const ResumeAccess: React.FC = () => {
   const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
   const navigate = useNavigate();
   const userInformation = useSelector((state: any) => state.userInformation);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
@@ -205,19 +207,19 @@ const ResumeAccess: React.FC = () => {
       sx={{
         minHeight: 'calc(100vh - 80px)',
         background: theme.palette.mode === 'dark' ? '#020617' : '#f8fafc',
-        p: { xs: 2, sm: 3, md: 4 },
+        p: { xs: 1.5, sm: 2, md: 3, lg: 4 },
       }}
     >
       <Box sx={{ maxWidth: '1400px', mx: 'auto' }}>
         {/* Header */}
-        <Box sx={{ mb: 4 }}>
+        <Box sx={{ mb: { xs: 3, sm: 4 } }}>
           <Button
-            startIcon={<ArrowLeft size={20} />}
-            onClick={() => navigate('/quick-actions')}
+            startIcon={<ArrowLeft size={isMobile ? 18 : 20} />}
+            onClick={() => navigate('/dashboard')}
             sx={{
-              mb: 2,
+              mb: { xs: 1.5, sm: 2 },
               color: theme.palette.mode === 'dark' ? '#94a3b8' : '#475569',
-              fontSize: '0.875rem',
+              fontSize: { xs: '0.8rem', sm: '0.875rem' },
               fontWeight: 500,
               textTransform: 'none',
               '&:hover': {
@@ -226,11 +228,11 @@ const ResumeAccess: React.FC = () => {
               },
             }}
           >
-            Back to Quick Actions
+            Back to Dashboard
           </Button>
 
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 1 }}>
-            <FileText size={32} color={theme.palette.primary.main} />
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 1.5, sm: 2 }, mb: 1 }}>
+            <FileText size={isMobile ? 24 : 32} color={theme.palette.primary.main} />
             <Box>
               <Typography
                 variant="h4"
@@ -238,6 +240,7 @@ const ResumeAccess: React.FC = () => {
                   fontWeight: 700,
                   color: theme.palette.mode === 'dark' ? '#ffffff' : '#1e293b',
                   mb: 0.5,
+                  fontSize: { xs: '1.25rem', sm: '1.75rem', md: '2rem', lg: '2.125rem' }
                 }}
               >
                 Resume Access
@@ -246,6 +249,7 @@ const ResumeAccess: React.FC = () => {
                 variant="body1"
                 sx={{
                   color: theme.palette.mode === 'dark' ? '#94a3b8' : '#64748b',
+                  fontSize: { xs: '0.8rem', sm: '0.875rem', md: '1rem' }
                 }}
               >
                 Select a date to view resumes uploaded on that day
@@ -254,30 +258,145 @@ const ResumeAccess: React.FC = () => {
           </Box>
         </Box>
 
-        {/* Calendar and Content Layout */}
+        {/* Calendar Section - Mobile: Top, Desktop: Side */}
+        <Box sx={{ 
+          mb: { xs: 2, md: 0 },
+          display: { xs: 'block', md: 'none' }
+        }}>
+          <Card elevation={2} sx={{ borderRadius: 1.5, overflow: 'visible' }}>
+            <CardContent sx={{ 
+              p: { xs: 0.75, sm: 1 }, 
+              '&:last-child': { pb: { xs: 0.75, sm: 1 } },
+              overflow: 'visible',
+              maxHeight: 'none'
+            }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: { xs: 0.5, sm: 0.75 } }}>
+                <Typography
+                  variant="subtitle2"
+                  sx={{
+                    fontFamily: "Rotunda Regular, sans-serif",
+                    fontWeight: 600,
+                    color: theme.palette.primary.main,
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 0.5,
+                    fontSize: { xs: '0.75rem', sm: '0.8rem' }
+                  }}
+                >
+                  <Calendar size={14} />
+                  Select Date
+                </Typography>
+                {selectedDate && (
+                  <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.65rem' }}>
+                    {selectedDateItems.length} resumes
+                  </Typography>
+                )}
+              </Box>
+              
+              <LocalizationProvider dateAdapter={AdapterDayjs}>
+                <DateCalendar
+                  value={selectedDate}
+                  onChange={handleDateChange}
+                  shouldDisableDate={(date: any) => !isDateSelectable(date)}
+                  sx={{
+                    width: '100%',
+                    maxHeight: 'none',
+                    overflow: 'visible',
+                    '& .MuiPickersCalendarHeader-root': {
+                      paddingLeft: 0,
+                      paddingRight: 0,
+                      marginBottom: 0.25,
+                      marginTop: 0,
+                      minHeight: '28px'
+                    },
+                    '& .MuiPickersCalendarHeader-label': {
+                      fontSize: '0.65rem',
+                      fontWeight: 600,
+                      lineHeight: 1.2
+                    },
+                    '& .MuiPickersArrowSwitcher-root': {
+                      '& button': {
+                        padding: '2px',
+                        minWidth: '20px',
+                        width: '20px',
+                        height: '20px',
+                        '& svg': {
+                          fontSize: '0.75rem'
+                        }
+                      }
+                    },
+                    '& .MuiDayCalendar-header': {
+                      padding: 0,
+                      marginBottom: 0.25
+                    },
+                    '& .MuiDayCalendar-weekContainer': {
+                      margin: '0',
+                      padding: 0
+                    },
+                    '& .MuiPickersDay-root': {
+                      borderRadius: 0.5,
+                      fontSize: '0.6rem',
+                      width: 'calc(14.28% - 2px)',
+                      height: 22,
+                      minWidth: 0,
+                      maxWidth: 'none',
+                      padding: 0,
+                      margin: '1px',
+                      '&.Mui-selected': {
+                        backgroundColor: theme.palette.primary.main,
+                        color: 'white',
+                        fontWeight: 600,
+                        '&:hover': {
+                          backgroundColor: theme.palette.primary.dark,
+                        }
+                      },
+                      '&.Mui-disabled': {
+                        color: theme.palette.text.disabled,
+                        backgroundColor: theme.palette.action.disabledBackground,
+                      }
+                    },
+                    '& .MuiDayCalendar-weekDayLabel': {
+                      fontSize: '0.6rem',
+                      width: 'calc(14.28% - 2px)',
+                      height: 20,
+                      fontWeight: 500,
+                      margin: '1px',
+                      padding: 0
+                    },
+                    '& .MuiDayCalendar-monthContainer': {
+                      padding: 0
+                    }
+                  }}
+                />
+              </LocalizationProvider>
+            </CardContent>
+          </Card>
+        </Box>
+
+        {/* Calendar and Content Layout - Desktop */}
         <Box
           sx={{
-            display: 'grid',
-            gridTemplateColumns: { xs: '1fr', md: '1fr 2fr' },
-            gap: { xs: 2, sm: 3, md: 4 },
+            display: { xs: 'none', md: 'grid' },
+            gridTemplateColumns: { md: '1fr 2fr', lg: '1fr 2.5fr' },
+            gap: { md: 3, lg: 4 },
             alignItems: 'start',
           }}
         >
-          {/* Calendar Section */}
+          {/* Calendar Section - Desktop */}
           <Box>
             <Card elevation={3} sx={{ borderRadius: 3, overflow: 'hidden' }}>
-              <CardContent sx={{ p: { xs: 2, sm: 3 } }}>
+              <CardContent sx={{ p: { sm: 2, md: 3 } }}>
                 <Typography
                   variant="h6"
                   sx={{
                     fontFamily: "Rotunda Regular, sans-serif",
                     fontWeight: 600,
-                    mb: { xs: 2, sm: 3 },
+                    mb: { sm: 2, md: 3 },
                     color: theme.palette.primary.main,
                     display: 'flex',
                     alignItems: 'center',
                     gap: 1,
-                    fontSize: { xs: '1rem', sm: '1.25rem' },
+                    fontSize: { sm: '1rem', md: '1.25rem' },
                   }}
                 >
                   <Calendar size={20} style={{ width: '20px', height: '20px' }} />
@@ -288,9 +407,9 @@ const ResumeAccess: React.FC = () => {
                   severity="info"
                   icon={<Crown size={20} />}
                   sx={{
-                    mb: { xs: 2, sm: 3 },
+                    mb: 3,
                     borderRadius: 2,
-                    fontSize: { xs: '0.875rem', sm: '1rem' },
+                    fontSize: '1rem',
                   }}
                 >
                   <Typography
@@ -298,7 +417,7 @@ const ResumeAccess: React.FC = () => {
                     sx={{
                       fontWeight: 600,
                       mb: 0.5,
-                      fontSize: { xs: '0.8rem', sm: '0.875rem' },
+                      fontSize: '0.875rem',
                     }}
                   >
                     Premium Subscription Active
@@ -306,7 +425,7 @@ const ResumeAccess: React.FC = () => {
                   <Typography
                     variant="caption"
                     color="text.secondary"
-                    sx={{ fontSize: { xs: '0.7rem', sm: '0.75rem' } }}
+                    sx={{ fontSize: '0.75rem' }}
                   >
                     Valid from {premiumStartDate?.format('MMM DD, YYYY')} to{' '}
                     {premiumEndDate?.format('MMM DD, YYYY')}
@@ -340,8 +459,8 @@ const ResumeAccess: React.FC = () => {
                 {selectedDate && (
                   <Box
                     sx={{
-                      mt: { xs: 2, sm: 3 },
-                      p: { xs: 1.5, sm: 2 },
+                      mt: 3,
+                      p: 2,
                       bgcolor: 'grey.50',
                       borderRadius: 2,
                     }}
@@ -349,14 +468,14 @@ const ResumeAccess: React.FC = () => {
                     <Typography
                       variant="body2"
                       color="text.secondary"
-                      sx={{ fontSize: { xs: '0.8rem', sm: '0.875rem' } }}
+                      sx={{ fontSize: '0.875rem' }}
                     >
                       Selected: {selectedDate.format('MMMM DD, YYYY')}
                     </Typography>
                     <Typography
                       variant="body2"
                       color="text.secondary"
-                      sx={{ fontSize: { xs: '0.8rem', sm: '0.875rem' } }}
+                      sx={{ fontSize: '0.875rem' }}
                     >
                       Resumes: {selectedDateItems.length}
                     </Typography>
@@ -367,7 +486,7 @@ const ResumeAccess: React.FC = () => {
                         sx={{
                           mt: 1,
                           display: 'block',
-                          fontSize: { xs: '0.7rem', sm: '0.75rem' },
+                          fontSize: '0.75rem',
                         }}
                       >
                         ⚠️ Date not available (before premium start date)
@@ -378,8 +497,8 @@ const ResumeAccess: React.FC = () => {
 
                 <Box
                   sx={{
-                    mt: { xs: 2, sm: 3 },
-                    p: { xs: 1.5, sm: 2 },
+                    mt: 3,
+                    p: 2,
                     bgcolor: 'warning.50',
                     borderRadius: 2,
                     border: `1px solid ${theme.palette.warning.light}`,
@@ -391,7 +510,7 @@ const ResumeAccess: React.FC = () => {
                     sx={{
                       fontWeight: 600,
                       mb: 1,
-                      fontSize: { xs: '0.8rem', sm: '0.875rem' },
+                      fontSize: '0.875rem',
                     }}
                   >
                     Date Selection Rules:
@@ -402,7 +521,7 @@ const ResumeAccess: React.FC = () => {
                     sx={{
                       display: 'block',
                       mb: 0.5,
-                      fontSize: { xs: '0.7rem', sm: '0.75rem' },
+                      fontSize: '0.75rem',
                     }}
                   >
                     • Cannot select dates before premium start ({premiumStartDate?.format('MMM DD, YYYY')})
@@ -412,7 +531,7 @@ const ResumeAccess: React.FC = () => {
                     color="warning.dark"
                     sx={{
                       display: 'block',
-                      fontSize: { xs: '0.7rem', sm: '0.75rem' },
+                      fontSize: '0.75rem',
                     }}
                   >
                     • Can select any date from premium start onwards (including past dates)
@@ -421,19 +540,19 @@ const ResumeAccess: React.FC = () => {
               </CardContent>
             </Card>
 
-            {/* Support Section */}
-            <Box sx={{ mt: 3 }}>
+            {/* Support Section - Desktop Only */}
+            <Box sx={{ mt: 3, display: { xs: 'none', md: 'block' } }}>
               <Card elevation={3} sx={{ borderRadius: 3, overflow: 'hidden', width: '100%' }}>
-                <CardContent sx={{ p: { xs: 1.5, sm: 2 } }}>
+                <CardContent sx={{ p: { sm: 1.5, md: 2 } }}>
                   <Typography
                     variant="h6"
                     sx={{
                       fontFamily: "Rotunda Regular, sans-serif",
                       fontWeight: 600,
-                      mb: { xs: 1, sm: 1.5 },
+                      mb: { sm: 1, md: 1.5 },
                       color: 'primary.main',
                       textAlign: 'center',
-                      fontSize: { xs: '0.95rem', sm: '1.1rem' },
+                      fontSize: { sm: '1rem', md: '1.1rem' },
                     }}
                   >
                     Need Help?
@@ -442,8 +561,8 @@ const ResumeAccess: React.FC = () => {
                   <Box
                     sx={{
                       display: 'flex',
-                      flexDirection: { xs: 'column', md: 'row' },
-                      gap: { xs: 1, sm: 1 },
+                      flexDirection: 'row',
+                      gap: 1,
                       alignItems: 'center',
                       justifyContent: 'center',
                     }}
@@ -454,12 +573,12 @@ const ResumeAccess: React.FC = () => {
                       size="large"
                       onClick={handleContactClick}
                       sx={{
-                        minWidth: { xs: '100%', sm: '160px' },
-                        py: { xs: 1.25, sm: 1.5 },
-                        px: { xs: 2, sm: 3 },
+                        minWidth: '160px',
+                        py: { sm: 1.25, md: 1.5 },
+                        px: { sm: 2, md: 3 },
                         borderRadius: 3,
                         textTransform: 'none',
-                        fontSize: { xs: '0.9rem', sm: '1rem' },
+                        fontSize: { sm: '0.9rem', md: '1rem' },
                         fontWeight: 600,
                       }}
                     >
@@ -471,10 +590,217 @@ const ResumeAccess: React.FC = () => {
             </Box>
           </Box>
 
-          {/* Content Section */}
-          <Box>
+          {/* Content Section - Mobile */}
+          <Box sx={{ display: { xs: 'block', md: 'none' } }}>
+            <Card elevation={3} sx={{ borderRadius: 3, overflow: 'hidden' }}>
+              <CardContent sx={{ p: { xs: 1.5, sm: 2 } }}>
+                {isLoadingResumes ? (
+                  <Box
+                    sx={{
+                      display: 'flex',
+                      flexDirection: 'column',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      minHeight: '300px',
+                      gap: 2,
+                    }}
+                  >
+                    <CircularProgress size={isMobile ? 36 : 48} />
+                    <Typography variant="h6" sx={{ fontWeight: 600, fontSize: { xs: '1rem', sm: '1.25rem' } }}>
+                      Loading resumes...
+                    </Typography>
+                    <Typography variant="body2" color="text.secondary" sx={{ fontSize: { xs: '0.75rem', sm: '0.875rem' } }}>
+                      Please wait while we fetch your resumes...
+                    </Typography>
+                  </Box>
+                ) : resumeError ? (
+                  <Box
+                    sx={{
+                      display: 'flex',
+                      flexDirection: 'column',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      minHeight: '300px',
+                      gap: 2,
+                      textAlign: 'center',
+                    }}
+                  >
+                    <FileText size={isMobile ? 36 : 48} style={{ opacity: 0.5, marginBottom: '16px' }} />
+                    <Typography variant="h6" sx={{ fontWeight: 600, fontSize: { xs: '1rem', sm: '1.25rem' } }}>
+                      Error loading resumes
+                    </Typography>
+                    <Typography variant="body2" color="text.secondary" sx={{ fontSize: { xs: '0.75rem', sm: '0.875rem' } }}>
+                      {resumeError}
+                    </Typography>
+                  </Box>
+                ) : !selectedDate ? (
+                  <Box
+                    sx={{
+                      display: 'flex',
+                      flexDirection: 'column',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      minHeight: '300px',
+                      gap: 2,
+                      textAlign: 'center',
+                    }}
+                  >
+                    <FileText size={isMobile ? 36 : 48} style={{ opacity: 0.5, marginBottom: '16px' }} />
+                    <Typography variant="h6" sx={{ fontWeight: 600, fontSize: { xs: '1rem', sm: '1.25rem' } }}>
+                      No date selected
+                    </Typography>
+                    <Typography variant="body2" color="text.secondary" sx={{ fontSize: { xs: '0.75rem', sm: '0.875rem' } }}>
+                      Please select a date to view uploaded resumes
+                    </Typography>
+                  </Box>
+                ) : currentItems.length === 0 ? (
+                  <Box
+                    sx={{
+                      display: 'flex',
+                      flexDirection: 'column',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      minHeight: '300px',
+                      gap: 2,
+                      textAlign: 'center',
+                    }}
+                  >
+                    <FileText size={isMobile ? 36 : 48} style={{ opacity: 0.5, marginBottom: '16px' }} />
+                    <Typography variant="h6" sx={{ fontWeight: 600, fontSize: { xs: '1rem', sm: '1.25rem' } }}>
+                      No resumes found
+                    </Typography>
+                    <Typography variant="body2" color="text.secondary" sx={{ fontSize: { xs: '0.75rem', sm: '0.875rem' } }}>
+                      No resumes were uploaded on {selectedDate.format('MMMM DD, YYYY')}
+                    </Typography>
+                  </Box>
+                ) : (
+                  <Box>
+                    <Typography
+                      variant="h6"
+                      sx={{
+                        fontWeight: 600,
+                        mb: { xs: 2, sm: 3 },
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 1,
+                        fontSize: { xs: '0.9rem', sm: '1rem', md: '1.25rem' },
+                        flexWrap: 'wrap'
+                      }}
+                    >
+                      <FileText size={isMobile ? 18 : 24} />
+                      Resumes for {selectedDate.format('MMMM DD, YYYY')}
+                    </Typography>
+
+                    <Box
+                      ref={scrollContainerRef}
+                      onScroll={handleScroll}
+                      sx={{
+                        maxHeight: { xs: 'calc(100vh - 400px)', sm: '600px', md: '70vh' },
+                        overflowY: 'auto',
+                        pr: { xs: 0.5, sm: 1 },
+                        '&::-webkit-scrollbar': {
+                          display: 'none',
+                          width: 0,
+                        },
+                        scrollbarWidth: 'none',
+                        msOverflowStyle: 'none',
+                      }}
+                    >
+                      <Stack spacing={{ xs: 1.5, sm: 2 }}>
+                        {currentItems.map((item) => (
+                          <Card
+                            key={item.id}
+                            elevation={2}
+                            sx={{
+                              borderRadius: 2,
+                              p: { xs: 1.25, sm: 1.5, md: 2 },
+                              transition: 'all 0.3s ease',
+                              '&:hover': {
+                                boxShadow: 4,
+                              },
+                            }}
+                          >
+                            <Box
+                              sx={{
+                                display: 'flex',
+                                flexDirection: { xs: 'column', sm: 'row' },
+                                justifyContent: 'space-between',
+                                alignItems: { xs: 'flex-start', sm: 'flex-start' },
+                                gap: { xs: 1.5, sm: 0 },
+                                mb: { xs: 1, sm: 2 },
+                              }}
+                            >
+                              <Box sx={{ flex: 1, width: '100%', minWidth: 0 }}>
+                                <Typography variant="h6" sx={{ fontWeight: 600, mb: 1, fontSize: { xs: '0.9rem', sm: '1rem', md: '1.25rem' }, wordBreak: 'break-word' }}>
+                                  {item.name}
+                                </Typography>
+                                {item.description && (
+                                  <Typography variant="body2" color="text.secondary" sx={{ mb: 1, fontSize: { xs: '0.75rem', sm: '0.875rem' } }}>
+                                    {item.description}
+                                  </Typography>
+                                )}
+                                <Typography variant="caption" color="text.secondary" sx={{ fontSize: { xs: '0.7rem', sm: '0.75rem' } }}>
+                                  Uploaded: {dayjs(item.uploadDate).format('MMMM DD, YYYY')}
+                                </Typography>
+                              </Box>
+                              <Stack 
+                                direction="row" 
+                                spacing={{ xs: 1, sm: 1.5 }} 
+                                sx={{ 
+                                  width: { xs: '100%', sm: 'auto' },
+                                  mt: { xs: 1, sm: 0 }
+                                }}
+                              >
+                                <Button
+                                  variant="outlined"
+                                  size="small"
+                                  startIcon={<Eye size={isMobile ? 14 : 16} />}
+                                  onClick={() => handleViewItem(item)}
+                                  sx={{ 
+                                    minWidth: { xs: 'auto', sm: '100px' },
+                                    fontSize: { xs: '0.7rem', sm: '0.75rem', md: '0.875rem' },
+                                    py: { xs: 0.75, sm: 1 },
+                                    px: { xs: 1, sm: 2 },
+                                    flex: { xs: 1, sm: 'none' },
+                                    whiteSpace: 'nowrap'
+                                  }}
+                                  title={`View ${item.name}`}
+                                >
+                                  View
+                                </Button>
+                                <Button
+                                  variant="contained"
+                                  size="small"
+                                  startIcon={<Download size={isMobile ? 14 : 16} />}
+                                  onClick={() => handleDownloadItem(item)}
+                                  sx={{ 
+                                    minWidth: { xs: 'auto', sm: '120px' },
+                                    fontSize: { xs: '0.7rem', sm: '0.75rem', md: '0.875rem' },
+                                    py: { xs: 0.75, sm: 1 },
+                                    px: { xs: 1, sm: 2 },
+                                    flex: { xs: 1, sm: 'none' },
+                                    whiteSpace: 'nowrap'
+                                  }}
+                                  title={`Download ${item.name}`}
+                                >
+                                  Download
+                                </Button>
+                              </Stack>
+                            </Box>
+                          </Card>
+                        ))}
+                      </Stack>
+                    </Box>
+                  </Box>
+                )}
+              </CardContent>
+            </Card>
+          </Box>
+
+          {/* Content Section - Desktop */}
+          <Box sx={{ display: { xs: 'none', md: 'block' } }}>
             <Card elevation={3} sx={{ borderRadius: 3, overflow: 'hidden', minHeight: '400px' }}>
-              <CardContent sx={{ p: { xs: 2, sm: 3 } }}>
+              <CardContent sx={{ p: { sm: 2, md: 3 } }}>
                 {isLoadingResumes ? (
                   <Box
                     sx={{

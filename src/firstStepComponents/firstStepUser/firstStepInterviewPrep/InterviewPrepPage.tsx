@@ -805,15 +805,11 @@ const InterviewPrepDashboard: React.FC = () => {
                     }}
                   >
                     <Target 
-                      size={24} 
+                      size={isMobile ? 20 : 24} 
                       color="white" 
                       style={{ 
-                        width: '24px', 
-                        height: '24px',
-                        [theme.breakpoints.down('sm')]: {
-                          width: '20px',
-                          height: '20px',
-                        },
+                        width: isMobile ? '20px' : '24px', 
+                        height: isMobile ? '20px' : '24px',
                       }} 
                     />
                   </Box>

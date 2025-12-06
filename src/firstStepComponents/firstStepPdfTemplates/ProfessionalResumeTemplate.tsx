@@ -234,21 +234,36 @@ const styles = StyleSheet.create({
     color: '#4b5563',
   },
   
-  // Certifications - Enhanced
+  // Certifications - Enhanced (matching experience style)
   certificationItem: {
-    marginBottom: 5,
-    paddingBottom: 4,
+    marginBottom: 11,
+    paddingBottom: 8,
+    borderBottom: '0.5pt solid #f3f4f6',
+  },
+  certificationHeader: {
+    display: 'flex',
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    marginBottom: 4,
   },
   certificationName: {
-    fontSize: 10,
+    fontSize: 11.5,
     fontWeight: 700,
     color: '#111827',
     letterSpacing: 0.1,
   },
   certificationIssuer: {
-    fontSize: 9,
+    fontSize: 10,
     color: '#6b7280',
-    marginTop: 1,
+    marginTop: 2,
+    fontWeight: 600,
+  },
+  certificationDate: {
+    fontSize: 9.5,
+    color: '#9ca3af',
+    fontStyle: 'italic',
+    textAlign: 'right',
   },
   
   // Additional info - Enhanced
@@ -723,16 +738,35 @@ const ProfessionalResumeTemplate: React.FC<{ data: ResumeData }> = ({ data }) =>
           </View>
         )}
 
-        {/* Certifications */}
+        {/* Certifications - Matching experience style */}
         {certifications && certifications.length > 0 && (
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>Certifications</Text>
             {certifications.map((cert, index) => (
               <View key={index} style={styles.certificationItem}>
-                <Text style={styles.certificationName}>
-                  {[sanitizeText(cert.name), sanitizeText(cert.date)].filter(Boolean).join(' | ')}
-                </Text>
-                <Text style={styles.certificationIssuer}>{sanitizeText(cert.issuer)}</Text>
+                <View style={styles.certificationHeader}>
+                  <View>
+                    <Text style={styles.certificationName}>{sanitizeText(cert.name)}</Text>
+                    {hasContent(cert.issuer) && (
+                      <Text style={styles.certificationIssuer}>
+                        {[
+                          sanitizeText(cert.issuer),
+                          cert.credentialUrl && hasContent(cert.credentialUrl) ? 'View Credential' : null
+                        ].filter(Boolean).join(' | ')}
+                      </Text>
+                    )}
+                  </View>
+                  {cert.date && hasContent(cert.date) && (
+                    <Text style={styles.certificationDate}>{sanitizeText(cert.date)}</Text>
+                  )}
+                </View>
+                {cert.credentialUrl && hasContent(cert.credentialUrl) && (
+                  <View style={{ marginLeft: 0, marginTop: 2 }}>
+                    <Link src={cert.credentialUrl} style={[styles.link, { fontSize: 9 }]}>
+                      <Text>View Credential</Text>
+                    </Link>
+                  </View>
+                )}
               </View>
             ))}
           </View>

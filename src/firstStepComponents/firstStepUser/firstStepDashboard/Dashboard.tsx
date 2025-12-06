@@ -2980,7 +2980,7 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
                       {displayStats.responsesCount || 0}
                     </Typography>
                     <Typography variant="h5" sx={{ fontWeight: 600, mb: 1, fontSize: { xs: '1rem', sm: '1.25rem', md: '1.5rem' } }}>
-                      Responses Revieved
+                      Responses Recieved
                     </Typography>
                
                   </StyledCard>
