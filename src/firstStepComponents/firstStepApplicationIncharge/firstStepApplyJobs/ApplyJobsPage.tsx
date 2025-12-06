@@ -120,6 +120,8 @@ const ApplyJobsPage: React.FC = () => {
   const preSelectedCandidateId = searchParams.get('userId');
   
   const today = new Date();
+  const tomorrow = new Date(today);
+  tomorrow.setDate(today.getDate() + 1);
   const sevenDaysAgo = new Date(today);
   sevenDaysAgo.setDate(today.getDate() - 6);
   
@@ -168,6 +170,7 @@ const ApplyJobsPage: React.FC = () => {
   const [isCopied, setIsCopied] = useState(false);
   const [isPersonalInfoAndProjectsCopied, setIsPersonalInfoAndProjectsCopied] = useState(false);
   const [copiedJobUrls, setCopiedJobUrls] = useState<Set<string>>(new Set());
+  const [isResumeSectionsCopied, setIsResumeSectionsCopied] = useState(false);
   const profiles = useSelector((state: any) => state.userInformation?.applicationIncharge?.profiles || []);
   const isLoadingProfiles = useSelector((state: any) => state.userInformation?.applicationIncharge?.profilesLoading || false);
   const [selectedProfileId, setSelectedProfileId] = useState<string>('');
@@ -300,6 +303,9 @@ const ApplyJobsPage: React.FC = () => {
   useEffect(() => {
     if (!selectedCandidateId) {
       fetchAllJobs();
+    } else {
+      // Refetch jobs when date or category changes for selected candidate
+      fetchJobsForUser(selectedCandidateId);
     }
   }, [selectedCandidateId, selectedCategory, selectedDate]);
 
@@ -313,7 +319,7 @@ const ApplyJobsPage: React.FC = () => {
       }
       
       const categoryParam = selectedCategory !== 'all' ? `&category=${selectedCategory}` : '';
-      const dateParam = '';
+      const dateParam = selectedDate ? `&date=${formatDateForAPI(selectedDate)}` : '';
       const statusParam = '&status=active'; // Only show active jobs to ApplicationIncharge
       const fullUrl = `${API_BASE_URL}/api/jobs?limit=100&skip=0${categoryParam}${dateParam}${statusParam}`;
       
@@ -455,8 +461,23 @@ const ApplyJobsPage: React.FC = () => {
       job.company.toLowerCase().includes(searchQuery.toLowerCase());
     const createdByMatch = createdByFilter === 'all' || job.job_creation_type === createdByFilter;
     
-    const dateMatch = !selectedDate || !selectedCandidateId || 
-      formatDateForAPI(new Date(job.date)) === formatDateForAPI(selectedDate);
+    // Date matching logic
+    let dateMatch = true;
+    if (selectedDate) {
+      if (selectedCandidateId) {
+        // When candidate is selected, check the appliedAt date from their application
+        const candidateApplication = job.appliedJobs?.find((app: any) => app.user_Id === selectedCandidateId);
+        if (candidateApplication?.appliedAt) {
+          dateMatch = formatDateForAPI(new Date(candidateApplication.appliedAt)) === formatDateForAPI(selectedDate);
+        } else {
+          // If no application found, check job.date (for job_collector or user-created jobs)
+          dateMatch = formatDateForAPI(new Date(job.date)) === formatDateForAPI(selectedDate);
+        }
+      } else {
+        // When no candidate is selected, check job.date
+        dateMatch = formatDateForAPI(new Date(job.date)) === formatDateForAPI(selectedDate);
+      }
+    }
     
     if (!selectedCandidateId) {
       return categoryMatch && searchMatch && createdByMatch && dateMatch;
@@ -467,7 +488,10 @@ const ApplyJobsPage: React.FC = () => {
       job.job_creation_type === 'job_collector' || 
       (job.job_creation_type === 'user' && job.createdBy === selectedCandidateId);
     
-    const jobKey = `${job.id}_${job.appliedAt}`;
+    // Use the candidate's application date for the jobKey to ensure status filter works correctly
+    const candidateApplication = job.appliedJobs?.find((app: any) => app.user_Id === selectedCandidateId);
+    const appliedAtForKey = candidateApplication?.appliedAt || job.appliedAt || '';
+    const jobKey = `${job.id}_${appliedAtForKey}`;
     const savedMatch = savedFilter === 'all' || 
       (savedFilter === 'saved' && savedJobs.has(jobKey)) ||
       (savedFilter === 'unsaved' && !savedJobs.has(jobKey));
@@ -563,6 +587,63 @@ const ApplyJobsPage: React.FC = () => {
     } catch (error) {
       console.error('Failed to copy job URL:', error);
       showNotification('Failed to copy job URL', 'error');
+    }
+  };
+
+  const handleCopyResumeSections = async () => {
+    if (!generatedResume || !generatedResume.output) {
+      showNotification('No resume content available to copy', 'warning');
+      return;
+    }
+
+    try {
+      let copyText = '';
+      
+      // Extract Professional Summary
+      if (generatedResume.output.summary) {
+        copyText += 'PROFESSIONAL SUMMARY\n';
+        copyText += '────────────────────\n';
+        copyText += generatedResume.output.summary + '\n\n';
+      }
+
+      // Extract Professional Experience
+      if (generatedResume.output.experience && generatedResume.output.experience.length > 0) {
+        copyText += 'PROFESSIONAL EXPERIENCE\n';
+        copyText += '───────────────────────\n';
+        
+        generatedResume.output.experience.forEach((exp: any, index: number) => {
+          copyText += `${exp.title || 'Position'}\n`;
+          copyText += `${exp.company || 'Company'}`;
+          if (exp.location) copyText += ` | ${exp.location}`;
+          if (exp.type) copyText += ` | ${exp.type}`;
+          copyText += '\n';
+          if (exp.duration) copyText += `${exp.duration}\n`;
+          
+          if (exp.achievements && exp.achievements.length > 0) {
+            exp.achievements.forEach((achievement: string) => {
+              copyText += `• ${achievement}\n`;
+            });
+          }
+          
+          if (index < generatedResume.output.experience.length - 1) {
+            copyText += '\n';
+          }
+        });
+      }
+
+      if (copyText.trim()) {
+        await navigator.clipboard.writeText(copyText.trim());
+        setIsResumeSectionsCopied(true);
+        showNotification('Professional Summary and Experience copied to clipboard!', 'success');
+        setTimeout(() => {
+          setIsResumeSectionsCopied(false);
+        }, 2000);
+      } else {
+        showNotification('No summary or experience found in resume', 'warning');
+      }
+    } catch (error) {
+      console.error('Failed to copy resume sections:', error);
+      showNotification('Failed to copy resume sections', 'error');
     }
   };
 
@@ -3127,7 +3208,7 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
                   value={selectedDate}
                   onChange={handleDateChange}
                   minDate={sevenDaysAgo}
-                  maxDate={today}
+                  maxDate={tomorrow}
                   slotProps={{
                     textField: {
                       fullWidth: true,
@@ -4370,9 +4451,44 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
                       {profiles.find((p: any) => p._id === selectedProfileId)?.summary}
                     </Typography>
 
-                    <Typography variant="h6" sx={{ fontWeight: 600, mb: 2, color: theme.palette.primary.main }}>
-                      Skills
-                    </Typography>
+                    <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 2 }}>
+                      <Typography variant="h6" sx={{ fontWeight: 600, color: theme.palette.primary.main }}>
+                        Skills
+                      </Typography>
+                      <Tooltip title="Copy skills and professional experience">
+                        <IconButton
+                          size="small"
+                          onClick={async () => {
+                            const selectedProfile = profiles.find((p: any) => p._id === selectedProfileId);
+                            if (!selectedProfile?.skills && !selectedProfile?.experience) {
+                              showNotification('No skills or professional experience available to copy', 'warning');
+                              return;
+                            }
+                            try {
+                              let copyText = '';
+                              if (selectedProfile?.skills) {
+                                copyText += 'SKILLS:\n' + selectedProfile.skills + '\n\n';
+                              }
+                              if (selectedProfile?.experience) {
+                                copyText += 'PROFESSIONAL EXPERIENCE:\n' + selectedProfile.experience;
+                              }
+                              await navigator.clipboard.writeText(copyText.trim());
+                              showNotification('Skills and professional experience copied to clipboard!', 'success');
+                            } catch (error) {
+                              showNotification('Failed to copy', 'error');
+                            }
+                          }}
+                          sx={{
+                            color: theme.palette.primary.main,
+                            '&:hover': {
+                              backgroundColor: theme.palette.primary.light + '20',
+                            }
+                          }}
+                        >
+                          <Copy size={18} />
+                        </IconButton>
+                      </Tooltip>
+                    </Box>
                     <Typography variant="body2" sx={{ 
                       lineHeight: 1.6, 
                       color: theme.palette.text.primary,
@@ -4833,8 +4949,34 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
                       border: `1px solid ${theme.palette.grey[300]}`,
                       borderRadius: 2,
                       p: 3,
-                      mb: 3
+                      mb: 3,
+                      position: 'relative'
                     }}>
+                      {/* Copy Button at Top Right */}
+                      <Tooltip title={isResumeSectionsCopied ? 'Copied!' : 'Copy Professional Summary & Experience'}>
+                        <IconButton
+                          onClick={handleCopyResumeSections}
+                          size="small"
+                          sx={{
+                            position: 'absolute',
+                            top: 16,
+                            right: 16,
+                            zIndex: 10,
+                            backgroundColor: isResumeSectionsCopied ? theme.palette.success.main : 'white',
+                            color: isResumeSectionsCopied ? 'white' : theme.palette.primary.main,
+                            border: `1px solid ${isResumeSectionsCopied ? theme.palette.success.main : theme.palette.grey[300]}`,
+                            boxShadow: '0 2px 8px rgba(0, 0, 0, 0.1)',
+                            '&:hover': {
+                              backgroundColor: isResumeSectionsCopied ? theme.palette.success.dark : theme.palette.primary.light + '20',
+                              borderColor: isResumeSectionsCopied ? theme.palette.success.dark : theme.palette.primary.main,
+                              transform: 'scale(1.05)',
+                            },
+                            transition: 'all 0.2s ease'
+                          }}
+                        >
+                          {isResumeSectionsCopied ? <Check size={18} /> : <Copy size={18} />}
+                        </IconButton>
+                      </Tooltip>
                 {/* UNIVERSAL: Always show HTML content with Professional LaTeX-Quality Typography */}
                 {generatedResume.output.htmlContent ? (
                   <Box 

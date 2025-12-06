@@ -487,12 +487,23 @@ const FirstStepUnifiedLayout: React.FC<PageLayoutProps> = ({
                       user?.auth0_data?.user_metadata?.role === 'Super_Admin';
   
   // Show loader for essential loading states
+  // Check isLoading, isPending, and isFetching to ensure loader shows during entire API call
+  // Also check if user is not available yet (query might be disabled when user.email is not available)
+  const isUserInfoLoading = userInfoQuery.isLoading || userInfoQuery.isPending || userInfoQuery.isFetching;
+  // Show loader when Auth0 is loading OR when authenticated but user object is not yet available
+  const isWaitingForUser = auth0Loading || (isAuthenticated && !user);
+  // Also check if query is disabled but we're authenticated (means we're waiting for user data)
+  const isQueryDisabledButWaiting = isAuthenticated && user && !user.email && !isUserInfoLoading;
+  
+  // Don't show loader if user is clearly not authenticated (let Dashboard show welcome page)
+  // Only show loader when we're actually waiting for something
   const shouldShowLoader = 
-    auth0Loading ||
-    (isAuthenticated === undefined) ||
-    userInfoQuery.isLoading ||
-    (isAuthenticated && userInformation.userRole === null) ||
-    (isAuthenticated && mightBeAdmin && userInformation.userRole !== 'Application_Incharge' && userInformation.userRole !== 'Job_Collector' && userInformation.userRole !== 'Super_Admin');
+    (isAuthenticated === undefined) || // Still determining auth status
+    isWaitingForUser || // Auth0 loading or authenticated but no user object
+    (isAuthenticated && isUserInfoLoading) || // Authenticated and loading user info
+    (isAuthenticated && isQueryDisabledButWaiting) || // Authenticated but query disabled, waiting
+    (isAuthenticated && userInformation.userRole === null) || // Authenticated but role not determined
+    (isAuthenticated && mightBeAdmin && userInformation.userRole !== 'Application_Incharge' && userInformation.userRole !== 'Job_Collector' && userInformation.userRole !== 'Super_Admin'); // Admin role verification
 
   // Redirect logic for wrong admin routes
   useEffect(() => {
@@ -764,90 +775,105 @@ const FirstStepUnifiedLayout: React.FC<PageLayoutProps> = ({
 
   if (shouldShowLoader) {
     let loadingMessage = "Loading...";
+    let loadingSubtitle = "Please wait...";
     
-    if (auth0Loading) {
+    if (isWaitingForUser || auth0Loading) {
       loadingMessage = "Signing in...";
+      loadingSubtitle = "Please wait while we authenticate you...";
     } else if (isAuthenticated === undefined) {
       loadingMessage = "Initializing...";
-    } else if (userInfoQuery.isLoading) {
+      loadingSubtitle = "Please wait while we initialize the application...";
+    } else if (isUserInfoLoading) {
       loadingMessage = "Loading user information...";
+      loadingSubtitle = "Please wait while we fetch your user data...";
     } else if (isAuthenticated && userInformation.userRole === null) {
       loadingMessage = "Determining user role...";
+      loadingSubtitle = "Please wait while we verify your access permissions...";
     } else if (mightBeAdmin && userInformation.userRole !== 'Application_Incharge' && userInformation.userRole !== 'Job_Collector' && userInformation.userRole !== 'Super_Admin') {
       loadingMessage = "Verifying admin access...";
-    }
-
-    // For admin routes, job collector routes, and super admin routes, show loader only
-    if (isAdminRoute || isJobCollectorRoute || isSuperAdminRoute) {
-      return (
-        <Fade in={true} timeout={800}>
-          <Box sx={{
-            minHeight: '100vh',
-            width: '100%',
-            display: 'flex',
-            flexDirection: 'column',
-            justifyContent: 'center',
-            alignItems: 'center',
-            background: 'linear-gradient(135deg, #f8fafc 0%, #ffffff 100%)',
-            gap: 3,
-            p: 4,
-            position: 'fixed',
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            zIndex: 99999
-          }}>
-            <CircularProgress 
-              size={60} 
-              thickness={4}
-              sx={{ 
-                color: '#023345',
-                mb: 1
-              }} 
-            />
-            <Typography 
-              variant="h4" 
-              color="text.secondary"
-              sx={{ 
-                textAlign: 'center',
-                fontWeight: 600,
-                maxWidth: '500px',
-                mb: 1
-              }}
-            >
-              {loadingMessage}
-            </Typography>
-            <Typography 
-              variant="h6" 
-              color="text.disabled"
-              sx={{ 
-                textAlign: 'center',
-                maxWidth: '600px',
-                fontWeight: 400
-              }}
-            >
-              Please wait while we verify your access permissions...
-            </Typography>
-            <Box sx={{
-              mt: 4,
-              display: 'flex',
-              alignItems: 'center',
-              gap: 1,
-              color: '#023345',
-              opacity: 0.7
-            }}>
-              <Typography variant="body2" sx={{ fontWeight: 500 }}>
-                FirstStep
-              </Typography>
-            </Box>
-          </Box>
-        </Fade>
-      );
+      loadingSubtitle = "Please wait while we verify your access permissions...";
     }
     
-    // For normal routes, return null to let layout render
-    return null;
+    // Debug logging
+    console.log('🔄 FirstStepUnifiedLayout: Showing loader', {
+      shouldShowLoader,
+      isWaitingForUser,
+      auth0Loading,
+      isAuthenticated,
+      user: !!user,
+      isUserInfoLoading,
+      userRole: userInformation.userRole,
+      isAuthenticatedUndefined: isAuthenticated === undefined,
+      isQueryDisabledButWaiting
+    });
+
+    // Show loader for all routes when loading user info
+    return (
+      <Fade in={true} timeout={800}>
+        <Box sx={{
+          minHeight: '100vh',
+          width: '100%',
+          display: 'flex',
+          flexDirection: 'column',
+          justifyContent: 'center',
+          alignItems: 'center',
+          background: 'linear-gradient(135deg, #f8fafc 0%, #ffffff 100%)',
+          gap: 3,
+          p: 4,
+          position: 'fixed',
+          top: 0,
+          left: 0,
+          right: 0,
+          bottom: 0,
+          zIndex: 99999
+        }}>
+          <CircularProgress 
+            size={60} 
+            thickness={4}
+            sx={{ 
+              color: '#023345',
+              mb: 1
+            }} 
+          />
+          <Typography 
+            variant="h4" 
+            color="text.secondary"
+            sx={{ 
+              textAlign: 'center',
+              fontWeight: 600,
+              maxWidth: '500px',
+              mb: 1,
+              color: '#1e293b'
+            }}
+          >
+            {loadingMessage}
+          </Typography>
+          <Typography 
+            variant="h6" 
+            sx={{ 
+              textAlign: 'center',
+              maxWidth: '600px',
+              fontWeight: 400,
+              color: '#6b7280'
+            }}
+          >
+            {loadingSubtitle}
+          </Typography>
+          <Box sx={{
+            mt: 4,
+            display: 'flex',
+            alignItems: 'center',
+            gap: 1,
+            color: '#023345',
+            opacity: 0.7
+          }}>
+            <Typography variant="body2" sx={{ fontWeight: 500 }}>
+              FirstStep
+            </Typography>
+          </Box>
+        </Box>
+      </Fade>
+    );
   }
 
   // If used as wrapper component (has explicit props), render only content without Navbar

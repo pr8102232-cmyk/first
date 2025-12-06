@@ -45,6 +45,7 @@ import {
   Settings,
   FileText as FileTextIcon,
   Users,
+  Mail,
 } from 'lucide-react';
 import { useSelector } from 'react-redux';
 import { useNavigate, useLocation } from 'react-router-dom';
@@ -59,6 +60,7 @@ import {
   Notification
 } from '../../firstStepServices/firstStepNotificationService';
 import FAQModal from '../firstStepMarketing/FAQModal';
+import { downloadUserAttachment } from '../../firstStepServices/firstStepUserAttachmentService';
 
 interface NavbarProps {
   windowProp?: () => Window;   
@@ -192,7 +194,15 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
   const { data: notificationsData, isLoading: notificationsLoading } = useNotifications(userId, 10, 0, false);
   const markAllAsReadMutation = useMarkAllNotificationsAsRead();
 
-  const notifications = notificationsData?.notifications || [];
+  // Filter notifications: for JOB_APPLY, only show if isDashboard is true
+  const notifications = (notificationsData?.notifications || []).filter((notification: Notification) => {
+    if (notification.actionType === 'JOB_APPLY') {
+      // Only show JOB_APPLY notifications where isDashboard is true
+      return notification.metadata?.isDashboard === true;
+    }
+    // Include all other notification types
+    return true;
+  });
   const unreadCount = notificationCount?.count || 0;
 
   // Track when initial authentication check is complete
@@ -279,7 +289,7 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
           { label: 'Automations', icon: FileText, path: '/super-admin/automations', segment: 'automations' },
           { label: 'Communications', icon: MessageSquare, path: '/super-admin/communications', segment: 'communications' },
           { label: 'AIC', icon: Users, path: '/super-admin/aic-dashboard', segment: 'aic-dashboard' },
-          { label: 'JAC', icon: Users, path: '/super-admin/jac-dashboard', segment: 'jac-dashboard' }
+          { label: 'UDC', icon: Users, path: '/super-admin/udc-dashboard', segment: 'udc-dashboard' }
         ]
       : navItems
     : isPaidUser
@@ -317,13 +327,26 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
   };
 
   // Handle More menu item click
-  const handleMoreMenuItemClick = (action: string) => {
+  const handleMoreMenuItemClick = async (action: string) => {
     handleMoreMenuClose();
+    
+    // Get current user ID
+    const userId = userInformation?.user?.user_id || userInformation?.user?.sub || userInformation?.user_id;
+    
+    if (!userId) {
+      console.error('User ID not found');
+      return;
+    }
+
     // Handle different actions
     switch (action) {
       case 'intake-form':
-        console.log('Navigate to Intake Form');
-        // Add navigation logic here
+        try {
+          await downloadUserAttachment(userId, 'Intake Form');
+        } catch (error: any) {
+          console.error('Error downloading Intake Form:', error);
+          alert(`Failed to download Intake Form: ${error.message || 'File not found'}`);
+        }
         break;
       case 'payment-details':
         console.log('Navigate to Payment Details');
@@ -333,9 +356,21 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
         console.log('Navigate to Notification Settings');
         // Add navigation logic here
         break;
+      case 'welcome-letter':
+        try {
+          await downloadUserAttachment(userId, 'Welcome Letter');
+        } catch (error: any) {
+          console.error('Error downloading Welcome Letter:', error);
+          alert(`Failed to download Welcome Letter: ${error.message || 'File not found'}`);
+        }
+        break;
       case 'terms-and-conditions':
-        console.log('Navigate to Terms and Conditions');
-        // Add navigation logic here
+        try {
+          await downloadUserAttachment(userId, 'Terms & Conditions');
+        } catch (error: any) {
+          console.error('Error downloading Terms & Conditions:', error);
+          alert(`Failed to download Terms & Conditions: ${error.message || 'File not found'}`);
+        }
         break;
       default:
         break;
@@ -679,6 +714,50 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
               )}
 
               <Divider sx={{ my: 2 }} />
+
+              {/* Welcome Letter - Available to Everyone */}
+              <ListItem disablePadding sx={{ mb: 1, backgroundColor: 'transparent' }}>
+                <ListItemButton
+                  selected={false}
+                  onClick={() => {
+                    handleMoreMenuItemClick('welcome-letter');
+                    handleDrawerToggle();
+                  }}
+                  sx={{
+                    borderRadius: 2,
+                    backgroundColor: 'transparent !important',
+                    color: theme.palette.text.primary,
+                    '&:hover': {
+                      backgroundColor: `${theme.palette.action.hover} !important`,
+                    },
+                    '&.Mui-selected': {
+                      backgroundColor: 'transparent !important',
+                    },
+                    '&.Mui-focusVisible': {
+                      backgroundColor: 'transparent !important',
+                    },
+                    '&:focus': {
+                      backgroundColor: 'transparent !important',
+                    },
+                    px: 2,
+                    py: 1.5,
+                    width: '100%',
+                  }}
+                >
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, width: '100%' }}>
+                    <Mail size={20} />
+                    <ListItemText
+                      primary="Welcome Letter"
+                      primaryTypographyProps={{
+                        style: {
+                          textTransform: 'none',
+                          fontWeight: 500
+                        }
+                      }}
+                    />
+                  </Box>
+                </ListItemButton>
+              </ListItem>
 
               {/* Terms and Conditions - Available to Everyone */}
               <ListItem disablePadding sx={{ mb: 1, backgroundColor: 'transparent' }}>
@@ -1532,6 +1611,24 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
 
               <Divider />
 
+              {/* Welcome Letter - Available to Everyone */}
+              <MenuItem
+                onClick={() => handleMoreMenuItemClick('welcome-letter')}
+                sx={{
+                  px: { xs: 2, sm: 3 },
+                  py: { xs: 1.5, sm: 2 },
+                  gap: { xs: 1.5, sm: 2 },
+                  '&:hover': {
+                    backgroundColor: 'rgba(2, 51, 69, 0.08)',
+                  },
+                }}
+              >
+                <Mail size={20} color={theme.palette.text.secondary} />
+                <Typography variant="body1" sx={{ fontWeight: 500, fontSize: { xs: '0.9rem', sm: '1rem' } }}>
+                  Welcome Letter
+                </Typography>
+              </MenuItem>
+
               {/* Terms and Conditions - Available to Everyone */}
               <MenuItem
                 onClick={() => handleMoreMenuItemClick('terms-and-conditions')}
@@ -1571,17 +1668,9 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
                   minWidth: { xs: 'calc(100vw - 32px)', sm: 300, md: 380 },
                   maxWidth: { xs: 'calc(100vw - 32px)', sm: 380, md: 450 },
                   width: { xs: 'calc(100vw - 32px)', sm: 'auto' },
-                  mt: { xs: 1, sm: 1 },
-                  maxHeight: { xs: 'calc(100vh - 140px)', sm: 500 },
+                  mt: { xs: 0.5, sm: 1 },
+                  maxHeight: { xs: 'calc(100vh - 100px)', sm: 500 },
                   border: '1px solid #e2e8f0',
-                  '@media (max-width: 600px)': {
-                    position: 'fixed !important',
-                    left: '16px !important',
-                    right: '16px !important',
-                    top: 'auto !important',
-                    bottom: '80px !important',
-                    transform: 'none !important',
-                  },
                 },
               }}
             >
@@ -1696,7 +1785,9 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
                             lineHeight: { xs: 1.2, sm: 1.4 }
                           }}
                         >
-                          {formatRelativeTime(notification.createdAt)}
+                          {notification.actionType === 'JOB_APPLY' && notification.metadata?.dashboardAt
+                            ? formatRelativeTime(notification.metadata.dashboardAt)
+                            : formatRelativeTime(notification.createdAt)}
                         </Typography>
                         {notification.metadata && (
                           <Box sx={{ 

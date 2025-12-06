@@ -1229,7 +1229,7 @@ const QuickActions: React.FC = (props: any) => {
         <Box sx={{ 
           display: 'flex',
           flexDirection: 'column',
-          gap: { xs: 3, sm: 4 },
+          gap: { xs: 1.5, sm: 4 },
           maxWidth: '1200px',
           mx: 'auto'
         }}>

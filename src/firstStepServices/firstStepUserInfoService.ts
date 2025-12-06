@@ -162,18 +162,32 @@ export const getValidRoles = () => [
  */
 const getUserByIdFromAuth0 = async (userId: string) => {
   try {
+    const url = `${API_BASE_URL}/firstStep/getUserInfoById`;
+    const requestBody = { user_id: userId };
+    
+    console.log('🔗 API Endpoint:', url);
+    console.log('📦 Request Payload:', requestBody);
+    console.log('⏳ Making API call to fetch user...');
+    
     const data = await fetchWithErrorHandling(
-      `${API_BASE_URL}/firstStep/getUserInfoById`,
+      url,
       {
         method: 'POST',
         headers: HEADERS,
-        body: JSON.stringify({ user_id: userId }),
+        body: JSON.stringify(requestBody),
       },
       'Failed to fetch user from Auth0'
     );
-    return data.user || data;
+    
+    console.log('📥 API Response received:', data);
+    console.log('🔄 Processing response data...');
+    
+    const processedData = data.user || data;
+    console.log('✨ Processed user data:', processedData);
+    
+    return processedData;
   } catch (error) {
-    console.error('Error fetching user from Auth0:', error);
+    console.error('❌ Error fetching user from Auth0:', error);
     throw error;
   }
 };

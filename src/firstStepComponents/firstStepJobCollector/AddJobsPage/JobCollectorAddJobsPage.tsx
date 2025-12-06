@@ -26,10 +26,12 @@ import {
   Plus,
   CheckCircle,
   AlertCircle,
-  Loader
+  Loader,
+  ArrowLeft
 } from 'lucide-react';
 import { useTheme } from '@mui/material/styles';
 import { useSelector, useDispatch } from 'react-redux';
+import { useNavigate } from 'react-router-dom';
 import { AppDispatch } from '../../../firstStepStore/firstStepStore';
 import { createManualJob } from '../../../firstStepStore/firstStepReducer';
 import { dateToBSTISOAtNoon } from '../../../utils/dateUtils';
@@ -66,6 +68,7 @@ const StyledCard = styled(Card)(({ theme }) => ({
 const AddJobsPage: React.FC = () => {
   const theme = useTheme();
   const dispatch = useDispatch<AppDispatch>();
+  const navigate = useNavigate();
   const backendUser = useSelector((state: any) => state.userInformation?.user);
   const userName = backendUser?.name || backendUser?.given_name || 'Job Collector';
   
@@ -629,6 +632,24 @@ const AddJobsPage: React.FC = () => {
   return (
     <LocalizationProvider dateAdapter={AdapterDateFns}>
       <Box sx={{ p: { xs: 2, sm: 3 } }}>
+        {/* Back to Dashboard Button */}
+        <Box sx={{ mb: { xs: 2, sm: 3 } }}>
+          <Button
+            startIcon={<ArrowLeft size={20} />}
+            onClick={() => navigate('/job-collector/dashboard')}
+            sx={{
+              textTransform: 'none',
+              color: theme.palette.primary.main,
+              fontWeight: 500,
+              '&:hover': {
+                backgroundColor: 'rgba(0, 0, 0, 0.04)',
+              },
+            }}
+          >
+            Back to Dashboard
+          </Button>
+        </Box>
+
         {/* Header */}
         <Box sx={{ mb: { xs: 3, sm: 4 } }}>
           <Typography variant="h4" sx={{
@@ -766,14 +787,14 @@ const AddJobsPage: React.FC = () => {
                      <MenuItem value="Design">Design</MenuItem>
                      <MenuItem value="Data Analytics">Data Analytics</MenuItem>
                      <MenuItem value="Engineering">Engineering</MenuItem>
-                     <MenuItem value="data analyst">Data Analytics</MenuItem>
-                     <MenuItem value="data engineer">Data Engineer</MenuItem>
-                     <MenuItem value="ai/ml">AI/ML</MenuItem>
-                     <MenuItem value="full stack">Full Stack</MenuItem>
-                     <MenuItem value="data scientist">Data Scientist</MenuItem>
-                     <MenuItem value="software engineer">Software Engineer</MenuItem>
-                     <MenuItem value="devops">DevOps</MenuItem>
-                     <MenuItem value="cybersecurity">Cybersecurity</MenuItem>
+                     <MenuItem value="Data Analyst">Data Analyst</MenuItem>
+                     <MenuItem value="Data Engineer">Data Engineer</MenuItem>
+                     <MenuItem value="Data Scientist">Data Scientist</MenuItem>
+                     <MenuItem value="AI/ML">AI/ML</MenuItem>
+                     <MenuItem value="Software Engineer">Software Engineer</MenuItem>
+                     <MenuItem value="Full Stack">Full Stack</MenuItem>
+                     <MenuItem value="DevOps">DevOps</MenuItem>
+                     <MenuItem value="Cybersecurity">Cybersecurity</MenuItem>
                    </Select>
                  </FormControl>
                </Box>
@@ -934,14 +955,14 @@ const AddJobsPage: React.FC = () => {
                    <MenuItem value="Design">Design</MenuItem>
                    <MenuItem value="Data Analytics">Data Analytics</MenuItem>
                    <MenuItem value="Engineering">Engineering</MenuItem>
-                   <MenuItem value="data analyst">Data Analytics</MenuItem>
-                   <MenuItem value="data engineer">Data Engineer</MenuItem>
-                   <MenuItem value="ai/ml">AI/ML</MenuItem>
-                   <MenuItem value="full stack">Full Stack</MenuItem>
-                   <MenuItem value="data scientist">Data Scientist</MenuItem>
-                   <MenuItem value="software engineer">Software Engineer</MenuItem>
-                   <MenuItem value="devops">DevOps</MenuItem>
-                   <MenuItem value="cybersecurity">Cybersecurity</MenuItem>
+                   <MenuItem value="Data Analyst">Data Analyst</MenuItem>
+                   <MenuItem value="Data Engineer">Data Engineer</MenuItem>
+                   <MenuItem value="Data Scientist">Data Scientist</MenuItem>
+                   <MenuItem value="AI/ML">AI/ML</MenuItem>
+                   <MenuItem value="Software Engineer">Software Engineer</MenuItem>
+                   <MenuItem value="Full Stack">Full Stack</MenuItem>
+                   <MenuItem value="DevOps">DevOps</MenuItem>
+                   <MenuItem value="Cybersecurity">Cybersecurity</MenuItem>
                  </Select>
                </FormControl>
 

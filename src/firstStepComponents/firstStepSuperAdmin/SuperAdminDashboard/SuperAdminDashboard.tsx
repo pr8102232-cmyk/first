@@ -88,6 +88,7 @@ import {
 import FirstStepSubscriptionDetailService from '../../../firstStepServices/firstStepSubscriptionDetailService';
 import { updateUserRole, toDisplayRole, assignApplicationRepresentative, getUserById } from '../../../firstStepServices/firstStepUserInfoService';
 import { FirstStepBannerService, Banner } from '../../../firstStepServices/firstStepBannerService';
+import { uploadUserAttachment, getUserAttachments, updateUserAttachments, type UserAttachments } from '../../../firstStepServices/firstStepUserAttachmentService';
 
 const fadeIn = keyframes`
   from {
@@ -188,7 +189,43 @@ const getDatePickerStyles = () => ({
   }
 });
 
+// Helper function to ensure default attachments are always initialized
+const ensureDefaultAttachments = (existingAttachments: any[] = []) => {
+  const defaultAttachmentTitles = [
+    'Initial Resume',
+    'Welcome Letter',
+    'Terms & Conditions',
+    'Invoice',
+    'Client Submitted Intake Form'
+  ];
 
+  const defaultAttachments = defaultAttachmentTitles.map((title, index) => {
+    // Check if attachment already exists
+    const existing = existingAttachments.find(a => a.title === title);
+    
+    if (existing) {
+      // Return existing attachment with all its properties
+      return {
+        ...existing,
+        id: existing.id || `default-${index}-${Date.now()}`,
+        fileName: existing.fileName || '',
+        fileUrl: existing.fileUrl || '',
+        isUploaded: existing.isUploaded || false,
+        uploadedAt: existing.uploadedAt || ''
+      };
+    }
+    
+    // Create new default attachment
+    return {
+      id: `default-${index}-${Date.now()}`,
+      title: title,
+      fileName: '',
+      isUploaded: false
+    };
+  });
+
+  return defaultAttachments;
+};
 
 const SuperAdminDashboard: React.FC = () => {
   const theme = useTheme();
@@ -647,6 +684,28 @@ const SuperAdminDashboard: React.FC = () => {
         backendUserDataType: typeof backendUserData
       });
       
+      // Fetch attachments from backend
+      let fetchedAttachments: UserAttachments = {
+        defaultAttachments: [],
+        additionalDocuments: []
+      };
+      
+      try {
+        const attachmentsData = await getUserAttachments(userId);
+        fetchedAttachments = attachmentsData || {
+          defaultAttachments: [],
+          additionalDocuments: []
+        };
+        console.log('✅ Attachments fetched from backend:', fetchedAttachments);
+      } catch (attachmentError) {
+        console.warn('⚠️ Could not fetch attachments from backend, using local data:', attachmentError);
+        // Fallback to backendUserData or user attachments
+        fetchedAttachments = backendUserData?.attachments || user.attachments || {
+          defaultAttachments: [],
+          additionalDocuments: []
+        };
+      }
+      
       // Populate form with fetched data
       setEditForm({
         name: backendUserData?.name || user.name || '',
@@ -677,9 +736,11 @@ const SuperAdminDashboard: React.FC = () => {
           pausedDays: 0,
           pauseReason: ''
         },
-        attachments: backendUserData?.attachments || user.attachments || {
-          defaultAttachments: [],
-          additionalDocuments: []
+        attachments: {
+          defaultAttachments: ensureDefaultAttachments(
+            fetchedAttachments.defaultAttachments || []
+          ),
+          additionalDocuments: fetchedAttachments.additionalDocuments || []
         }
       });
       
@@ -707,6 +768,7 @@ const SuperAdminDashboard: React.FC = () => {
         subscriptionEndDate: '',
         applicationRep: user.applicationRep || '',
         domain: user.domain || '',
+        notes: user.notes || '',
         payments: (user.payments || []).map((p: any) => ({
           id: p.id || Date.now() + Math.random(),
           date: p.date || '',
@@ -723,9 +785,11 @@ const SuperAdminDashboard: React.FC = () => {
           pausedDays: 0,
           pauseReason: ''
         },
-        attachments: user.attachments || {
-          defaultAttachments: [],
-          additionalDocuments: []
+        attachments: {
+          defaultAttachments: ensureDefaultAttachments(
+            user.attachments?.defaultAttachments || []
+          ),
+          additionalDocuments: user.attachments?.additionalDocuments || []
         }
       });
       dispatch(setIsEditModalOpen(true));
@@ -933,41 +997,104 @@ const SuperAdminDashboard: React.FC = () => {
     });
   };
 
-  const handleAttachmentFileUpload = (attachmentId: number, isRequired: boolean) => {
+  const handleAttachmentFileUpload = async (attachmentId: number, isRequired: boolean) => {
     const input = document.createElement('input');
     input.type = 'file';
     input.accept = '.pdf';
-    input.onchange = (e) => {
+    input.onchange = async (e) => {
       const file = (e.target as HTMLInputElement).files?.[0];
-      if (file) {
-        if (isRequired) {
-          // Update the specific required attachment
-          const updatedAttachments = editForm.attachments.defaultAttachments.map((attachment: any) => 
-            attachment.id === attachmentId 
-              ? { ...attachment, fileName: file.name, isUploaded: true }
-              : attachment
-          );
-          setEditForm(prev => ({
-            ...prev,
-            attachments: {
-              ...prev.attachments,
-              defaultAttachments: updatedAttachments
+      if (file && selectedUser) {
+        const userId = selectedUser.id || selectedUser.user_id || selectedUser.userId;
+        if (!userId) {
+          alert('Error: Could not find user ID. Please refresh and try again.');
+          return;
+        }
+
+        try {
+          // Find the attachment to get its title
+          const attachment = isRequired
+            ? editForm.attachments.defaultAttachments.find((a: any) => a.id === attachmentId)
+            : editForm.attachments.additionalDocuments.find((a: any) => a.id === attachmentId);
+
+          if (!attachment) {
+            alert('Error: Could not find attachment information.');
+            return;
+          }
+
+          // Only upload Welcome Letter, Terms & Conditions, and Intake Form
+          const uploadableTypes = ['Welcome Letter', 'Terms & Conditions', 'Intake Form'];
+          if (uploadableTypes.includes(attachment.title)) {
+            // Upload to backend
+            const uploadedAttachment = await uploadUserAttachment(
+              userId,
+              attachment.title,
+              file,
+              backendUser?.user_id || backendUser?.sub
+            );
+
+            // Update the form with uploaded attachment data
+            if (isRequired) {
+              const updatedAttachments = editForm.attachments.defaultAttachments.map((a: any) => 
+                a.id === attachmentId 
+                  ? { ...a, fileName: uploadedAttachment.fileName, fileUrl: uploadedAttachment.fileUrl, isUploaded: true }
+                  : a
+              );
+              setEditForm(prev => ({
+                ...prev,
+                attachments: {
+                  ...prev.attachments,
+                  defaultAttachments: updatedAttachments
+                }
+              }));
+            } else {
+              const updatedDocuments = editForm.attachments.additionalDocuments.map((doc: any) => 
+                doc.id === attachmentId 
+                  ? { ...doc, fileName: uploadedAttachment.fileName, fileUrl: uploadedAttachment.fileUrl, isUploaded: true }
+                  : doc
+              );
+              setEditForm(prev => ({
+                ...prev,
+                attachments: {
+                  ...prev.attachments,
+                  additionalDocuments: updatedDocuments
+                }
+              }));
             }
-          }));
-        } else {
-          // Update the specific additional document
-          const updatedDocuments = editForm.attachments.additionalDocuments.map((doc: any) => 
-            doc.id === attachmentId 
-              ? { ...doc, fileName: file.name, isUploaded: true }
-              : doc
-          );
-          setEditForm(prev => ({
-            ...prev,
-            attachments: {
-              ...prev.attachments,
-              additionalDocuments: updatedDocuments
+
+            alert('File uploaded successfully!');
+          } else {
+            // For other attachment types, just update locally
+            if (isRequired) {
+              const updatedAttachments = editForm.attachments.defaultAttachments.map((a: any) => 
+                a.id === attachmentId 
+                  ? { ...a, fileName: file.name, isUploaded: true }
+                  : a
+              );
+              setEditForm(prev => ({
+                ...prev,
+                attachments: {
+                  ...prev.attachments,
+                  defaultAttachments: updatedAttachments
+                }
+              }));
+            } else {
+              const updatedDocuments = editForm.attachments.additionalDocuments.map((doc: any) => 
+                doc.id === attachmentId 
+                  ? { ...doc, fileName: file.name, isUploaded: true }
+                  : doc
+              );
+              setEditForm(prev => ({
+                ...prev,
+                attachments: {
+                  ...prev.attachments,
+                  additionalDocuments: updatedDocuments
+                }
+              }));
             }
-          }));
+          }
+        } catch (error: any) {
+          console.error('Error uploading attachment:', error);
+          alert(`Failed to upload file: ${error.message || 'Unknown error'}`);
         }
       }
     };
@@ -1328,6 +1455,27 @@ const SuperAdminDashboard: React.FC = () => {
               type: 'warning',
               title: 'Partial Update Warning',
               message: `Other updates were saved but notes update failed: ${notesError.message}. Please try updating notes again.`,
+              onClose: () => setMessageModal(prev => ({ ...prev, open: false }))
+            });
+          }
+        }
+
+        // Save attachments to backend (for User role)
+        if (editForm.role === 'User' && editForm.attachments) {
+          try {
+            console.log('📎 SuperAdmin: Saving attachments to backend...', {
+              user_id: auth0UserId,
+              attachmentsCount: editForm.attachments.defaultAttachments.length
+            });
+            await updateUserAttachments(auth0UserId, editForm.attachments);
+            console.log('✅ SuperAdmin: Attachments saved successfully to backend');
+          } catch (attachmentError: any) {
+            console.error('❌ SuperAdmin: Error saving attachments:', attachmentError);
+            setMessageModal({
+              open: true,
+              type: 'warning',
+              title: 'Partial Update Warning',
+              message: `Other updates were saved but attachments update failed: ${attachmentError.message}. Please try updating attachments again.`,
               onClose: () => setMessageModal(prev => ({ ...prev, open: false }))
             });
           }
@@ -2944,41 +3092,31 @@ const SuperAdminDashboard: React.FC = () => {
                         📄 Initial Resume
                       </Typography>
                       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                        <TextField
+                        <Button
                           fullWidth
-                          size="small"
-                          label="File Name"
-                          value={editForm.attachments.defaultAttachments.find(a => a.title === 'Initial Resume')?.fileName || ''}
+                          variant="outlined"
+                          startIcon={<Upload size={18} />}
                           onClick={() => {
                             const attachment = editForm.attachments.defaultAttachments.find(a => a.title === 'Initial Resume');
                             if (attachment) {
                               handleAttachmentFileUpload(attachment.id, true);
                             }
                           }}
-                          onChange={(e) => {
-                            const attachment = editForm.attachments.defaultAttachments.find(a => a.title === 'Initial Resume');
-                            if (attachment) {
-                              const updatedAttachment = { ...attachment, fileName: e.target.value };
-                              setEditForm(prev => ({
-                                ...prev,
-                                attachments: {
-                                  ...prev.attachments,
-                                  defaultAttachments: prev.attachments.defaultAttachments.map(a => 
-                                    a.title === 'Initial Resume' ? updatedAttachment : a
-                                  )
-                                }
-                              }));
+                          sx={{ 
+                            borderRadius: 2,
+                            py: 1.5,
+                            textTransform: 'none',
+                            justifyContent: 'flex-start',
+                            borderColor: theme.palette.primary.main,
+                            color: theme.palette.primary.main,
+                            '&:hover': {
+                              borderColor: theme.palette.primary.dark,
+                              backgroundColor: theme.palette.primary.light + '10'
                             }
                           }}
-                          sx={{ 
-                            '& .MuiOutlinedInput-root': { borderRadius: 2 },
-                            cursor: 'pointer'
-                          }}
-                          InputProps={{
-                            readOnly: true,
-                            style: { cursor: 'pointer' }
-                          }}
-                        />
+                        >
+                          {editForm.attachments.defaultAttachments.find(a => a.title === 'Initial Resume')?.fileName || 'Upload'}
+                        </Button>
                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
             <FormControlLabel
               control={
@@ -3011,41 +3149,31 @@ const SuperAdminDashboard: React.FC = () => {
                         📧 Welcome Letter
                       </Typography>
                       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                        <TextField
+                        <Button
                           fullWidth
-                          size="small"
-                          label="File Name"
-                          value={editForm.attachments.defaultAttachments.find(a => a.title === 'Welcome Letter')?.fileName || ''}
+                          variant="outlined"
+                          startIcon={<Upload size={18} />}
                           onClick={() => {
                             const attachment = editForm.attachments.defaultAttachments.find(a => a.title === 'Welcome Letter');
                             if (attachment) {
                               handleAttachmentFileUpload(attachment.id, true);
                             }
                           }}
-                          onChange={(e) => {
-                            const attachment = editForm.attachments.defaultAttachments.find(a => a.title === 'Welcome Letter');
-                            if (attachment) {
-                              const updatedAttachment = { ...attachment, fileName: e.target.value };
-                              setEditForm(prev => ({
-                    ...prev, 
-                                attachments: {
-                                  ...prev.attachments,
-                                  defaultAttachments: prev.attachments.defaultAttachments.map(a => 
-                                    a.title === 'Welcome Letter' ? updatedAttachment : a
-                                  )
-                                }
-                              }));
+                          sx={{ 
+                            borderRadius: 2,
+                            py: 1.5,
+                            textTransform: 'none',
+                            justifyContent: 'flex-start',
+                            borderColor: theme.palette.primary.main,
+                            color: theme.palette.primary.main,
+                            '&:hover': {
+                              borderColor: theme.palette.primary.dark,
+                              backgroundColor: theme.palette.primary.light + '10'
                             }
                           }}
-                          sx={{ 
-                            '& .MuiOutlinedInput-root': { borderRadius: 2 },
-                            cursor: 'pointer'
-                          }}
-                          InputProps={{
-                            readOnly: true,
-                            style: { cursor: 'pointer' }
-                          }}
-                        />
+                        >
+                          {editForm.attachments.defaultAttachments.find(a => a.title === 'Welcome Letter')?.fileName || 'Upload'}
+                        </Button>
                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
                           <FormControlLabel
                             control={
@@ -3078,41 +3206,31 @@ const SuperAdminDashboard: React.FC = () => {
                         📋 Terms & Conditions
                       </Typography>
                       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                        <TextField
+                        <Button
                           fullWidth
-                          size="small"
-                          label="File Name"
-                          value={editForm.attachments.defaultAttachments.find(a => a.title === 'Terms & Conditions')?.fileName || ''}
+                          variant="outlined"
+                          startIcon={<Upload size={18} />}
                           onClick={() => {
                             const attachment = editForm.attachments.defaultAttachments.find(a => a.title === 'Terms & Conditions');
                             if (attachment) {
                               handleAttachmentFileUpload(attachment.id, true);
                             }
                           }}
-                          onChange={(e) => {
-                            const attachment = editForm.attachments.defaultAttachments.find(a => a.title === 'Terms & Conditions');
-                            if (attachment) {
-                              const updatedAttachment = { ...attachment, fileName: e.target.value };
-                              setEditForm(prev => ({
-                                ...prev,
-                                attachments: {
-                                  ...prev.attachments,
-                                  defaultAttachments: prev.attachments.defaultAttachments.map(a => 
-                                    a.title === 'Terms & Conditions' ? updatedAttachment : a
-                                  )
-                                }
-                              }));
+                          sx={{ 
+                            borderRadius: 2,
+                            py: 1.5,
+                            textTransform: 'none',
+                            justifyContent: 'flex-start',
+                            borderColor: theme.palette.primary.main,
+                            color: theme.palette.primary.main,
+                            '&:hover': {
+                              borderColor: theme.palette.primary.dark,
+                              backgroundColor: theme.palette.primary.light + '10'
                             }
                           }}
-                          sx={{ 
-                            '& .MuiOutlinedInput-root': { borderRadius: 2 },
-                            cursor: 'pointer'
-                          }}
-                          InputProps={{
-                            readOnly: true,
-                            style: { cursor: 'pointer' }
-                          }}
-                        />
+                        >
+                          {editForm.attachments.defaultAttachments.find(a => a.title === 'Terms & Conditions')?.fileName || 'Upload'}
+                        </Button>
                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
                           <FormControlLabel
                             control={
@@ -3145,41 +3263,31 @@ const SuperAdminDashboard: React.FC = () => {
                         💰 Invoice
                       </Typography>
                       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                        <TextField
+                        <Button
                           fullWidth
-                          size="small"
-                          label="File Name"
-                          value={editForm.attachments.defaultAttachments.find(a => a.title === 'Invoice')?.fileName || ''}
+                          variant="outlined"
+                          startIcon={<Upload size={18} />}
                           onClick={() => {
                             const attachment = editForm.attachments.defaultAttachments.find(a => a.title === 'Invoice');
                             if (attachment) {
                               handleAttachmentFileUpload(attachment.id, true);
                             }
                           }}
-                          onChange={(e) => {
-                            const attachment = editForm.attachments.defaultAttachments.find(a => a.title === 'Invoice');
-                            if (attachment) {
-                              const updatedAttachment = { ...attachment, fileName: e.target.value };
-                              setEditForm(prev => ({
-                                ...prev,
-                                attachments: {
-                                  ...prev.attachments,
-                                  defaultAttachments: prev.attachments.defaultAttachments.map(a => 
-                                    a.title === 'Invoice' ? updatedAttachment : a
-                                  )
-                                }
-                              }));
+                          sx={{ 
+                            borderRadius: 2,
+                            py: 1.5,
+                            textTransform: 'none',
+                            justifyContent: 'flex-start',
+                            borderColor: theme.palette.primary.main,
+                            color: theme.palette.primary.main,
+                            '&:hover': {
+                              borderColor: theme.palette.primary.dark,
+                              backgroundColor: theme.palette.primary.light + '10'
                             }
                           }}
-                          sx={{ 
-                            '& .MuiOutlinedInput-root': { borderRadius: 2 },
-                            cursor: 'pointer'
-                          }}
-                          InputProps={{
-                            readOnly: true,
-                            style: { cursor: 'pointer' }
-                          }}
-                        />
+                        >
+                          {editForm.attachments.defaultAttachments.find(a => a.title === 'Invoice')?.fileName || 'Upload'}
+                        </Button>
                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
                           <FormControlLabel
                             control={
@@ -3209,44 +3317,34 @@ const SuperAdminDashboard: React.FC = () => {
                     {/* Client Submitted Intake Form */}
                     <Box sx={{ p: 3, border: '1px solid #e0e0e0', borderRadius: 2, backgroundColor: '#fafafa' }}>
                       <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 2, color: theme.palette.primary.main }}>
-                        📝 Client Submitted Intake Form
+                        📝Intake Form
                       </Typography>
                       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                        <TextField
+                        <Button
                           fullWidth
-                          size="small"
-                          label="File Name"
-                          value={editForm.attachments.defaultAttachments.find(a => a.title === 'Client Submitted Intake Form')?.fileName || ''}
+                          variant="outlined"
+                          startIcon={<Upload size={18} />}
                           onClick={() => {
                             const attachment = editForm.attachments.defaultAttachments.find(a => a.title === 'Client Submitted Intake Form');
                             if (attachment) {
                               handleAttachmentFileUpload(attachment.id, true);
                             }
                           }}
-                          onChange={(e) => {
-                            const attachment = editForm.attachments.defaultAttachments.find(a => a.title === 'Client Submitted Intake Form');
-                            if (attachment) {
-                              const updatedAttachment = { ...attachment, fileName: e.target.value };
-                              setEditForm(prev => ({
-                                ...prev,
-                                attachments: {
-                                  ...prev.attachments,
-                                  defaultAttachments: prev.attachments.defaultAttachments.map(a => 
-                                    a.title === 'Client Submitted Intake Form' ? updatedAttachment : a
-                                  )
-                                }
-                              }));
+                          sx={{ 
+                            borderRadius: 2,
+                            py: 1.5,
+                            textTransform: 'none',
+                            justifyContent: 'flex-start',
+                            borderColor: theme.palette.primary.main,
+                            color: theme.palette.primary.main,
+                            '&:hover': {
+                              borderColor: theme.palette.primary.dark,
+                              backgroundColor: theme.palette.primary.light + '10'
                             }
                           }}
-                          sx={{ 
-                            '& .MuiOutlinedInput-root': { borderRadius: 2 },
-                            cursor: 'pointer'
-                          }}
-                          InputProps={{
-                            readOnly: true,
-                            style: { cursor: 'pointer' }
-                          }}
-                        />
+                        >
+                          {editForm.attachments.defaultAttachments.find(a => a.title === 'Client Submitted Intake Form')?.fileName || 'Upload'}
+                        </Button>
                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
                           <FormControlLabel
                             control={
