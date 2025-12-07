@@ -711,7 +711,7 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
           >
             <Box
               component="img"
-              src="/firststep-logo.png"
+              src="https://raw.githubusercontent.com/adminfirststep/firststep_assets/main/FSTLOGOTB.png"
               alt="FirstStep Logo"
               sx={{
                 height: { xs: '6.5rem', md: '7.5rem' },
