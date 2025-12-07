@@ -39,7 +39,6 @@ export class FirstStepOverduePaymentsService {
    */
   static async getOverduePayments(): Promise<OverduePaymentsResponse> {
     try {
-      console.log('🔍 FirstStepOverduePaymentsService: Fetching overdue payments');
       
       const response = await fetch(`${API_BASE_URL}/firstStep/overdue-payments`, {
         method: 'GET',
@@ -54,11 +53,9 @@ export class FirstStepOverduePaymentsService {
       }
 
       const data = await response.json();
-      console.log('✅ Overdue payments data received:', data);
       
       return data;
     } catch (error) {
-      console.error('❌ Failed to get overdue payments:', error);
       throw error;
     }
   }
@@ -68,7 +65,6 @@ export class FirstStepOverduePaymentsService {
    */
   static async getUserOverdueStatus(userId: string): Promise<UserOverdueStatusResponse> {
     try {
-      console.log('🔍 FirstStepOverduePaymentsService: Fetching overdue status for user:', userId);
       
       const response = await fetch(`${API_BASE_URL}/firstStep/overdue-payments/user?user_id=${userId}`, {
         method: 'GET',
@@ -83,16 +79,13 @@ export class FirstStepOverduePaymentsService {
       }
 
       const data = await response.json();
-      console.log('✅ User overdue status received:', data);
       
       return data;
     } catch (error) {
-      console.error('❌ Failed to get user overdue status:', error);
       throw error;
     }
   }
 }
 
 export default FirstStepOverduePaymentsService;
-
 

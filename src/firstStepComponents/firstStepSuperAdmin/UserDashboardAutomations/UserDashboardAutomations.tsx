@@ -143,7 +143,6 @@ const UserDashboardAutomations: React.FC = () => {
       if (isTaskModalOpen) {
         try {
           setLoadingUsers(true);
-          console.log('🔄 UserDashboardAutomations: Fetching all users for task dropdown...');
           
           // Fetch all users directly without role filter for Super Admin
           const response = await getAllUsers(1000, 0); // Fetch up to 1000 users, no role filter
@@ -156,10 +155,8 @@ const UserDashboardAutomations: React.FC = () => {
             return !adminRoles.includes(userRole) && !adminRoles.includes(user.role);
           });
           
-          console.log('✅ UserDashboardAutomations: Fetched users for task dropdown:', regularUsers.length, '(filtered from', transformedUsers.length, 'total)');
           setAvailableUsers(regularUsers);
         } catch (error) {
-          console.error('❌ UserDashboardAutomations: Error fetching users:', error);
         } finally {
           setLoadingUsers(false);
         }
@@ -203,7 +200,6 @@ const UserDashboardAutomations: React.FC = () => {
       if (isUploadModalOpen) {
         try {
           setLoadingUsersForUpload(true);
-          console.log('🔄 UserDashboardAutomations: Fetching all users for upload dropdown...');
           
           const response = await getAllUsers(1000, 0);
           const transformedUsers = transformUsersData(response.users || []);
@@ -215,10 +211,8 @@ const UserDashboardAutomations: React.FC = () => {
             return !adminRoles.includes(userRole) && !adminRoles.includes(user.role);
           });
           
-          console.log('✅ UserDashboardAutomations: Fetched users for upload dropdown:', regularUsers.length, '(filtered from', transformedUsers.length, 'total)');
           setAvailableUsers(regularUsers);
         } catch (error) {
-          console.error('❌ UserDashboardAutomations: Error fetching users:', error);
         } finally {
           setLoadingUsersForUpload(false);
         }
@@ -234,7 +228,6 @@ const UserDashboardAutomations: React.FC = () => {
       if (isCustomDocumentModalOpen) {
         try {
           setLoadingUsersForCustomDoc(true);
-          console.log('🔄 UserDashboardAutomations: Fetching all users for custom document dropdown...');
           
           const response = await getAllUsers(1000, 0);
           const transformedUsers = transformUsersData(response.users || []);
@@ -246,10 +239,8 @@ const UserDashboardAutomations: React.FC = () => {
             return !adminRoles.includes(userRole) && !adminRoles.includes(user.role);
           });
           
-          console.log('✅ UserDashboardAutomations: Fetched users for custom document dropdown:', regularUsers.length, '(filtered from', transformedUsers.length, 'total)');
           setAvailableUsers(regularUsers);
         } catch (error) {
-          console.error('❌ UserDashboardAutomations: Error fetching users:', error);
         } finally {
           setLoadingUsersForCustomDoc(false);
         }
@@ -278,7 +269,6 @@ const UserDashboardAutomations: React.FC = () => {
         }
 
         const result = await response.json();
-        console.log('✅ UserDashboardAutomations: Tasks fetched:', result);
         
         if (result.success && result.data) {
           setAllTasks(result.data || []);
@@ -286,7 +276,6 @@ const UserDashboardAutomations: React.FC = () => {
           setAllTasks([]);
         }
       } catch (error: any) {
-        console.error('❌ UserDashboardAutomations: Error fetching tasks:', error);
         setAllTasks([]);
       } finally {
         setTasksLoading(false);
@@ -295,15 +284,6 @@ const UserDashboardAutomations: React.FC = () => {
     
     fetchAllTasks();
   }, []);
-
-  // Debug logging
-  console.log('🎯 User Dashboard Automations Rendered:', {
-    userName,
-    selectedUsers,
-    users: users.length,
-    reduxUsers: reduxUsers?.length,
-    timestamp: new Date().toISOString()
-  });
 
   const handleUserSelection = (user: any, isSelected: boolean) => {
     if (isSelected) {
@@ -369,7 +349,6 @@ const UserDashboardAutomations: React.FC = () => {
       alert('Please select at least one user');
       return;
     }
-    console.log('Uploading document for users:', selectedUsersForUpload, uploadForm);
     // Here you would typically send the data to your backend
     alert(`Document uploaded for ${selectedUsersForUpload.length} user(s)!`);
     handleCloseUploadModal();
@@ -417,7 +396,6 @@ const UserDashboardAutomations: React.FC = () => {
 
     try {
       setTaskLoading(true);
-      console.log('Creating task for users:', selectedUsersForTask, taskForm);
 
       const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
       const taskData = {
@@ -443,7 +421,6 @@ const UserDashboardAutomations: React.FC = () => {
       }
 
       const result = await response.json();
-      console.log('✅ Task created successfully:', result);
 
       setSnackbar({
         open: true,
@@ -461,7 +438,6 @@ const UserDashboardAutomations: React.FC = () => {
       setSelectedUsersForTask([]);
       handleCloseTaskModal();
     } catch (error: any) {
-      console.error('❌ Failed to create task:', error);
       setSnackbar({
         open: true,
         message: error.message || 'Failed to create task. Please try again.',
@@ -481,12 +457,10 @@ const UserDashboardAutomations: React.FC = () => {
       alert('Please select at least one user');
       return;
     }
-    console.log('Creating custom document for users:', selectedUsersForCustomDoc, customDocumentForm);
     // Here you would typically send the data to your backend
     alert(`Custom document created for ${selectedUsersForCustomDoc.length} user(s)!`);
     handleCloseCustomDocumentModal();
   };
-
 
   return (
     <Box sx={{ p: { xs: 2, sm: 3 }, background: '#f8fafc', minHeight: 'calc(100vh - 80px)' }}>
@@ -694,7 +668,6 @@ const UserDashboardAutomations: React.FC = () => {
           </Box>
         </Box>
       </StyledCard>
-
 
       {/* Task Automation Section */}
       <StyledCard sx={{ p: 4 }}>
@@ -1070,8 +1043,6 @@ const UserDashboardAutomations: React.FC = () => {
                 )}
               </Select>
             </FormControl>
-
-            
 
             <TextField
               fullWidth

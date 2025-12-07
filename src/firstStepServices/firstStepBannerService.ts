@@ -45,7 +45,6 @@ export class FirstStepBannerService {
    */
   static async createBanner(bannerData: CreateBannerRequest) {
     try {
-      console.log('🔍 FirstStepBannerService: Creating banner', bannerData);
       
       const response = await fetch(`${API_BASE_URL}/firstStep/banner/create`, {
         method: 'POST',
@@ -61,10 +60,8 @@ export class FirstStepBannerService {
       }
       
       const data = await response.json();
-      console.log('✅ Banner created successfully:', data);
       return data;
     } catch (error: any) {
-      console.error('❌ Failed to create banner:', error);
       throw error;
     }
   }
@@ -74,7 +71,6 @@ export class FirstStepBannerService {
    */
   static async getUserBanners(userId: string) {
     try {
-      console.log('🔍 FirstStepBannerService: Fetching banners for user:', userId);
       
       const response = await fetch(`${API_BASE_URL}/firstStep/banner/user?user_id=${userId}`, {
         method: 'GET',
@@ -89,10 +85,8 @@ export class FirstStepBannerService {
       }
       
       const data = await response.json();
-      console.log('✅ Banners fetched successfully:', data);
       return data.banners || [];
     } catch (error: any) {
-      console.error('❌ Failed to fetch user banners:', error);
       throw error;
     }
   }
@@ -102,7 +96,6 @@ export class FirstStepBannerService {
    */
   static async dismissBanner(bannerId: string, userId: string) {
     try {
-      console.log('🔍 FirstStepBannerService: Dismissing banner:', bannerId);
       
       const response = await fetch(`${API_BASE_URL}/firstStep/banner/dismiss`, {
         method: 'POST',
@@ -121,10 +114,8 @@ export class FirstStepBannerService {
       }
       
       const data = await response.json();
-      console.log('✅ Banner dismissed successfully:', data);
       return data;
     } catch (error: any) {
-      console.error('❌ Failed to dismiss banner:', error);
       throw error;
     }
   }
@@ -134,7 +125,6 @@ export class FirstStepBannerService {
    */
   static async getAllBanners(limit: number = 50, skip: number = 0, userId?: string, createdBy?: string) {
     try {
-      console.log('🔍 FirstStepBannerService: Fetching all banners');
       
       let url = `${API_BASE_URL}/firstStep/banners?limit=${limit}&skip=${skip}`;
       if (userId) {
@@ -157,10 +147,8 @@ export class FirstStepBannerService {
       }
       
       const data = await response.json();
-      console.log('✅ Banners fetched successfully:', data);
       return data;
     } catch (error: any) {
-      console.error('❌ Failed to fetch all banners:', error);
       throw error;
     }
   }
@@ -170,7 +158,6 @@ export class FirstStepBannerService {
    */
   static async updateBanner(bannerId: string, updateData: UpdateBannerRequest) {
     try {
-      console.log('🔍 FirstStepBannerService: Updating banner:', bannerId, updateData);
       
       const response = await fetch(`${API_BASE_URL}/firstStep/banner/${bannerId}`, {
         method: 'PUT',
@@ -186,10 +173,8 @@ export class FirstStepBannerService {
       }
       
       const data = await response.json();
-      console.log('✅ Banner updated successfully:', data);
       return data;
     } catch (error: any) {
-      console.error('❌ Failed to update banner:', error);
       throw error;
     }
   }
@@ -199,7 +184,6 @@ export class FirstStepBannerService {
    */
   static async deleteBanner(bannerId: string) {
     try {
-      console.log('🔍 FirstStepBannerService: Deleting banner:', bannerId);
       
       const response = await fetch(`${API_BASE_URL}/firstStep/banner/${bannerId}`, {
         method: 'DELETE',
@@ -214,14 +198,11 @@ export class FirstStepBannerService {
       }
       
       const data = await response.json();
-      console.log('✅ Banner deleted successfully:', data);
       return data;
     } catch (error: any) {
-      console.error('❌ Failed to delete banner:', error);
       throw error;
     }
   }
 }
 
 export type { Banner, CreateBannerRequest, UpdateBannerRequest };
-

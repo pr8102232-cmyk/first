@@ -79,8 +79,7 @@ const MCQPractice: React.FC = () => {
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
   const navigate = useNavigate();
   const userId = useSelector((state: any) => state?.userInformation?.user?.user_id);
-  
-  
+
   const [currentStep, setCurrentStep] = useState<'config' | 'quiz' | 'results'>('config');
   const [config, setConfig] = useState<MCQConfig>({
     techStacks: [], // Initialize as empty array for multiple selections

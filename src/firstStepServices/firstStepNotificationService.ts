@@ -68,7 +68,6 @@ const fetchWithErrorHandling = async (
  */
 export const getNotificationCount = async (userId: string): Promise<NotificationCount> => {
   try {
-    console.log('🔄 NotificationService: Fetching notification count for user:', userId);
     
     const data = await fetchWithErrorHandling(
       `${API_BASE_URL}/firstStep/notifications/count?userId=${userId}`,
@@ -79,10 +78,8 @@ export const getNotificationCount = async (userId: string): Promise<Notification
       'Failed to fetch notification count'
     );
     
-    console.log('✅ NotificationService: Notification count fetched:', data);
     return data;
   } catch (error) {
-    console.error('❌ NotificationService: Error fetching notification count:', error);
     throw error;
   }
 };
@@ -106,7 +103,6 @@ export const getNotifications = async (
   unreadCount: number;
 }> => {
   try {
-    console.log('🔄 NotificationService: Fetching notifications for user:', userId);
     
     const params = new URLSearchParams({
       userId,
@@ -124,10 +120,8 @@ export const getNotifications = async (
       'Failed to fetch notifications'
     );
     
-    console.log('✅ NotificationService: Notifications fetched:', data);
     return data;
   } catch (error) {
-    console.error('❌ NotificationService: Error fetching notifications:', error);
     throw error;
   }
 };
@@ -140,7 +134,6 @@ export const markAllNotificationsAsRead = async (userId: string): Promise<{
   userId: string;
 }> => {
   try {
-    console.log('🔄 NotificationService: Marking all notifications as read for user:', userId);
     
     const data = await fetchWithErrorHandling(
       `${API_BASE_URL}/firstStep/notifications/mark-all-read`,
@@ -152,10 +145,8 @@ export const markAllNotificationsAsRead = async (userId: string): Promise<{
       'Failed to mark notifications as read'
     );
     
-    console.log('✅ NotificationService: All notifications marked as read:', data);
     return data;
   } catch (error) {
-    console.error('❌ NotificationService: Error marking notifications as read:', error);
     throw error;
   }
 };
@@ -165,7 +156,6 @@ export const markAllNotificationsAsRead = async (userId: string): Promise<{
  */
 export const markNotificationAsRead = async (notificationId: string): Promise<Notification> => {
   try {
-    console.log('🔄 NotificationService: Marking notification as read:', notificationId);
     
     const data = await fetchWithErrorHandling(
       `${API_BASE_URL}/firstStep/notifications/mark-read`,
@@ -177,10 +167,8 @@ export const markNotificationAsRead = async (notificationId: string): Promise<No
       'Failed to mark notification as read'
     );
     
-    console.log('✅ NotificationService: Notification marked as read:', data);
     return data.notification;
   } catch (error) {
-    console.error('❌ NotificationService: Error marking notification as read:', error);
     throw error;
   }
 };
@@ -197,13 +185,7 @@ export const createNotificationAuditEntry = async (
   title: string
 ): Promise<{ success: boolean; auditEntry: any }> => {
   try {
-    console.log('🔄 NotificationService: Creating notification audit entry:', {
-      userId,
-      notificationType,
-      actionedBy,
-      title
-    });
-    
+
     const data = await fetchWithErrorHandling(
       `${API_BASE_URL}/firstStep/notifications/create`,
       {
@@ -223,10 +205,8 @@ export const createNotificationAuditEntry = async (
       'Failed to create notification audit entry'
     );
     
-    console.log('✅ NotificationService: Notification audit entry created:', data);
     return data;
   } catch (error) {
-    console.error('❌ NotificationService: Error creating notification audit entry:', error);
     throw error;
   }
 };
@@ -236,7 +216,6 @@ export const createNotificationAuditEntry = async (
  */
 export const getNotificationStats = async (userId: string): Promise<NotificationStats> => {
   try {
-    console.log('🔄 NotificationService: Fetching notification stats for user:', userId);
     
     const data = await fetchWithErrorHandling(
       `${API_BASE_URL}/firstStep/notifications/stats?userId=${userId}`,
@@ -247,10 +226,8 @@ export const getNotificationStats = async (userId: string): Promise<Notification
       'Failed to fetch notification stats'
     );
     
-    console.log('✅ NotificationService: Notification stats fetched:', data);
     return data.stats;
   } catch (error) {
-    console.error('❌ NotificationService: Error fetching notification stats:', error);
     throw error;
   }
 };
@@ -268,7 +245,6 @@ export const getNotificationsByDateRange = async (
   dateRange: { startDate: string; endDate: string };
 }> => {
   try {
-    console.log('🔄 NotificationService: Fetching notifications by date range for user:', userId);
     
     const params = new URLSearchParams({
       userId,
@@ -285,10 +261,8 @@ export const getNotificationsByDateRange = async (
       'Failed to fetch notifications by date range'
     );
     
-    console.log('✅ NotificationService: Notifications by date range fetched:', data);
     return data;
   } catch (error) {
-    console.error('❌ NotificationService: Error fetching notifications by date range:', error);
     throw error;
   }
 };
@@ -311,7 +285,6 @@ export const getNotificationsByCreator = async (
   };
 }> => {
   try {
-    console.log('🔄 NotificationService: Fetching notifications created by:', actionedBy);
     
     const params = new URLSearchParams({
       actionedBy,
@@ -328,10 +301,8 @@ export const getNotificationsByCreator = async (
       'Failed to fetch notifications by creator'
     );
     
-    console.log('✅ NotificationService: Notifications by creator fetched:', data);
     return data;
   } catch (error) {
-    console.error('❌ NotificationService: Error fetching notifications by creator:', error);
     throw error;
   }
 };
@@ -341,7 +312,6 @@ export const getNotificationsByCreator = async (
  */
 export const deleteNotification = async (notificationId: string): Promise<{ success: boolean; message: string }> => {
   try {
-    console.log('🔄 NotificationService: Deleting notification:', notificationId);
     
     const data = await fetchWithErrorHandling(
       `${API_BASE_URL}/firstStep/notifications/${notificationId}`,
@@ -352,10 +322,8 @@ export const deleteNotification = async (notificationId: string): Promise<{ succ
       'Failed to delete notification'
     );
     
-    console.log('✅ NotificationService: Notification deleted:', data);
     return data;
   } catch (error) {
-    console.error('❌ NotificationService: Error deleting notification:', error);
     throw error;
   }
 };
@@ -372,7 +340,6 @@ export const updateNotification = async (
   }
 ): Promise<{ success: boolean; notification: Notification }> => {
   try {
-    console.log('🔄 NotificationService: Updating notification:', notificationId, updates);
     
     const data = await fetchWithErrorHandling(
       `${API_BASE_URL}/firstStep/notifications/${notificationId}`,
@@ -384,10 +351,8 @@ export const updateNotification = async (
       'Failed to update notification'
     );
     
-    console.log('✅ NotificationService: Notification updated:', data);
     return data;
   } catch (error) {
-    console.error('❌ NotificationService: Error updating notification:', error);
     throw error;
   }
 };
@@ -452,10 +417,8 @@ export const useMarkAllNotificationsAsRead = () => {
       // Invalidate stats
       queryClient.invalidateQueries({ queryKey: ['notificationStats', data.userId] });
       
-      console.log('✅ NotificationService: Cache invalidated after marking all as read');
     },
     onError: (error) => {
-      console.error('❌ NotificationService: Error in mark all as read mutation:', error);
     }
   });
 };
@@ -476,10 +439,8 @@ export const useMarkNotificationAsRead = () => {
       // Invalidate stats
       queryClient.invalidateQueries({ queryKey: ['notificationStats', notification.userId] });
       
-      console.log('✅ NotificationService: Cache invalidated after marking notification as read');
     },
     onError: (error) => {
-      console.error('❌ NotificationService: Error in mark as read mutation:', error);
     }
   });
 };
@@ -567,5 +528,4 @@ export default {
   getNotificationIcon,
   formatRelativeTime
 };
-
 

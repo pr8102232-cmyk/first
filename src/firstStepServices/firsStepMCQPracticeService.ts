@@ -97,7 +97,6 @@ class MCQPracticeService {
       const response = await axios.get(`${API_BASE_URL}/api/mcq-practice/tech-stacks`);
       return response.data.techStacks || [];
     } catch (error: any) {
-      console.error('Error fetching tech stacks:', error);
       throw new Error(error.response?.data?.message || 'Failed to fetch tech stacks');
     }
   }
@@ -110,7 +109,6 @@ class MCQPracticeService {
       const response = await axios.get(`${API_BASE_URL}/api/mcq-practice/target-roles`);
       return response.data.targetRoles || [];
     } catch (error: any) {
-      console.error('Error fetching target roles:', error);
       throw new Error(error.response?.data?.message || 'Failed to fetch target roles');
     }
   }
@@ -131,23 +129,11 @@ class MCQPracticeService {
     excludeAnswered?: boolean; // Set to true to exclude previously answered questions
   }): Promise<MCQQuestion[]> {
     try {
-      console.log('📡 Service sending request:', {
-        url: `${API_BASE_URL}/api/mcq-practice/questions`,
-        params,
-        count: params.count,
-        countType: typeof params.count
-      });
-      
+
       const response = await axios.post(`${API_BASE_URL}/api/mcq-practice/questions`, params);
-      
-      console.log('📡 Service received response:', {
-        questionCount: response.data.questions?.length,
-        fullResponse: response.data
-      });
-      
+
       return response.data.questions || [];
     } catch (error: any) {
-      console.error('Error fetching questions:', error);
       throw new Error(error.response?.data?.message || 'Failed to fetch questions');
     }
   }
@@ -164,7 +150,6 @@ class MCQPracticeService {
       const response = await axios.post(`${API_BASE_URL}/api/mcq-practice/submit`, params);
       return response.data;
     } catch (error: any) {
-      console.error('Error submitting answers:', error);
       throw new Error(error.response?.data?.message || 'Failed to submit answers');
     }
   }
@@ -184,7 +169,6 @@ class MCQPracticeService {
       );
       return response.data.history || [];
     } catch (error: any) {
-      console.error('Error fetching history:', error);
       throw new Error(error.response?.data?.message || 'Failed to fetch history');
     }
   }
@@ -199,7 +183,6 @@ class MCQPracticeService {
       });
       return response.data;
     } catch (error: any) {
-      console.error('Error fetching stats:', error);
       throw new Error(error.response?.data?.message || 'Failed to fetch statistics');
     }
   }
@@ -212,7 +195,6 @@ class MCQPracticeService {
       const response = await axios.get(`${API_BASE_URL}/api/mcq-practice/question-count`);
       return response.data.counts || [];
     } catch (error: any) {
-      console.error('Error fetching question counts:', error);
       throw new Error(error.response?.data?.message || 'Failed to fetch question counts');
     }
   }
@@ -240,11 +222,9 @@ class MCQPracticeService {
         tokenUsage: response.data.tokenUsage
       };
     } catch (error: any) {
-      console.error('Error fetching concept explanation:', error);
       throw new Error(error.response?.data?.message || 'Failed to fetch concept explanation');
     }
   }
 }
 
 export default new MCQPracticeService();
-

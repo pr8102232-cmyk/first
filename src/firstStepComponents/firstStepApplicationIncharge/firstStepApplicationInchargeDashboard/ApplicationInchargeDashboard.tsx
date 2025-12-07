@@ -64,8 +64,6 @@ const fadeIn = keyframes`
 `;
 
 // Debug: Check if connect is available
-console.log('🔧 AdminDashboard: connect function available:', typeof connect);
-console.log('🔧 AdminDashboard: useSelector available:', typeof useSelector);
 
 // Styled Card Component for consistent design
 const StyledCard = styled(Card)(({ theme }) => ({
@@ -235,11 +233,9 @@ const AdminDashboard: React.FC = () => {
   // Wait for backendUser to be loaded so we can get the Application Incharge user ID
   useEffect(() => {
     if (backendUser?.id || backendUser?.user_id) {
-      console.log('🔄 AdminDashboard: Dispatching fetchApplicationInchargeUsers thunk (filtering for regular users only)');
-      console.log('🔄 AdminDashboard: Current user ID:', backendUser?.user_id || backendUser?.id);
+
       dispatch(fetchApplicationInchargeUsers({ limit: 100, skip: 0, roleFilter: 'user' }));
     } else {
-      console.log('⏳ AdminDashboard: Waiting for user to load before fetching candidates...');
     }
   }, [dispatch, backendUser?.id, backendUser?.user_id]);
 
@@ -252,18 +248,14 @@ const AdminDashboard: React.FC = () => {
       
       if (userId) {
         try {
-          console.log('🔍 ApplicationInchargeDashboard: Fetching banners for user ID:', userId);
           setBannersLoading(true);
           const banners = await FirstStepBannerService.getUserBanners(userId);
-          console.log('✅ ApplicationInchargeDashboard: Banners fetched:', banners);
           setUserBanners(banners || []);
         } catch (error) {
-          console.error('❌ ApplicationInchargeDashboard: Error fetching user banners:', error);
         } finally {
           setBannersLoading(false);
         }
       } else {
-        console.log('⚠️ ApplicationInchargeDashboard: Cannot fetch banners - missing user ID');
       }
     };
     
@@ -279,19 +271,15 @@ const AdminDashboard: React.FC = () => {
       
       if (aicUserId) {
         try {
-          console.log('📊 ApplicationInchargeDashboard: Fetching jobs applied today for AIC:', aicUserId);
           setJobsAppliedTodayLoading(true);
           const result = await FirstStepApplicationInchargeService.getJobsAppliedTodayForAIC(aicUserId);
-          console.log('✅ ApplicationInchargeDashboard: Jobs applied today fetched:', result);
           setJobsAppliedTodayData(result?.users || []);
         } catch (error) {
-          console.error('❌ ApplicationInchargeDashboard: Error fetching jobs applied today:', error);
           setJobsAppliedTodayData([]);
         } finally {
           setJobsAppliedTodayLoading(false);
         }
       } else {
-        console.log('⚠️ ApplicationInchargeDashboard: Cannot fetch jobs applied today - missing AIC user ID');
       }
     };
     
@@ -313,25 +301,12 @@ const AdminDashboard: React.FC = () => {
   }, [userBanners, dismissedBanners, bannersLoading]);
 
   // Debug logging for admin dashboard
-  console.log('🎯 Admin Dashboard Rendered:', {
-    userName,
-    backendUser: backendUser ? {
-      name: backendUser.name,
-      email: backendUser.email,
-      user_metadata: backendUser.user_metadata,
-      auth0_data: backendUser.auth0_data,
-      role: backendUser.user_metadata?.role || backendUser.auth0_data?.user_metadata?.role
-    } : null,
-    usersCount: users.length,
-    timestamp: new Date().toISOString()
-  });
 
   // Get selected candidate
   const selectedCandidate = users.find((user: any) => user.id === selectedCandidateId);
 
   const handleCandidateChange = (candidateId: string | '') => {
     setSelectedCandidateId(candidateId);
-    console.log('Candidate selected:', candidateId);
   };
 
   // Notification handlers
@@ -443,7 +418,6 @@ const AdminDashboard: React.FC = () => {
   // Handle actual file upload to backend
   const handleActualUpload = async () => {
     try {
-      console.log('Starting actual upload process...');
       
       // Get the current user ID (Application Incharge)
       const currentUserId = 'auth0|68bb21fe7636702154e68483'; // This should come from auth context
@@ -453,7 +427,6 @@ const AdminDashboard: React.FC = () => {
       
       // Upload files one by one to show progress
       for (const file of newResume.files) {
-        console.log(`Uploading file: ${file.name}`);
         setUploadStatus(prev => ({ ...prev, currentFile: file.name }));
         
         const result = await uploadResumeComplete(file, newResume.candidateId, currentUserId, newResume.date);
@@ -462,10 +435,8 @@ const AdminDashboard: React.FC = () => {
         setUploadStatus(prev => ({ ...prev, completed: completedCount }));
         
         if (result.success) {
-          console.log(`✅ File uploaded successfully: ${file.name}`);
           results.push({ success: true, fileName: file.name });
         } else {
-          console.error(`❌ File upload failed: ${file.name}`, result.error);
           results.push({ success: false, fileName: file.name, error: result.error });
         }
       }
@@ -473,9 +444,7 @@ const AdminDashboard: React.FC = () => {
       // Check results
       const successfulUploads = results.filter(r => r.success);
       const failedUploads = results.filter(r => !r.success);
-      
-      console.log(`Upload complete: ${successfulUploads.length} successful, ${failedUploads.length} failed`);
-      
+
       // Show completion notification
       if (failedUploads.length === 0) {
         setNotification({
@@ -505,7 +474,6 @@ const AdminDashboard: React.FC = () => {
       handleCloseAddResumeModal();
       
     } catch (error) {
-      console.error('Error during upload process:', error);
       setIsUploading(false);
       setUploadStatus({ completed: 0, total: 0 });
       setNotification({
@@ -719,7 +687,6 @@ const AdminDashboard: React.FC = () => {
         setIsUploadingSubmissions(false);
       }
     } catch (error) {
-      console.error('Error uploading submissions:', error);
       setNotification({
         open: true,
         message: 'Upload process failed. Please try again.',
@@ -887,7 +854,6 @@ const AdminDashboard: React.FC = () => {
         setUploadProgress(0);
       }
     } catch (error: any) {
-      console.error('Error adding response:', error);
       setNotification({
         open: true,
         message: error.message || 'Failed to add response. Please try again.',
@@ -953,11 +919,6 @@ const AdminDashboard: React.FC = () => {
     }
 
     try {
-      console.log('🔄 Adding Job IDs to backend via Redux:', {
-        userId: newJobIds.candidateId,
-        jobIds: jobIdList,
-        date: newJobIds.date.toISOString().split('T')[0]
-      });
 
       // Dispatch Redux thunk to add job applications for the user
       const result = await dispatch(addJobIdsForUser({
@@ -966,7 +927,6 @@ const AdminDashboard: React.FC = () => {
         date: newJobIds.date.toISOString().split('T')[0]
       })).unwrap();
 
-      console.log('✅ Job applications added successfully via Redux:', result);
       const response = result;
       
       // Show success message with validated job details
@@ -993,23 +953,19 @@ const AdminDashboard: React.FC = () => {
       handleCloseAddJobIdsModal();
       
       // Refresh users data to show updated job counts
-      console.log('🔄 Refreshing users data after job assignment...');
       await dispatch(fetchApplicationInchargeUsers({ limit: 100, skip: 0, roleFilter: 'user' }));
       
       // Refresh jobs applied today data
-      console.log('🔄 Refreshing jobs applied today data...');
       const aicUserId = backendUser?.user_id || backendUser?.id || backendUser?.sub;
       if (aicUserId) {
         try {
           const result = await FirstStepApplicationInchargeService.getJobsAppliedTodayForAIC(aicUserId);
           setJobsAppliedTodayData(result?.users || []);
         } catch (error) {
-          console.error('Error refreshing jobs applied today:', error);
         }
       }
       
     } catch (error: any) {
-      console.error('❌ Error adding Job IDs:', error);
       
       // Show detailed error message for different error types
       const errorMessage = error.message || 'Unknown error';
@@ -1035,7 +991,6 @@ const AdminDashboard: React.FC = () => {
     }
   };
 
-
   // Get visible banners (not dismissed)
   const visibleBanners = userBanners.filter(banner => !dismissedBanners.has(banner._id));
 
@@ -1052,10 +1007,8 @@ const AdminDashboard: React.FC = () => {
         setUserBanners(banners || []);
       }
     } catch (error) {
-      console.error('Error dismissing banner:', error);
     }
   };
-
 
   return (
     <Box sx={{ p: { xs: 2, sm: 3, md: 4 }, background: '#f8fafc', minHeight: 'calc(100vh - 80px)' }}>
@@ -1247,8 +1200,7 @@ const AdminDashboard: React.FC = () => {
                   fontSize: { xs: '0.8rem', sm: '0.9rem' }
                 }}
               />
-            
-             
+
             </Box>
           </Box>
         </Box>
@@ -1284,7 +1236,6 @@ const AdminDashboard: React.FC = () => {
                   const result = await FirstStepApplicationInchargeService.getJobsAppliedTodayForAIC(aicUserId);
                   setJobsAppliedTodayData(result?.users || []);
                 } catch (error) {
-                  console.error('Error refreshing jobs applied today:', error);
                 } finally {
                   setJobsAppliedTodayLoading(false);
                 }
@@ -1436,7 +1387,6 @@ const AdminDashboard: React.FC = () => {
                     )}
                   </Box>
 
-                 
                 </Box>
               );
             })}
@@ -1483,7 +1433,6 @@ const AdminDashboard: React.FC = () => {
             </Typography>
           </Box>
 
-     
           <Box sx={{
             p: 3,
             borderRadius: 2,
@@ -1502,7 +1451,6 @@ const AdminDashboard: React.FC = () => {
             </Typography>
           </Box>
 
-        
           <Box sx={{
             p: 3,
             borderRadius: 2,
@@ -1522,7 +1470,6 @@ const AdminDashboard: React.FC = () => {
           </Box>
         </Box>
       </StyledCard> */}
-
 
       {/* Candidate Management */}
       <StyledCard sx={{ p: { xs: 2, sm: 3, md: 4 }, mb: { xs: 3, md: 4 }, background: 'white' }}>
@@ -1595,7 +1542,6 @@ const AdminDashboard: React.FC = () => {
             onChange={(e) => handleCandidateChange(e.target.value as string)}
             onOpen={() => {
               // Auto-refresh users when dropdown opens
-              console.log('🔄 Dropdown opened - refreshing users...');
               dispatch(fetchApplicationInchargeUsers({ limit: 100, skip: 0, roleFilter: 'user' }));
             }}
             disabled={isLoadingUsers}

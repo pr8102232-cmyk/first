@@ -69,9 +69,7 @@ class FirstStepJobService {
       if (filters.skip) queryParams.append('skip', filters.skip.toString());
 
       const url = `${this.baseUrl}?${queryParams.toString()}`;
-      
-      console.log('🔍 Fetching jobs from:', url);
-      
+
       const response = await fetch(url, {
         method: 'GET',
         headers: {
@@ -84,16 +82,9 @@ class FirstStepJobService {
       }
 
       const data: JobsResponse = await response.json();
-      
-      console.log('✅ Jobs fetched successfully:', {
-        count: data.data.jobs.length,
-        total: data.data.pagination.total,
-        hasMore: data.data.pagination.hasMore
-      });
 
       return data;
     } catch (error) {
-      console.error('❌ Error fetching jobs:', error);
       throw error;
     }
   }
@@ -104,9 +95,7 @@ class FirstStepJobService {
   async getJobById(jobId: string): Promise<JobResponse> {
     try {
       const url = `${this.baseUrl}/getById`;
-      
-      console.log('🔍 Fetching job by ID:', jobId);
-      
+
       const response = await fetch(url, {
         method: 'POST',
         headers: {
@@ -120,12 +109,9 @@ class FirstStepJobService {
       }
 
       const data: JobResponse = await response.json();
-      
-      console.log('✅ Job fetched successfully:', data.data.job.jobTitle);
 
       return data;
     } catch (error) {
-      console.error('❌ Error fetching job by ID:', error);
       throw error;
     }
   }
@@ -166,9 +152,7 @@ class FirstStepJobService {
   async deleteJob(jobId: string): Promise<{ success: boolean; message: string; data?: any }> {
     try {
       const url = `${this.baseUrl}/delete`;
-      
-      console.log('🗑️ Deleting job with ID:', jobId);
-      
+
       const response = await fetch(url, {
         method: 'DELETE',
         headers: {
@@ -182,12 +166,9 @@ class FirstStepJobService {
       }
 
       const data = await response.json();
-      
-      console.log('✅ Job deleted successfully:', data.data?.deletedJob?.jobTitle);
 
       return data;
     } catch (error) {
-      console.error('❌ Error deleting job:', error);
       throw error;
     }
   }
@@ -195,7 +176,6 @@ class FirstStepJobService {
   // Flag a job
   async flagJob(jobId: string, reason: string): Promise<any> {
     try {
-      console.log(`🚩 Flagging job: ${jobId} with reason: ${reason}`);
 
       const response = await fetch(`${API_BASE_URL}/api/jobs/flag`, {
         method: 'PUT',
@@ -211,12 +191,9 @@ class FirstStepJobService {
       }
 
       const data = await response.json();
-      
-      console.log('✅ Job flagged successfully:', data.data?.job?.jobTitle);
 
       return data;
     } catch (error) {
-      console.error('❌ Error flagging job:', error);
       throw error;
     }
   }
@@ -224,7 +201,6 @@ class FirstStepJobService {
   // Unflag a job
   async unflagJob(jobId: string): Promise<any> {
     try {
-      console.log(`🚩 Unflagging job: ${jobId}`);
 
       const response = await fetch(`${API_BASE_URL}/api/jobs/unflag`, {
         method: 'PUT',
@@ -240,12 +216,9 @@ class FirstStepJobService {
       }
 
       const data = await response.json();
-      
-      console.log('✅ Job unflagged successfully:', data.data?.job?.jobTitle);
 
       return data;
     } catch (error) {
-      console.error('❌ Error unflagging job:', error);
       throw error;
     }
   }
@@ -253,7 +226,6 @@ class FirstStepJobService {
   // Update job status
   async updateJobStatus(jobId: string, status: string): Promise<any> {
     try {
-      console.log(`🔄 Updating job status: ${jobId} to ${status}`);
 
       const response = await fetch(`${API_BASE_URL}/api/jobs/updateStatus`, {
         method: 'PUT',
@@ -269,12 +241,9 @@ class FirstStepJobService {
       }
 
       const data = await response.json();
-      
-      console.log('✅ Job status updated successfully:', data.data?.job?.jobTitle, '->', data.data?.job?.status);
 
       return data;
     } catch (error) {
-      console.error('❌ Error updating job status:', error);
       throw error;
     }
   }
@@ -292,11 +261,6 @@ class FirstStepJobService {
     createdBy: string;
   }): Promise<JobResponse> {
     try {
-      console.log('🔄 Creating manual job:', {
-        companyName: jobData.companyName,
-        jobTitle: jobData.jobTitle,
-        createdBy: jobData.createdBy
-      });
 
       const response = await fetch(`${API_BASE_URL}/api/jobs/manual`, {
         method: 'POST',
@@ -338,16 +302,9 @@ class FirstStepJobService {
       }
 
       const data: JobResponse = await response.json();
-      
-      console.log('✅ Manual job created successfully:', {
-        jobId: data.data?.job?.jobId,
-        companyName: data.data?.job?.companyName,
-        jobTitle: data.data?.job?.jobTitle
-      });
 
       return data;
     } catch (error) {
-      console.error('❌ Error creating manual job:', error);
       throw error;
     }
   }

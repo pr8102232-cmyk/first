@@ -30,10 +30,8 @@ export const getUDCDashboardData = async (): Promise<UDCDashboardData[]> => {
     
     return response.data;
   } catch (error: any) {
-    console.error('Error fetching UDC dashboard data:', error);
     throw error;
   }
 };
 
 export type { UDCDashboardData };
-

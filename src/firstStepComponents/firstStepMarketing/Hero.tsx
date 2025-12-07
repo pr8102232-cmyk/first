@@ -65,7 +65,6 @@ const Hero: React.FC = () => {
         setSubmissionStatus('error');
       }
     } catch (error) {
-      console.error('EmailJS error:', error);
       setSubmissionStatus('error');
     }
   };

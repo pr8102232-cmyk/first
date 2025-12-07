@@ -75,7 +75,6 @@ export const uploadSubmissions = async (
       errors: result.errors
     };
   } catch (error) {
-    console.error('Error uploading submissions:', error);
     return {
       success: false,
       error: error instanceof Error ? error.message : 'Unknown error occurred'
@@ -116,7 +115,6 @@ export const getUserSubmissions = async (
       total: result.total
     };
   } catch (error) {
-    console.error('Error fetching user submissions:', error);
     return {
       success: false,
       error: error instanceof Error ? error.message : 'Unknown error occurred'
@@ -156,7 +154,6 @@ export const getAllSubmissions = async (
       total: result.total
     };
   } catch (error) {
-    console.error('Error fetching all submissions:', error);
     return {
       success: false,
       error: error instanceof Error ? error.message : 'Unknown error occurred'
@@ -193,7 +190,6 @@ export const getSubmissionById = async (
       submission: result.submission
     };
   } catch (error) {
-    console.error('Error fetching submission by ID:', error);
     return {
       success: false,
       error: error instanceof Error ? error.message : 'Unknown error occurred'
@@ -244,11 +240,9 @@ export const downloadSubmission = async (
       success: true
     };
   } catch (error) {
-    console.error('Error downloading submission:', error);
     return {
       success: false,
       error: error instanceof Error ? error.message : 'Unknown error occurred'
     };
   }
 };
-

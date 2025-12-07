@@ -242,32 +242,9 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
   const isLoadingAuth = isAuthenticated ? (isFirstRender.current || auth0Loading || isUserInfoLoading || !hasCompletedInitialAuthCheck) : false;
   
   // Debug logging
-  console.log('🔍 Navbar Loading State:', {
-    isAuthenticated,
-    userRole: userInformation?.userRole,
-    isAdmin: userInformation?.isAdmin,
-    auth0Loading,
-    isUserInfoLoading,
-    hasCompletedInitialAuthCheck,
-    isFirstRender: isFirstRender.current,
-    hasReduxUser: !!userInformation?.user,
-    isLoadingAuth,
-    willShowButtons: !isLoadingAuth && !isAuthenticated,
-    willShowAuthUI: !isLoadingAuth && isAuthenticated
-  });
-  
+
   // Filter nav items by user role
-  console.log(' Navbar Debug:', {
-    isAdmin: userInformation?.isAdmin,
-    userRole: userInformation?.userRole,
-    mightBeAdmin,
-    isDeterminingRole,
-    auth0User: auth0User ? {
-      user_metadata: auth0User.user_metadata,
-      auth0_data: auth0User.auth0_data
-    } : null
-  });
-  
+
   const filteredNavItems = userInformation?.isAdmin
     ? userInformation?.userRole === 'Application_Incharge'
       ? [
@@ -333,7 +310,6 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
       const attachments = await getUserAttachments(userId);
       setDocumentAttachments(attachments);
     } catch (error: any) {
-      console.error('Error fetching document attachments:', error);
       setDocumentAttachments({ defaultAttachments: [], additionalDocuments: [] });
     } finally {
       setDocumentLoading(false);
@@ -348,7 +324,6 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
     const userId = userInformation?.user?.user_id || userInformation?.user?.sub || userInformation?.user_id;
     
     if (!userId) {
-      console.error('User ID not found');
       return;
     }
 
@@ -358,19 +333,16 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
         try {
           await downloadUserAttachment(userId, 'Intake Form');
         } catch (error: any) {
-          console.error('Error downloading Intake Form:', error);
           alert(`Failed to download Intake Form: ${error.message || 'File not found'}`);
         }
         break;
       case 'payment-details':
-        console.log('Navigate to Payment Details');
         // Add navigation logic here
         break;
       case 'welcome-letter':
         try {
           await downloadUserAttachment(userId, 'Welcome Letter');
         } catch (error: any) {
-          console.error('Error downloading Welcome Letter:', error);
           alert(`Failed to download Welcome Letter: ${error.message || 'File not found'}`);
         }
         break;
@@ -378,7 +350,6 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
         try {
           await downloadUserAttachment(userId, 'Terms & Conditions');
         } catch (error: any) {
-          console.error('Error downloading Terms & Conditions:', error);
           alert(`Failed to download Terms & Conditions: ${error.message || 'File not found'}`);
         }
         break;
@@ -399,9 +370,7 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
     if (userId && unreadCount > 0) {
       try {
         await markAllAsReadMutation.mutateAsync(userId);
-        console.log('✅ All notifications automatically marked as read on panel open');
       } catch (error) {
-        console.error('❌ Error auto-marking notifications as read:', error);
       }
     }
   };
@@ -448,14 +417,10 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
   };
 
   const handleSignOut = async () => {
-    console.log('🚪 Sign out from:', window.location.pathname);
-    console.log('🚪 User role:', userInformation?.userRole);
-    console.log('🚪 Is admin:', userInformation?.isAdmin);
     
     try {
       // Auth0 logout with proper return URL - let Auth0 handle everything
       const returnToUrl = windowProp ? windowProp().location.origin : window.location.origin;
-      console.log('🚪 Logging out with return URL:', returnToUrl);
       
       // Perform Auth0 logout which will redirect to the return URL
       // Auth0 will handle clearing the session and redirecting
@@ -464,11 +429,8 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
           returnTo: returnToUrl 
         } 
       });
-      
-      console.log('🚪 Auth0 logout completed');
-      
+
     } catch (error) {
-      console.error('🚪 Error during logout:', error);
       
       // Fallback: Force redirect to unauthorized dashboard
       window.location.href = '/';
@@ -1060,7 +1022,6 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
           }}>
             {(() => {
               if (isLoadingAuth) {
-                console.log('🔄 SHOWING LOADER - still loading authentication state');
                 return (
                   /* Show skeleton/placeholder while loading authentication */
                   <Box sx={{ display: 'flex', gap: 2, alignItems: 'center' }}>
@@ -1080,7 +1041,6 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
                   </Box>
                 );
               } else if (isAuthenticated) {
-                console.log('✅ SHOWING AUTH UI - user is authenticated and loaded');
                 return (
               <>
                 {/* Notifications - Only show when authenticated */}
@@ -1162,7 +1122,6 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
           {/* Mobile Menu Overlay for Unauthenticated Users */}
           {(() => {
             const shouldShow = !isAuthenticated && mobileMenuOpen;
-            console.log('Mobile menu render check:', { isAuthenticated, mobileMenuOpen, shouldShow });
             return shouldShow && (
               <Box
                 sx={{
@@ -1856,7 +1815,6 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
                                   }
                                 }
                               } catch (error: any) {
-                                console.error('Error downloading document:', error);
                                 alert(`Failed to download document: ${error.message || 'Unknown error'}`);
                               }
                             }}
@@ -1943,7 +1901,6 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
                                   document.body.removeChild(link);
                                 }
                               } catch (error: any) {
-                                console.error('Error downloading document:', error);
                                 alert(`Failed to download document: ${error.message || 'Unknown error'}`);
                               }
                             }}
@@ -1997,4 +1954,3 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
 };
 
 export default Navbar;
-

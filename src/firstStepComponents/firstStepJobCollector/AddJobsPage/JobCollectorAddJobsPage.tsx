@@ -127,27 +127,10 @@ const AddJobsPage: React.FC = () => {
     jobDescription: ''
   });
 
-
   // Debug logging for add jobs page
-  console.log('🎯 Add Jobs Page Rendered:', {
-    userName,
-    backendUser: backendUser ? {
-      name: backendUser.name,
-      email: backendUser.email,
-      role: backendUser.role
-    } : null
-  });
 
   // Helper function to handle job upload results
   const handleJobUploadResult = (result: any) => {
-    console.log('✅ Jobs uploaded successfully:', result);
-    console.log('📊 Response data structure:', {
-      newJobs: result.data?.newJobs,
-      newUrls: result.data?.newUrls,
-      urlDuplicates: result.data?.urlDuplicates,
-      duplicateUrls: result.data?.duplicateUrls,
-      contentDuplicates: result.data?.contentDuplicates
-    });
 
     // Update progress - completed with detailed information
     // Handle both response structures: newJobs/urlDuplicates and newUrls/duplicateUrls
@@ -380,7 +363,6 @@ const AddJobsPage: React.FC = () => {
                       return;
                     }
                   } catch (parseError) {
-                    console.error('Error parsing SSE data:', parseError);
                   }
                 }
               }
@@ -399,7 +381,6 @@ const AddJobsPage: React.FC = () => {
       if (progressInterval) {
         clearInterval(progressInterval);
       }
-
 
       // Show success notification after a brief delay
       setTimeout(() => {
@@ -439,7 +420,6 @@ const AddJobsPage: React.FC = () => {
       }, 1500);
 
     } catch (error) {
-      console.error('❌ Failed to upload jobs:', error);
       
       // Clear any running progress intervals
       if (progressInterval) {
@@ -461,12 +441,6 @@ const AddJobsPage: React.FC = () => {
       });
     }
 
-    console.log('Upload Jobs Data:', {
-      date: uploadForm.date,
-      category: uploadForm.category,
-      validUrls,
-      failedUrls
-    });
   };
 
   const handleCloseNotification = () => {
@@ -610,7 +584,6 @@ const AddJobsPage: React.FC = () => {
         severity: 'success'
       });
     } catch (error: any) {
-      console.error('❌ Error creating manual job:', error);
       
       let errorMessage = 'Failed to create job. Please try again.';
       
@@ -627,7 +600,6 @@ const AddJobsPage: React.FC = () => {
       });
     }
   };
-
 
   return (
     <LocalizationProvider dateAdapter={AdapterDateFns}>
@@ -671,8 +643,7 @@ const AddJobsPage: React.FC = () => {
         </Box>
 
         {/* Main Add Jobs Section */}
-        
-         
+
         <StyledCard sx={{ p: { xs: 2, sm: 3, md: 4 }, mb: { xs: 3, sm: 4 }, background: 'white' }}>
           {/* Upload Jobs Subsection */}
           <Box sx={{ mb: { xs: 4, sm: 6 } }}>
@@ -727,7 +698,6 @@ const AddJobsPage: React.FC = () => {
 
           {/* Manual Add Jobs Subsection */}
 
-          
           <StyledCard sx={{ p: { xs: 2, sm: 3, md: 4 }, mb: { xs: 3, sm: 4 }, background: 'white' }}>
           <Box>
             <Typography
@@ -1086,7 +1056,6 @@ const AddJobsPage: React.FC = () => {
                        {uploadProgress.status.charAt(0).toUpperCase() + uploadProgress.status.slice(1)}
                      </Typography>
                    </Box>
-
 
                    {uploadProgress.status === 'processing' && uploadProgress.progress > 20 && (
                      <Box sx={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 1 }}>

@@ -68,7 +68,6 @@ export const uploadResumeComplete = async (
       resume: result.resume
     };
   } catch (error) {
-    console.error('Error uploading resume:', error);
     return {
       success: false,
       error: error instanceof Error ? error.message : 'Unknown error occurred'
@@ -103,7 +102,6 @@ export const getUserResumes = async (userId: string): Promise<{ success: boolean
       resumes: result.resumes
     };
   } catch (error) {
-    console.error('Error fetching user resumes:', error);
     return {
       success: false,
       error: error instanceof Error ? error.message : 'Unknown error occurred'
@@ -138,7 +136,6 @@ export const getUserResumesByDate = async (userId: string, date: string): Promis
       resumes: result.resumes
     };
   } catch (error) {
-    console.error('Error fetching user resumes by date:', error);
     return {
       success: false,
       error: error instanceof Error ? error.message : 'Unknown error occurred'
@@ -173,7 +170,6 @@ export const getResumesByCreatedBy = async (createdBy: string): Promise<{ succes
       resumes: result.resumes
     };
   } catch (error) {
-    console.error('Error fetching resumes by created_by:', error);
     return {
       success: false,
       error: error instanceof Error ? error.message : 'Unknown error occurred'
@@ -208,7 +204,6 @@ export const getResumeById = async (resumeId: string): Promise<{ success: boolea
       resume: result.resume
     };
   } catch (error) {
-    console.error('Error fetching resume by ID:', error);
     return {
       success: false,
       error: error instanceof Error ? error.message : 'Unknown error occurred'
@@ -243,7 +238,6 @@ export const updateResumeName = async (resumeId: string, newName: string): Promi
       resume: result.resume
     };
   } catch (error) {
-    console.error('Error updating resume name:', error);
     return {
       success: false,
       error: error instanceof Error ? error.message : 'Unknown error occurred'
@@ -291,7 +285,6 @@ export const downloadResume = async (resumeId: string, fileName?: string): Promi
       success: true
     };
   } catch (error) {
-    console.error('Error downloading resume:', error);
     return {
       success: false,
       error: error instanceof Error ? error.message : 'Unknown error occurred'
@@ -324,7 +317,6 @@ export const deleteResumeComplete = async (resume: ResumeRecord): Promise<{ succ
       success: true
     };
   } catch (error) {
-    console.error('Error deleting resume:', error);
     return {
       success: false,
       error: error instanceof Error ? error.message : 'Unknown error occurred'
@@ -362,7 +354,6 @@ export const getResumeStats = async (userId?: string, createdBy?: string): Promi
       stats: result.stats
     };
   } catch (error) {
-    console.error('Error fetching resume statistics:', error);
     return {
       success: false,
       error: error instanceof Error ? error.message : 'Unknown error occurred'
@@ -405,8 +396,6 @@ export const generateTailoredResume = async (
   request: GenerateResumeRequest
 ): Promise<{ success: boolean; resume?: GeneratedResumeResponse; error?: string }> => {
   try {
-    console.log('🔵 Calling resume generation API:', `${API_BASE_URL}/firstStep/resumeBuilder/generate-resume`);
-    console.log('🔵 Request payload:', request);
     
     const response = await fetch(`${API_BASE_URL}/firstStep/resumeBuilder/generate-resume`, {
       method: 'POST',
@@ -415,9 +404,6 @@ export const generateTailoredResume = async (
       },
       body: JSON.stringify(request)
     });
-
-    console.log('🔵 Response status:', response.status, response.statusText);
-    console.log('🔵 Response headers:', Object.fromEntries(response.headers.entries()));
 
     if (!response.ok) {
       // Try to get error message - could be JSON or text/HTML
@@ -430,11 +416,10 @@ export const generateTailoredResume = async (
           errorMessage = errorData.message || errorMessage;
         } else {
           const errorText = await response.text();
-          console.error('❌ Server returned non-JSON error:', errorText.substring(0, 500));
+
           errorMessage = `Server error: ${response.status} ${response.statusText}`;
         }
       } catch (parseError) {
-        console.error('❌ Could not parse error response:', parseError);
       }
       
       return {
@@ -444,13 +429,11 @@ export const generateTailoredResume = async (
     }
 
     const result = await response.json();
-    console.log('✅ Resume generation successful:', result);
     return {
       success: true,
       resume: result
     };
   } catch (error) {
-    console.error('❌ Error generating resume:', error);
     return {
       success: false,
       error: error instanceof Error ? error.message : 'Unknown error occurred'

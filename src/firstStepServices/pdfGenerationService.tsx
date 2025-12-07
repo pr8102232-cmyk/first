@@ -16,7 +16,6 @@ export const generatePDFFromHTML = async (
   candidateName: string = 'Professional Resume'
 ): Promise<void> => {
   try {
-    console.log('Generating PDF from HTML content...');
     
     // Create a temporary container element
     const container = document.createElement('div');
@@ -80,9 +79,7 @@ export const generatePDFFromHTML = async (
     // Download the PDF
     pdf.save(fileName);
     
-    console.log('PDF generated successfully from HTML');
   } catch (error) {
-    console.error('Error generating PDF from HTML:', error);
     throw new Error('Failed to generate PDF from HTML. Please try again.');
   }
 };
@@ -103,18 +100,13 @@ export const generateAndDownloadResumePDF = async (
   try {
     // If HTML content is provided (edited resume), use HTML-to-PDF conversion
     if (htmlContent) {
-      console.log('Using HTML-to-PDF conversion for edited resume...');
       await generatePDFFromHTML(htmlContent, fileName, candidateName || resumeData.candidateName || 'Professional Resume');
       return;
     }
-    
-    console.log('Starting PDF generation with sanitized data...');
-    
+
     // Create the PDF document using React PDF renderer
     const blob = await pdf(<ProfessionalResumeTemplate data={resumeData} />).toBlob();
-    
-    console.log('PDF blob created successfully, size:', blob.size);
-    
+
     // Create download link
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
@@ -127,14 +119,8 @@ export const generateAndDownloadResumePDF = async (
     document.body.removeChild(link);
     URL.revokeObjectURL(url);
     
-    console.log('PDF downloaded successfully');
   } catch (error) {
-    console.error('Error generating PDF:', error);
-    console.error('Error details:', {
-      name: error instanceof Error ? error.name : 'Unknown',
-      message: error instanceof Error ? error.message : String(error),
-      stack: error instanceof Error ? error.stack : undefined
-    });
+
     throw new Error('Failed to generate PDF. Please try again.');
   }
 };
@@ -148,7 +134,6 @@ export const generateResumePDFBlob = async (resumeData: ResumeData): Promise<Blo
     const blob = await pdf(<ProfessionalResumeTemplate data={resumeData} />).toBlob();
     return blob;
   } catch (error) {
-    console.error('Error generating PDF blob:', error);
     throw new Error('Failed to generate PDF blob.');
   }
 };
@@ -291,4 +276,3 @@ export const sanitizeForPDF = (text: string): string => {
   
   return sanitized;
 };
-

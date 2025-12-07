@@ -69,7 +69,6 @@ export const addUserResponse = async (
       response: result.response
     };
   } catch (error) {
-    console.error('Error adding response:', error);
     return {
       success: false,
       error: error instanceof Error ? error.message : 'Unknown error occurred'
@@ -104,14 +103,10 @@ export const getUserResponses = async (userId: string): Promise<{ success: boole
       data: result.data
     };
   } catch (error) {
-    console.error('Error fetching user responses:', error);
     return {
       success: false,
       error: error instanceof Error ? error.message : 'Unknown error occurred'
     };
   }
 };
-
-
-
 

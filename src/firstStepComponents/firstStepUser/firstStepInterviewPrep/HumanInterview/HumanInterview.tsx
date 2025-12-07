@@ -143,7 +143,6 @@ const HumanInterview: React.FC = () => {
           setError('Failed to load interviewers');
         }
       } catch (err: any) {
-        console.error('Error fetching interviewers:', err);
         setError(err.message || 'Failed to load interviewers. Please try again later.');
       } finally {
         setLoading(false);

@@ -24,7 +24,6 @@ export class FirstStepInterviewerService {
    */
   static async getAllInterviewers(): Promise<InterviewersResponse> {
     try {
-      console.log('🔍 FirstStepInterviewerService: Fetching interviewers');
       
       const response = await fetch(`${API_BASE_URL}/firstStep/interviewers`, {
         method: 'GET',
@@ -39,11 +38,9 @@ export class FirstStepInterviewerService {
       }
 
       const data = await response.json();
-      console.log('✅ Interviewers data received:', data);
       
       return data;
     } catch (error) {
-      console.error('❌ Failed to get interviewers:', error);
       throw error;
     }
   }
@@ -53,7 +50,6 @@ export class FirstStepInterviewerService {
    */
   static async getInterviewerById(id: string): Promise<{ success: boolean; data: InterviewerFromDB }> {
     try {
-      console.log('🔍 FirstStepInterviewerService: Fetching interviewer:', id);
       
       const response = await fetch(`${API_BASE_URL}/firstStep/interviewers/${id}`, {
         method: 'GET',
@@ -68,15 +64,12 @@ export class FirstStepInterviewerService {
       }
 
       const data = await response.json();
-      console.log('✅ Interviewer data received:', data);
       
       return data;
     } catch (error) {
-      console.error('❌ Failed to get interviewer:', error);
       throw error;
     }
   }
 }
 
 export default FirstStepInterviewerService;
-

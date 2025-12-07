@@ -9,7 +9,6 @@ export class FirstStepApplicationInchargeService {
    */
   static async getJobById(jobId: string) {
     try {
-      console.log('🔄 FirstStepApplicationInchargeService: Fetching job by ID:', jobId);
       
       const response = await fetch(`${this.API_BASE_URL}/api/jobs/getById`, {
         method: 'POST',
@@ -28,11 +27,9 @@ export class FirstStepApplicationInchargeService {
       }
 
       const data = await response.json();
-      console.log('✅ FirstStepApplicationInchargeService: Job fetched successfully:', data);
       
       return data;
     } catch (error) {
-      console.error('❌ FirstStepApplicationInchargeService: Error fetching job by ID:', error);
       throw error;
     }
   }
@@ -42,7 +39,6 @@ export class FirstStepApplicationInchargeService {
    */
   static async getJobsByIds(jobIds: string[]) {
     try {
-      console.log('🔄 FirstStepApplicationInchargeService: Fetching multiple jobs by IDs:', jobIds);
       
       // Fetch all jobs in parallel
       const jobPromises = jobIds.map(jobId => this.getJobById(jobId));
@@ -57,22 +53,15 @@ export class FirstStepApplicationInchargeService {
       const failedJobs = results
         .filter((result): result is PromiseRejectedResult => result.status === 'rejected')
         .map((result, index) => ({ jobId: jobIds[index], error: result.reason.message }));
-      
-      console.log('✅ FirstStepApplicationInchargeService: Jobs fetched:', {
-        successful: successfulJobs.length,
-        failed: failedJobs.length
-      });
-      
+
       return {
         jobs: successfulJobs,
         failedJobs: failedJobs
       };
     } catch (error) {
-      console.error('❌ FirstStepApplicationInchargeService: Error fetching multiple jobs:', error);
       throw error;
     }
   }
-
 
   /**
    * Transform backend job data to frontend format
@@ -106,7 +95,6 @@ export class FirstStepApplicationInchargeService {
     return backendJobs.map(job => this.transformJobData(job));
   }
 
-
   // ==================== USER-JOB ASSOCIATION OPERATIONS ====================
 
   /**
@@ -114,7 +102,6 @@ export class FirstStepApplicationInchargeService {
    */
   static async addJobIdsForUser(userId: string, jobIds: string[], date: string) {
     try {
-      console.log('🔄 FirstStepApplicationInchargeService: Adding job applications for user:', { userId, jobIds, date });
       
       const response = await fetch(`${this.API_BASE_URL}/firstStep/user/addJobIds`, {
         method: 'POST',
@@ -154,11 +141,9 @@ export class FirstStepApplicationInchargeService {
       }
 
       const data = await response.json();
-      console.log('✅ FirstStepApplicationInchargeService: Job applications added successfully:', data);
       
       return data;
     } catch (error) {
-      console.error('❌ FirstStepApplicationInchargeService: Error adding job IDs:', error);
       throw error;
     }
   }
@@ -168,7 +153,6 @@ export class FirstStepApplicationInchargeService {
    */
   static async getJobIdsForUser(userId: string) {
     try {
-      console.log('🔄 FirstStepApplicationInchargeService: Getting applied jobs for user:', userId);
       
       const response = await fetch(`${this.API_BASE_URL}/firstStep/user/getJobIds?userId=${userId}`, {
         method: 'GET',
@@ -182,11 +166,9 @@ export class FirstStepApplicationInchargeService {
       }
 
       const data = await response.json();
-      console.log('✅ FirstStepApplicationInchargeService: Applied jobs retrieved successfully:', data);
       
       return data;
     } catch (error) {
-      console.error('❌ FirstStepApplicationInchargeService: Error getting job IDs:', error);
       throw error;
     }
   }
@@ -196,7 +178,6 @@ export class FirstStepApplicationInchargeService {
    */
   static async removeJobIdsForUser(userId: string, jobIds: string[]) {
     try {
-      console.log('🔄 FirstStepApplicationInchargeService: Withdrawing job applications for user:', { userId, jobIds });
       
       const response = await fetch(`${this.API_BASE_URL}/firstStep/user/removeJobIds`, {
         method: 'POST',
@@ -214,11 +195,9 @@ export class FirstStepApplicationInchargeService {
       }
 
       const data = await response.json();
-      console.log('✅ FirstStepApplicationInchargeService: Job applications withdrawn successfully:', data);
       
       return data;
     } catch (error) {
-      console.error('❌ FirstStepApplicationInchargeService: Error removing job IDs:', error);
       throw error;
     }
   }
@@ -230,7 +209,6 @@ export class FirstStepApplicationInchargeService {
    */
   static async flagJobForUser(userId: string, jobId: string, appliedAt?: string, reason?: string) {
     try {
-      console.log('🚩 FirstStepApplicationInchargeService: Flagging job for user:', { userId, jobId, appliedAt, reason });
       
       const response = await fetch(`${this.API_BASE_URL}/firstStep/user/flagJob`, {
         method: 'POST',
@@ -259,11 +237,9 @@ export class FirstStepApplicationInchargeService {
       }
 
       const data = await response.json();
-      console.log('✅ FirstStepApplicationInchargeService: Job flagged successfully:', data);
       
       return data;
     } catch (error) {
-      console.error('❌ FirstStepApplicationInchargeService: Error flagging job:', error);
       throw error;
     }
   }
@@ -273,7 +249,6 @@ export class FirstStepApplicationInchargeService {
    */
   static async unflagJobForUser(userId: string, jobId: string, appliedAt?: string) {
     try {
-      console.log('🚩 FirstStepApplicationInchargeService: Unflagging job for user:', { userId, jobId, appliedAt });
       
       const response = await fetch(`${this.API_BASE_URL}/firstStep/user/unflagJob`, {
         method: 'POST',
@@ -301,11 +276,9 @@ export class FirstStepApplicationInchargeService {
       }
 
       const data = await response.json();
-      console.log('✅ FirstStepApplicationInchargeService: Job unflagged successfully:', data);
       
       return data;
     } catch (error) {
-      console.error('❌ FirstStepApplicationInchargeService: Error unflagging job:', error);
       throw error;
     }
   }
@@ -315,7 +288,6 @@ export class FirstStepApplicationInchargeService {
    */
   static async getFlaggedJobsForUser(userId: string) {
     try {
-      console.log('🚩 FirstStepApplicationInchargeService: Getting flagged jobs for user:', userId);
       
       const response = await fetch(`${this.API_BASE_URL}/firstStep/user/getFlaggedJobs?userId=${userId}`, {
         method: 'GET',
@@ -336,11 +308,9 @@ export class FirstStepApplicationInchargeService {
       }
 
       const data = await response.json();
-      console.log('✅ FirstStepApplicationInchargeService: Flagged jobs retrieved successfully:', data);
       
       return data;
     } catch (error) {
-      console.error('❌ FirstStepApplicationInchargeService: Error getting flagged jobs:', error);
       throw error;
     }
   }
@@ -352,7 +322,6 @@ export class FirstStepApplicationInchargeService {
    */
   static async saveJobForUser(userId: string, jobId: string, appliedAt?: string) {
     try {
-      console.log('💾 FirstStepApplicationInchargeService: Saving job for user:', { userId, jobId, appliedAt });
       
       const response = await fetch(`${this.API_BASE_URL}/firstStep/user/saveJob`, {
         method: 'POST',
@@ -378,11 +347,9 @@ export class FirstStepApplicationInchargeService {
       }
 
       const data = await response.json();
-      console.log('✅ FirstStepApplicationInchargeService: Job saved successfully:', data);
       
       return data;
     } catch (error) {
-      console.error('❌ FirstStepApplicationInchargeService: Error saving job:', error);
       throw error;
     }
   }
@@ -392,7 +359,6 @@ export class FirstStepApplicationInchargeService {
    */
   static async unsaveJobForUser(userId: string, jobId: string, appliedAt?: string) {
     try {
-      console.log('💾 FirstStepApplicationInchargeService: Unsaving job for user:', { userId, jobId, appliedAt });
       
       const response = await fetch(`${this.API_BASE_URL}/firstStep/user/unsaveJob`, {
         method: 'POST',
@@ -418,11 +384,9 @@ export class FirstStepApplicationInchargeService {
       }
 
       const data = await response.json();
-      console.log('✅ FirstStepApplicationInchargeService: Job unsaved successfully:', data);
       
       return data;
     } catch (error) {
-      console.error('❌ FirstStepApplicationInchargeService: Error unsaving job:', error);
       throw error;
     }
   }
@@ -432,7 +396,6 @@ export class FirstStepApplicationInchargeService {
    */
   static async getSavedJobsForUser(userId: string) {
     try {
-      console.log('💾 FirstStepApplicationInchargeService: Getting saved jobs for user:', userId);
       
       const response = await fetch(`${this.API_BASE_URL}/firstStep/user/getSavedJobs?userId=${userId}`, {
         method: 'GET',
@@ -453,11 +416,9 @@ export class FirstStepApplicationInchargeService {
       }
 
       const data = await response.json();
-      console.log('✅ FirstStepApplicationInchargeService: Saved jobs retrieved successfully:', data);
       
       return data;
     } catch (error) {
-      console.error('❌ FirstStepApplicationInchargeService: Error getting saved jobs:', error);
       throw error;
     }
   }
@@ -469,7 +430,6 @@ export class FirstStepApplicationInchargeService {
    */
   static async addToDashboardForUser(userId: string, jobId: string, appliedAt?: string) {
     try {
-      console.log('📊 FirstStepApplicationInchargeService: Adding job to dashboard for user:', { userId, jobId, appliedAt });
       
       const response = await fetch(`${this.API_BASE_URL}/firstStep/user/addToDashboard`, {
         method: 'POST',
@@ -495,11 +455,9 @@ export class FirstStepApplicationInchargeService {
       }
 
       const data = await response.json();
-      console.log('✅ FirstStepApplicationInchargeService: Job added to dashboard successfully:', data);
       
       return data;
     } catch (error) {
-      console.error('❌ FirstStepApplicationInchargeService: Error adding job to dashboard:', error);
       throw error;
     }
   }
@@ -509,7 +467,6 @@ export class FirstStepApplicationInchargeService {
    */
   static async removeFromDashboardForUser(userId: string, jobId: string, appliedAt?: string) {
     try {
-      console.log('📊 FirstStepApplicationInchargeService: Removing job from dashboard for user:', { userId, jobId, appliedAt });
       
       const response = await fetch(`${this.API_BASE_URL}/firstStep/user/removeFromDashboard`, {
         method: 'POST',
@@ -535,11 +492,9 @@ export class FirstStepApplicationInchargeService {
       }
 
       const data = await response.json();
-      console.log('✅ FirstStepApplicationInchargeService: Job removed from dashboard successfully:', data);
       
       return data;
     } catch (error) {
-      console.error('❌ FirstStepApplicationInchargeService: Error removing job from dashboard:', error);
       throw error;
     }
   }
@@ -549,7 +504,6 @@ export class FirstStepApplicationInchargeService {
    */
   static async getDashboardJobsForUser(userId: string) {
     try {
-      console.log('📊 FirstStepApplicationInchargeService: Getting dashboard jobs for user:', userId);
       
       const response = await fetch(`${this.API_BASE_URL}/firstStep/user/getDashboardJobs?userId=${userId}`, {
         method: 'GET',
@@ -570,11 +524,9 @@ export class FirstStepApplicationInchargeService {
       }
 
       const data = await response.json();
-      console.log('✅ FirstStepApplicationInchargeService: Dashboard jobs retrieved successfully:', data);
       
       return data;
     } catch (error) {
-      console.error('❌ FirstStepApplicationInchargeService: Error getting dashboard jobs:', error);
       throw error;
     }
   }
@@ -587,7 +539,6 @@ export class FirstStepApplicationInchargeService {
    */
   static async getJobsAppliedTodayForAIC(aicUserId: string) {
     try {
-      console.log('📊 FirstStepApplicationInchargeService: Fetching jobs applied today for AIC:', aicUserId);
       
       const response = await fetch(`${this.API_BASE_URL}/firstStep/aic/jobs-applied-today?aicUserId=${aicUserId}`, {
         method: 'GET',
@@ -608,11 +559,9 @@ export class FirstStepApplicationInchargeService {
       }
 
       const data = await response.json();
-      console.log('✅ FirstStepApplicationInchargeService: Jobs applied today fetched successfully:', data);
       
       return data;
     } catch (error) {
-      console.error('❌ FirstStepApplicationInchargeService: Error fetching jobs applied today:', error);
       throw error;
     }
   }

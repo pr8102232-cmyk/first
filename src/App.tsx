@@ -16,17 +16,9 @@ const queryClient = new QueryClient();
 // App content component that can access Redux state
 const AppContent = (): JSX.Element => {
   const isLoggingOut = useSelector((state: any) => state.userInformation?.isLoggingOut);
-  
-  console.log('🎨 App.tsx: App component rendering...');
-  console.log('🎨 App.tsx: Theme loaded:', !!theme);
-  console.log('🎨 App.tsx: Store loaded:', !!store);
-  console.log('🎨 App.tsx: QueryClient loaded:', !!queryClient);
-  console.log('🎨 App.tsx: Is logging out:', isLoggingOut);
-  console.log('🎨 App.tsx: Current path:', window.location.pathname);
 
   // Show global loader during logout
   if (isLoggingOut) {
-    console.log('🎨 App.tsx: Showing global logout loader');
     return (
       <Box
         sx={{

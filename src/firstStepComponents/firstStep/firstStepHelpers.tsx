@@ -76,13 +76,6 @@ export const FIRSTSTEP_NAVIGATION: Navigation = [
   },
 ];
 
-console.log(' Creating router...');
-console.log(' App:', typeof App !== 'undefined');
-console.log(' UnifiedLayout:', typeof FirstStepUnifiedLayout !== 'undefined');
-console.log(' Dashboard:', typeof FirstStepDashboard !== 'undefined');
-console.log(' AdminDashboard:', typeof AdminDashboard !== 'undefined');
-console.log(' AuthGuard:', typeof FirstStepAuthGuard !== 'undefined');
-
   export const FIRSTSTEP_ROUTER = createBrowserRouter([
   {
     Component: App, // Root layout

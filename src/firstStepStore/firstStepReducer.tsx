@@ -48,8 +48,6 @@ const fetchSubscriptionData = async (userId: string) => {
             return null;
         }
     } catch (error) {
-        console.error('❌ FirstStepReducer: Error fetching subscription data:', error);
-            // console.error('❌ FirstStepReducer: Error details:', error instanceof Error ? error.message : 'Unknown error');
         // Return null on error - no mock data
         return null;
     }
@@ -111,39 +109,23 @@ export const fetchApplicationInchargeUsers = createAsyncThunk(
                         tryGetId(currentUser?.db_user?.user_id);
                     
                     if (currentUserId) {
-                        console.log('🔄 Thunk: Found Application Incharge user ID:', currentUserId);
-                        console.log('🔄 Thunk: User object fields:', {
-                            user_id: currentUser?.user_id,
-                            id: currentUser?.id,
-                            sub: currentUser?.sub,
-                            auth0_data: currentUser?.auth0_data ? { user_id: currentUser.auth0_data.user_id, sub: currentUser.auth0_data.sub } : undefined
-                        });
                     }
                 }
                 
                 if (currentUserId) {
-                    console.log('🔄 Thunk: Using Application Incharge user ID for filtering:', currentUserId);
-                    console.log('🔄 Thunk: Will filter candidates where application_representative_user_id ===', currentUserId);
                 } else {
                     // If user ID still not found, log warning but still proceed
                     // The backend will return all users with role 'user' (no assignment filter)
-                    console.warn('⚠️ Thunk: No Application Incharge user ID found! This should not happen.');
                     const state: any = getState();
                     const currentUser = state?.userInformation?.user;
-                    console.warn('⚠️ Thunk: Current user object:', currentUser);
-                    console.warn('⚠️ Thunk: Searched fields: user_id, id, sub, auth0_data.user_id, auth0_data.sub');
-                    console.warn('⚠️ Thunk: Will fetch all users with role "user" (not filtered by assignment)');
                 }
             }
-            
-            console.log('🔄 Thunk: fetchApplicationInchargeUsers - fetching users with role filter:', roleFilter, 'and applicationRepresentativeUserId:', currentUserId || 'NONE');
             
             // Fetch users with optional role filter and applicationRepresentativeUserId from backend
             const response = await UserInfoService.getAllUsers(limit, skip, roleFilter, currentUserId);
             const allUsers = UserInfoService.transformUsersData(response.users || []);
             
             // Fetch subscription data for each user
-            console.log('🔄 Thunk: Fetching subscription data for all users...');
             const usersWithSubscriptions = await Promise.all(
                 allUsers.map(async (user) => {
                     try {
@@ -153,7 +135,6 @@ export const fetchApplicationInchargeUsers = createAsyncThunk(
                             subscription: subData?.type || 'Normal Plan'
                         };
                     } catch (error) {
-                        console.warn(`⚠️ Failed to fetch subscription for user ${user.email}:`, error);
                         return {
                             ...user,
                             subscription: 'Normal Plan'
@@ -164,7 +145,6 @@ export const fetchApplicationInchargeUsers = createAsyncThunk(
             
             // If no roleFilter specified (undefined), return ALL users (for Super Admin)
             if (roleFilter === undefined) {
-                console.log(`✅ Thunk: No role filter - returning ALL ${usersWithSubscriptions.length} users (Super Admin mode)`);
                 return usersWithSubscriptions;
             }
             
@@ -178,22 +158,15 @@ export const fetchApplicationInchargeUsers = createAsyncThunk(
                     const isAdminRole = adminRoles.includes(userRole);
                     const isRegularUser = userRole === 'user' || userRole === '';
                     
-                    if (!isRegularUser && isAdminRole) {
-                        console.log(`🚫 Filtering out admin user: ${user.email} (role: ${user.role})`);
-                    }
-                    
                     return isRegularUser;
                 });
                 
-                console.log(`✅ Thunk: Returning ${candidateUsers.length} regular users (filtered from ${usersWithSubscriptions.length} total)`);
                 return candidateUsers;
             }
             
             // For any other roleFilter, return all users
-            console.log(`✅ Thunk: Returning ${usersWithSubscriptions.length} users with role filter: ${roleFilter}`);
             return usersWithSubscriptions;
         } catch (error: any) {
-            console.error('❌ Thunk: Error fetching users:', error);
             throw new Error(error.message || 'Failed to fetch users');
         }
     }
@@ -596,11 +569,7 @@ const userInformation = createSlice({
             totalDays: 0,
             activeApplications: 0
         },
-        recentActivity: [
-            { id: 1, action: 'Applied to Software Engineer at Tech Corp', time: '2 hours ago', type: 'application' },
-            { id: 2, action: 'Updated resume with new skills', time: '1 day ago', type: 'update' },
-            { id: 3, action: 'Completed interview prep session', time: '2 days ago', type: 'prep' },
-        ],
+        recentActivity: [],
         actionItems: [
             { id: 1, label: 'Access Resume', icon: 'FileText', color: 'primary' },
             { id: 2, label: 'Access Applied Jobs', icon: 'Briefcase', color: 'secondary' },
@@ -1140,32 +1109,26 @@ const userInformation = createSlice({
             // Handle flagJobForUser
             .addCase(flagJobForUser.fulfilled, () => {
                 // Success - component will refetch data
-                console.log('✅ Job flagged successfully');
             })
             // Handle unflagJobForUser
             .addCase(unflagJobForUser.fulfilled, () => {
                 // Success - component will refetch data
-                console.log('✅ Job unflagged successfully');
             })
             // Handle saveJobForUser
             .addCase(saveJobForUser.fulfilled, () => {
                 // Success - component will refetch data
-                console.log('✅ Job saved successfully');
             })
             // Handle unsaveJobForUser
             .addCase(unsaveJobForUser.fulfilled, () => {
                 // Success - component will refetch data
-                console.log('✅ Job unsaved successfully');
             })
             // Handle addToDashboardForUser
             .addCase(addToDashboardForUser.fulfilled, () => {
                 // Success - component will refetch data
-                console.log('✅ Job added to dashboard successfully');
             })
             // Handle removeFromDashboardForUser
             .addCase(removeFromDashboardForUser.fulfilled, () => {
                 // Success - component will refetch data
-                console.log('✅ Job removed from dashboard successfully');
             })
             // Handle fetchAppliedJobsWithDetails
             .addCase(fetchAppliedJobsWithDetails.pending, (state) => {

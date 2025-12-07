@@ -327,25 +327,17 @@ const SuperAdminDashboard: React.FC = () => {
   useEffect(() => {
     const fetchUsers = async () => {
       try {
-        console.log('🔄 SuperAdminDashboard: Fetching ALL users from backend (no role filter for Super Admin)...');
         // @ts-ignore - TypeScript strict typing for thunk dispatch
         // Super Admin: No role filter - see ALL users including admins
         const result = await dispatch(fetchApplicationInchargeUsers({ limit: 100, skip: 0, roleFilter: undefined }));
         
         if (fetchApplicationInchargeUsers.fulfilled.match(result)) {
           const fetchedUsers = result.payload; // This is the array of users directly
-          console.log('✅ SuperAdminDashboard: Users fetched successfully:', fetchedUsers);
           
           // Debug: Check first user's date fields
           if (fetchedUsers && fetchedUsers.length > 0) {
             const firstUser = fetchedUsers[0];
-            console.log('🔍 First user date fields:', {
-              created_at: firstUser.created_at,
-              created_at_type: typeof firstUser.created_at,
-              last_login: firstUser.last_login,
-              last_login_type: typeof firstUser.last_login,
-              user: firstUser
-            });
+
           }
           
           // Helper to safely format dates
@@ -391,31 +383,15 @@ const SuperAdminDashboard: React.FC = () => {
                   subscriptionType = sub.subscription_type || 'Unknown';
                   // Use subscription_status from backend, fallback to is_active
                   subscriptionStatus = sub.subscription_status || (sub.is_active ? 'active' : 'inactive') || 'inactive';
-                  
-                  console.log(`✅ Fetched subscription for ${user.email}:`, {
-                    type: subscriptionType,
-                    status: subscriptionStatus,
-                    isActive: sub.is_active,
-                    subscription_status: sub.subscription_status
-                  });
+
                 } else {
-                  console.log(`ℹ️ No subscription found for ${user.email}`);
                 }
               } catch (error) {
-                console.warn(`⚠️ Could not fetch subscription for user ${user.id}:`, error);
               }
             } else {
-              console.log(`ℹ️ Skipping subscription fetch for admin role: ${user.email} (${userRole})`);
+
             }
-            
-            console.log(`👤 User ${user.email} role:`, {
-              fromMongoDBRole: user.role,
-              fromUserMetadata: user.user_metadata?.role,
-              fromAuth0Data: user.auth0_data?.user_metadata?.role,
-              finalRole: userRole,
-              displayRole: toDisplayRole(userRole)
-            });
-            
+
             return {
               id: user.id,
               user_id: user.user_id || user.id, // Keep Auth0 user_id for role updates
@@ -459,10 +435,8 @@ const SuperAdminDashboard: React.FC = () => {
           // Dispatch setUsers to populate userManagement state
           // @ts-ignore - TypeScript strict typing for reducer action
           dispatch(setUsers(transformedUsers));
-          console.log('✅ SuperAdminDashboard: User management state populated with real data and subscriptions');
         }
       } catch (error) {
-        console.error('❌ SuperAdminDashboard: Error fetching users:', error);
         setIsLoadingSubscriptions(false); // Turn off loading on error
       }
     };
@@ -479,18 +453,14 @@ const SuperAdminDashboard: React.FC = () => {
       
       if (userId) {
         try {
-          console.log('🔍 SuperAdminDashboard: Fetching banners for user ID:', userId);
           setBannersLoading(true);
           const banners = await FirstStepBannerService.getUserBanners(userId);
-          console.log('✅ SuperAdminDashboard: Banners fetched:', banners);
           setUserBanners(banners || []);
         } catch (error) {
-          console.error('❌ SuperAdminDashboard: Error fetching user banners:', error);
         } finally {
           setBannersLoading(false);
         }
       } else {
-        console.log('⚠️ SuperAdminDashboard: Cannot fetch banners - missing user ID');
       }
     };
 
@@ -517,7 +487,6 @@ const SuperAdminDashboard: React.FC = () => {
       if (isEditModalOpen && editForm.role === 'User') {
         try {
           setIsLoadingApplicationIncharge(true);
-          console.log('🔄 Fetching Application Incharge users for dropdown...');
           
           // Fetch all users and filter for Application Incharge role
           // @ts-ignore
@@ -531,11 +500,9 @@ const SuperAdminDashboard: React.FC = () => {
               return userRole === 'Application Incharge' || userRole === 'Application_Incharge';
             });
             
-            console.log(`✅ Found ${appInchargeUsers.length} Application Incharge users`, appInchargeUsers);
             setApplicationInchargeUsers(appInchargeUsers);
           }
         } catch (error) {
-          console.error('❌ Error fetching Application Incharge users:', error);
         } finally {
           setIsLoadingApplicationIncharge(false);
         }
@@ -602,17 +569,6 @@ const SuperAdminDashboard: React.FC = () => {
   }, [users, searchTerm, filters, sortConfig]);
   
   // Debug logging for super admin dashboard
-  console.log('🎯 Super Admin Dashboard Rendered:', {
-    userName,
-    backendUser: backendUser ? {
-      name: backendUser.name,
-      email: backendUser.email,
-      user_metadata: backendUser.user_metadata,
-      auth0_data: backendUser.auth0_data,
-      role: backendUser.user_metadata?.role || backendUser.auth0_data?.user_metadata?.role
-    } : null,
-    timestamp: new Date().toISOString()
-  });
 
   // Handler functions for user management
   const handleEditUser = async (user: any) => {
@@ -620,16 +576,13 @@ const SuperAdminDashboard: React.FC = () => {
     
     const userId = user.id || user.user_id || user.userId;
     if (!userId) {
-      console.error('❌ No user ID found for user:', user);
       alert('Error: Could not find user ID. Please refresh and try again.');
       return;
     }
 
     try {
       // Fetch complete user details from backend
-      console.log('🔄 Fetching complete user details from backend for user:', userId);
       const backendUserData = await getUserById(userId);
-      console.log('✅ Backend user data fetched:', backendUserData);
 
       // Initialize form with user data
       let subscriptionStartDate = '';
@@ -668,22 +621,12 @@ const SuperAdminDashboard: React.FC = () => {
           }
         }
       } catch (subscriptionError) {
-        console.warn(`⚠️ Could not fetch subscription details for user ${userId}:`, subscriptionError);
       }
       
       // Get notes from backend data (already fetched)
       // The backend returns the user object directly, so notes should be at backendUserData.notes
       const userNotes = backendUserData?.notes || user.notes || '';
-      
-      console.log('📝 Notes fetched for Edit User modal:', {
-        userId,
-        hasBackendData: !!backendUserData,
-        notesFromBackend: backendUserData?.notes,
-        notesFromUser: user.notes,
-        finalNotes: userNotes,
-        backendUserDataType: typeof backendUserData
-      });
-      
+
       // Fetch attachments from backend
       let fetchedAttachments: UserAttachments = {
         defaultAttachments: [],
@@ -696,9 +639,7 @@ const SuperAdminDashboard: React.FC = () => {
           defaultAttachments: [],
           additionalDocuments: []
         };
-        console.log('✅ Attachments fetched from backend:', fetchedAttachments);
       } catch (attachmentError) {
-        console.warn('⚠️ Could not fetch attachments from backend, using local data:', attachmentError);
         // Fallback to backendUserData or user attachments
         fetchedAttachments = backendUserData?.attachments || user.attachments || {
           defaultAttachments: [],
@@ -743,18 +684,9 @@ const SuperAdminDashboard: React.FC = () => {
           additionalDocuments: fetchedAttachments.additionalDocuments || []
         }
       });
-      
-      console.log('✅ Edit form populated with backend data:', {
-        role: displayRole,
-        subscription: subscriptionType,
-        applicationRep: applicationRepUserId,
-        domain: userDomain,
-        subscriptionDates: { startDate: subscriptionStartDate, endDate: subscriptionEndDate }
-      });
-      
+
       dispatch(setIsEditModalOpen(true));
     } catch (error: any) {
-      console.error('❌ Error fetching user details from backend:', error);
       // Fallback to using user data if backend fetch fails
       setEditForm({
         name: user.name,
@@ -852,12 +784,9 @@ const SuperAdminDashboard: React.FC = () => {
       // Save to backend immediately
       const userId = selectedUser.user_id || selectedUser.id;
       if (userId) {
-        console.log('🗑️ Removing payment from backend:', { userId, paymentId, remainingPayments: updatedPayments.length });
         await saveUserPayments(userId, updatedPayments);
-        console.log('✅ Payment removed successfully from backend');
       }
     } catch (error: any) {
-      console.error('❌ Error removing payment:', error);
       // Revert the change if backend save failed
       setEditForm(prev => ({
         ...prev,
@@ -885,12 +814,6 @@ const SuperAdminDashboard: React.FC = () => {
         attachment: p.attachment || ''
       }));
 
-      console.log('💾 Saving payments to backend:', {
-        user_id: userId,
-        paymentsCount: formattedPayments.length,
-        payments: formattedPayments
-      });
-
       const response = await fetch(`${API_BASE_URL}/firstStep/user/payments`, {
         method: 'PUT',
         headers: {
@@ -911,19 +834,13 @@ const SuperAdminDashboard: React.FC = () => {
         } catch (e) {
           errorMessage = `HTTP ${response.status}: ${response.statusText}`;
         }
-        console.error('❌ Payment save failed:', {
-          status: response.status,
-          statusText: response.statusText,
-          error: errorMessage
-        });
+
         throw new Error(errorMessage);
       }
 
       const result = await response.json();
-      console.log('✅ Payments saved successfully:', result);
       return result;
     } catch (error: any) {
-      console.error('❌ Error saving payments:', error);
       throw error;
     }
   };
@@ -1090,9 +1007,7 @@ const SuperAdminDashboard: React.FC = () => {
             // the form state is also persisted
             try {
               await updateUserAttachments(userId, updatedFormAttachments);
-              console.log('✅ Attachments synced to database after upload');
             } catch (syncError: any) {
-              console.error('⚠️ Warning: Attachment uploaded but sync to form state failed:', syncError);
               // Don't show error to user since the upload itself succeeded
             }
 
@@ -1128,7 +1043,6 @@ const SuperAdminDashboard: React.FC = () => {
             }
           }
         } catch (error: any) {
-          console.error('Error uploading attachment:', error);
           alert(`Failed to upload file: ${error.message || 'Unknown error'}`);
         }
       }
@@ -1268,18 +1182,11 @@ const SuperAdminDashboard: React.FC = () => {
 
     if (selectedUser) {
       try {
-        console.log('🔄 SuperAdmin: Starting user update...', {
-          selectedUser,
-          editForm,
-          hasUserId: !!selectedUser.user_id,
-          hasId: !!selectedUser.id
-        });
 
         // Get the Auth0 user_id (could be in different fields)
         const auth0UserId = selectedUser.user_id || selectedUser.id || selectedUser._backendData?.user_id;
         
         if (!auth0UserId) {
-          console.error('❌ SuperAdmin: No Auth0 user_id found!', selectedUser);
           alert('Error: Cannot update - user ID not found. Please refresh the page and try again.');
           return;
         }
@@ -1288,16 +1195,10 @@ const SuperAdminDashboard: React.FC = () => {
         const roleChanged = selectedUser.role !== editForm.role;
         
         if (roleChanged) {
-          console.log('🎭 SuperAdmin: Role changed, updating in Auth0...', {
-            oldRole: selectedUser.role,
-            newRole: editForm.role,
-            user_id: auth0UserId
-          });
 
           // Update role in Auth0 via backend API
           await updateUserRole(auth0UserId, editForm.role);
           
-          console.log('✅ SuperAdmin: Role updated successfully in Auth0');
         }
 
         // Check subscription changes (for User role)
@@ -1329,27 +1230,12 @@ const SuperAdminDashboard: React.FC = () => {
                             editForm.subscriptionEndDate !== currentEndDate;
             }
           } catch (error) {
-            console.warn('⚠️ Could not fetch current subscription dates:', error);
           }
         }
         
         // Update subscription (only for regular users, not admin roles)
         // Update if: subscription changed, status changed, OR dates changed
         if (editForm.role === 'User' && (subscriptionChanged || statusChanged || datesChanged)) {
-            console.log('💳 SuperAdmin: Subscription updated, syncing with database...', {
-              oldSubscription: selectedUser.subscription,
-              newSubscription: editForm.subscription,
-              oldStatus: selectedUser.status,
-              newStatus: editForm.status,
-              oldStartDate: currentStartDate,
-              newStartDate: editForm.subscriptionStartDate,
-              oldEndDate: currentEndDate,
-              newEndDate: editForm.subscriptionEndDate,
-              subscriptionChanged,
-              statusChanged,
-              datesChanged,
-              user_id: auth0UserId
-            });
 
             try {
               // If subscription is not Normal Plan and dates are provided, send them
@@ -1368,9 +1254,7 @@ const SuperAdminDashboard: React.FC = () => {
                 endDate,
                 editForm.status // Send subscription_status from Account Active toggle
               );
-              console.log('✅ SuperAdmin: Subscription updated successfully in database');
           } catch (subscriptionError: any) {
-            console.error('❌ SuperAdmin: Error updating subscription:', subscriptionError);
             setMessageModal({
               open: true,
               type: 'warning',
@@ -1385,9 +1269,7 @@ const SuperAdminDashboard: React.FC = () => {
         if (editForm.role === 'User' && editForm.applicationRep) {
           try {
             await assignApplicationRepresentative(auth0UserId, editForm.applicationRep);
-            console.log('✅ SuperAdmin: Application Representative assigned');
           } catch (repError: any) {
-            console.error('❌ SuperAdmin: Error assigning Application Representative:', repError);
             setMessageModal({
               open: true,
               type: 'warning',
@@ -1401,14 +1283,9 @@ const SuperAdminDashboard: React.FC = () => {
         // Save payments to backend (for User role)
         if (editForm.role === 'User' && editForm.payments) {
           try {
-            console.log('💳 SuperAdmin: Saving payments to backend...', {
-              user_id: auth0UserId,
-              paymentsCount: editForm.payments.length
-            });
+
             await saveUserPayments(auth0UserId, editForm.payments);
-            console.log('✅ SuperAdmin: Payments saved successfully to backend');
           } catch (paymentError: any) {
-            console.error('❌ SuperAdmin: Error saving payments:', paymentError);
             setMessageModal({
               open: true,
               type: 'warning',
@@ -1422,10 +1299,7 @@ const SuperAdminDashboard: React.FC = () => {
         // Save domain to backend (for User role)
         if (editForm.role === 'User' && editForm.domain !== undefined) {
           try {
-            console.log('🌐 SuperAdmin: Saving domain to backend...', {
-              user_id: auth0UserId,
-              domain: editForm.domain
-            });
+
             const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
             const response = await fetch(`${API_BASE_URL}/firstStep/user/updateProfile`, {
               method: 'POST',
@@ -1444,9 +1318,7 @@ const SuperAdminDashboard: React.FC = () => {
             }
 
             const result = await response.json();
-            console.log('✅ SuperAdmin: Domain saved successfully to backend', result);
           } catch (domainError: any) {
-            console.error('❌ SuperAdmin: Error saving domain:', domainError);
             setMessageModal({
               open: true,
               type: 'warning',
@@ -1460,10 +1332,7 @@ const SuperAdminDashboard: React.FC = () => {
         // Save notes to backend (for User role)
         if (editForm.role === 'User' && editForm.notes !== undefined) {
           try {
-            console.log('📝 SuperAdmin: Saving notes to backend...', {
-              user_id: auth0UserId,
-              notes: editForm.notes
-            });
+
             const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
             const response = await fetch(`${API_BASE_URL}/firstStep/user/updateProfile`, {
               method: 'POST',
@@ -1482,9 +1351,7 @@ const SuperAdminDashboard: React.FC = () => {
             }
 
             const result = await response.json();
-            console.log('✅ SuperAdmin: Notes saved successfully to backend', result);
           } catch (notesError: any) {
-            console.error('❌ SuperAdmin: Error saving notes:', notesError);
             setMessageModal({
               open: true,
               type: 'warning',
@@ -1498,14 +1365,9 @@ const SuperAdminDashboard: React.FC = () => {
         // Save attachments to backend (for User role)
         if (editForm.role === 'User' && editForm.attachments) {
           try {
-            console.log('📎 SuperAdmin: Saving attachments to backend...', {
-              user_id: auth0UserId,
-              attachmentsCount: editForm.attachments.defaultAttachments.length
-            });
+
             await updateUserAttachments(auth0UserId, editForm.attachments);
-            console.log('✅ SuperAdmin: Attachments saved successfully to backend');
           } catch (attachmentError: any) {
-            console.error('❌ SuperAdmin: Error saving attachments:', attachmentError);
             setMessageModal({
               open: true,
               type: 'warning',
@@ -1541,7 +1403,6 @@ const SuperAdminDashboard: React.FC = () => {
         };
        
         dispatch(updateUser(updatedUser));
-        console.log('✅ SuperAdmin: Local state updated:', selectedUser.id, editForm);
         setEditSuccess(true);
         
         // Build success message based on what was updated
@@ -1583,7 +1444,6 @@ const SuperAdminDashboard: React.FC = () => {
           }
         });
       } catch (error: any) {
-        console.error('❌ SuperAdmin: Error updating user:', error);
         setMessageModal({
           open: true,
           type: 'error',
@@ -1596,7 +1456,6 @@ const SuperAdminDashboard: React.FC = () => {
   };
 
   const handleSubscriptionSubmit = () => {
-    console.log('Updating subscription for user:', selectedUser?.id, subscriptionForm);
     // Here you would typically send the data to your backend
     alert(`Subscription updated for ${selectedUser?.name}!`);
     handleCloseSubscriptionModal();
@@ -1655,7 +1514,6 @@ const SuperAdminDashboard: React.FC = () => {
         setUserBanners(banners || []);
       }
     } catch (error) {
-      console.error('Error dismissing banner:', error);
     }
   };
 
@@ -1903,7 +1761,6 @@ const SuperAdminDashboard: React.FC = () => {
           </Box>
         </Modal>
       )}
-
 
       {/* Header */}
       <Box sx={{ mb: { xs: 3, sm: 4 } }}>
@@ -2561,7 +2418,6 @@ const SuperAdminDashboard: React.FC = () => {
                                 setNotes(user.notes || '');
                               }
                             } catch (error) {
-                              console.warn('Could not fetch notes from backend, using local:', error);
                               setNotes(user.notes || '');
                             }
                             setIsNotesModalOpen(true);
@@ -3407,7 +3263,6 @@ const SuperAdminDashboard: React.FC = () => {
                     </Box>
                   </Box>
 
-                
                   {/* Additional Documents */}
                   <Typography variant="h6" sx={{ mb: 2, fontWeight: 600, color: theme.palette.primary.main }}>
                     Additional Documents
@@ -3540,7 +3395,6 @@ const SuperAdminDashboard: React.FC = () => {
             </Accordion>
             )}
 
-        
           </Box>
         </DialogContent>
         <DialogActions sx={{ 
@@ -3960,7 +3814,6 @@ const SuperAdminDashboard: React.FC = () => {
                       existingNotes = notesUser.notes || '';
                     }
                   } catch (fetchError) {
-                    console.warn('Could not fetch existing notes, using local:', fetchError);
                     existingNotes = notesUser.notes || '';
                   }
                   
@@ -4010,13 +3863,11 @@ const SuperAdminDashboard: React.FC = () => {
                   const updatedUser = { ...notesUser, notes: combinedNotes };
                   dispatch(updateUser(updatedUser));
                   
-                  console.log('✅ Notes saved for user:', notesUser.name, 'Combined notes length:', combinedNotes.length);
                 }
                 setIsNotesModalOpen(false);
                 setNotes('');
                 setNotesUser(null);
               } catch (error: any) {
-                console.error('❌ Error saving notes:', error);
                 setMessageModal({
                   open: true,
                   type: 'error',

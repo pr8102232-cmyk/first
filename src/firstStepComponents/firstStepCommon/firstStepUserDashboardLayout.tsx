@@ -795,17 +795,6 @@ const FirstStepUnifiedLayout: React.FC<PageLayoutProps> = ({
     }
     
     // Debug logging
-    console.log('🔄 FirstStepUnifiedLayout: Showing loader', {
-      shouldShowLoader,
-      isWaitingForUser,
-      auth0Loading,
-      isAuthenticated,
-      user: !!user,
-      isUserInfoLoading,
-      userRole: userInformation.userRole,
-      isAuthenticatedUndefined: isAuthenticated === undefined,
-      isQueryDisabledButWaiting
-    });
 
     // Show loader for all routes when loading user info
     return (
@@ -1404,5 +1393,4 @@ const FirstStepUnifiedLayout: React.FC<PageLayoutProps> = ({
 };
 
 export default FirstStepUnifiedLayout;
-
 

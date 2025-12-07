@@ -180,7 +180,6 @@ const CodingPractice: React.FC = () => {
   // Sync code when problem changes
   useEffect(() => {
     if (currentProblem && currentStep === 'coding') {
-      console.log('🔄 Problem changed, updating code to:', currentProblem.title);
       setUserCode(currentProblem.starterCode);
     }
   }, [currentProblemIndex, currentProblem?.id]);
@@ -194,17 +193,13 @@ const CodingPractice: React.FC = () => {
       setIsGenerating(true);
       setErrorMessage('');
       setGenerationProgress({ current: 0, total: config.problemCount });
-      
-      console.log('Generating problems with config:', config);
-      console.log(`Difficulty: ${config.difficulty}, Problem Count: ${config.problemCount}`);
-      
+
       const problems: CodingProblem[] = [];
       
       // Generate multiple problems based on problemCount
       for (let i = 0; i < config.problemCount; i++) {
         try {
           setGenerationProgress({ current: i + 1, total: config.problemCount });
-          console.log(`Generating problem ${i + 1}/${config.problemCount}...`);
           
           const problem = await firstStepCodingPracticeService.generateProblem({
             language: config.language,
@@ -214,9 +209,7 @@ const CodingPractice: React.FC = () => {
           });
           
           problems.push(problem);
-          console.log(`Problem ${i + 1} generated:`, problem.title);
         } catch (error) {
-          console.error(`Failed to generate problem ${i + 1}:`, error);
           // Continue generating other problems even if one fails
         }
       }
@@ -224,9 +217,7 @@ const CodingPractice: React.FC = () => {
       if (problems.length === 0) {
         throw new Error('Failed to generate any problems. Please try again.');
       }
-      
-      console.log(`Successfully generated ${problems.length} problems`);
-      
+
       // Set up the problem set
       setProblemSet(problems);
       setCurrentProblemIndex(0);
@@ -239,7 +230,6 @@ const CodingPractice: React.FC = () => {
       setShowSolution(false);
       
     } catch (error: any) {
-      console.error('Error generating problems:', error);
       setErrorMessage(error.message || 'Failed to generate problems. Please try again.');
     } finally {
       setIsGenerating(false);
@@ -247,17 +237,11 @@ const CodingPractice: React.FC = () => {
   };
   
   const goToNextProblem = () => {
-    console.log('🔄 Going to next problem...');
-    console.log('Current index:', currentProblemIndex);
-    console.log('Problem set length:', problemSet.length);
     
     if (currentProblemIndex < problemSet.length - 1) {
       const nextIndex = currentProblemIndex + 1;
       const nextProblem = problemSet[nextIndex];
-      
-      console.log('✅ Moving to index:', nextIndex);
-      console.log('Next problem:', nextProblem.title);
-      
+
       setCurrentProblemIndex(nextIndex);
       setCurrentProblem(nextProblem);
       setUserCode(nextProblem.starterCode);
@@ -266,21 +250,15 @@ const CodingPractice: React.FC = () => {
       setShowHints(false);
       setShowSolution(false);
     } else {
-      console.log('⚠️ Already at last problem');
     }
   };
   
   const goToPreviousProblem = () => {
-    console.log('🔄 Going to previous problem...');
-    console.log('Current index:', currentProblemIndex);
     
     if (currentProblemIndex > 0) {
       const prevIndex = currentProblemIndex - 1;
       const prevProblem = problemSet[prevIndex];
-      
-      console.log('✅ Moving to index:', prevIndex);
-      console.log('Previous problem:', prevProblem.title);
-      
+
       setCurrentProblemIndex(prevIndex);
       setCurrentProblem(prevProblem);
       setUserCode(prevProblem.starterCode);
@@ -289,7 +267,6 @@ const CodingPractice: React.FC = () => {
       setShowHints(false);
       setShowSolution(false);
     } else {
-      console.log('⚠️ Already at first problem');
     }
   };
 
@@ -299,22 +276,17 @@ const CodingPractice: React.FC = () => {
     try {
       setIsRunning(true);
       setErrorMessage('');
-      
-      console.log('Executing code...');
-      
+
       // Call API to execute code
       const results = await firstStepCodingPracticeService.executeCode({
         code: userCode,
         language: config.language,
         testCases: currentProblem.testCases
       });
-      
-      console.log('Execution results:', results);
-      
+
       setTestResults(results);
       
     } catch (error: any) {
-      console.error('Error executing code:', error);
       setErrorMessage(error.message || 'Failed to execute code. Please try again.');
       setTestResults([{
         testCase: currentProblem.testCases[0],
