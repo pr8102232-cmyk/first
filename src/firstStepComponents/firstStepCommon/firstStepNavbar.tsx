@@ -735,26 +735,30 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
           )}
 
           {/* Logo */}
-          <Typography
-            component="div"
+          <Box
             onClick={() => navigate('/')}
             sx={{
-              fontSize: { xs: '2rem', md: '2.25rem' },
-              fontWeight: 470,
-              color: '#023345',
-              letterSpacing: '-0.025em',
-              cursor: 'pointer',
               display: 'flex',
               alignItems: 'center',
-              fontFamily: "'Geologica', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif",
+              cursor: 'pointer',
               ml: { xs: isAuthenticated ? 0 : -2, md: 0 },
               mr: { xs: isAuthenticated ? 0 : 'auto', md: 0 },
               flexGrow: { xs: isAuthenticated ? 1 : 0, md: 1 },
               justifyContent: { xs: isAuthenticated ? 'center' : 'flex-start', md: 'flex-start' },
             }}
           >
-            FirstStep
-          </Typography>
+            <Box
+              component="img"
+              src="/firststep-logo.png"
+              alt="FirstStep Logo"
+              sx={{
+                height: { xs: '6.5rem', md: '7.5rem' },
+                width: 'auto',
+                objectFit: 'contain',
+                display: 'block',
+              }}
+            />
+          </Box>
 
           {/* Desktop Navigation - Show marketing links when not authenticated */}
           {!isLoadingAuth && !isAuthenticated && (
@@ -1744,9 +1748,25 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
           pb: 1,
           fontSize: { xs: '1rem', sm: '1.25rem' },
           px: { xs: 2, sm: 3 },
-          pt: { xs: 2, sm: 3 }
+          pt: { xs: 2, sm: 3 },
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          position: 'relative'
         }}>
-          Document
+          <Box sx={{ flex: 1, textAlign: 'center' }}>Document</Box>
+          <IconButton
+            onClick={() => setDocumentModalOpen(false)}
+            size="small"
+            sx={{
+              position: 'absolute',
+              right: { xs: 8, sm: 16 },
+              color: theme.palette.text.secondary,
+              '&:hover': { backgroundColor: 'rgba(0, 0, 0, 0.04)' }
+            }}
+          >
+            <X size={20} />
+          </IconButton>
         </DialogTitle>
         <DialogContent sx={{ pt: { xs: 1.5, sm: 2 }, px: { xs: 2, sm: 3 } }}>
           {documentLoading ? (

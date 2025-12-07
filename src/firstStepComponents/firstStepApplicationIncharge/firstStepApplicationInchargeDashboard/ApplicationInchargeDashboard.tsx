@@ -2745,9 +2745,22 @@ const AdminDashboard: React.FC = () => {
           pb: 2,
           fontSize: { xs: '1.1rem', sm: '1.25rem', md: '1.5rem' },
           px: { xs: 2, sm: 3 },
-          pt: { xs: 2, sm: 3 }
+          pt: { xs: 2, sm: 3 },
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between'
         }}>
           Add Job IDs for {selectedCandidate?.name}
+          <IconButton
+            onClick={handleCloseAddJobIdsModal}
+            size="small"
+            sx={{
+              color: theme.palette.text.secondary,
+              '&:hover': { backgroundColor: 'rgba(0, 0, 0, 0.04)' }
+            }}
+          >
+            <X size={20} />
+          </IconButton>
         </DialogTitle>
         <DialogContent sx={{ px: { xs: 2, sm: 3 }, pb: { xs: 2, sm: 3 } }}>
           <Box sx={{ mt: { xs: 1, sm: 2 }, display: 'flex', flexDirection: 'column', gap: { xs: 2, sm: 3 } }}>

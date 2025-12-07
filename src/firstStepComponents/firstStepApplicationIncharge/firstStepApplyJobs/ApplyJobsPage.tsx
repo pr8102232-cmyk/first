@@ -373,7 +373,7 @@ const ApplyJobsPage: React.FC = () => {
       
       const flaggedJobKeys = appliedJobs.filter((job: any) => job.isFlagged).map((job: any) => `${job.jobId}_${job.appliedAt}`);
       const savedJobKeys = appliedJobs.filter((job: any) => job.isSaved).map((job: any) => `${job.jobId}_${job.appliedAt}`);
-      const dashboardJobKeys = appliedJobs.filter((job: any) => job.isDashboard).map((job: any) => `${job.jobId}_${job.appliedAt}`);
+      const dashboardJobKeys = appliedJobs.filter((job: any) => job.isDashboard === true).map((job: any) => `${job.jobId}_${job.appliedAt}`);
       
       setFlaggedJobs(new Set(flaggedJobKeys));
       setSavedJobs(new Set(savedJobKeys));
