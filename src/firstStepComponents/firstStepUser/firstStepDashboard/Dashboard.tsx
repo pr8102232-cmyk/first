@@ -452,7 +452,6 @@ const StyledRibbon = styled(Box)(({ theme }) => ({
   },
 }));
 
-
 const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (props: any) => {
   const theme = useTheme();
   const navigate = useNavigate();
@@ -574,7 +573,6 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
         setAicData(null);
       }
     } catch (error) {
-      console.error('Error fetching AIC data:', error);
       setAicData(null);
     } finally {
       setAicLoading(false);
@@ -604,13 +602,10 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
   const userName = backendUser?.name || auth0User?.name || auth0User?.nickname || auth0User?.email?.split('@')[0] || mockUser?.name || 'User';
   const userEmail = backendUser?.email || auth0User?.email || mockUser?.email || 'user@example.com';
   const userPicture = backendUser?.avatar || backendUser?.picture || auth0User?.picture || auth0User?.avatar || mockUser?.avatar;
-  
 
   // Check if user has premium subscription
   const isPremiumUser = ['Premium Plan', 'Elite', 'Essentials', 'Premium'].includes(directPremiumSubscription?.type);
-  
 
-  
   // Get plan name for ribbon display
   const getPlanName = () => {
     const planType = directPremiumSubscription?.type;
@@ -721,7 +716,6 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
     );
   };
 
-
   // Check admin status (Application_Incharge, Job_Collector, or Super_Admin)
   const isAdmin = auth0User?.user_metadata?.role === 'Application_Incharge' || 
   auth0User?.auth0_data?.user_metadata?.role === 'Application_Incharge' ||
@@ -801,7 +795,6 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
             throw new Error('Application Incharge data not found in response');
           }
         } catch (error: any) {
-          console.error('❌ Dashboard: Error fetching Application Incharge data:', error);
           setApplicationManagerError('Unable to load Application Incharge information');
           // Don't set fallback data on error - let it show the error state
         } finally {
@@ -838,7 +831,6 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
           const banners = await FirstStepBannerService.getUserBanners(userId);
           setUserBanners(banners || []);
         } catch (error) {
-          console.error('❌ Dashboard: Error fetching user banners:', error);
         } finally {
           setBannersLoading(false);
         }
@@ -863,7 +855,6 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
           setOverdueStatus(null);
         }
       } catch (error) {
-        console.error('❌ Error fetching overdue status:', error);
         setOverdueStatus(null);
       } finally {
         setIsLoadingOverdueStatus(false);
@@ -926,7 +917,6 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
             };
             dispatch(setStats(fullStatsData as any));
           } else {
-            console.warn('⚠️ Dashboard: Stats fetch returned no data:', result);
             // Fallback to default stats if fetch fails
             setDashboardStats({
               jobsApplied: 0,
@@ -935,7 +925,6 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
             });
           }
         } catch (error: any) {
-          console.error('❌ Dashboard: Error fetching stats:', error);
           setStatsError(error.message || 'Failed to load stats');
           // Fallback to default stats on error
           setDashboardStats({
@@ -979,7 +968,6 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
           
           setRecentActivityList(activities);
         } catch (error: any) {
-          console.error('❌ Dashboard: Error fetching recent activity:', error);
           setRecentActivityError(error.message || 'Failed to load recent activity');
           setRecentActivityList([]);
         } finally {
@@ -1042,7 +1030,6 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
             setUserTasks([]);
           }
         } catch (error: any) {
-          console.error('❌ Dashboard: Error fetching tasks:', error);
           setTasksError(error.message || 'Failed to load tasks');
           setUserTasks([]);
         } finally {
@@ -1075,7 +1062,6 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
                      reduxUserInformation?.user?.sub;
       
       if (!userId) {
-        console.error('❌ User ID not available for form URL request');
         return null;
       }
 
@@ -1108,7 +1094,6 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
       
       return null;
     } catch (error: any) {
-      console.error('❌ Error fetching form URL from proxy:', error);
       return null;
     }
   };
@@ -1128,7 +1113,6 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
         alert('Task URL not available. Please contact support.');
       }
     } catch (error: any) {
-      console.error('❌ Error opening task:', error);
       alert('Failed to load task. Please try again.');
     }
   };
@@ -1136,7 +1120,6 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
   // Function to handle task completion - marks task as completed and closes iframe
   const handleTaskComplete = async () => {
     if (!selectedTask) {
-      console.error('❌ No task selected for completion');
       return;
     }
 
@@ -1211,11 +1194,9 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
             }
           }
         } catch (refreshError) {
-          console.error('Error refreshing tasks:', refreshError);
         }
       }
     } catch (error: any) {
-      console.error('❌ Failed to update task status:', error);
       // Don't show alert, just log the error
     } finally {
       setIsSubmittingTask(false);
@@ -1295,7 +1276,6 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
           // Retry after a short delay if container not found
           setTimeout(createIframe, 100);
         } else {
-          console.error('❌ Container not found after retries:', containerId);
         }
         return;
       }
@@ -1355,7 +1335,6 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
 
         container.appendChild(iframe);
       } catch (e) {
-        console.error('❌ Error creating dynamic iframe:', e);
       }
     };
 
@@ -1661,10 +1640,8 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
         setUserBanners(banners || []);
       }
     } catch (error) {
-      console.error('Error dismissing banner:', error);
     }
   };
-
 
   return (
     <Box sx={{

@@ -19,9 +19,7 @@ export class FirstStepUserHistoryService {
       if (!userId || (typeof userId === 'string' && !userId.trim())) {
         throw new Error('User ID is required');
       }
-      
-      console.log('🔄 FirstStepUserHistoryService: Fetching history for user:', userId);
-      
+
       const response = await fetch(`${this.API_BASE_URL}/api/user/history`, {
         method: 'POST',
         headers: {
@@ -36,11 +34,9 @@ export class FirstStepUserHistoryService {
       }
 
       const data = await response.json();
-      console.log('✅ FirstStepUserHistoryService: History retrieved successfully:', data);
       
       return data;
     } catch (error) {
-      console.error('❌ FirstStepUserHistoryService: Error fetching history:', error);
       throw error;
     }
   }
@@ -58,9 +54,7 @@ export class FirstStepUserHistoryService {
       if (!userId || (typeof userId === 'string' && !userId.trim())) {
         throw new Error('User ID is required');
       }
-      
-      console.log('🔄 FirstStepUserHistoryService: Fetching history dates for user:', userId);
-      
+
       const response = await fetch(`${this.API_BASE_URL}/api/user/history/dates`, {
         method: 'POST',
         headers: {
@@ -75,11 +69,9 @@ export class FirstStepUserHistoryService {
       }
 
       const data = await response.json();
-      console.log('✅ FirstStepUserHistoryService: History dates retrieved successfully:', data);
       
       return data;
     } catch (error) {
-      console.error('❌ FirstStepUserHistoryService: Error fetching history dates:', error);
       throw error;
     }
   }
@@ -167,4 +159,3 @@ export class FirstStepUserHistoryService {
 }
 
 export default FirstStepUserHistoryService;
-

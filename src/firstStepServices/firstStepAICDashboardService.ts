@@ -28,7 +28,6 @@ export const getAICDashboardData = async (date: string): Promise<AICDashboardDat
     
     return response.data;
   } catch (error) {
-    console.error('Error fetching AIC dashboard data:', error);
     
     // Return mock data for development/testing if API fails
     if (import.meta.env.DEV) {
@@ -156,4 +155,3 @@ const getMockAICDashboardData = (): AICDashboardData[] => {
 };
 
 export type { AICDashboardData };
-

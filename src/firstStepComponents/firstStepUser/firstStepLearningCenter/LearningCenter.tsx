@@ -158,7 +158,6 @@ const PrimaryButton = styled(StyledButton)(({ theme }) => ({
   },
 }));
 
-
 const VisualCard = styled(Box)(({ theme }) => ({
   width: '100%',
   height: '100%',

@@ -91,8 +91,6 @@ interface Job {
 }
 
 // Debug: Check if connect is available
-console.log('🔧 JobCollectorDashboard: connect function available:', typeof connect);
-console.log('🔧 JobCollectorDashboard: useSelector available:', typeof useSelector);
 
 // Styled Card Component for consistent design
 const StyledCard = styled(Card)(({ theme }) => ({
@@ -160,16 +158,13 @@ const JobCollectorDashboard: React.FC = () => {
   const [userBanners, setUserBanners] = useState<UserBanner[]>([]);
   const [bannersLoading, setBannersLoading] = useState(false);
   const [dismissedBanners, setDismissedBanners] = useState<Set<string>>(new Set());
-  
 
   // Fetch jobs from backend when component mounts
   useEffect(() => {
     if (!backendUser?.user_id && !backendUser?.sub) {
-      console.log('⚠️ No user ID available, skipping job fetch');
       return;
     }
 
-    console.log('🔄 Fetching all jobs from backend for Job Collector dashboard');
     dispatch(fetchJobCollectorJobs({ 
       userId: 'all', // Fetch all jobs, not just current user's jobs
       options: { limit: 100, skip: 0 }
@@ -185,18 +180,14 @@ const JobCollectorDashboard: React.FC = () => {
       
       if (userId) {
         try {
-          console.log('🔍 JobCollectorDashboard: Fetching banners for user ID:', userId);
           setBannersLoading(true);
           const banners = await FirstStepBannerService.getUserBanners(userId);
-          console.log('✅ JobCollectorDashboard: Banners fetched:', banners);
           setUserBanners(banners || []);
         } catch (error) {
-          console.error('❌ JobCollectorDashboard: Error fetching user banners:', error);
         } finally {
           setBannersLoading(false);
         }
       } else {
-        console.log('⚠️ JobCollectorDashboard: Cannot fetch banners - missing user ID');
       }
     };
     
@@ -218,26 +209,12 @@ const JobCollectorDashboard: React.FC = () => {
   }, [userBanners, dismissedBanners, bannersLoading]);
 
   // Debug logging for job collector dashboard
-  console.log('🎯 Job Collector Dashboard Rendered:', {
-    userName,
-    backendUser: backendUser ? {
-      name: backendUser.name,
-      email: backendUser.email,
-      role: backendUser.role
-    } : null,
-    jobsCount: addedJobs.length,
-    jobsLoading,
-    jobsError
-  });
 
   // Table handlers
   const handleDeleteJob = async (jobId: string) => {
     try {
-      console.log('🗑️ Deleting job:', jobId);
       await dispatch(deleteJobCollectorJob(jobId)).unwrap();
-      console.log('✅ Job deleted successfully from backend and frontend');
     } catch (error: any) {
-      console.error('❌ Error deleting job:', error);
       // You could show a toast notification here
     }
   };
@@ -263,12 +240,9 @@ const JobCollectorDashboard: React.FC = () => {
   const handleFlagJob = async () => {
     if (flagDialog.reason.trim()) {
       try {
-        console.log('🚩 Flagging job:', flagDialog.jobId, 'with reason:', flagDialog.reason);
         await dispatch(flagJobCollectorJob({ jobId: flagDialog.jobId, reason: flagDialog.reason })).unwrap();
         handleCloseFlagDialog();
-        console.log('✅ Job flagged successfully');
       } catch (error) {
-        console.error('❌ Error flagging job:', error);
       }
     }
   };
@@ -293,12 +267,9 @@ const JobCollectorDashboard: React.FC = () => {
 
   const handleUnflagFromDialog = async () => {
     try {
-      console.log('🚩 Unflagging job:', viewFlagDialog.jobId);
       await dispatch(unflagJobCollectorJob(viewFlagDialog.jobId)).unwrap();
       handleCloseViewFlagDialog();
-      console.log('✅ Job unflagged successfully');
     } catch (error) {
-      console.error('❌ Error unflagging job:', error);
     }
   };
 
@@ -307,19 +278,14 @@ const JobCollectorDashboard: React.FC = () => {
       // Find the current job to get its current status
       const currentJob = addedJobs.find((job: Job) => job.id === jobId);
       if (!currentJob) {
-        console.error('❌ Job not found:', jobId);
         return;
       }
 
       // Determine new status based on current isActive state
       const newStatus = currentJob.isActive === false ? 'active' : 'inactive';
-      
-      console.log(`🔄 Toggling job status: ${jobId} from ${currentJob.isActive ? 'active' : 'inactive'} to ${newStatus}`);
-      
+
       await dispatch(updateJobCollectorJobStatus({ jobId, status: newStatus })).unwrap();
-      console.log('✅ Job status updated successfully');
     } catch (error) {
-      console.error('❌ Error updating job status:', error);
     }
   };
 
@@ -346,7 +312,6 @@ const JobCollectorDashboard: React.FC = () => {
     }
   };
 
-
   // Get visible banners (not dismissed)
   const visibleBanners = userBanners.filter(banner => !dismissedBanners.has(banner._id));
 
@@ -363,10 +328,8 @@ const JobCollectorDashboard: React.FC = () => {
         setUserBanners(banners || []);
       }
     } catch (error) {
-      console.error('Error dismissing banner:', error);
     }
   };
-
 
   return (
     <Box sx={{ p: { xs: 2, sm: 3 } }}>
@@ -463,7 +426,6 @@ const JobCollectorDashboard: React.FC = () => {
           </Box>
         </Modal>
       )}
-
 
         {/* Header */}
         <Box sx={{ mb: { xs: 3, sm: 4 } }}>
@@ -759,7 +721,6 @@ const JobCollectorDashboard: React.FC = () => {
               variant="outlined"
               startIcon={<RefreshCw size={16} />}
               onClick={() => {
-                console.log('🔄 Refreshing all jobs...');
                 dispatch(fetchJobCollectorJobs({ 
                   userId: 'all',
                   options: { limit: 100, skip: 0 }
@@ -797,7 +758,6 @@ const JobCollectorDashboard: React.FC = () => {
           >
             View and manage all the jobs you've added to your collection.
           </Typography>
-
 
           {/* Filters */}
           <Box sx={{ 
@@ -924,12 +884,7 @@ const JobCollectorDashboard: React.FC = () => {
             // Search filter
             if (searchQuery) {
               const query = searchQuery.toLowerCase();
-              console.log('🔍 Search Debug:', {
-                searchQuery: searchQuery,
-                query: query,
-                totalJobs: filteredJobs.length,
-                sampleJobIds: filteredJobs.slice(0, 3).map((job: Job) => job.id)
-              });
+
               filteredJobs = filteredJobs.filter((job: Job) => {
                 const idMatch = job.id.toLowerCase().includes(query);
                 const companyMatch = job.companyName.toLowerCase().includes(query);
@@ -941,30 +896,15 @@ const JobCollectorDashboard: React.FC = () => {
                 
                 // Debug specific job ID matching
                 if (query.includes('job') || query.includes('9mmu3oe2')) {
-                  console.log('🔍 Detailed match check for job:', {
-                    jobId: job.id,
-                    query: query,
-                    idMatch: idMatch,
-                    jobIdLower: job.id.toLowerCase(),
-                    queryLower: query,
-                    companyMatch: companyMatch,
-                    titleMatch: titleMatch,
-                    categoryMatch: categoryMatch,
-                    descriptionMatch: descriptionMatch,
-                    finalMatch: matches
-                  });
+
                 }
                 
                 if (idMatch) {
-                  console.log('✅ Job ID match found:', job.id, 'for query:', query);
                 }
                 
                 return matches;
               });
-              console.log('🔍 Search Results:', {
-                filteredCount: filteredJobs.length,
-                matchedJobIds: filteredJobs.map((job: Job) => job.id)
-              });
+
             }
             
             // Created by filter (using job_creation_type)

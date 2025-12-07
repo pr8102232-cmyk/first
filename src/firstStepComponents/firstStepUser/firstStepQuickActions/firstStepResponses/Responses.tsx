@@ -101,7 +101,6 @@ const Responses: React.FC<{ open: boolean; onClose: () => void }> = ({ open, onC
     }
   };
 
-
   // Fetch responses from backend
   useEffect(() => {
     const fetchResponses = async () => {
@@ -144,7 +143,6 @@ const Responses: React.FC<{ open: boolean; onClose: () => void }> = ({ open, onC
           setResponses([]);
         }
       } catch (error: any) {
-        console.error('Error fetching responses:', error);
         setError(error.message || 'Failed to load responses');
         setResponses([]);
       } finally {
@@ -537,5 +535,4 @@ const Responses: React.FC<{ open: boolean; onClose: () => void }> = ({ open, onC
 };
 
 export default Responses;
-
 

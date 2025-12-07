@@ -9,12 +9,12 @@ export default defineConfig({
     devSourcemap: false,
   },
   build: {
-    outDir: 'public',  // Changed to output build files to public directory
+    outDir: 'dist',  // Standard output directory for build files
     sourcemap: false,  // Disable source maps in production to hide source code
     minify: 'esbuild', // Minify code for production
-    // Ensure PNG and other image formats are included in build
-    assetsInclude: ['**/*.png', '**/*.jpg', '**/*.jpeg', '**/*.gif', '**/*.svg', '**/*.webp'],
   },
+  // Ensure PNG and other image formats are included in build
+  assetsInclude: ['**/*.png', '**/*.jpg', '**/*.jpeg', '**/*.gif', '**/*.svg', '**/*.webp'],
   // Public directory assets are served as-is
   publicDir: 'public',
   optimizeDeps: {

@@ -211,30 +211,14 @@ const ApplyJobsPage: React.FC = () => {
   // Wait for backendUser to be loaded so we can get the Application Incharge user ID
   useEffect(() => {
     if (backendUser?.id || backendUser?.user_id) {
-      console.log('🔄 ApplyJobsPage: User loaded, fetching candidates');
-      console.log('🔄 ApplyJobsPage: Current user ID:', backendUser?.user_id || backendUser?.id);
       dispatch(fetchApplicationInchargeUsers({ limit: 100, skip: 0, roleFilter: 'user' }));
     } else {
-      console.log('⏳ ApplyJobsPage: Waiting for user to load before fetching candidates...');
     }
   }, [dispatch, backendUser?.id, backendUser?.user_id]);
 
   // Suppress react-quill's findDOMNode deprecation warning
   useEffect(() => {
-    const originalError = console.error;
-    console.error = (...args: any[]) => {
-      if (
-        typeof args[0] === 'string' &&
-        args[0].includes('findDOMNode is deprecated')
-      ) {
-        return; // Suppress findDOMNode warnings from react-quill
-      }
-      originalError.apply(console, args);
-    };
-
-    return () => {
-      console.error = originalError;
-    };
+    // Warning suppression removed per user request
   }, []);
 
   const fetchAllJobs = async () => {
@@ -562,7 +546,6 @@ const ApplyJobsPage: React.FC = () => {
       showNotification('Job description copied to clipboard!', 'success');
       setTimeout(() => setIsCopied(false), 2000);
     } catch (error) {
-      console.error('Failed to copy:', error);
       showNotification('Failed to copy job description', 'error');
     }
   };
@@ -585,7 +568,6 @@ const ApplyJobsPage: React.FC = () => {
         });
       }, 2000);
     } catch (error) {
-      console.error('Failed to copy job URL:', error);
       showNotification('Failed to copy job URL', 'error');
     }
   };
@@ -642,7 +624,6 @@ const ApplyJobsPage: React.FC = () => {
         showNotification('No summary or experience found in resume', 'warning');
       }
     } catch (error) {
-      console.error('Failed to copy resume sections:', error);
       showNotification('Failed to copy resume sections', 'error');
     }
   };
@@ -715,7 +696,6 @@ const ApplyJobsPage: React.FC = () => {
       await navigator.clipboard.writeText(profileText);
       showNotification('Profile details copied to clipboard!', 'success');
     } catch (error) {
-      console.error('Failed to copy profile details:', error);
       showNotification('Failed to copy profile details', 'error');
     }
   };
@@ -756,7 +736,6 @@ const ApplyJobsPage: React.FC = () => {
       showNotification('Personal information and projects copied to clipboard!', 'success');
       setTimeout(() => setIsPersonalInfoAndProjectsCopied(false), 2000);
     } catch (error) {
-      console.error('Failed to copy:', error);
       showNotification('Failed to copy personal information and projects', 'error');
     }
   };
@@ -786,7 +765,6 @@ const ApplyJobsPage: React.FC = () => {
       setIsLoadingProfileData(true);
       try {
         const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
-        console.log('🔄 ApplyJobsPage: Fetching personal profile for candidate:', selectedCandidateId);
         
         const response = await fetch(`${API_BASE_URL}/firstStep/personal-profile/get`, {
           method: 'POST',
@@ -801,7 +779,6 @@ const ApplyJobsPage: React.FC = () => {
           const profile = result.profile;
           
           if (profile) {
-            console.log('✅ ApplyJobsPage: Fetched personal profile:', profile);
             // Map Personal_profile fields to manualInputs
             setManualInputs({
               name: profile.fullName || initialInputs.name,
@@ -814,15 +791,12 @@ const ApplyJobsPage: React.FC = () => {
               projects: profile.personalProjects || initialInputs.projects // Personal Projects from Personal_profile
             });
           } else {
-            console.log('ℹ️ ApplyJobsPage: No personal profile found, using candidate data');
             setManualInputs(initialInputs);
           }
         } else {
-          console.warn('⚠️ ApplyJobsPage: Failed to fetch personal profile, using candidate data');
           setManualInputs(initialInputs);
         }
       } catch (error) {
-        console.error('❌ ApplyJobsPage: Error fetching personal profile:', error);
         setManualInputs(initialInputs);
       } finally {
         setIsLoadingProfileData(false);
@@ -1100,7 +1074,6 @@ const ApplyJobsPage: React.FC = () => {
       showNotification('Job description updated successfully!', 'success');
       
     } catch (error) {
-      console.error('Error updating job description:', error);
       showNotification('Failed to update job description', 'error');
     } finally {
       setIsSavingJobDescription(false);
@@ -1349,10 +1322,8 @@ const ApplyJobsPage: React.FC = () => {
       // If edited, parse HTML back to structured data and use React-PDF template
       let resumeData;
       if (generatedResume.output?.isCustom && generatedResume.output?.htmlContent) {
-        console.log('Downloading edited resume - parsing HTML to structured data for React-PDF template...');
         // Parse the edited HTML back to structured format
         const parsedData = parseHTMLToStructured(generatedResume.output.htmlContent);
-        console.log('Parsed data from HTML:', parsedData);
         
         // Extract candidate name from HTML if available
         const parser = new DOMParser();
@@ -1367,16 +1338,7 @@ const ApplyJobsPage: React.FC = () => {
         const hasParsedProjects = parsedData.projects && Array.isArray(parsedData.projects) && parsedData.projects.length > 0;
         const hasParsedSkills = parsedData.technicalSkills && Object.keys(parsedData.technicalSkills).length > 0;
         const hasParsedContact = parsedData.contactInfo && Object.keys(parsedData.contactInfo).length > 0;
-        
-        console.log('Parsing results:', {
-          hasParsedSummary,
-          hasParsedEducation,
-          hasParsedExperience,
-          hasParsedProjects,
-          hasParsedSkills,
-          hasParsedContact
-        });
-        
+
         // Merge parsed data with original - use parsed data if it has content, otherwise keep original
         // This ensures user edits are reflected while preserving data that wasn't in HTML
         const mergedOutput = {
@@ -1413,19 +1375,15 @@ const ApplyJobsPage: React.FC = () => {
           htmlContent: generatedResume.output.htmlContent,
           isCustom: true
         };
-        
-        console.log('Merged output for PDF:', mergedOutput);
-        
+
         // Create updated resume object with merged output
         const updatedResume = {
           ...generatedResume,
           output: mergedOutput
         };
         resumeData = transformResumeDataForPDF(updatedResume, extractedName);
-        console.log('Final resume data for PDF:', resumeData);
       } else {
         // Use original structured data with React-PDF template
-        console.log('Downloading resume using ProfessionalResumeTemplate...');
         resumeData = transformResumeDataForPDF(generatedResume, candidateName);
       }
       
@@ -1434,7 +1392,6 @@ const ApplyJobsPage: React.FC = () => {
       
       showNotification('Professional resume downloaded successfully!');
     } catch (error) {
-      console.error('PDF generation error:', error);
       showNotification('Failed to download resume as PDF. Please try again.', 'error');
     }
   };
@@ -2400,9 +2357,7 @@ const ApplyJobsPage: React.FC = () => {
         result.additionalInfo.interests = result.additionalInfo.interests.filter((i: string) => i && i.trim());
       }
     }
-    
-    console.log('✅ Parsed and validated resume data structure:', result);
-    
+
     return result;
   };
 
@@ -3058,7 +3013,6 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
       showNotification(error.message || 'Failed to regenerate resume. Please try again.', 'error');
     }
   };
-  
 
   return (
     <Box sx={{ p: { xs: 2, sm: 3, md: 4 }, background: '#f8fafc', minHeight: 'calc(100vh - 80px)' }}>
@@ -3120,7 +3074,6 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
                 onChange={(e) => handleCandidateChange(e.target.value as string)}
                 onOpen={() => {
                   // Auto-refresh candidates when dropdown opens
-                  console.log('🔄 Dropdown opened - refreshing candidates...');
                   dispatch(fetchApplicationInchargeUsers({ limit: 100, skip: 0, roleFilter: 'user' }));
                 }}
                 disabled={isLoadingCandidates}
@@ -5968,7 +5921,6 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
             onClick={() => {
               if (generatedResume && editorContent) {
                 try {
-                  console.log('Saving HTML edited content...');
                   
                   // Keep original structured data and mark as custom with HTML content
                   const originalOutput = generatedResume.output;
@@ -5988,13 +5940,11 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
                     }
                   };
                   
-                  console.log('Updated resume with HTML content');
                   setGeneratedResume(updatedResume);
                   
               showNotification('Resume changes saved successfully! Your edits will appear exactly in the PDF.');
               setIsEditorOpen(false);
                 } catch (error) {
-                  console.error('Error saving HTML:', error);
                   showNotification('Error saving changes. Please try again.', 'error');
                 }
               } else {

@@ -45,7 +45,6 @@ export const uploadUserAttachment = async (
     const result = await response.json();
     return result.attachment;
   } catch (error: any) {
-    console.error('Error uploading user attachment:', error);
     throw error;
   }
 };
@@ -73,7 +72,6 @@ export const getUserAttachments = async (userId: string): Promise<UserAttachment
       additionalDocuments: []
     };
   } catch (error: any) {
-    console.error('Error fetching user attachments:', error);
     throw error;
   }
 };
@@ -105,7 +103,6 @@ export const updateUserAttachments = async (
     const result = await response.json();
     return result.attachments;
   } catch (error: any) {
-    console.error('Error updating user attachments:', error);
     throw error;
   }
 };
@@ -148,8 +145,6 @@ export const downloadUserAttachment = async (userId: string, attachmentType: str
     document.body.removeChild(link);
     window.URL.revokeObjectURL(url);
   } catch (error: any) {
-    console.error('Error downloading user attachment:', error);
     throw error;
   }
 };
-

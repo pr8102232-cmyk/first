@@ -45,7 +45,6 @@ export interface DeleteProfileRequest {
  */
 export const createProfile = async (data: CreateProfileRequest): Promise<any> => {
   try {
-    console.log('🔄 ProfileService: Creating profile:', data.profileType);
     
     const response = await fetch(`${API_BASE_URL}/firstStep/user/profile/create`, {
       method: 'POST',
@@ -61,10 +60,8 @@ export const createProfile = async (data: CreateProfileRequest): Promise<any> =>
     }
 
     const result = await response.json();
-    console.log('✅ ProfileService: Profile created successfully');
     return result;
   } catch (error: any) {
-    console.error('❌ ProfileService: Error creating profile:', error);
     throw error;
   }
 };
@@ -74,7 +71,6 @@ export const createProfile = async (data: CreateProfileRequest): Promise<any> =>
  */
 export const getProfiles = async (user_id: string): Promise<ProfileData[]> => {
   try {
-    console.log('🔄 ProfileService: Fetching profiles for user:', user_id);
     
     const response = await fetch(`${API_BASE_URL}/firstStep/user/profile/list?user_id=${user_id}`, {
       method: 'GET',
@@ -89,10 +85,8 @@ export const getProfiles = async (user_id: string): Promise<ProfileData[]> => {
     }
 
     const result = await response.json();
-    console.log('✅ ProfileService: Fetched profiles:', result.profiles?.length || 0);
     return result.profiles || [];
   } catch (error: any) {
-    console.error('❌ ProfileService: Error fetching profiles:', error);
     throw error;
   }
 };
@@ -102,7 +96,6 @@ export const getProfiles = async (user_id: string): Promise<ProfileData[]> => {
  */
 export const getProfileById = async (user_id: string, profile_id: string): Promise<ProfileData> => {
   try {
-    console.log('🔄 ProfileService: Fetching profile:', profile_id);
     
     const response = await fetch(`${API_BASE_URL}/firstStep/user/profile/get?user_id=${user_id}&profile_id=${profile_id}`, {
       method: 'GET',
@@ -117,10 +110,8 @@ export const getProfileById = async (user_id: string, profile_id: string): Promi
     }
 
     const result = await response.json();
-    console.log('✅ ProfileService: Profile fetched successfully');
     return result.profile;
   } catch (error: any) {
-    console.error('❌ ProfileService: Error fetching profile:', error);
     throw error;
   }
 };
@@ -130,7 +121,6 @@ export const getProfileById = async (user_id: string, profile_id: string): Promi
  */
 export const updateProfile = async (data: UpdateProfileRequest): Promise<any> => {
   try {
-    console.log('🔄 ProfileService: Updating profile:', data.profile_id);
     
     const response = await fetch(`${API_BASE_URL}/firstStep/user/profile/update`, {
       method: 'PUT',
@@ -146,10 +136,8 @@ export const updateProfile = async (data: UpdateProfileRequest): Promise<any> =>
     }
 
     const result = await response.json();
-    console.log('✅ ProfileService: Profile updated successfully');
     return result;
   } catch (error: any) {
-    console.error('❌ ProfileService: Error updating profile:', error);
     throw error;
   }
 };
@@ -159,7 +147,6 @@ export const updateProfile = async (data: UpdateProfileRequest): Promise<any> =>
  */
 export const deleteProfile = async (data: DeleteProfileRequest): Promise<any> => {
   try {
-    console.log('🔄 ProfileService: Deleting profile:', data.profile_id);
     
     const response = await fetch(`${API_BASE_URL}/firstStep/user/profile/delete`, {
       method: 'DELETE',
@@ -175,11 +162,8 @@ export const deleteProfile = async (data: DeleteProfileRequest): Promise<any> =>
     }
 
     const result = await response.json();
-    console.log('✅ ProfileService: Profile deleted successfully');
     return result;
   } catch (error: any) {
-    console.error('❌ ProfileService: Error deleting profile:', error);
     throw error;
   }
 };
-

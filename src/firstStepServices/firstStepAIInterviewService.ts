@@ -58,7 +58,6 @@ export const getInitialQuestion = async (
       tokenUsage: response.data.tokenUsage
     };
   } catch (error) {
-    console.error('Error getting initial question:', error);
     throw new Error('Failed to get initial interview question. Please try again.');
   }
 };
@@ -83,7 +82,6 @@ export const getFollowUpQuestion = async (
       tokenUsage: response.data.tokenUsage
     };
   } catch (error) {
-    console.error('Error getting follow-up question:', error);
     throw new Error('Failed to get follow-up question. Please try again.');
   }
 };
@@ -159,8 +157,7 @@ export const extractTextFromPDF = async (file: File): Promise<string> => {
   const fileExtension = file.name.split('.').pop()?.toLowerCase();
   
   try {
-    console.log(`📄 Extracting text from ${fileExtension?.toUpperCase()} file...`);
-    
+
     switch (fileExtension) {
       case 'pdf':
         return await extractPDFText(file);
@@ -179,7 +176,6 @@ export const extractTextFromPDF = async (file: File): Promise<string> => {
         throw new Error(`Unsupported file type: ${fileExtension}. Supported types: PDF, DOC, DOCX, TXT, SDE`);
     }
   } catch (error: any) {
-    console.error(`❌ Error extracting text from ${fileExtension}:`, error);
     throw new Error(`Failed to extract text from ${fileExtension?.toUpperCase()} file: ${error.message}`);
   }
 };
@@ -246,13 +242,11 @@ export class SpeechToTextService {
 
     // Handle when recognition ends (important for capturing final transcript)
     this.recognition.onend = () => {
-      console.log('Speech recognition ended');
       this.isListening = false;
       onEnd?.();
     };
 
     this.recognition.onerror = (event: any) => {
-      console.error('Speech recognition error:', event.error);
       onError?.(event.error);
       this.isListening = false;
     };
@@ -326,11 +320,10 @@ export class TextToSpeechService {
     this.utterance.onerror = (event) => {
       // 'interrupted' is normal when user navigates or stops speech
       if (event.error !== 'interrupted') {
-        console.error('Speech synthesis error:', event.error);
         options?.onError?.(event);
       } else {
         // Just log as info, not an error
-        console.log('Speech interrupted (normal behavior)');
+
       }
     };
 
@@ -364,4 +357,3 @@ export class TextToSpeechService {
     return this.synthesis?.speaking || false;
   }
 }
-

@@ -240,7 +240,6 @@ const BlobShape = styled(Box)(({  }) => ({
   },
 }));
 
-
 interface InterviewPrepTileProps {
   title: string;
   description: string;

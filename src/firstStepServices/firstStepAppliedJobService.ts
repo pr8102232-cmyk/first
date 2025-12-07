@@ -16,7 +16,6 @@ export class FirstStepUserDashboardService {
    */
   static async getAppliedJobsForUserDashboard(user_Id: string, appliedAt: string) {
     try {
-      console.log('🔄 FirstStepUserDashboardService: Fetching applied jobs for user dashboard:', { user_Id, appliedAt });
       
       const response = await fetch(`${this.API_BASE_URL}/firstStep/user/dashboard/appliedJobs`, {
         method: 'POST',
@@ -35,11 +34,9 @@ export class FirstStepUserDashboardService {
       }
 
       const data = await response.json();
-      console.log('✅ FirstStepUserDashboardService: Applied jobs retrieved successfully:', data);
       
       return data;
     } catch (error) {
-      console.error('❌ FirstStepUserDashboardService: Error fetching applied jobs:', error);
       throw error;
     }
   }
@@ -53,10 +50,8 @@ export class FirstStepUserDashboardService {
    */
   static async getJobDetailsByIds(job_ids: string[]) {
     try {
-      console.log('🔄 FirstStepUserDashboardService: Fetching job details for IDs:', job_ids);
       
       if (!job_ids || job_ids.length === 0) {
-        console.log('ℹ️ No job IDs provided, returning empty result');
         return {
           success: true,
           jobs: [],
@@ -80,11 +75,9 @@ export class FirstStepUserDashboardService {
       }
 
       const data = await response.json();
-      console.log('✅ FirstStepUserDashboardService: Job details retrieved successfully:', data);
       
       return data;
     } catch (error) {
-      console.error('❌ FirstStepUserDashboardService: Error fetching job details:', error);
       throw error;
     }
   }
@@ -99,7 +92,6 @@ export class FirstStepUserDashboardService {
    */
   static async getAppliedJobsWithDetails(user_Id: string, appliedAt: string) {
     try {
-      console.log('🔄 FirstStepUserDashboardService: Fetching applied jobs with details:', { user_Id, appliedAt });
       
       // Step 1: Get applied jobs (job_ids where isDashboard=true)
       const appliedJobsResponse = await this.getAppliedJobsForUserDashboard(user_Id, appliedAt);
@@ -108,7 +100,6 @@ export class FirstStepUserDashboardService {
       const jobIds = appliedJobsResponse.jobIds || [];
       
       if (jobIds.length === 0) {
-        console.log('ℹ️ No job IDs found for user dashboard');
         return {
           success: true,
           appliedJobs: [],
@@ -127,7 +118,6 @@ export class FirstStepUserDashboardService {
         const jobDetail = jobs.find((job: any) => job.jobId === appliedJob.job_id);
         
         if (!jobDetail) {
-          console.warn(`⚠️ Job details not found for job ID: ${appliedJob.job_id}`);
           return null;
         }
         
@@ -143,9 +133,7 @@ export class FirstStepUserDashboardService {
           category: jobDetail.jobCategory
         };
       }).filter((job: any) => job !== null);
-      
-      console.log('✅ FirstStepUserDashboardService: Applied jobs with details retrieved successfully:', jobsWithApplicationData);
-      
+
       return {
         success: true,
         appliedJobs: appliedJobs,
@@ -153,7 +141,6 @@ export class FirstStepUserDashboardService {
         count: jobsWithApplicationData.length
       };
     } catch (error) {
-      console.error('❌ FirstStepUserDashboardService: Error fetching applied jobs with details:', error);
       throw error;
     }
   }
@@ -195,7 +182,6 @@ export class FirstStepUserDashboardService {
    */
   static async getDashboardStats(userId: string) {
     try {
-      console.log('🔄 FirstStepUserDashboardService: Fetching dashboard stats for user:', userId);
       
       const response = await fetch(`${this.API_BASE_URL}/firstStep/user/dashboard/stats?userId=${userId}`, {
         method: 'GET',
@@ -210,11 +196,9 @@ export class FirstStepUserDashboardService {
       }
 
       const data = await response.json();
-      console.log('✅ FirstStepUserDashboardService: Dashboard stats retrieved successfully:', data);
       
       return data;
     } catch (error) {
-      console.error('❌ FirstStepUserDashboardService: Error fetching dashboard stats:', error);
       throw error;
     }
   }
@@ -228,7 +212,6 @@ export class FirstStepUserDashboardService {
    */
   static async updateJobDescription(jobId: string, jobDescription: string) {
     try {
-      console.log('🔄 FirstStepUserDashboardService: Updating job description:', { jobId });
       
       const response = await fetch(`${this.API_BASE_URL}/api/jobs/updateDescription`, {
         method: 'PUT',
@@ -247,15 +230,12 @@ export class FirstStepUserDashboardService {
       }
 
       const data = await response.json();
-      console.log('✅ FirstStepUserDashboardService: Job description updated successfully:', data);
       
       return data;
     } catch (error) {
-      console.error('❌ FirstStepUserDashboardService: Error updating job description:', error);
       throw error;
     }
   }
 }
 
 export default FirstStepUserDashboardService;
-

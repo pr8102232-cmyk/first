@@ -134,7 +134,6 @@ const ApplicationInchargeProfile: React.FC = () => {
   
   // Reusable function to fetch users
   const handleFetchUsers = () => {
-    console.log('🔄 ApplicationInchargeProfile: Fetching users');
     dispatch(fetchApplicationInchargeUsers({ limit: 100, skip: 0, roleFilter: 'user' }));
   };
 
@@ -142,11 +141,8 @@ const ApplicationInchargeProfile: React.FC = () => {
   // Wait for backendUser to be loaded so we can get the Application Incharge user ID
   useEffect(() => {
     if (backendUser?.id || backendUser?.user_id) {
-      console.log('🔄 ApplicationInchargeProfile: User loaded, fetching candidates');
-      console.log('🔄 ApplicationInchargeProfile: Current user ID:', backendUser?.user_id || backendUser?.id);
       handleFetchUsers();
     } else {
-      console.log('⏳ ApplicationInchargeProfile: Waiting for user to load before fetching candidates...');
     }
   }, [dispatch, backendUser?.id, backendUser?.user_id]);
 
@@ -154,14 +150,12 @@ const ApplicationInchargeProfile: React.FC = () => {
   useEffect(() => {
     if (preSelectedCandidateId && users.length > 0) {
       setSelectedCandidateId(preSelectedCandidateId);
-      console.log('Pre-selected candidate:', preSelectedCandidateId);
     }
   }, [preSelectedCandidateId, users]);
   
   // Fetch profiles when candidate changes
   useEffect(() => {
     if (selectedCandidateId) {
-      console.log('🔄 Fetching profiles for candidate:', selectedCandidateId);
       dispatch(fetchProfiles(selectedCandidateId));
     }
   }, [selectedCandidateId, dispatch]);
@@ -198,7 +192,6 @@ const ApplicationInchargeProfile: React.FC = () => {
   
   const handleCandidateChange = (candidateId: string | '') => {
     setSelectedCandidateId(candidateId);
-    console.log('Candidate selected:', candidateId);
     resetForm();
   };
   
@@ -225,7 +218,6 @@ const ApplicationInchargeProfile: React.FC = () => {
       setProfileToDelete(null);
       resetForm();
     } catch (err: any) {
-      console.error('Error deleting profile:', err);
       showNotification(err.message || 'Failed to delete profile', 'error');
     }
   };
@@ -298,7 +290,6 @@ const ApplicationInchargeProfile: React.FC = () => {
       dispatch(fetchProfiles(selectedCandidateId));
       resetForm();
     } catch (err: any) {
-      console.error('Error saving profile:', err);
       showNotification(err.message || 'Failed to save profile', 'error');
     } finally {
       setIsSaving(false);
@@ -420,7 +411,6 @@ const ApplicationInchargeProfile: React.FC = () => {
             onChange={(e) => handleCandidateChange(e.target.value as string)}
             onOpen={() => {
               // Auto-refresh users when dropdown opens
-              console.log('🔄 Dropdown opened - refreshing users...');
               handleFetchUsers();
             }}
             disabled={isLoadingUsers}

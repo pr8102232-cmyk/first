@@ -66,7 +66,6 @@ class FirstStepCodingPracticeService {
    */
   async generateProblem(config: GenerateProblemConfig): Promise<CodingProblem> {
     try {
-      console.log('Generating problem with config:', config);
       
       const response = await axios.post(`${API_BASE_URL}/api/code-practice/generate`, config);
       
@@ -76,7 +75,6 @@ class FirstStepCodingPracticeService {
         throw new Error(response.data.message || 'Failed to generate problem');
       }
     } catch (error: any) {
-      console.error('Failed to generate problem:', error);
       const message = error.response?.data?.message || error.message || 'Failed to generate problem';
       throw new Error(message);
     }
@@ -87,7 +85,6 @@ class FirstStepCodingPracticeService {
    */
   async executeCode(request: ExecuteCodeRequest): Promise<TestResult[]> {
     try {
-      console.log('Executing code:', { language: request.language, testCases: request.testCases.length });
       
       const response = await axios.post(`${API_BASE_URL}/api/code-practice/execute`, request);
       
@@ -97,7 +94,6 @@ class FirstStepCodingPracticeService {
         throw new Error(response.data.message || 'Failed to execute code');
       }
     } catch (error: any) {
-      console.error('Failed to execute code:', error);
       const message = error.response?.data?.message || error.message || 'Failed to execute code';
       throw new Error(message);
     }
@@ -108,7 +104,6 @@ class FirstStepCodingPracticeService {
    */
   async submitSolution(request: SubmitSolutionRequest): Promise<CodeSubmission> {
     try {
-      console.log('Submitting solution:', { problemId: request.problemId, language: request.language });
       
       const response = await axios.post(`${API_BASE_URL}/api/code-practice/submit`, request);
       
@@ -118,7 +113,6 @@ class FirstStepCodingPracticeService {
         throw new Error(response.data.message || 'Failed to submit solution');
       }
     } catch (error: any) {
-      console.error('Failed to submit solution:', error);
       const message = error.response?.data?.message || error.message || 'Failed to submit solution';
       throw new Error(message);
     }
@@ -140,7 +134,6 @@ class FirstStepCodingPracticeService {
         throw new Error(response.data.message || 'Failed to get history');
       }
     } catch (error: any) {
-      console.error('Failed to get history:', error);
       const message = error.response?.data?.message || error.message || 'Failed to get history';
       throw new Error(message);
     }
@@ -161,7 +154,6 @@ class FirstStepCodingPracticeService {
         throw new Error(response.data.message || 'Failed to get statistics');
       }
     } catch (error: any) {
-      console.error('Failed to get statistics:', error);
       const message = error.response?.data?.message || error.message || 'Failed to get statistics';
       throw new Error(message);
     }
@@ -182,7 +174,6 @@ class FirstStepCodingPracticeService {
         throw new Error(response.data.message || 'Failed to get problem');
       }
     } catch (error: any) {
-      console.error('Failed to get problem:', error);
       const message = error.response?.data?.message || error.message || 'Failed to get problem';
       throw new Error(message);
     }
@@ -190,5 +181,4 @@ class FirstStepCodingPracticeService {
 }
 
 export default new FirstStepCodingPracticeService();
-
 

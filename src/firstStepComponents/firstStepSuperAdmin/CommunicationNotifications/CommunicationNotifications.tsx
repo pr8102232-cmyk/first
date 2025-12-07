@@ -92,8 +92,6 @@ const StyledCard = styled(Card)(({ theme }) => ({
   },
 }));
 
-
-
 const CommunicationNotifications: React.FC = () => {
   const theme = useTheme();
   const backendUser = useSelector((state: any) => state.userInformation?.user);
@@ -218,7 +216,6 @@ const CommunicationNotifications: React.FC = () => {
           }
         }
       } catch (error) {
-        console.error('Error fetching banners:', error);
       } finally {
         setLoadingBanners(false);
       }
@@ -232,24 +229,20 @@ const CommunicationNotifications: React.FC = () => {
     const fetchNotifications = async () => {
       const superAdminUserId = backendUser?.user_id || backendUser?.sub;
       if (!superAdminUserId) {
-        console.warn('Super Admin user ID not found, skipping notification fetch');
         return;
       }
 
       try {
         setLoadingNotifications(true);
-        console.log('🔄 CommunicationNotifications: Fetching notifications created by:', superAdminUserId);
         
         const result = await getNotificationsByCreator(superAdminUserId, 200, 0);
         
         if (result.notifications) {
           // Group notifications by title/type to show as single entries
           const groupedNotifications = groupNotificationsByTitle(result.notifications);
-          console.log('✅ CommunicationNotifications: Fetched and grouped notifications:', groupedNotifications.length);
           setNotifications(groupedNotifications);
         }
       } catch (error) {
-        console.error('❌ CommunicationNotifications: Error fetching notifications:', error);
         setNotifications([]);
       } finally {
         setLoadingNotifications(false);
@@ -264,19 +257,15 @@ const CommunicationNotifications: React.FC = () => {
     const fetchOverduePayments = async () => {
       try {
         setLoadingOverdueUsers(true);
-        console.log('🔄 CommunicationNotifications: Fetching overdue payments from API...');
         
         const response = await FirstStepOverduePaymentsService.getOverduePayments();
         
         if (response.success && response.overdueUsers) {
-          console.log('✅ CommunicationNotifications: Fetched overdue users from API:', response.overdueUsers.length);
           setOverdueUsers(response.overdueUsers);
         } else {
-          console.warn('⚠️ CommunicationNotifications: No overdue users found');
           setOverdueUsers([]);
         }
       } catch (error) {
-        console.error('❌ CommunicationNotifications: Error fetching overdue payments:', error);
         setOverdueUsers([]);
       } finally {
         setLoadingOverdueUsers(false);
@@ -334,7 +323,6 @@ const CommunicationNotifications: React.FC = () => {
       if (bannerForm.target_audience === 'particular') {
         try {
           setLoadingUsers(true);
-          console.log('🔄 CommunicationNotifications: Fetching all users for banner dropdown...');
           
           // Fetch all users directly without role filter for Super Admin
           const response = await getAllUsers(1000, 0); // Fetch up to 1000 users, no role filter
@@ -342,11 +330,9 @@ const CommunicationNotifications: React.FC = () => {
           
           // Filter out all admin roles (Super Admin, Application Incharge, Job Collector)
           const regularUsers = filterOutAdminRoles(allUsers);
-          
-          console.log('✅ CommunicationNotifications: Fetched users for banner dropdown:', regularUsers.length, '(filtered out admin roles)');
+
           setAvailableUsers(regularUsers);
         } catch (error) {
-          console.error('❌ CommunicationNotifications: Error fetching users:', error);
         } finally {
           setLoadingUsers(false);
         }
@@ -369,7 +355,6 @@ const CommunicationNotifications: React.FC = () => {
       if (notificationForm.targetUsers === 'particular') {
         try {
           setLoadingUsers(true);
-          console.log('🔄 CommunicationNotifications: Fetching all users for notification dropdown...');
           
           // Fetch all users directly without role filter for Super Admin
           const response = await getAllUsers(1000, 0); // Fetch up to 1000 users, no role filter
@@ -377,11 +362,9 @@ const CommunicationNotifications: React.FC = () => {
           
           // Filter out all admin roles (Super Admin, Application Incharge, Job Collector)
           const regularUsers = filterOutAdminRoles(allUsers);
-          
-          console.log('✅ CommunicationNotifications: Fetched users for notification dropdown:', regularUsers.length, '(filtered out admin roles)');
+
           setAvailableUsers(regularUsers);
         } catch (error) {
-          console.error('❌ CommunicationNotifications: Error fetching users:', error);
         } finally {
           setLoadingUsers(false);
         }
@@ -397,7 +380,6 @@ const CommunicationNotifications: React.FC = () => {
       if (isBannerManagementModalOpen && userInfoMap.size === 0) {
         try {
           setLoadingUserInfo(true);
-          console.log('🔄 CommunicationNotifications: Fetching all users for banner management...');
           
           // Fetch all users
           const response = await getAllUsers(1000, 0);
@@ -406,7 +388,6 @@ const CommunicationNotifications: React.FC = () => {
           // Fetch subscription data for each user and create a map of user_id to user info
           const newUserInfoMap = new Map<string, { name: string; email: string; subscription_type: string }>();
           
-          console.log('🔄 CommunicationNotifications: Fetching subscription data for users...');
           await Promise.all(
             users.map(async (user: any) => {
               const userId = user.user_id || user.id;
@@ -426,7 +407,6 @@ const CommunicationNotifications: React.FC = () => {
                     subscription_type: subscriptionType
                   });
                 } catch (error) {
-                  console.warn(`⚠️ CommunicationNotifications: Failed to fetch subscription for user ${user.email}:`, error);
                   // If subscription fetch fails, still add user info with default subscription
                   newUserInfoMap.set(userId, {
                     name: user.name || user.email || 'Unknown',
@@ -438,10 +418,8 @@ const CommunicationNotifications: React.FC = () => {
             })
           );
           
-          console.log('✅ CommunicationNotifications: Fetched user info map with subscriptions:', newUserInfoMap.size, 'users');
           setUserInfoMap(newUserInfoMap);
         } catch (error) {
-          console.error('❌ CommunicationNotifications: Error fetching users for banner management:', error);
         } finally {
           setLoadingUserInfo(false);
         }
@@ -452,10 +430,6 @@ const CommunicationNotifications: React.FC = () => {
   }, [isBannerManagementModalOpen, userInfoMap.size]);
 
   // Debug logging
-  console.log('🎯 Communication & Notifications Rendered:', {
-    userName,
-    timestamp: new Date().toISOString()
-  });
 
   const handleCreateBanner = () => {
     setBannerForm({
@@ -614,7 +588,6 @@ const CommunicationNotifications: React.FC = () => {
         }, 2000);
       }
     } catch (error: any) {
-      console.error('Error submitting banner:', error);
       setBannerErrors({ submit: error.message || 'Failed to save banner' });
     } finally {
       setBannerLoading(false);
@@ -676,7 +649,6 @@ const CommunicationNotifications: React.FC = () => {
                 premiumUserIds.push(userId);
               }
             } catch (error) {
-              console.warn(`Failed to check subscription for user ${user.email}:`, error);
             }
           })
         );
@@ -712,7 +684,6 @@ const CommunicationNotifications: React.FC = () => {
                 activeUserIds.push(userId);
               }
             } catch (error) {
-              console.warn(`Failed to check subscription for user ${user.email}:`, error);
             }
           })
         );
@@ -732,7 +703,6 @@ const CommunicationNotifications: React.FC = () => {
       
       return [];
     } catch (error) {
-      console.error('Error getting target user IDs:', error);
       throw error;
     }
   };
@@ -779,7 +749,6 @@ const CommunicationNotifications: React.FC = () => {
 
       if (editingNotification) {
         // Update existing notification via backend API
-        console.log('Updating notification:', editingNotification);
         
         // Update all notifications in the group
         const updatePromises = (editingNotification.notificationIds || [editingNotification._id]).map((id: string) =>
@@ -792,7 +761,6 @@ const CommunicationNotifications: React.FC = () => {
               notificationType: notificationForm.type
             }
           }).catch((error) => {
-            console.error(`Failed to update notification ${id}:`, error);
             return null;
           })
         );
@@ -811,7 +779,6 @@ const CommunicationNotifications: React.FC = () => {
         setEditingNotification(null);
       } else {
         // Create new notification - create audit entries for each target user
-        console.log('Creating notification and sending to target users:', notificationForm);
         
         // Get target user IDs
         const targetUserIds = await getTargetUserIds(notificationForm.targetUsers, notificationForm.selectedUsers);
@@ -820,9 +787,7 @@ const CommunicationNotifications: React.FC = () => {
           setNotificationErrors({ submit: 'No target users found for the selected criteria' });
           return;
         }
-        
-        console.log(`📤 Creating ${targetUserIds.length} notification(s) for target users...`);
-        
+
         // Create audit entry for each target user
         const createPromises = targetUserIds.map((userId: string) =>
           createNotificationAuditEntry(
@@ -832,7 +797,6 @@ const CommunicationNotifications: React.FC = () => {
             superAdminUserId,
             notificationForm.title
           ).catch((error) => {
-            console.error(`Failed to create notification for user ${userId}:`, error);
             // Continue with other users even if one fails
             return null;
           })
@@ -841,9 +805,7 @@ const CommunicationNotifications: React.FC = () => {
         const results = await Promise.all(createPromises);
         const successCount = results.filter(r => r !== null).length;
         const failureCount = results.filter(r => r === null).length;
-        
-        console.log(`✅ Notification creation complete: ${successCount} successful, ${failureCount} failed`);
-        
+
         if (failureCount > 0 && successCount === 0) {
           setNotificationErrors({ submit: 'Failed to create notifications for all users' });
           return;
@@ -866,7 +828,6 @@ const CommunicationNotifications: React.FC = () => {
         handleCloseNotificationModal();
       }, 2000);
     } catch (error: any) {
-      console.error('Error submitting notification:', error);
       setNotificationErrors({ submit: error.message || 'Failed to create notifications' });
     } finally {
       setNotificationLoading(false);
@@ -918,7 +879,6 @@ const CommunicationNotifications: React.FC = () => {
       return;
     }
     
-    console.log('Sending email:', emailForm);
     // Here you would typically send the email via your backend
     
     // Show success message
@@ -972,7 +932,6 @@ const CommunicationNotifications: React.FC = () => {
         }
       }
     } catch (error) {
-      console.error('Error toggling banner:', error);
     }
   };
 
@@ -985,7 +944,6 @@ const CommunicationNotifications: React.FC = () => {
         setBanners(result.banners);
       }
     } catch (error) {
-      console.error('Error deleting banner:', error);
     }
   };
 
@@ -1016,14 +974,12 @@ const CommunicationNotifications: React.FC = () => {
     try {
       const notification = notifications.find(n => n._id === notificationToDelete);
       if (!notification) {
-        console.error('Notification not found');
         return;
       }
 
       // Delete all notification IDs in the group
       const deletePromises = (notification.notificationIds || [notification._id]).map((id: string) =>
         deleteNotification(id).catch((error) => {
-          console.error(`Failed to delete notification ${id}:`, error);
           return null;
         })
       );
@@ -1043,7 +999,6 @@ const CommunicationNotifications: React.FC = () => {
       setDeleteConfirmOpen(false);
       setNotificationToDelete(null);
     } catch (error) {
-      console.error('Error deleting notification:', error);
     }
   };
 
@@ -1410,7 +1365,6 @@ const CommunicationNotifications: React.FC = () => {
         </StyledCard>
       </Box>
 
-   
       {/* Payment Reminder Logic */}
       <StyledCard sx={{ p: { xs: 2, sm: 3, md: 4 }, mb: { xs: 3, sm: 4 } }}>
         <Typography
@@ -1630,7 +1584,6 @@ const CommunicationNotifications: React.FC = () => {
                             setUserPaymentsData(prev => ({ ...prev, [userId]: userData.payments }));
                           }
                         } catch (error) {
-                          console.error('Error fetching payments:', error);
                         } finally {
                           setLoadingPayments(prev => ({ ...prev, [userId]: false }));
                         }

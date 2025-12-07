@@ -7,37 +7,19 @@ import { FIRSTSTEP_ROUTER } from './firstStepComponents/firstStep/firstStepHelpe
 import './index.css';
 
 // App initialization
-console.log('Starting app...');
-console.log('Environment:', {
-  NODE_ENV: import.meta.env.NODE_ENV,
-  DEV: import.meta.env.DEV,
-  PROD: import.meta.env.PROD,
-  BASE_URL: import.meta.env.BASE_URL,
-  MODE: import.meta.env.MODE
-});
 
 // Check imports
-console.log(' Checking imports...');
-console.log(' React:', typeof React !== 'undefined');
-console.log(' createRoot:', typeof createRoot !== 'undefined');
-console.log(' RouterProvider:', typeof RouterProvider !== 'undefined');
-console.log(' Auth0Provider:', typeof Auth0Provider !== 'undefined');
-console.log(' FIRSTSTEP_ROUTER:', typeof FIRSTSTEP_ROUTER !== 'undefined');
 
 // Get root element
 const rootElement = document.getElementById('root');
-console.log(' Root element found:', !!rootElement);
 
 if (!rootElement) {
-  console.error(' main.tsx: Root element not found!');
   throw new Error('Root element not found');
 }
 
 // Router config
-console.log(' Router:', FIRSTSTEP_ROUTER);
 
 try {
-  console.log(' Creating React root...');
   const root = createRoot(rootElement);
   
   // Get Auth0 config from environment variables
@@ -50,17 +32,7 @@ try {
     throw new Error('Missing required Auth0 environment variables. Please check your .env-cmdrc.json file.');
   }
 
-  console.log(' Auth0 config:', {
-    domain: auth0Domain,
-    clientId: auth0ClientId,
-    redirectUri: auth0CallbackUrl,
-    audience: auth0Audience
-  });
-  
-  console.log(' Rendering app...');
-  
   // Show loading screen first
-  console.log(' Showing loading screen...');
   try {
     root.render(
       <Fade in={true} timeout={800}>
@@ -129,11 +101,9 @@ try {
         </Box>
       </Fade>
     );
-    console.log(' Loading screen rendered');
     
     // Render full app
     setTimeout(() => {
-      console.log(' Rendering full app...');
       root.render(
         <StrictMode>
           <Auth0Provider
@@ -146,7 +116,6 @@ try {
             useRefreshTokens={true}
             cacheLocation="localstorage"
             onRedirectCallback={(appState) => {
-              console.log(' Auth0: Redirect callback triggered', appState);
               // Clear any error state on successful redirect
               window.history.replaceState({}, document.title, window.location.pathname);
             }}
@@ -155,16 +124,12 @@ try {
           </Auth0Provider>
         </StrictMode>
       );
-      console.log(' Full app rendered');
     }, 100);
   } catch (renderError) {
-    console.error(' Render error:', renderError);
     throw renderError;
   }
   
-  console.log(' App rendered successfully!');
 } catch (error) {
-  console.error(' App init error:', error);
   
   // Show error in DOM
   if (rootElement) {

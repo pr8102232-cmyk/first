@@ -162,7 +162,6 @@ const QuickActions: React.FC = (props: any) => {
         setSubmissionsError(result.error || 'Failed to fetch submissions');
       }
     } catch (error) {
-      console.error('Error fetching submissions:', error);
       setSubmissionsError('Failed to load submissions');
     } finally {
       setSubmissionsLoading(false);
@@ -992,7 +991,6 @@ const QuickActions: React.FC = (props: any) => {
                               onClick={async () => {
                                 const result = await downloadSubmission(submission._id, submission.file_name);
                                 if (!result.success) {
-                                  console.error('Download failed:', result.error);
                                 }
                               }}
                               sx={{ color: theme.palette.secondary.main }}
@@ -1176,7 +1174,6 @@ const QuickActions: React.FC = (props: any) => {
               onClick={() => {
                 setShowUpgradeModal(false);
                 // Add navigation to upgrade page here
-                console.log('Navigate to upgrade page');
               }}
               sx={{
                 background: `linear-gradient(135deg, ${theme.palette.secondary.main}, ${theme.palette.secondary.dark})`,

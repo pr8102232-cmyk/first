@@ -148,7 +148,6 @@ const fetchResponses = async (userId: string): Promise<any[]> => {
     
     return [];
   } catch (error) {
-    console.error('Error fetching responses for recent activity:', error);
     // Return empty array on error (don't show dummy data on network errors)
     return [];
   }
@@ -163,7 +162,6 @@ export const getRecentActivity = async (
   limit: number = 10
 ): Promise<RecentActivity[]> => {
   try {
-    console.log('🔄 RecentActivityService: Fetching recent activity for user:', userId);
 
     // Fetch notifications and responses in parallel
     const [notificationsData, responses] = await Promise.all([
@@ -231,10 +229,8 @@ export const getRecentActivity = async (
     // Limit to requested number of items
     const limitedActivities = activities.slice(0, limit);
 
-    console.log('✅ RecentActivityService: Recent activity fetched:', limitedActivities.length, 'items');
     return limitedActivities;
   } catch (error) {
-    console.error('❌ RecentActivityService: Error fetching recent activity:', error);
     throw error;
   }
 };
@@ -254,4 +250,3 @@ export const getRecentActivity = async (
 //     refetchInterval: 60000, // Refetch every minute
 //   });
 // };
-

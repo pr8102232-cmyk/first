@@ -103,7 +103,6 @@ const ResumeAccess: React.FC = () => {
             setResumeData([]);
           }
         } catch (err) {
-          console.error('Error fetching resumes:', err);
           setResumeError('An unexpected error occurred');
           setResumeData([]);
         } finally {
@@ -174,7 +173,6 @@ const ResumeAccess: React.FC = () => {
         alert(`Download failed: ${result.error}`);
       }
     } catch (error) {
-      console.error('Download error:', error);
       alert(`Download: ${item.name}\nDescription: ${item.description || 'N/A'}\nUpload Date: ${item.uploadDate}`);
     }
   };

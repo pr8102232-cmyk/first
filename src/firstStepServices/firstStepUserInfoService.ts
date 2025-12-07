@@ -65,11 +65,9 @@ export const toDisplayRole = (auth0Role: string): string => {
  */
 export const updateUserRole = async (userId: string, displayRole: string): Promise<any> => {
   try {
-    console.log('🔄 UserInfoService: Updating role for user:', userId, 'to:', displayRole);
     
     // Convert display role to Auth0 role format
     const auth0Role = toAuth0Role(displayRole);
-    console.log('📤 UserInfoService: Converted to Auth0 role:', auth0Role);
     
     const response = await fetch(`${API_BASE_URL}/firstStep/user/updateRole`, {
       method: 'PATCH',
@@ -88,11 +86,9 @@ export const updateUserRole = async (userId: string, displayRole: string): Promi
     }
 
     const result = await response.json();
-    console.log('✅ UserInfoService: Role updated successfully:', result);
     
     return result;
   } catch (error: any) {
-    console.error('❌ UserInfoService: Error updating role:', error);
     throw error;
   }
 };
@@ -102,7 +98,6 @@ export const updateUserRole = async (userId: string, displayRole: string): Promi
  */
 export const updateUserInAuth0 = async (userId: string, updateData: any): Promise<any> => {
   try {
-    console.log('🔄 UserInfoService: Updating user in Auth0:', userId);
     
     // Convert role to Auth0 format if present
     const payload: any = { user_id: userId, ...updateData };
@@ -128,11 +123,9 @@ export const updateUserInAuth0 = async (userId: string, updateData: any): Promis
     }
 
     const result = await response.json();
-    console.log('✅ UserInfoService: User updated successfully:', result);
     
     return result;
   } catch (error: any) {
-    console.error('❌ UserInfoService: Error updating user:', error);
     throw error;
   }
 };
@@ -164,11 +157,7 @@ const getUserByIdFromAuth0 = async (userId: string) => {
   try {
     const url = `${API_BASE_URL}/firstStep/getUserInfoById`;
     const requestBody = { user_id: userId };
-    
-    console.log('🔗 API Endpoint:', url);
-    console.log('📦 Request Payload:', requestBody);
-    console.log('⏳ Making API call to fetch user...');
-    
+
     const data = await fetchWithErrorHandling(
       url,
       {
@@ -178,16 +167,11 @@ const getUserByIdFromAuth0 = async (userId: string) => {
       },
       'Failed to fetch user from Auth0'
     );
-    
-    console.log('📥 API Response received:', data);
-    console.log('🔄 Processing response data...');
-    
+
     const processedData = data.user || data;
-    console.log('✨ Processed user data:', processedData);
     
     return processedData;
   } catch (error) {
-    console.error('❌ Error fetching user from Auth0:', error);
     throw error;
   }
 };
@@ -197,7 +181,6 @@ const getUserByIdFromAuth0 = async (userId: string) => {
  */
 const getUserByEmailInternal = async (email: string) => {
   try {
-    console.log('🔄 UserInfoService: Fetching user by email:', email);
     
     const data = await fetchWithErrorHandling(
       `${API_BASE_URL}/firstStep/user/getByEmail`,
@@ -209,10 +192,8 @@ const getUserByEmailInternal = async (email: string) => {
       'Failed to fetch user'
     );
     
-    console.log('✅ UserInfoService: User fetched successfully:', data);
     return data;
   } catch (error) {
-    console.error('❌ UserInfoService: Error fetching user by email:', error);
     throw error;
   }
 };
@@ -220,8 +201,6 @@ const getUserByEmailInternal = async (email: string) => {
 // API Call function - Fetch from backend
 const APICALL = async () => {
   try {
-    console.log('🔄 FirstStepUserInfoService: Starting API call for user info');
-    console.log('📤 Current Auth User:', currentAuthUserInformation);
     
     const userId = currentAuthUserInformation?.sub || currentAuthUserInformation?.user_id;
     const userEmail = currentAuthUserInformation?.email;
@@ -235,20 +214,15 @@ const APICALL = async () => {
     // Try to fetch user data from backend by ID first, then by email
     try {
       if (userId) {
-        console.log('📤 Fetching user by ID:', userId);
         backendUserData = await getUserByIdFromAuth0(userId);
-        console.log('✅ User data fetched by ID:', backendUserData);
       }
       
       // If no data found by ID and we have email, try by email
       if (!backendUserData && userEmail) {
-        console.log('📤 Fetching user by email:', userEmail);
         const data = await getUserByEmailInternal(userEmail);
         backendUserData = data.user || data;
-        console.log('✅ User data fetched by email:', backendUserData);
       }
     } catch (backendError) {
-      console.warn('⚠️ Backend API call failed, using Auth0 data:', backendError);
     }
     
     // Extract db_user if present, otherwise use backendUserData directly
@@ -281,17 +255,14 @@ const APICALL = async () => {
       subscriptionData: null // Will be populated by TransformTheData
     };
     
-    console.log('✅ FirstJobUserInfoService: User info prepared:', userInfo);
     return userInfo;
   } catch (error) {
-    console.error('❌ FirstStepUserInfoService: Error in API call:', error);
     throw error;
   }
 };
 
 // Transform the data function (synchronous)
 const TransformTheData = (data: any) => {
-  console.log('🔄 FirstStepUserInfoService: Transforming user data:', data);
   
   // Return data without mock subscription data
   return {
@@ -334,23 +305,11 @@ export const useUserInfoWithRedux = (authUserInformation: any) => {
       const userRole = query.data.user_metadata?.role || query.data.auth0_data?.user_metadata?.role;
       if (userRole) {
         dispatch(setUserRole(userRole));
-        console.log('🎯 Role Set Immediately from Backend userinfobyid:', {
-          role: userRole,
-          isAdmin: userRole === 'Application_Incharge' || userRole === 'Super_Admin' || userRole === 'Super_Admin',
-          source: 'backend_userinfobyid',
-          timestamp: new Date().toISOString()
-        });
+
       }
       
       // Debug logging for backend user data
-      console.log('🔍 Backend User Data Set:', {
-        userData: query.data,
-        user_metadata: query.data.user_metadata,
-        auth0_data: query.data.auth0_data,
-        role: userRole,
-        isAdmin: userRole === 'Application_Incharge' || userRole === 'Super_Admin'
-      });
-      
+
       // Fetch subscription data using async thunk
       dispatch(fetchSubscriptionDataAsync(query.data.id));
     }
@@ -376,20 +335,15 @@ export const getAllUsers = async (
   applicationRepresentativeUserId?: string
 ) => {
   try {
-    console.log('🔄 UserInfoService: Fetching all users from backend', { limit, skip, roleFilter, applicationRepresentativeUserId });
     
     // Build URL with optional filters
     let url = `${API_BASE_URL}/firstStep/users?limit=${limit}&skip=${skip}`;
     if (roleFilter) {
       url += `&role=${roleFilter}`;
-      console.log('🔍 UserInfoService: Applying role filter:', roleFilter);
     }
     if (applicationRepresentativeUserId) {
       url += `&applicationRepresentativeUserId=${encodeURIComponent(applicationRepresentativeUserId)}`;
-      console.log('🔍 UserInfoService: Applying applicationRepresentativeUserId filter:', applicationRepresentativeUserId);
-      console.log('🔍 UserInfoService: Full URL:', url);
     } else {
-      console.log('ℹ️ UserInfoService: No applicationRepresentativeUserId provided, fetching all users with role filter');
     }
     
     const data = await fetchWithErrorHandling(
@@ -401,10 +355,8 @@ export const getAllUsers = async (
       'Failed to fetch users'
     );
     
-    console.log('✅ UserInfoService: Users fetched successfully:', data);
     return data;
   } catch (error) {
-    console.error('❌ UserInfoService: Error fetching users:', error);
     throw error;
   }
 };
@@ -414,7 +366,6 @@ export const getAllUsers = async (
  */
 export const getUserById = async (userId: string) => {
   try {
-    console.log('🔄 UserInfoService: Fetching user by ID:', userId);
     
     const data = await fetchWithErrorHandling(
       `${API_BASE_URL}/firstStep/user/getById`,
@@ -426,10 +377,8 @@ export const getUserById = async (userId: string) => {
       'Failed to fetch user'
     );
     
-    console.log('✅ UserInfoService: User fetched successfully:', data);
     return data;
   } catch (error) {
-    console.error('❌ UserInfoService: Error fetching user by ID:', error);
     throw error;
   }
 };
@@ -444,7 +393,6 @@ export const getUserByEmail = getUserByEmailInternal;
  */
 export const updateUserProfile = async (userId: string, profileData: any) => {
   try {
-    console.log('🔄 UserInfoService: Updating user profile:', userId);
     
     const data = await fetchWithErrorHandling(
       `${API_BASE_URL}/firstStep/user/updateProfile`,
@@ -459,10 +407,8 @@ export const updateUserProfile = async (userId: string, profileData: any) => {
       'Failed to update user profile'
     );
     
-    console.log('✅ UserInfoService: User profile updated successfully:', data);
     return data;
   } catch (error) {
-    console.error('❌ UserInfoService: Error updating user profile:', error);
     throw error;
   }
 };
@@ -475,7 +421,6 @@ export const assignApplicationRepresentative = async (
   representativeUserId: string
 ) => {
   try {
-    console.log('🔄 UserInfoService: Assigning Application Representative', { targetUserId, representativeUserId });
     const data = await fetchWithErrorHandling(
       `${API_BASE_URL}/firstStep/user/assignApplicationRepresentative`,
       {
@@ -488,10 +433,8 @@ export const assignApplicationRepresentative = async (
       },
       'Failed to assign Application Representative'
     );
-    console.log('✅ UserInfoService: Application Representative assigned successfully');
     return data;
   } catch (error) {
-    console.error('❌ UserInfoService: Error assigning Application Representative:', error);
     throw error;
   }
 };

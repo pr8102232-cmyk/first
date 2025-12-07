@@ -193,18 +193,16 @@ const AIVoiceInterview: React.FC = () => {
       
       // Try to extract text from the file
       try {
-        console.log(`📄 Processing ${file.name}...`);
         const text = await extractTextFromPDF(file);
         
         if (text && text.trim().length > 0) {
           setConfig(prev => ({ ...prev, resumeText: text }));
           setSnackbarOpen(true);
-          console.log(`✅ Successfully extracted ${text.length} characters from ${fileExtension?.toUpperCase()} file`);
+
         } else {
           setError(`No text extracted from ${fileExtension?.toUpperCase()} file. Please verify the file contains text or paste your resume manually.`);
         }
       } catch (error: any) {
-        console.error('❌ Error extracting text:', error);
         setError(`Failed to extract text from ${fileExtension?.toUpperCase()} file. ${error.message}. You can manually paste your resume text in the field below.`);
       }
     }
@@ -249,7 +247,6 @@ const AIVoiceInterview: React.FC = () => {
 
       // Log token usage if available
       if (response.tokenUsage) {
-        console.log('Token usage:', response.tokenUsage);
       }
 
       const newInterview: InterviewState = {
@@ -269,7 +266,6 @@ const AIVoiceInterview: React.FC = () => {
       speakQuestion(response.question);
 
     } catch (error: any) {
-      console.error('Error starting interview:', error);
       setError(error.message || 'Failed to start interview. Please check your n8n webhook configuration.');
       setIsLoadingQuestion(false);
     }
@@ -289,7 +285,6 @@ const AIVoiceInterview: React.FC = () => {
       onError: (error: any) => {
         // 'interrupted' is normal behavior, not an actual error
         if (error.error !== 'interrupted') {
-          console.error('TTS error:', error.error);
         }
         setIsSpeaking(false);
       }
@@ -312,28 +307,23 @@ const AIVoiceInterview: React.FC = () => {
     speechToTextRef.current.startListening(
       (transcript, isFinal) => {
         if (isFinal) {
-          console.log('✅ Final transcript received:', transcript);
           setFinalTranscript(prev => (prev + ' ' + transcript).trim());
           setCurrentTranscript('');
           interimTranscriptRef.current = '';
         } else {
-          console.log('📝 Interim transcript:', transcript);
           setCurrentTranscript(transcript);
           interimTranscriptRef.current = transcript;
         }
       },
       (error) => {
-        console.error('Speech recognition error:', error);
         setError('Speech recognition error. Please try again.');
         setIsListening(false);
         interimTranscriptRef.current = '';
       },
       () => {
         // onEnd callback - capture any remaining interim transcript as final
-        console.log('🛑 Speech recognition ended');
         const remainingText = interimTranscriptRef.current;
         if (remainingText) {
-          console.log('💾 Capturing final interim transcript:', remainingText);
           setFinalTranscript(prev => (prev + ' ' + remainingText).trim());
           setCurrentTranscript('');
           interimTranscriptRef.current = '';
@@ -346,7 +336,6 @@ const AIVoiceInterview: React.FC = () => {
   const stopListening = () => {
     if (!speechToTextRef.current) return;
     
-    console.log('Stopping speech recognition...');
     speechToTextRef.current.stopListening();
     // Don't set isListening here - let the onEnd callback handle it
   };
@@ -382,7 +371,6 @@ const AIVoiceInterview: React.FC = () => {
 
       // Log token usage if available
       if (response.tokenUsage) {
-        console.log('Token usage:', response.tokenUsage);
       }
 
       setInterview(prev => prev ? {
@@ -401,7 +389,6 @@ const AIVoiceInterview: React.FC = () => {
       speakQuestion(response.question);
 
     } catch (error: any) {
-      console.error('Error getting next question:', error);
       setError(error.message || 'Failed to get next question.');
       setIsLoadingQuestion(false);
     }

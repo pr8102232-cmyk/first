@@ -120,7 +120,7 @@ const URLSubmissionForm: React.FC<URLSubmissionFormProps> = ({ onClose, isModal 
     if (dayOfWeek === 0) {
       const tomorrow = new Date(today);
       tomorrow.setDate(today.getDate() + 1);
-      console.log('📅 Today is Sunday, setting default date to Monday:', tomorrow.toDateString());
+
       targetDate = tomorrow;
     }
     
@@ -195,7 +195,6 @@ const URLSubmissionForm: React.FC<URLSubmissionFormProps> = ({ onClose, isModal 
 
   // Helper function to handle job upload results
   const handleJobUploadResult = (result: any) => {
-    console.log('✅ Jobs uploaded successfully:', result);
     
     const newJobs = result.data?.newJobs || result.data?.newUrls || 0;
     const urlDuplicates = result.data?.urlDuplicates || result.data?.duplicateUrls || 0;
@@ -345,7 +344,6 @@ const URLSubmissionForm: React.FC<URLSubmissionFormProps> = ({ onClose, isModal 
                       return;
                     }
                   } catch (parseError) {
-                    console.error('Error parsing SSE data:', parseError);
                   }
                 }
               }
@@ -360,7 +358,6 @@ const URLSubmissionForm: React.FC<URLSubmissionFormProps> = ({ onClose, isModal 
       }
 
     } catch (error) {
-      console.error('❌ Failed to upload jobs:', error);
       
       dispatch(setURLSubmissionFormUploadProgress({
         progress: 0,
