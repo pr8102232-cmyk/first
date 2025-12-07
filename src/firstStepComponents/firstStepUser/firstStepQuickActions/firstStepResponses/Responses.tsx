@@ -230,7 +230,34 @@ const Responses: React.FC<{ open: boolean; onClose: () => void }> = ({ open, onC
         </IconButton>
       </DialogTitle>
 
-      <DialogContent sx={{ p: { xs: 1.5, sm: 3 }, position: 'relative', overflowY: 'auto' }}>
+      <DialogContent sx={{ 
+        p: { xs: 1.5, sm: 3 }, 
+        position: 'relative', 
+        overflowY: 'auto',
+        // Hide scrollbar but keep scrolling functionality
+        '&::-webkit-scrollbar': {
+          display: 'none !important',
+          width: '0 !important',
+          height: '0 !important',
+          background: 'transparent !important',
+          appearance: 'none !important',
+          WebkitAppearance: 'none !important',
+        },
+        '&::-webkit-scrollbar-track': {
+          display: 'none !important',
+          width: '0 !important',
+          height: '0 !important',
+          background: 'transparent !important',
+        },
+        '&::-webkit-scrollbar-thumb': {
+          display: 'none !important',
+          width: '0 !important',
+          height: '0 !important',
+          background: 'transparent !important',
+        },
+        scrollbarWidth: 'none !important', // Firefox
+        msOverflowStyle: 'none !important', // IE and Edge
+      }}>
         {isLoading ? (
           <Box sx={{ 
             textAlign: 'center', 
@@ -340,25 +367,34 @@ const Responses: React.FC<{ open: boolean; onClose: () => void }> = ({ open, onC
                 component={Paper}
                 elevation={0}
                 sx={{
-                  maxHeight: { xs: 'calc(95vh - 250px)', sm: 'calc(90vh - 200px)' },
+                  maxHeight: { xs: 'calc(95vh - 250px)', sm: 'calc(95vh - 150px)' },
                   overflowY: 'auto',
                   overflowX: 'auto',
                   border: `1px solid ${theme.palette.divider}`,
                   borderRadius: 2,
+                  // Hide scrollbar but keep scrolling functionality
                   '&::-webkit-scrollbar': {
-                    width: '8px',
+                    display: 'none !important',
+                    width: '0 !important',
+                    height: '0 !important',
+                    background: 'transparent !important',
+                    appearance: 'none !important',
+                    WebkitAppearance: 'none !important',
                   },
                   '&::-webkit-scrollbar-track': {
-                    background: '#f1f1f1',
-                    borderRadius: '10px',
+                    display: 'none !important',
+                    width: '0 !important',
+                    height: '0 !important',
+                    background: 'transparent !important',
                   },
                   '&::-webkit-scrollbar-thumb': {
-                    background: '#888',
-                    borderRadius: '10px',
-                    '&:hover': {
-                      background: '#555',
-                    }
+                    display: 'none !important',
+                    width: '0 !important',
+                    height: '0 !important',
+                    background: 'transparent !important',
                   },
+                  scrollbarWidth: 'none !important', // Firefox
+                  msOverflowStyle: 'none !important', // IE and Edge
                 }}
               >
                 <Table stickyHeader sx={{ minWidth: 650 }}>

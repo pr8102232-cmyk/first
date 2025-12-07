@@ -405,21 +405,21 @@ const QuickActions: React.FC = (props: any) => {
           {/* Close Button */}
           <IconButton
             onClick={() => setShowZohoForm(false)}
-            size="small"
-            sx={{
-              position: 'absolute',
-              top: { xs: 8, sm: 16 },
-              right: { xs: 8, sm: 16 },
-              zIndex: 1000,
-              background: 'rgba(0, 0, 0, 0.7)',
-              '&:hover': { 
-                background: 'rgba(0, 0, 0, 0.9)',
-                transform: 'scale(1.1)',
-              },
-              transition: 'all 0.2s ease-in-out',
-            }}
-          >
-            <X size={20} />
+          size="small"
+          sx={{
+            position: 'absolute',
+            top: { xs: 8, sm: 16 },
+            right: { xs: 8, sm: 16 },
+            zIndex: 1000,
+            background: 'rgba(0, 0, 0, 0.05)',
+            '&:hover': { 
+              background: 'rgba(0, 0, 0, 0.1)',
+              transform: 'scale(1.1)',
+            },
+            transition: 'all 0.2s ease-in-out',
+          }}
+        >
+          <X size={20} />
           </IconButton>
 
           {/* Iframe */}
@@ -785,7 +785,7 @@ const QuickActions: React.FC = (props: any) => {
               p: 0,
               m: 0,
               overflowY: 'auto',
-              overflowX: { xs: 'hidden', sm: 'auto' },
+              overflowX: 'hidden',
               background: '#ffffff',
               display: 'flex',
               flexDirection: 'column',
@@ -858,7 +858,7 @@ const QuickActions: React.FC = (props: any) => {
               src={referralFormUrl}
               title="Referral Form"
               allow="geolocation;"
-              scrolling={isMobile ? "yes" : "no"}
+              scrolling="yes"
               onError={handleReferralFormError}
               style={{
                 height: '100%',

@@ -3603,12 +3603,31 @@ const SuperAdminDashboard: React.FC = () => {
           pb: 2,
           display: 'flex',
           alignItems: 'center',
+          justifyContent: 'space-between',
           gap: 1.5
         }}>
-          {messageModal.type === 'error' && <AlertTriangle size={24} color="#ef4444" />}
-          {messageModal.type === 'warning' && <AlertTriangle size={24} color="#f59e0b" />}
-          {messageModal.type === 'success' && <CheckCircle size={24} color="#10b981" />}
-          {messageModal.title}
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+            {messageModal.type === 'error' && <AlertTriangle size={24} color="#ef4444" />}
+            {messageModal.type === 'warning' && <AlertTriangle size={24} color="#f59e0b" />}
+            {messageModal.type === 'success' && <CheckCircle size={24} color="#10b981" />}
+            {messageModal.title}
+          </Box>
+          <IconButton
+            onClick={messageModal.onClose}
+            size="small"
+            sx={{
+              color: theme.palette.text.secondary,
+              border: '1px solid',
+              borderColor: 'rgba(0, 0, 0, 0.12)',
+              '&:hover': { 
+                backgroundColor: 'rgba(0, 0, 0, 0.08)',
+                borderColor: 'rgba(0, 0, 0, 0.2)'
+              }
+            }}
+            aria-label="close"
+          >
+            <X size={18} />
+          </IconButton>
         </DialogTitle>
         <DialogContent>
           <Typography variant="body1" sx={{ 

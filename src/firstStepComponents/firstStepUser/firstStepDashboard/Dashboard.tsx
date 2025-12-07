@@ -3717,10 +3717,23 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
           color: theme.palette.primary.main,
           display: 'flex',
           alignItems: 'center',
+          justifyContent: 'space-between',
           gap: 1
         }}>
-          <Info size={24} />
-          {infoDialogContent?.title}
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <Info size={24} />
+            {infoDialogContent?.title}
+          </Box>
+          <IconButton
+            onClick={handleInfoClose}
+            size="small"
+            sx={{
+              color: theme.palette.text.secondary,
+              '&:hover': { backgroundColor: 'rgba(0, 0, 0, 0.04)' }
+            }}
+          >
+            <X size={20} />
+          </IconButton>
         </DialogTitle>
         <DialogContent>
           <Typography variant="body1" sx={{ 
