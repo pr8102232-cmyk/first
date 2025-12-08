@@ -39,6 +39,10 @@ import LearningCenter from "../firstStepUser/firstStepLearningCenter/LearningCen
 // Profile Component
 import Profile from "../firstStepUser/firstStepProfile/Profile";
 
+// Marketing Pages
+import PrivacyPolicyPage from "../firstStepMarketing/PrivacyPolicyPage";
+import FAQPage from "../firstStepMarketing/FAQPage";
+
 import SchoolIcon from "@mui/icons-material/School";
 import PersonIcon from "@mui/icons-material/Person";
 import MoreHorizIcon from "@mui/icons-material/MoreHoriz";
@@ -193,6 +197,14 @@ export const FIRSTSTEP_NAVIGATION: Navigation = [
           {
             path: "more",
             Component: () => <FirstStepAuthGuard Component={() => <div>More Options Page</div>} />,
+          },
+          {
+            path: "privacypolicy",
+            Component: PrivacyPolicyPage,
+          },
+          {
+            path: "faq",
+            Component: FAQPage,
           },
         ],
       },

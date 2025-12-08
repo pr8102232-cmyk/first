@@ -293,6 +293,46 @@ export const downloadResume = async (resumeId: string, fileName?: string): Promi
 };
 
 /**
+ * Get resume view URL (proxy endpoint to avoid CORS issues)
+ * Returns a blob URL that can be used in iframe
+ */
+export const getResumeViewUrl = async (resumeId: string): Promise<{ success: boolean; blobUrl?: string; error?: string }> => {
+  try {
+    const response = await fetch(`${API_BASE_URL}/firstStep/resume/view`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ resume_id: resumeId })
+    });
+
+    if (!response.ok) {
+      const errorData = await response.json();
+      return {
+        success: false,
+        error: errorData.message || 'Failed to load resume'
+      };
+    }
+
+    // Get the file blob
+    const blob = await response.blob();
+    
+    // Create blob URL for iframe
+    const blobUrl = window.URL.createObjectURL(blob);
+
+    return {
+      success: true,
+      blobUrl
+    };
+  } catch (error) {
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : 'Unknown error occurred'
+    };
+  }
+};
+
+/**
  * Delete resume (handles Firebase file deletion + MongoDB record deletion via backend)
  */
 export const deleteResumeComplete = async (resume: ResumeRecord): Promise<{ success: boolean; error?: string }> => {
