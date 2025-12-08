@@ -15,7 +15,7 @@ export interface UserAttachments {
 }
 
 /**
- * Upload user attachment (Welcome Letter, Terms & Conditions, Intake Form)
+ * Upload user attachment (Initial Resume, Welcome Letter, Terms & Conditions, Invoice, Intake Form)
  */
 export const uploadUserAttachment = async (
   userId: string,

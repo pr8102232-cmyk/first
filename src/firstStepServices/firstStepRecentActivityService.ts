@@ -148,6 +148,7 @@ const fetchResponses = async (userId: string): Promise<any[]> => {
     
     return [];
   } catch (error) {
+    console.error('Error fetching responses for recent activity:', error);
     // Return empty array on error (don't show dummy data on network errors)
     return [];
   }
@@ -162,6 +163,7 @@ export const getRecentActivity = async (
   limit: number = 10
 ): Promise<RecentActivity[]> => {
   try {
+    console.log('🔄 RecentActivityService: Fetching recent activity for user:', userId);
 
     // Fetch notifications and responses in parallel
     const [notificationsData, responses] = await Promise.all([
@@ -173,33 +175,17 @@ export const getRecentActivity = async (
 
     // Add notifications as activities
     if (notificationsData && notificationsData.notifications) {
-      const notificationActivities = notificationsData.notifications
-        // Filter JOB_APPLY notifications: only include if isDashboard is true
-        .filter((notification: Notification) => {
-          if (notification.actionType === 'JOB_APPLY') {
-            // Only show JOB_APPLY notifications where isDashboard is true
-            return notification.metadata?.isDashboard === true;
-          }
-          // Include all other notification types
-          return true;
-        })
-        .map((notification: Notification) => {
-          // For JOB_APPLY notifications, use dashboardAt from metadata if available, otherwise use createdAt
-          let activityDate: Date;
-          if (notification.actionType === 'JOB_APPLY' && notification.metadata?.dashboardAt) {
-            activityDate = new Date(notification.metadata.dashboardAt);
-          } else {
-            activityDate = new Date(notification.createdAt);
-          }
-          
-          return {
-            id: notification._id,
-            action: formatActivityMessage(notification),
-            time: formatTimeAgo(activityDate),
-            type: notification.actionType,
-            timestamp: activityDate
-          };
-        });
+      const notificationActivities = notificationsData.notifications.map((notification: Notification) => {
+        const activityDate = new Date(notification.createdAt);
+        
+        return {
+          id: notification._id,
+          action: formatActivityMessage(notification),
+          time: formatTimeAgo(activityDate),
+          type: notification.actionType,
+          timestamp: activityDate
+        };
+      });
       
       activities.push(...notificationActivities);
     }
@@ -229,8 +215,10 @@ export const getRecentActivity = async (
     // Limit to requested number of items
     const limitedActivities = activities.slice(0, limit);
 
+    console.log('✅ RecentActivityService: Recent activity fetched:', limitedActivities.length, 'items');
     return limitedActivities;
   } catch (error) {
+    console.error('❌ RecentActivityService: Error fetching recent activity:', error);
     throw error;
   }
 };
@@ -250,3 +238,4 @@ export const getRecentActivity = async (
 //     refetchInterval: 60000, // Refetch every minute
 //   });
 // };
+
