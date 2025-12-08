@@ -85,16 +85,8 @@ const AuthButtons: React.FC<{ ignoreLoading?: boolean }> = ({ ignoreLoading = fa
   // If not ignoring loading and still loading, show a placeholder or return null
   if (!ignoreLoading && isLoading) return null;
 
-  const handleSignUp = () => {
-    loginWithRedirect({
-      appState: { returnTo: window.location.pathname },
-      authorizationParams: {
-        screen_hint: 'signup'
-      }
-    });
-  };
-
-  const handleSignIn = () => {
+  // Both Sign In and Sign Up use the same handler since we're using Google OAuth
+  const handleAuth = () => {
     loginWithRedirect({
       appState: { returnTo: window.location.pathname }
     });
@@ -103,7 +95,7 @@ const AuthButtons: React.FC<{ ignoreLoading?: boolean }> = ({ ignoreLoading = fa
   return (
     <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, gap: { xs: 1.5, sm: 1 }, width: { xs: '100%', sm: 'auto' }, alignItems: 'stretch' }}>
       <Button
-        onClick={handleSignIn}
+        onClick={handleAuth}
         variant="outlined"
         color="primary"
         sx={{ 
@@ -127,7 +119,7 @@ const AuthButtons: React.FC<{ ignoreLoading?: boolean }> = ({ ignoreLoading = fa
         Sign In
       </Button>
       <Button
-        onClick={handleSignUp}
+        onClick={handleAuth}
         variant="contained"
         color="primary"
         sx={{ 
@@ -380,18 +372,10 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
   };
 
   // Direct logout - Auth0 handles state clearing and redirect
-  const handleSignIn = () => {
+  // Both Sign In and Sign Up use the same handler since we're using Google OAuth
+  const handleAuth = () => {
     loginWithRedirect({
       appState: { returnTo: window.location.pathname }
-    });
-  };
-
-  const handleSignUp = () => {
-    loginWithRedirect({
-      appState: { returnTo: window.location.pathname },
-      authorizationParams: {
-        screen_hint: 'signup'
-      }
     });
   };
 
@@ -938,7 +922,7 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
               flexWrap: 'nowrap'
             }}>
               <Button
-                onClick={handleSignIn}
+                onClick={handleAuth}
                 variant="outlined"
                 size="small"
                 sx={{
@@ -963,7 +947,7 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
                 Sign In
               </Button>
               <Button
-                onClick={handleSignUp}
+                onClick={handleAuth}
                 variant="contained"
                 size="small"
                 sx={{
