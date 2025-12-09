@@ -10,6 +10,7 @@ import 'react-toastify/dist/ReactToastify.css';
 
 import theme from './assets/themes/theme';
 import store from './firstStepStore/firstStepStore';
+import AutoZoom from './firstStepComponents/firstStepCommon/AutoZoom';
 
 const queryClient = new QueryClient();
 
@@ -86,6 +87,7 @@ function App(): JSX.Element {
       <Provider store={store}>
         <ThemeProvider theme={theme}>
           <LocalizationProvider dateAdapter={AdapterDayjs}>
+            <AutoZoom scale={0.8} breakpoint={1024} />
             <CssBaseline />
             <AppContent />
             <ToastContainer />

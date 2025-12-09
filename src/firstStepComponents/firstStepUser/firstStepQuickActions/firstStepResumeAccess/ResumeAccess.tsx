@@ -1,5 +1,4 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import * as pdfjsLib from 'pdfjs-dist';
 import {
   Box,
   Typography,
@@ -24,10 +23,10 @@ import { Dayjs } from 'dayjs';
 import dayjs from 'dayjs';
 import isSameOrAfter from 'dayjs/plugin/isSameOrAfter';
 import utc from 'dayjs/plugin/utc';
-import { ArrowLeft, Calendar, Crown, Eye, Download, FileText, MessageCircle, X, ChevronLeft, ChevronRight, ZoomIn, ZoomOut } from 'lucide-react';
+import { ArrowLeft, Calendar, Crown, Eye, Download, FileText, MessageCircle, X } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useSelector } from 'react-redux';
-import { getUserResumesByDate, downloadResume, getResumeViewUrl } from '../../../../firstStepServices/firstStepResumeService';
+import { getUserResumesByDate, downloadResume } from '../../../../firstStepServices/firstStepResumeService';
 
 dayjs.extend(isSameOrAfter);
 dayjs.extend(utc);
@@ -64,28 +63,13 @@ const ResumeAccess: React.FC = () => {
   const [showResumeModal, setShowResumeModal] = useState(false);
   const [selectedResumeUrl, setSelectedResumeUrl] = useState<string | null>(null);
   const [selectedResumeName, setSelectedResumeName] = useState<string>('');
-  const [isLoadingResume, setIsLoadingResume] = useState(false);
-  const [resumeLoadError, setResumeLoadError] = useState<string | null>(null);
-  const [currentResumeItem, setCurrentResumeItem] = useState<ResumeItem | null>(null);
-  const [pdfDoc, setPdfDoc] = useState<any>(null);
-  const [currentPage, setCurrentPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(0);
-  const [pdfScale, setPdfScale] = useState(1.5);
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const [showContactSupportForm, setShowContactSupportForm] = useState(false);
+  const [showZohoForm, setShowZohoForm] = useState(false);
   const [contactFormUrl, setContactFormUrl] = useState<string>(
     'https://forms.firststepjob.com/FirstStep/form/FirstStepContactSupport/formperma/IdtmFfJnWH4G-dpSy8eoFPCjWKgn_e5Javb4IjCnyIk'
   );
   const contactFormBackupUrl = 'https://zfrmz.in/gQR8a8WvzvuoIZq6C46K';
   const contactFormIframeRef = useRef<HTMLIFrameElement>(null);
   const itemsPerPage = 8;
-
-  // Configure PDF.js worker
-  useEffect(() => {
-    // Use unpkg CDN as it's more reliable, with fallback to jsdelivr
-    const workerUrl = `https://unpkg.com/pdfjs-dist@${pdfjsLib.version}/build/pdf.worker.min.mjs`;
-    pdfjsLib.GlobalWorkerOptions.workerSrc = workerUrl;
-  }, []);
 
   // Scroll to top when component mounts
   useEffect(() => {
@@ -180,106 +164,16 @@ const ResumeAccess: React.FC = () => {
     }
   };
 
-  const handleViewItem = async (item: ResumeItem) => {
-    setIsLoadingResume(true);
-    setResumeLoadError(null);
+  const handleViewItem = (item: ResumeItem) => {
+    setSelectedResumeUrl(item.url);
     setSelectedResumeName(item.name);
-    setCurrentResumeItem(item);
     setShowResumeModal(true);
-    setSelectedResumeUrl(null); // Clear previous URL
-    setPdfDoc(null);
-    setCurrentPage(1);
-    setTotalPages(0);
-    
-    try {
-      // Use backend proxy endpoint to avoid CORS issues
-      const result = await getResumeViewUrl(item.id);
-      
-      if (result.success && result.blobUrl) {
-        setSelectedResumeUrl(result.blobUrl);
-        
-        // Load PDF document
-        const loadingTask = pdfjsLib.getDocument({ url: result.blobUrl });
-        const pdf = await loadingTask.promise;
-        setPdfDoc(pdf);
-        setTotalPages(pdf.numPages);
-        setCurrentPage(1);
-        setResumeLoadError(null);
-      } else {
-        throw new Error(result.error || 'Failed to load resume');
-      }
-    } catch (error: any) {
-      console.error('Error loading resume:', error);
-      setResumeLoadError(error.message || 'Failed to load resume. Please try again or contact support.');
-      setSelectedResumeUrl(null);
-      setPdfDoc(null);
-    } finally {
-      setIsLoadingResume(false);
-    }
-  };
-
-  // Render PDF page
-  const renderPage = useCallback(async (pageNum: number) => {
-    if (!pdfDoc || !canvasRef.current) return;
-
-    try {
-      const page = await pdfDoc.getPage(pageNum);
-      const canvas = canvasRef.current;
-      const context = canvas.getContext('2d');
-      
-      const viewport = page.getViewport({ scale: pdfScale });
-      canvas.height = viewport.height;
-      canvas.width = viewport.width;
-
-      const renderContext = {
-        canvasContext: context,
-        viewport: viewport
-      };
-
-      await page.render(renderContext).promise;
-    } catch (error) {
-      console.error('Error rendering PDF page:', error);
-    }
-  }, [pdfDoc, pdfScale]);
-
-  // Render page when currentPage or pdfDoc changes
-  useEffect(() => {
-    if (pdfDoc && currentPage) {
-      renderPage(currentPage);
-    }
-  }, [pdfDoc, currentPage, renderPage]);
-
-  const handlePreviousPage = () => {
-    if (currentPage > 1) {
-      setCurrentPage(currentPage - 1);
-    }
-  };
-
-  const handleNextPage = () => {
-    if (currentPage < totalPages) {
-      setCurrentPage(currentPage + 1);
-    }
-  };
-
-  const handleZoomIn = () => {
-    setPdfScale((prev: number) => Math.min(prev + 0.25, 3));
-  };
-
-  const handleZoomOut = () => {
-    setPdfScale((prev: number) => Math.max(prev - 0.25, 0.5));
   };
 
   const handleCloseResumeModal = () => {
-    // Clean up blob URL to free memory
-    if (selectedResumeUrl && selectedResumeUrl.startsWith('blob:')) {
-      URL.revokeObjectURL(selectedResumeUrl);
-    }
     setShowResumeModal(false);
     setSelectedResumeUrl(null);
     setSelectedResumeName('');
-    setCurrentResumeItem(null);
-    setResumeLoadError(null);
-    setIsLoadingResume(false);
   };
 
   const handleDownloadItem = async (item: ResumeItem) => {
@@ -320,7 +214,7 @@ const ResumeAccess: React.FC = () => {
   const handleContactSupport = () => {
     // Reset to primary URL when opening modal
     setContactFormUrl('https://forms.firststepjob.com/FirstStep/form/FirstStepContactSupport/formperma/IdtmFfJnWH4G-dpSy8eoFPCjWKgn_e5Javb4IjCnyIk');
-    setShowContactSupportForm(true);
+    setShowZohoForm(true);
     setShowContactDialog(false);
   };
 
@@ -1159,10 +1053,6 @@ const ResumeAccess: React.FC = () => {
                   textTransform: 'none',
                   fontSize: '1rem',
                   fontWeight: 600,
-                  background: theme.palette.primary.main,
-                  '&:hover': {
-                    background: theme.palette.primary.dark,
-                  },
                 }}
               >
                 Contact Support
@@ -1218,233 +1108,10 @@ const ResumeAccess: React.FC = () => {
           </DialogActions>
         </Dialog>
 
-        {/* Resume View Modal */}
+        {/* Zoho Form Modal - Contact Support */}
         <Dialog
-          open={showResumeModal}
-          onClose={handleCloseResumeModal}
-          maxWidth="lg"
-          fullWidth
-          fullScreen={isMobile}
-          PaperProps={{
-            sx: {
-              borderRadius: { xs: 0, sm: 3 },
-              height: { xs: '100%', sm: '90vh' },
-              maxHeight: { xs: '100%', sm: '90vh' },
-              m: { xs: 0, sm: 2 },
-            },
-          }}
-        >
-          <DialogTitle
-            sx={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              pb: 1,
-              borderBottom: '1px solid',
-              borderColor: 'divider',
-              fontWeight: 600,
-              fontSize: { xs: '1rem', sm: '1.25rem' },
-              '& > span': {
-                flex: 1,
-                overflow: 'hidden',
-                textOverflow: 'ellipsis',
-                whiteSpace: 'nowrap',
-              },
-            }}
-          >
-            <span>{selectedResumeName}</span>
-            <Button
-              onClick={handleCloseResumeModal}
-              sx={{ minWidth: 'auto', ml: 2 }}
-              size="small"
-            >
-              Close
-            </Button>
-          </DialogTitle>
-          <DialogContent
-            sx={{
-              p: { xs: 1, sm: 2 },
-              height: '100%',
-              display: 'flex',
-              flexDirection: 'column',
-              overflow: 'hidden',
-            }}
-          >
-            {isLoadingResume ? (
-              <Box
-                sx={{
-                  flex: 1,
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  minHeight: { xs: 'calc(100vh - 120px)', sm: '500px' },
-                  gap: 2,
-                }}
-              >
-                <CircularProgress size={48} />
-                <Typography variant="body1" color="text.secondary">
-                  Loading resume...
-                </Typography>
-              </Box>
-            ) : resumeLoadError ? (
-              <Box
-                sx={{
-                  flex: 1,
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  minHeight: { xs: 'calc(100vh - 120px)', sm: '500px' },
-                  gap: 2,
-                  p: 3,
-                  textAlign: 'center',
-                }}
-              >
-                <FileText size={48} style={{ opacity: 0.5 }} />
-                <Typography variant="h6" color="error">
-                  Failed to Load Resume
-                </Typography>
-                <Typography variant="body2" color="text.secondary">
-                  {resumeLoadError}
-                </Typography>
-                {currentResumeItem && (
-                  <Button
-                    variant="contained"
-                    onClick={() => handleViewItem(currentResumeItem)}
-                    sx={{ mt: 2 }}
-                  >
-                    Try Again
-                  </Button>
-                )}
-              </Box>
-            ) : pdfDoc ? (
-              <Box
-                sx={{
-                  flex: 1,
-                  width: '100%',
-                  height: '100%',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  minHeight: { xs: 'calc(100vh - 120px)', sm: '500px' },
-                  border: '1px solid',
-                  borderColor: 'divider',
-                  borderRadius: 1,
-                  overflow: 'hidden',
-                  bgcolor: '#525252',
-                }}
-              >
-                {/* PDF Controls */}
-                <Box
-                  sx={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    p: 1,
-                    bgcolor: 'background.paper',
-                    borderBottom: '1px solid',
-                    borderColor: 'divider',
-                    gap: 2,
-                    flexWrap: 'wrap',
-                  }}
-                >
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                    <IconButton
-                      onClick={handlePreviousPage}
-                      disabled={currentPage <= 1}
-                      size="small"
-                      sx={{ 
-                        '&:disabled': { opacity: 0.5 }
-                      }}
-                    >
-                      <ChevronLeft size={20} />
-                    </IconButton>
-                    <Typography variant="body2" sx={{ minWidth: '80px', textAlign: 'center' }}>
-                      {currentPage} / {totalPages}
-                    </Typography>
-                    <IconButton
-                      onClick={handleNextPage}
-                      disabled={currentPage >= totalPages}
-                      size="small"
-                      sx={{ 
-                        '&:disabled': { opacity: 0.5 }
-                      }}
-                    >
-                      <ChevronRight size={20} />
-                    </IconButton>
-                  </Box>
-                  
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                    <IconButton
-                      onClick={handleZoomOut}
-                      disabled={pdfScale <= 0.5}
-                      size="small"
-                      sx={{ 
-                        '&:disabled': { opacity: 0.5 }
-                      }}
-                    >
-                      <ZoomOut size={18} />
-                    </IconButton>
-                    <Typography variant="body2" sx={{ minWidth: '50px', textAlign: 'center' }}>
-                      {Math.round(pdfScale * 100)}%
-                    </Typography>
-                    <IconButton
-                      onClick={handleZoomIn}
-                      disabled={pdfScale >= 3}
-                      size="small"
-                      sx={{ 
-                        '&:disabled': { opacity: 0.5 }
-                      }}
-                    >
-                      <ZoomIn size={18} />
-                    </IconButton>
-                  </Box>
-                </Box>
-
-                {/* PDF Canvas */}
-                <Box
-                  sx={{
-                    flex: 1,
-                    overflow: 'auto',
-                    display: 'flex',
-                    justifyContent: 'center',
-                    alignItems: 'flex-start',
-                    p: 2,
-                    bgcolor: '#525252',
-                    '&::-webkit-scrollbar': {
-                      width: '8px',
-                      height: '8px',
-                    },
-                    '&::-webkit-scrollbar-track': {
-                      background: '#424242',
-                    },
-                    '&::-webkit-scrollbar-thumb': {
-                      background: '#616161',
-                      borderRadius: '4px',
-                      '&:hover': {
-                        background: '#757575',
-                      },
-                    },
-                  }}
-                >
-                  <canvas
-                    ref={canvasRef}
-                    style={{
-                      maxWidth: '100%',
-                      height: 'auto',
-                      boxShadow: '0 4px 8px rgba(0,0,0,0.3)',
-                    }}
-                  />
-                </Box>
-              </Box>
-            ) : null}
-          </DialogContent>
-        </Dialog>
-
-        {/* Contact Support Form Modal */}
-        <Dialog
-          open={showContactSupportForm}
-          onClose={() => setShowContactSupportForm(false)}
+          open={showZohoForm}
+          onClose={() => setShowZohoForm(false)}
           maxWidth="lg"
           fullWidth
           fullScreen={false}
@@ -1476,7 +1143,6 @@ const ResumeAccess: React.FC = () => {
             overflowX: 'hidden',
             position: 'relative',
             background: '#ffffff',
-            // Strictly hide scrollbar but keep scrolling functionality
             '&::-webkit-scrollbar': {
               display: 'none !important',
               width: '0 !important',
@@ -1497,12 +1163,12 @@ const ResumeAccess: React.FC = () => {
               height: '0 !important',
               background: 'transparent !important',
             },
-            scrollbarWidth: 'none !important', // Firefox
-            msOverflowStyle: 'none !important', // IE and Edge
+            scrollbarWidth: 'none !important',
+            msOverflowStyle: 'none !important',
           }}>
             {/* Close Button */}
             <IconButton
-              onClick={() => setShowContactSupportForm(false)}
+              onClick={() => setShowZohoForm(false)}
               size="small"
               sx={{
                 position: 'absolute',
@@ -1538,7 +1204,6 @@ const ResumeAccess: React.FC = () => {
                 padding: { xs: '8px', sm: 0 },
                 paddingTop: { xs: '48px', sm: 0 },
                 boxSizing: 'border-box',
-                // Strictly hide scrollbar but keep scrolling functionality
                 '&::-webkit-scrollbar': {
                   display: 'none !important',
                   width: '0 !important',
@@ -1559,8 +1224,8 @@ const ResumeAccess: React.FC = () => {
                   height: '0 !important',
                   background: 'transparent !important',
                 },
-                scrollbarWidth: 'none !important', // Firefox
-                msOverflowStyle: 'none !important', // IE and Edge
+                scrollbarWidth: 'none !important',
+                msOverflowStyle: 'none !important',
                 '& > div': {
                   margin: 0,
                   padding: 0,
@@ -1616,6 +1281,86 @@ const ResumeAccess: React.FC = () => {
                 }}
               />
             </Box>
+          </DialogContent>
+        </Dialog>
+
+        {/* Resume View Modal */}
+        <Dialog
+          open={showResumeModal}
+          onClose={handleCloseResumeModal}
+          maxWidth="lg"
+          fullWidth
+          fullScreen={isMobile}
+          PaperProps={{
+            sx: {
+              borderRadius: { xs: 0, sm: 3 },
+              height: { xs: '100%', sm: '90vh' },
+              maxHeight: { xs: '100%', sm: '90vh' },
+              m: { xs: 0, sm: 2 },
+            },
+          }}
+        >
+          <DialogTitle
+            sx={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              pb: 1,
+              borderBottom: '1px solid',
+              borderColor: 'divider',
+              fontWeight: 600,
+              fontSize: { xs: '1rem', sm: '1.25rem' },
+              '& > span': {
+                flex: 1,
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+                whiteSpace: 'nowrap',
+              },
+            }}
+          >
+            <span>{selectedResumeName}</span>
+            <Button
+              onClick={handleCloseResumeModal}
+              sx={{ minWidth: 'auto', ml: 2 }}
+              size="small"
+            >
+              Close
+            </Button>
+          </DialogTitle>
+          <DialogContent
+            sx={{
+              p: { xs: 1, sm: 2 },
+              height: '100%',
+              display: 'flex',
+              flexDirection: 'column',
+              overflow: 'hidden',
+            }}
+          >
+            {selectedResumeUrl && (
+              <Box
+                sx={{
+                  flex: 1,
+                  width: '100%',
+                  height: '100%',
+                  minHeight: { xs: 'calc(100vh - 120px)', sm: '500px' },
+                  border: '1px solid',
+                  borderColor: 'divider',
+                  borderRadius: 1,
+                  overflow: 'hidden',
+                }}
+              >
+                <iframe
+                  src={selectedResumeUrl}
+                  style={{
+                    width: '100%',
+                    height: '100%',
+                    border: 'none',
+                  }}
+                  title={selectedResumeName}
+                  allow="fullscreen; autoplay; encrypted-media"
+                />
+              </Box>
+            )}
           </DialogContent>
         </Dialog>
       </Box>

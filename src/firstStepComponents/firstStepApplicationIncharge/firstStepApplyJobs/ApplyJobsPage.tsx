@@ -199,11 +199,6 @@ const ApplyJobsPage: React.FC = () => {
     appliedAt: '',
     reason: ''
   });
-  const [dashboardConfirmDialog, setDashboardConfirmDialog] = useState({
-    open: false,
-    type: 'add' as 'add' | 'remove',
-    job: null as any,
-  });
   const [viewFlagDialog, setViewFlagDialog] = useState({
     open: false,
     jobId: '',
@@ -938,39 +933,6 @@ const ApplyJobsPage: React.FC = () => {
       const hasApplied = job.appliedAt !== null;
       
       if (!hasApplied) {
-        // For jobs not yet applied, show add confirmation
-        setDashboardConfirmDialog({
-          open: true,
-          type: 'add',
-          job: job
-        });
-      } else {
-        const jobKey = `${job.id}_${job.appliedAt}`;
-        const isCurrentlyInDashboard = dashboardJobs.has(jobKey);
-        
-        // Show appropriate confirmation dialog
-        setDashboardConfirmDialog({
-          open: true,
-          type: isCurrentlyInDashboard ? 'remove' : 'add',
-          job: job
-        });
-      }
-    } catch (error) {
-    }
-  };
-
-  const handleConfirmDashboardAction = async () => {
-    if (!selectedCandidateId || !dashboardConfirmDialog.job) {
-      return;
-    }
-
-    const job = dashboardConfirmDialog.job;
-    const isAddAction = dashboardConfirmDialog.type === 'add';
-
-    try {
-      const hasApplied = job.appliedAt !== null;
-      
-      if (!hasApplied && isAddAction) {
         const today = new Date();
         const appliedDate = formatDateForAPI(today);
         
@@ -986,7 +948,6 @@ const ApplyJobsPage: React.FC = () => {
           } else {
             showNotification(`Failed to apply job: ${error.message || 'Unknown error'}`, 'error');
           }
-          setDashboardConfirmDialog({ open: false, type: 'add', job: null });
           return;
         }
         
@@ -1001,15 +962,11 @@ const ApplyJobsPage: React.FC = () => {
         setDashboardJobs(prev => new Set(prev).add(newJobKey));
         updateJobState(job.id, newAppliedAt, { isDashboard: true, dashboardAt: new Date().toISOString() });
         await fetchJobsForUser(selectedCandidateId);
-      } else if (hasApplied) {
+      } else {
         const jobKey = `${job.id}_${job.appliedAt}`;
+        const isCurrentlyInDashboard = dashboardJobs.has(jobKey);
         
-        if (isAddAction) {
-          await dispatch(addToDashboardForUser({ userId: selectedCandidateId, jobId: job.id, appliedAt: job.appliedAt })).unwrap();
-          setDashboardJobs(prev => new Set(prev).add(jobKey));
-          updateJobState(job.id, job.appliedAt, { isDashboard: true, dashboardAt: new Date().toISOString() });
-          await fetchJobsForUser(selectedCandidateId);
-        } else {
+        if (isCurrentlyInDashboard) {
           await dispatch(removeFromDashboardForUser({ userId: selectedCandidateId, jobId: job.id, appliedAt: job.appliedAt })).unwrap();
           setDashboardJobs(prev => {
             const updated = new Set(prev);
@@ -1018,17 +975,15 @@ const ApplyJobsPage: React.FC = () => {
           });
           updateJobState(job.id, job.appliedAt, { isDashboard: false, dashboardAt: null });
           await fetchJobsForUser(selectedCandidateId);
+        } else {
+          await dispatch(addToDashboardForUser({ userId: selectedCandidateId, jobId: job.id, appliedAt: job.appliedAt })).unwrap();
+          setDashboardJobs(prev => new Set(prev).add(jobKey));
+          updateJobState(job.id, job.appliedAt, { isDashboard: true, dashboardAt: new Date().toISOString() });
+          await fetchJobsForUser(selectedCandidateId);
         }
       }
-      
-      setDashboardConfirmDialog({ open: false, type: 'add', job: null });
     } catch (error) {
-      setDashboardConfirmDialog({ open: false, type: 'add', job: null });
     }
-  };
-
-  const handleCancelDashboardAction = () => {
-    setDashboardConfirmDialog({ open: false, type: 'add', job: null });
   };
 
   const handleOpenAddJobModal = () => {
@@ -6330,105 +6285,6 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
             }}
           >
             Flag Job
-          </Button>
-        </DialogActions>
-      </Dialog>
-
-      {/* Dashboard Confirmation Dialog */}
-      <Dialog
-        open={dashboardConfirmDialog.open}
-        onClose={handleCancelDashboardAction}
-        maxWidth="sm"
-        fullWidth
-        PaperProps={{
-          sx: {
-            borderRadius: 3,
-            boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)',
-            border: '1px solid rgba(226, 232, 240, 0.8)',
-            m: { xs: 2, sm: 4 },
-            maxHeight: { xs: '90vh', sm: 'auto' }
-          }
-        }}
-      >
-        <DialogTitle sx={{
-          background: `linear-gradient(135deg, ${theme.palette.primary.main}, ${theme.palette.primary.dark})`,
-          color: 'white',
-          fontWeight: 700,
-          pb: { xs: 2, sm: 3 },
-          pt: { xs: 2, sm: 3 },
-          px: { xs: 2, sm: 3 },
-          fontFamily: "Rotunda Regular, sans-serif",
-          fontSize: { xs: '1rem', sm: '1.25rem' }
-        }}>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-            <LayoutDashboard size={20} />
-            Confirm Application
-          </Box>
-        </DialogTitle>
-        <DialogContent sx={{ pt: { xs: 3, sm: 5 }, pb: { xs: 2, sm: 3 }, px: { xs: 2, sm: 3 } }}>
-          <Typography 
-            variant="body1" 
-            color="text.secondary" 
-            sx={{ 
-              mb: 2,
-              fontSize: '1rem',
-              lineHeight: 1.6
-            }}
-          >
-            {dashboardConfirmDialog.type === 'add' 
-              ? "Are you sure you want to add this job to the dashboard? Confirm that you have applied for this job."
-              : "Are you sure you want to remove this job from the dashboard?"
-            }
-          </Typography>
-        </DialogContent>
-        <DialogActions sx={{ 
-          p: { xs: 2, sm: 3 }, 
-          pt: { xs: 1, sm: 1 }, 
-          gap: { xs: 1, sm: 2 },
-          flexDirection: { xs: 'column', sm: 'row' }
-        }}>
-          <Button 
-            onClick={handleCancelDashboardAction} 
-            variant="outlined"
-            sx={{
-              borderColor: theme.palette.grey[400],
-              color: theme.palette.text.secondary,
-              px: { xs: 2, sm: 3 },
-              py: { xs: 0.75, sm: 1 },
-              fontSize: { xs: '0.8rem', sm: '1rem' },
-              fontWeight: 600,
-              borderRadius: 2,
-              textTransform: 'none',
-              width: { xs: '100%', sm: 'auto' },
-              '&:hover': {
-                borderColor: theme.palette.grey[600],
-                backgroundColor: theme.palette.grey[50]
-              }
-            }}
-          >
-            Cancel
-          </Button>
-          <Button
-            onClick={handleConfirmDashboardAction}
-            variant="contained"
-            startIcon={<LayoutDashboard size={20} />}
-            sx={{
-              background: `linear-gradient(135deg, ${theme.palette.primary.main}, ${theme.palette.primary.dark})`,
-              px: { xs: 2, sm: 3 },
-              py: { xs: 0.75, sm: 1 },
-              fontSize: { xs: '0.8rem', sm: '1rem' },
-              fontWeight: 600,
-              borderRadius: 2,
-              textTransform: 'none',
-              width: { xs: '100%', sm: 'auto' },
-              '&:hover': {
-                background: `linear-gradient(135deg, ${theme.palette.primary.dark}, ${theme.palette.primary.main})`,
-                transform: 'translateY(-1px)',
-                boxShadow: '0 8px 25px rgba(0, 0, 0, 0.15)'
-              }
-            }}
-          >
-            Confirm
           </Button>
         </DialogActions>
       </Dialog>
