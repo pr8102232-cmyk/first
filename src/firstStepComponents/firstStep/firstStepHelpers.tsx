@@ -21,6 +21,7 @@ import CommunicationNotifications from "../firstStepSuperAdmin/CommunicationNoti
 import AICDashboard from "../firstStepSuperAdmin/AIC_controls/AIC_controls";
 import UDC from "../firstStepSuperAdmin/UDC/UDC";
 import ApplyJobsPage from "../firstStepApplicationIncharge/firstStepApplyJobs/ApplyJobsPage";
+import JobSubmissionsPage from "../firstStepApplicationIncharge/firstStepJobSubmissions/JobSubmissionsPage";
 import ResumeAccess from "../firstStepUser/firstStepQuickActions/firstStepResumeAccess/ResumeAccess";
 import AppliedJobs from "../firstStepUser/firstStepQuickActions/firstStepAppliedJobs/AppliedJobs";
 import AddJobPage from "../firstStepUser/firstStepAddJob/AddJobPage";
@@ -111,6 +112,11 @@ export const FIRSTSTEP_NAVIGATION: Navigation = [
             path: "application-incharge/apply-jobs",
             Component: () => <FirstStepAuthGuard Component={ApplyJobsPage} />,
             errorElement: <div>Error loading apply jobs page</div>,
+          },
+          {
+            path: "application-incharge/job-submissions",
+            Component: () => <FirstStepAuthGuard Component={JobSubmissionsPage} />,
+            errorElement: <div>Error loading job submissions page</div>,
           },
           {
             path: "application-incharge/profile",

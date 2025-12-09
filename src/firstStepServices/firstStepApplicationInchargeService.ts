@@ -565,6 +565,86 @@ export class FirstStepApplicationInchargeService {
       throw error;
     }
   }
+
+  // ==================== REJECTED JOBS OPERATIONS ====================
+
+  /**
+   * Get rejected jobs for AIC's assigned users
+   * @param aicUserId - The AIC user ID
+   * @param userId - Optional: Filter by specific user ID
+   * @param date - Optional: Filter by date (YYYY-MM-DD format)
+   */
+  static async getRejectedJobsForAIC(aicUserId: string, userId?: string, date?: string) {
+    try {
+      const params = new URLSearchParams();
+      params.append('aicUserId', aicUserId);
+      if (userId) {
+        params.append('userId', userId);
+      }
+      if (date) {
+        params.append('date', date);
+      }
+
+      const response = await fetch(`${this.API_BASE_URL}/firstStep/aic/rejected-jobs?${params.toString()}`, {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || `Failed to fetch rejected jobs: ${response.status}`);
+      }
+
+      const data = await response.json();
+      return data;
+    } catch (error) {
+      throw error;
+    }
+  }
+
+  /**
+   * Activate a rejected job (create or update job)
+   * @param rejectedJobId - ID of the rejected job
+   * @param aicUserId - AIC user ID who is handling this
+   * @param jobData - Job data (title, company, description, category, date)
+   */
+  static async activateRejectedJob(
+    rejectedJobId: string,
+    aicUserId: string,
+    jobData: {
+      jobTitle: string;
+      companyName: string;
+      jobDescription: string;
+      jobCategory: string;
+      date: string;
+    }
+  ) {
+    try {
+      const response = await fetch(`${this.API_BASE_URL}/firstStep/aic/activate-rejected-job`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          rejectedJobId,
+          aicUserId,
+          ...jobData,
+        }),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || `Failed to activate rejected job: ${response.status}`);
+      }
+
+      const data = await response.json();
+      return data;
+    } catch (error) {
+      throw error;
+    }
+  }
 }
 
 export default FirstStepApplicationInchargeService;
