@@ -12,6 +12,8 @@ body {
   background-color: #f5f9fa;
   color: #070924;
   font-family: 'Geologica', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif !important;
+  /* Set default zoom to 80% to prevent layout breaking on different monitors and pixel scaling */
+  zoom: 0.8;
 }
 
 html,

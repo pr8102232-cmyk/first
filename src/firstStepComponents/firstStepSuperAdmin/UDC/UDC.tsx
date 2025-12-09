@@ -33,6 +33,7 @@ import {
   InputLabel,
   Dialog,
   DialogTitle,
+  DialogContent,
   DialogActions,
 } from '@mui/material';
 import { Briefcase, FileText, Image, MessageCircle, Search, Eye, Download, X, Calendar, Building, Clock, ChevronDown, User, AlertCircle } from 'lucide-react';
@@ -42,7 +43,7 @@ import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
 import { useQuery } from '@tanstack/react-query';
 import { getUDCDashboardData, UDCDashboardData } from '../../../firstStepServices/firstStepUDCService';
 import { FirstStepUserDashboardService } from '../../../firstStepServices/firstStepAppliedJobService';
-import { getUserResumesByDate } from '../../../firstStepServices/firstStepResumeService';
+import { getUserResumesByDate, getResumeViewUrl } from '../../../firstStepServices/firstStepResumeService';
 import { getUserSubmissions } from '../../../firstStepServices/firstStepSubmissionService';
 import dayjs, { Dayjs } from 'dayjs';
 import isSameOrAfter from 'dayjs/plugin/isSameOrAfter';
@@ -70,6 +71,12 @@ const UserDataView: React.FC<UserDataViewProps> = ({ userId, userName, viewType,
   const [error, setError] = useState<string | null>(null);
   const [expandedDescriptions, setExpandedDescriptions] = useState<Set<string>>(new Set());
   const [visibleItems, setVisibleItems] = useState(8);
+  const [showResumeModal, setShowResumeModal] = useState(false);
+  const [selectedResumeUrl, setSelectedResumeUrl] = useState<string | null>(null);
+  const [selectedResumeName, setSelectedResumeName] = useState<string>('');
+  const [isLoadingResume, setIsLoadingResume] = useState(false);
+  const [resumeLoadError, setResumeLoadError] = useState<string | null>(null);
+  const [currentResumeItem, setCurrentResumeItem] = useState<any | null>(null);
   const itemsPerPage = 8;
 
   // Fetch Applied Jobs
@@ -217,6 +224,46 @@ const UserDataView: React.FC<UserDataViewProps> = ({ userId, userName, viewType,
 
   const handleViewJob = (job: any) => {
     window.open(job.url || job.jobUrl, '_blank');
+  };
+
+  const handleViewResume = async (resume: any) => {
+    setIsLoadingResume(true);
+    setResumeLoadError(null);
+    setSelectedResumeName(resume.resume_name);
+    setCurrentResumeItem(resume);
+    setShowResumeModal(true);
+    setSelectedResumeUrl(null); // Clear previous URL
+    
+    try {
+      // Use backend proxy endpoint to avoid CORS issues
+      const result = await getResumeViewUrl(resume._id);
+      
+      if (result.success && result.blobUrl) {
+        setSelectedResumeUrl(result.blobUrl);
+        setResumeLoadError(null);
+      } else {
+        throw new Error(result.error || 'Failed to load resume');
+      }
+    } catch (error: any) {
+      console.error('Error loading resume:', error);
+      setResumeLoadError(error.message || 'Failed to load resume. Please try again or contact support.');
+      setSelectedResumeUrl(null);
+    } finally {
+      setIsLoadingResume(false);
+    }
+  };
+
+  const handleCloseResumeModal = () => {
+    // Clean up blob URL to free memory
+    if (selectedResumeUrl && selectedResumeUrl.startsWith('blob:')) {
+      URL.revokeObjectURL(selectedResumeUrl);
+    }
+    setShowResumeModal(false);
+    setSelectedResumeUrl(null);
+    setSelectedResumeName('');
+    setCurrentResumeItem(null);
+    setResumeLoadError(null);
+    setIsLoadingResume(false);
   };
 
   // Get jobs for selected date
@@ -1281,7 +1328,7 @@ const UserDataView: React.FC<UserDataViewProps> = ({ userId, userName, viewType,
                                 variant="outlined"
                                 size="small"
                                 startIcon={<Eye size={isMobile ? 14 : 16} />}
-                                onClick={() => window.open(resume.resume_url, '_blank')}
+                                onClick={() => handleViewResume(resume)}
                                 sx={{ 
                                   minWidth: { xs: 'auto', sm: '100px' },
                                   fontSize: { xs: '0.7rem', sm: '0.75rem', md: '0.875rem' },
@@ -1485,7 +1532,7 @@ const UserDataView: React.FC<UserDataViewProps> = ({ userId, userName, viewType,
                                 variant="outlined"
                                 size="small"
                                 startIcon={<Eye size={16} />}
-                                onClick={() => window.open(resume.resume_url, '_blank')}
+                                onClick={() => handleViewResume(resume)}
                                 sx={{ minWidth: 'auto' }}
                                 title={`View ${resume.resume_name}`}
                               >
@@ -2148,6 +2195,134 @@ const UserDataView: React.FC<UserDataViewProps> = ({ userId, userName, viewType,
       {viewType === 'resumes' && renderResumes()}
       {viewType === 'submissions' && renderSubmissions()}
       {viewType === 'responses' && renderResponses()}
+
+      {/* Resume View Modal */}
+      <Dialog
+        open={showResumeModal}
+        onClose={handleCloseResumeModal}
+        maxWidth="lg"
+        fullWidth
+        fullScreen={isMobile}
+        PaperProps={{
+          sx: {
+            borderRadius: { xs: 0, sm: 3 },
+            height: { xs: '100%', sm: '90vh' },
+            maxHeight: { xs: '100%', sm: '90vh' },
+            m: { xs: 0, sm: 2 },
+          },
+        }}
+      >
+        <DialogTitle
+          sx={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            pb: 1,
+            borderBottom: '1px solid',
+            borderColor: 'divider',
+            fontWeight: 600,
+            fontSize: { xs: '1rem', sm: '1.25rem' },
+            '& > span': {
+              flex: 1,
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+              whiteSpace: 'nowrap',
+            },
+          }}
+        >
+          <span>{selectedResumeName}</span>
+          <Button
+            onClick={handleCloseResumeModal}
+            sx={{ minWidth: 'auto', ml: 2 }}
+            size="small"
+          >
+            Close
+          </Button>
+        </DialogTitle>
+        <DialogContent
+          sx={{
+            p: { xs: 1, sm: 2 },
+            height: '100%',
+            display: 'flex',
+            flexDirection: 'column',
+            overflow: 'hidden',
+          }}
+        >
+          {isLoadingResume ? (
+            <Box
+              sx={{
+                flex: 1,
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                justifyContent: 'center',
+                minHeight: { xs: 'calc(100vh - 120px)', sm: '500px' },
+                gap: 2,
+              }}
+            >
+              <CircularProgress size={48} />
+              <Typography variant="body1" color="text.secondary">
+                Loading resume...
+              </Typography>
+            </Box>
+          ) : resumeLoadError ? (
+            <Box
+              sx={{
+                flex: 1,
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                justifyContent: 'center',
+                minHeight: { xs: 'calc(100vh - 120px)', sm: '500px' },
+                gap: 2,
+                p: 3,
+                textAlign: 'center',
+              }}
+            >
+              <FileText size={48} style={{ opacity: 0.5 }} />
+              <Typography variant="h6" color="error">
+                Failed to Load Resume
+              </Typography>
+              <Typography variant="body2" color="text.secondary">
+                {resumeLoadError}
+              </Typography>
+              {currentResumeItem && (
+                <Button
+                  variant="contained"
+                  onClick={() => handleViewResume(currentResumeItem)}
+                  sx={{ mt: 2 }}
+                >
+                  Try Again
+                </Button>
+              )}
+            </Box>
+          ) : selectedResumeUrl ? (
+            <Box
+              sx={{
+                flex: 1,
+                width: '100%',
+                height: '100%',
+                minHeight: { xs: 'calc(100vh - 120px)', sm: '500px' },
+                border: '1px solid',
+                borderColor: 'divider',
+                borderRadius: 1,
+                overflow: 'hidden',
+              }}
+            >
+              <iframe
+                src={selectedResumeUrl}
+                style={{
+                  width: '100%',
+                  height: '100%',
+                  border: 'none',
+                }}
+                title={selectedResumeName}
+                allow="fullscreen; autoplay; encrypted-media"
+              />
+            </Box>
+          ) : null}
+        </DialogContent>
+      </Dialog>
     </Box>
   );
 };

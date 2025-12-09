@@ -196,7 +196,7 @@ const ensureDefaultAttachments = (existingAttachments: any[] = []) => {
     'Welcome Letter',
     'Terms & Conditions',
     'Invoice',
-    'Client Submitted Intake Form'
+    'Intake Form'
   ];
 
   const defaultAttachments = defaultAttachmentTitles.map((title, index) => {
@@ -853,28 +853,59 @@ const SuperAdminDashboard: React.FC = () => {
   };
 
   // Attachment handler functions
-  const handleAddAttachment = () => {
+  const handleAddAttachment = async () => {
     if (newAttachment.title && newAttachment.file && selectedUser) {
-      const attachment = {
-        id: Date.now(),
-        title: newAttachment.title,
-        fileName: newAttachment.file.name,
-        uploadDate: new Date().toISOString().split('T')[0],
-        isRequired: false,
-        isUploaded: true
-      };
-      
-      dispatch(addAttachmentToUser({ userId: selectedUser.id, attachment }));
-      
-      setEditForm(prev => ({
-        ...prev,
-        attachments: {
-          ...prev.attachments,
-          additionalDocuments: [...prev.attachments.additionalDocuments, attachment]
+      const userId = selectedUser.id || selectedUser.user_id || selectedUser.userId;
+      if (!userId) {
+        alert('Error: Could not find user ID. Please refresh and try again.');
+        return;
+      }
+
+      try {
+        // Upload file to backend
+        const uploadedAttachment = await uploadUserAttachment(
+          userId,
+          newAttachment.title, // Use the custom title as attachment_type
+          newAttachment.file,
+          backendUser?.user_id || backendUser?.sub
+        );
+
+        const attachment = {
+          id: uploadedAttachment.id || Date.now(),
+          title: newAttachment.title,
+          fileName: uploadedAttachment.fileName,
+          fileUrl: uploadedAttachment.fileUrl,
+          uploadDate: uploadedAttachment.uploadedAt ? new Date(uploadedAttachment.uploadedAt).toISOString().split('T')[0] : new Date().toISOString().split('T')[0],
+          isRequired: false,
+          isUploaded: true,
+          uploadedAt: uploadedAttachment.uploadedAt || new Date().toISOString()
+        };
+        
+        dispatch(addAttachmentToUser({ userId: selectedUser.id, attachment }));
+        
+        setEditForm(prev => ({
+          ...prev,
+          attachments: {
+            ...prev.attachments,
+            additionalDocuments: [...prev.attachments.additionalDocuments, attachment]
+          }
+        }));
+
+        // Sync with backend
+        try {
+          await updateUserAttachments(userId, {
+            ...editForm.attachments,
+            additionalDocuments: [...editForm.attachments.additionalDocuments, attachment]
+          });
+        } catch (syncError: any) {
+          // Don't show error to user since the upload itself succeeded
         }
-      }));
-      
-      setNewAttachment({ title: '', file: null });
+        
+        setNewAttachment({ title: '', file: null });
+        alert('Additional document uploaded successfully!');
+      } catch (error: any) {
+        alert(`Failed to upload additional document: ${error.message || 'Unknown error'}`);
+      }
     }
   };
 
@@ -917,7 +948,8 @@ const SuperAdminDashboard: React.FC = () => {
   const handleAttachmentFileUpload = async (attachmentId: number, isRequired: boolean) => {
     const input = document.createElement('input');
     input.type = 'file';
-    input.accept = '.pdf';
+    // Allow PDF for default attachments, and PDF/images/documents for additional documents
+    input.accept = isRequired ? '.pdf' : '.pdf,.png,.jpg,.jpeg,.doc,.docx';
     input.onchange = async (e) => {
       const file = (e.target as HTMLInputElement).files?.[0];
       if (file && selectedUser) {
@@ -938,110 +970,81 @@ const SuperAdminDashboard: React.FC = () => {
             return;
           }
 
-          // Only upload Welcome Letter, Terms & Conditions, and Intake Form
-          // Map form titles to backend attachment types
-          // The form uses "Client Submitted Intake Form" but backend expects "Intake Form"
+          // Upload all attachments to backend
+          // Map form titles to backend attachment types for default attachments
           const attachmentTitleMap: { [key: string]: string } = {
-            'Client Submitted Intake Form': 'Intake Form',
             'Intake Form': 'Intake Form',
             'Welcome Letter': 'Welcome Letter',
-            'Terms & Conditions': 'Terms & Conditions'
+            'Terms & Conditions': 'Terms & Conditions',
+            'Initial Resume': 'Initial Resume',
+            'Invoice': 'Invoice'
           };
           
-          const backendAttachmentType = attachmentTitleMap[attachment.title] || attachment.title;
-          const uploadableTypes = ['Welcome Letter', 'Terms & Conditions', 'Intake Form'];
+          // For default attachments, use mapped name; for additional documents, use the custom title
+          const backendAttachmentType = isRequired 
+            ? (attachmentTitleMap[attachment.title] || attachment.title)
+            : attachment.title;
           
-          if (uploadableTypes.includes(backendAttachmentType)) {
-            // Upload to backend using the mapped attachment type (this saves directly to database)
-            const uploadedAttachment = await uploadUserAttachment(
-              userId,
-              backendAttachmentType,
-              file,
-              backendUser?.user_id || backendUser?.sub
+          // Upload to backend (works for both default and additional documents)
+          const uploadedAttachment = await uploadUserAttachment(
+            userId,
+            backendAttachmentType,
+            file,
+            backendUser?.user_id || backendUser?.sub
+          );
+
+          // Update the form with uploaded attachment data
+          let updatedFormAttachments;
+          if (isRequired) {
+            const updatedAttachments = editForm.attachments.defaultAttachments.map((a: any) => 
+              a.id === attachmentId 
+                ? { 
+                    ...a, 
+                    fileName: uploadedAttachment.fileName, 
+                    fileUrl: uploadedAttachment.fileUrl, 
+                    isUploaded: true,
+                    uploadedAt: uploadedAttachment.uploadedAt || new Date().toISOString()
+                  }
+                : a
             );
-
-            // Update the form with uploaded attachment data
-            let updatedFormAttachments;
-            if (isRequired) {
-              const updatedAttachments = editForm.attachments.defaultAttachments.map((a: any) => 
-                a.id === attachmentId 
-                  ? { 
-                      ...a, 
-                      fileName: uploadedAttachment.fileName, 
-                      fileUrl: uploadedAttachment.fileUrl, 
-                      isUploaded: true,
-                      uploadedAt: uploadedAttachment.uploadedAt || new Date().toISOString()
-                    }
-                  : a
-              );
-              updatedFormAttachments = {
-                ...editForm.attachments,
-                defaultAttachments: updatedAttachments
-              };
-            } else {
-              const updatedDocuments = editForm.attachments.additionalDocuments.map((doc: any) => 
-                doc.id === attachmentId 
-                  ? { 
-                      ...doc, 
-                      fileName: uploadedAttachment.fileName, 
-                      fileUrl: uploadedAttachment.fileUrl, 
-                      isUploaded: true,
-                      uploadedAt: uploadedAttachment.uploadedAt || new Date().toISOString()
-                    }
-                  : doc
-              );
-              updatedFormAttachments = {
-                ...editForm.attachments,
-                additionalDocuments: updatedDocuments
-              };
-            }
-
-            // Update form state
-            setEditForm(prev => ({
-              ...prev,
-              attachments: updatedFormAttachments
-            }));
-
-            // Immediately save the updated attachments to ensure database sync
-            // This is important because uploadUserAttachment saves to DB, but we want to ensure
-            // the form state is also persisted
-            try {
-              await updateUserAttachments(userId, updatedFormAttachments);
-            } catch (syncError: any) {
-              // Don't show error to user since the upload itself succeeded
-            }
-
-            alert('File uploaded successfully!');
+            updatedFormAttachments = {
+              ...editForm.attachments,
+              defaultAttachments: updatedAttachments
+            };
           } else {
-            // For other attachment types, just update locally
-            if (isRequired) {
-              const updatedAttachments = editForm.attachments.defaultAttachments.map((a: any) => 
-                a.id === attachmentId 
-                  ? { ...a, fileName: file.name, isUploaded: true }
-                  : a
-              );
-              setEditForm(prev => ({
-                ...prev,
-                attachments: {
-                  ...prev.attachments,
-                  defaultAttachments: updatedAttachments
-                }
-              }));
-            } else {
-              const updatedDocuments = editForm.attachments.additionalDocuments.map((doc: any) => 
-                doc.id === attachmentId 
-                  ? { ...doc, fileName: file.name, isUploaded: true }
-                  : doc
-              );
-              setEditForm(prev => ({
-                ...prev,
-                attachments: {
-                  ...prev.attachments,
-                  additionalDocuments: updatedDocuments
-                }
-              }));
-            }
+            const updatedDocuments = editForm.attachments.additionalDocuments.map((doc: any) => 
+              doc.id === attachmentId 
+                ? { 
+                    ...doc, 
+                    fileName: uploadedAttachment.fileName, 
+                    fileUrl: uploadedAttachment.fileUrl, 
+                    isUploaded: true,
+                    uploadedAt: uploadedAttachment.uploadedAt || new Date().toISOString()
+                  }
+                : doc
+            );
+            updatedFormAttachments = {
+              ...editForm.attachments,
+              additionalDocuments: updatedDocuments
+            };
           }
+
+          // Update form state
+          setEditForm(prev => ({
+            ...prev,
+            attachments: updatedFormAttachments
+          }));
+
+          // Immediately save the updated attachments to ensure database sync
+          // This is important because uploadUserAttachment saves to DB, but we want to ensure
+          // the form state is also persisted
+          try {
+            await updateUserAttachments(userId, updatedFormAttachments);
+          } catch (syncError: any) {
+            // Don't show error to user since the upload itself succeeded
+          }
+
+          alert('File uploaded successfully!');
         } catch (error: any) {
           alert(`Failed to upload file: ${error.message || 'Unknown error'}`);
         }
@@ -3205,7 +3208,7 @@ const SuperAdminDashboard: React.FC = () => {
                       </Box>
                     </Box>
 
-                    {/* Client Submitted Intake Form */}
+                    {/* Intake Form */}
                     <Box sx={{ p: 3, border: '1px solid #e0e0e0', borderRadius: 2, backgroundColor: '#fafafa' }}>
                       <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 2, color: theme.palette.primary.main }}>
                         📝Intake Form
@@ -3216,7 +3219,7 @@ const SuperAdminDashboard: React.FC = () => {
                           variant="outlined"
                           startIcon={<Upload size={18} />}
                           onClick={() => {
-                            const attachment = editForm.attachments.defaultAttachments.find(a => a.title === 'Client Submitted Intake Form');
+                            const attachment = editForm.attachments.defaultAttachments.find(a => a.title === 'Intake Form');
                             if (attachment) {
                               handleAttachmentFileUpload(attachment.id, true);
                             }
@@ -3234,15 +3237,15 @@ const SuperAdminDashboard: React.FC = () => {
                             }
                           }}
                         >
-                          {editForm.attachments.defaultAttachments.find(a => a.title === 'Client Submitted Intake Form')?.fileName || 'Upload'}
+                          {editForm.attachments.defaultAttachments.find(a => a.title === 'Intake Form')?.fileName || 'Upload'}
                         </Button>
                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
                           <FormControlLabel
                             control={
                               <Switch
-                                checked={editForm.attachments.defaultAttachments.find(a => a.title === 'Client Submitted Intake Form')?.isUploaded || false}
+                                checked={editForm.attachments.defaultAttachments.find(a => a.title === 'Intake Form')?.isUploaded || false}
                                 onChange={(e) => {
-                                  const attachment = editForm.attachments.defaultAttachments.find(a => a.title === 'Client Submitted Intake Form');
+                                  const attachment = editForm.attachments.defaultAttachments.find(a => a.title === 'Intake Form');
                                   if (attachment) {
                                     handleToggleAttachmentStatus(attachment.id, true, e.target.checked);
                                   }
@@ -3253,9 +3256,9 @@ const SuperAdminDashboard: React.FC = () => {
                             label="Uploaded"
                           />
                           <Chip
-                            label={editForm.attachments.defaultAttachments.find(a => a.title === 'Client Submitted Intake Form')?.isUploaded ? 'Uploaded' : 'Pending'}
+                            label={editForm.attachments.defaultAttachments.find(a => a.title === 'Intake Form')?.isUploaded ? 'Uploaded' : 'Pending'}
                             size="small"
-                            color={editForm.attachments.defaultAttachments.find(a => a.title === 'Client Submitted Intake Form')?.isUploaded ? 'success' : 'warning'}
+                            color={editForm.attachments.defaultAttachments.find(a => a.title === 'Intake Form')?.isUploaded ? 'success' : 'warning'}
                             variant="outlined"
                           />
                         </Box>
@@ -3302,7 +3305,7 @@ const SuperAdminDashboard: React.FC = () => {
                                   File: {attachment.fileName}
                                 </Typography>
                                 <Typography variant="caption" color="text.secondary">
-                                  Upload Date: {new Date(attachment.uploadDate).toLocaleDateString()}
+                                  Upload Date: {attachment.uploadDate || attachment.uploadedAt ? new Date(attachment.uploadDate || attachment.uploadedAt || '').toLocaleDateString() : 'N/A'}
                                 </Typography>
                               </Box>
                             }

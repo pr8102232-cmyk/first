@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import * as pdfjsLib from 'pdfjs-dist';
 import {
   Box,
   Typography,
@@ -14,6 +15,7 @@ import {
   DialogContent,
   DialogActions,
   useMediaQuery,
+  IconButton,
 } from '@mui/material';
 import { DateCalendar } from '@mui/x-date-pickers/DateCalendar';
 import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
@@ -22,10 +24,10 @@ import { Dayjs } from 'dayjs';
 import dayjs from 'dayjs';
 import isSameOrAfter from 'dayjs/plugin/isSameOrAfter';
 import utc from 'dayjs/plugin/utc';
-import { ArrowLeft, Calendar, Crown, Eye, Download, FileText, MessageCircle } from 'lucide-react';
+import { ArrowLeft, Calendar, Crown, Eye, Download, FileText, MessageCircle, X, ChevronLeft, ChevronRight, ZoomIn, ZoomOut } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useSelector } from 'react-redux';
-import { getUserResumesByDate, downloadResume } from '../../../../firstStepServices/firstStepResumeService';
+import { getUserResumesByDate, downloadResume, getResumeViewUrl } from '../../../../firstStepServices/firstStepResumeService';
 
 dayjs.extend(isSameOrAfter);
 dayjs.extend(utc);
@@ -59,7 +61,31 @@ const ResumeAccess: React.FC = () => {
   const [resumeError, setResumeError] = useState<string | null>(null);
   const [visibleItems, setVisibleItems] = useState(8);
   const [showContactDialog, setShowContactDialog] = useState(false);
+  const [showResumeModal, setShowResumeModal] = useState(false);
+  const [selectedResumeUrl, setSelectedResumeUrl] = useState<string | null>(null);
+  const [selectedResumeName, setSelectedResumeName] = useState<string>('');
+  const [isLoadingResume, setIsLoadingResume] = useState(false);
+  const [resumeLoadError, setResumeLoadError] = useState<string | null>(null);
+  const [currentResumeItem, setCurrentResumeItem] = useState<ResumeItem | null>(null);
+  const [pdfDoc, setPdfDoc] = useState<any>(null);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(0);
+  const [pdfScale, setPdfScale] = useState(1.5);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [showContactSupportForm, setShowContactSupportForm] = useState(false);
+  const [contactFormUrl, setContactFormUrl] = useState<string>(
+    'https://forms.firststepjob.com/FirstStep/form/FirstStepContactSupport/formperma/IdtmFfJnWH4G-dpSy8eoFPCjWKgn_e5Javb4IjCnyIk'
+  );
+  const contactFormBackupUrl = 'https://zfrmz.in/gQR8a8WvzvuoIZq6C46K';
+  const contactFormIframeRef = useRef<HTMLIFrameElement>(null);
   const itemsPerPage = 8;
+
+  // Configure PDF.js worker
+  useEffect(() => {
+    // Use unpkg CDN as it's more reliable, with fallback to jsdelivr
+    const workerUrl = `https://unpkg.com/pdfjs-dist@${pdfjsLib.version}/build/pdf.worker.min.mjs`;
+    pdfjsLib.GlobalWorkerOptions.workerSrc = workerUrl;
+  }, []);
 
   // Scroll to top when component mounts
   useEffect(() => {
@@ -154,15 +180,106 @@ const ResumeAccess: React.FC = () => {
     }
   };
 
-  const handleViewItem = (item: ResumeItem) => {
+  const handleViewItem = async (item: ResumeItem) => {
+    setIsLoadingResume(true);
+    setResumeLoadError(null);
+    setSelectedResumeName(item.name);
+    setCurrentResumeItem(item);
+    setShowResumeModal(true);
+    setSelectedResumeUrl(null); // Clear previous URL
+    setPdfDoc(null);
+    setCurrentPage(1);
+    setTotalPages(0);
+    
     try {
-      const newWindow = window.open(item.url, '_blank');
-      if (!newWindow) {
-        alert(`Resume: ${item.name}\nDescription: ${item.description || 'N/A'}\nUpload Date: ${item.uploadDate}\n\nPlease allow popups to view PDF files.`);
+      // Use backend proxy endpoint to avoid CORS issues
+      const result = await getResumeViewUrl(item.id);
+      
+      if (result.success && result.blobUrl) {
+        setSelectedResumeUrl(result.blobUrl);
+        
+        // Load PDF document
+        const loadingTask = pdfjsLib.getDocument({ url: result.blobUrl });
+        const pdf = await loadingTask.promise;
+        setPdfDoc(pdf);
+        setTotalPages(pdf.numPages);
+        setCurrentPage(1);
+        setResumeLoadError(null);
+      } else {
+        throw new Error(result.error || 'Failed to load resume');
       }
-    } catch (error) {
-      alert(`Resume: ${item.name}\nDescription: ${item.description || 'N/A'}\nUpload Date: ${item.uploadDate}`);
+    } catch (error: any) {
+      console.error('Error loading resume:', error);
+      setResumeLoadError(error.message || 'Failed to load resume. Please try again or contact support.');
+      setSelectedResumeUrl(null);
+      setPdfDoc(null);
+    } finally {
+      setIsLoadingResume(false);
     }
+  };
+
+  // Render PDF page
+  const renderPage = useCallback(async (pageNum: number) => {
+    if (!pdfDoc || !canvasRef.current) return;
+
+    try {
+      const page = await pdfDoc.getPage(pageNum);
+      const canvas = canvasRef.current;
+      const context = canvas.getContext('2d');
+      
+      const viewport = page.getViewport({ scale: pdfScale });
+      canvas.height = viewport.height;
+      canvas.width = viewport.width;
+
+      const renderContext = {
+        canvasContext: context,
+        viewport: viewport
+      };
+
+      await page.render(renderContext).promise;
+    } catch (error) {
+      console.error('Error rendering PDF page:', error);
+    }
+  }, [pdfDoc, pdfScale]);
+
+  // Render page when currentPage or pdfDoc changes
+  useEffect(() => {
+    if (pdfDoc && currentPage) {
+      renderPage(currentPage);
+    }
+  }, [pdfDoc, currentPage, renderPage]);
+
+  const handlePreviousPage = () => {
+    if (currentPage > 1) {
+      setCurrentPage(currentPage - 1);
+    }
+  };
+
+  const handleNextPage = () => {
+    if (currentPage < totalPages) {
+      setCurrentPage(currentPage + 1);
+    }
+  };
+
+  const handleZoomIn = () => {
+    setPdfScale((prev: number) => Math.min(prev + 0.25, 3));
+  };
+
+  const handleZoomOut = () => {
+    setPdfScale((prev: number) => Math.max(prev - 0.25, 0.5));
+  };
+
+  const handleCloseResumeModal = () => {
+    // Clean up blob URL to free memory
+    if (selectedResumeUrl && selectedResumeUrl.startsWith('blob:')) {
+      URL.revokeObjectURL(selectedResumeUrl);
+    }
+    setShowResumeModal(false);
+    setSelectedResumeUrl(null);
+    setSelectedResumeName('');
+    setCurrentResumeItem(null);
+    setResumeLoadError(null);
+    setIsLoadingResume(false);
   };
 
   const handleDownloadItem = async (item: ResumeItem) => {
@@ -198,6 +315,20 @@ const ResumeAccess: React.FC = () => {
   const handleReportBug = () => {
     window.open('mailto:bugs@firststep.com?subject=Bug Report', '_blank');
     setShowContactDialog(false);
+  };
+
+  const handleContactSupport = () => {
+    // Reset to primary URL when opening modal
+    setContactFormUrl('https://forms.firststepjob.com/FirstStep/form/FirstStepContactSupport/formperma/IdtmFfJnWH4G-dpSy8eoFPCjWKgn_e5Javb4IjCnyIk');
+    setShowContactSupportForm(true);
+    setShowContactDialog(false);
+  };
+
+  const handleContactFormError = () => {
+    // Switch to backup URL if primary fails
+    if (contactFormUrl !== contactFormBackupUrl) {
+      setContactFormUrl(contactFormBackupUrl);
+    }
   };
 
   return (
@@ -367,6 +498,213 @@ const ResumeAccess: React.FC = () => {
                   }}
                 />
               </LocalizationProvider>
+            </CardContent>
+          </Card>
+        </Box>
+
+        {/* Content Section - Mobile */}
+        <Box sx={{ display: { xs: 'block', md: 'none' }, mb: { xs: 2, md: 0 } }}>
+          <Card elevation={3} sx={{ borderRadius: 3, overflow: 'hidden' }}>
+            <CardContent sx={{ p: { xs: 1.5, sm: 2 } }}>
+              {isLoadingResumes ? (
+                <Box
+                  sx={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    minHeight: '300px',
+                    gap: 2,
+                  }}
+                >
+                  <CircularProgress size={isMobile ? 36 : 48} />
+                  <Typography variant="h6" sx={{ fontWeight: 600, fontSize: { xs: '1rem', sm: '1.25rem' } }}>
+                    Loading resumes...
+                  </Typography>
+                  <Typography variant="body2" color="text.secondary" sx={{ fontSize: { xs: '0.75rem', sm: '0.875rem' } }}>
+                    Please wait while we fetch your resumes...
+                  </Typography>
+                </Box>
+              ) : resumeError ? (
+                <Box
+                  sx={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    minHeight: '300px',
+                    gap: 2,
+                    textAlign: 'center',
+                  }}
+                >
+                  <FileText size={isMobile ? 36 : 48} style={{ opacity: 0.5, marginBottom: '16px' }} />
+                  <Typography variant="h6" sx={{ fontWeight: 600, fontSize: { xs: '1rem', sm: '1.25rem' } }}>
+                    Error loading resumes
+                  </Typography>
+                  <Typography variant="body2" color="text.secondary" sx={{ fontSize: { xs: '0.75rem', sm: '0.875rem' } }}>
+                    {resumeError}
+                  </Typography>
+                </Box>
+              ) : !selectedDate ? (
+                <Box
+                  sx={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    minHeight: '300px',
+                    gap: 2,
+                    textAlign: 'center',
+                  }}
+                >
+                  <FileText size={isMobile ? 36 : 48} style={{ opacity: 0.5, marginBottom: '16px' }} />
+                  <Typography variant="h6" sx={{ fontWeight: 600, fontSize: { xs: '1rem', sm: '1.25rem' } }}>
+                    No date selected
+                  </Typography>
+                  <Typography variant="body2" color="text.secondary" sx={{ fontSize: { xs: '0.75rem', sm: '0.875rem' } }}>
+                    Please select a date to view uploaded resumes
+                  </Typography>
+                </Box>
+              ) : currentItems.length === 0 ? (
+                <Box
+                  sx={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    minHeight: '300px',
+                    gap: 2,
+                    textAlign: 'center',
+                  }}
+                >
+                  <FileText size={isMobile ? 36 : 48} style={{ opacity: 0.5, marginBottom: '16px' }} />
+                  <Typography variant="h6" sx={{ fontWeight: 600, fontSize: { xs: '1rem', sm: '1.25rem' } }}>
+                    No resumes found
+                  </Typography>
+                  <Typography variant="body2" color="text.secondary" sx={{ fontSize: { xs: '0.75rem', sm: '0.875rem' } }}>
+                    No resumes were uploaded on {selectedDate.format('MMMM DD, YYYY')}
+                  </Typography>
+                </Box>
+              ) : (
+                <Box>
+                  <Typography
+                    variant="h6"
+                    sx={{
+                      fontWeight: 600,
+                      mb: { xs: 2, sm: 3 },
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 1,
+                      fontSize: { xs: '0.9rem', sm: '1rem', md: '1.25rem' },
+                      flexWrap: 'wrap'
+                    }}
+                  >
+                    <FileText size={isMobile ? 18 : 24} />
+                    Resumes for {selectedDate.format('MMMM DD, YYYY')}
+                  </Typography>
+
+                  <Box
+                    ref={scrollContainerRef}
+                    onScroll={handleScroll}
+                    sx={{
+                      maxHeight: { xs: 'calc(100vh - 400px)', sm: '600px', md: '70vh' },
+                      overflowY: 'auto',
+                      pr: { xs: 0.5, sm: 1 },
+                      '&::-webkit-scrollbar': {
+                        display: 'none',
+                        width: 0,
+                      },
+                      scrollbarWidth: 'none',
+                      msOverflowStyle: 'none',
+                    }}
+                  >
+                    <Stack spacing={{ xs: 1.5, sm: 2 }}>
+                      {currentItems.map((item) => (
+                        <Card
+                          key={item.id}
+                          elevation={2}
+                          sx={{
+                            borderRadius: 2,
+                            p: { xs: 1.25, sm: 1.5, md: 2 },
+                            transition: 'all 0.3s ease',
+                            '&:hover': {
+                              boxShadow: 4,
+                            },
+                          }}
+                        >
+                          <Box
+                            sx={{
+                              display: 'flex',
+                              flexDirection: { xs: 'column', sm: 'row' },
+                              justifyContent: 'space-between',
+                              alignItems: { xs: 'flex-start', sm: 'flex-start' },
+                              gap: { xs: 1.5, sm: 0 },
+                              mb: { xs: 1, sm: 2 },
+                            }}
+                          >
+                            <Box sx={{ flex: 1, width: '100%', minWidth: 0 }}>
+                              <Typography variant="h6" sx={{ fontWeight: 600, mb: 1, fontSize: { xs: '0.9rem', sm: '1rem', md: '1.25rem' }, wordBreak: 'break-word' }}>
+                                {item.name}
+                              </Typography>
+                              {item.description && (
+                                <Typography variant="body2" color="text.secondary" sx={{ mb: 1, fontSize: { xs: '0.75rem', sm: '0.875rem' } }}>
+                                  {item.description}
+                                </Typography>
+                              )}
+                              <Typography variant="caption" color="text.secondary" sx={{ fontSize: { xs: '0.7rem', sm: '0.75rem' } }}>
+                                Uploaded: {dayjs(item.uploadDate).format('MMMM DD, YYYY')}
+                              </Typography>
+                            </Box>
+                            <Stack 
+                              direction="row" 
+                              spacing={{ xs: 1, sm: 1.5 }} 
+                              sx={{ 
+                                width: { xs: '100%', sm: 'auto' },
+                                mt: { xs: 1, sm: 0 }
+                              }}
+                            >
+                              <Button
+                                variant="outlined"
+                                size="small"
+                                startIcon={<Eye size={isMobile ? 14 : 16} />}
+                                onClick={() => handleViewItem(item)}
+                                sx={{ 
+                                  minWidth: { xs: 'auto', sm: '100px' },
+                                  fontSize: { xs: '0.7rem', sm: '0.75rem', md: '0.875rem' },
+                                  py: { xs: 0.75, sm: 1 },
+                                  px: { xs: 1, sm: 2 },
+                                  flex: { xs: 1, sm: 'none' },
+                                  whiteSpace: 'nowrap'
+                                }}
+                                title={`View ${item.name}`}
+                              >
+                                View
+                              </Button>
+                              <Button
+                                variant="contained"
+                                size="small"
+                                startIcon={<Download size={isMobile ? 14 : 16} />}
+                                onClick={() => handleDownloadItem(item)}
+                                sx={{ 
+                                  minWidth: { xs: 'auto', sm: '120px' },
+                                  fontSize: { xs: '0.7rem', sm: '0.75rem', md: '0.875rem' },
+                                  py: { xs: 0.75, sm: 1 },
+                                  px: { xs: 1, sm: 2 },
+                                  flex: { xs: 1, sm: 'none' },
+                                  whiteSpace: 'nowrap'
+                                }}
+                                title={`Download ${item.name}`}
+                              >
+                                Download
+                              </Button>
+                            </Stack>
+                          </Box>
+                        </Card>
+                      ))}
+                    </Stack>
+                  </Box>
+                </Box>
+              )}
             </CardContent>
           </Card>
         </Box>
@@ -586,213 +924,6 @@ const ResumeAccess: React.FC = () => {
                 </CardContent>
               </Card>
             </Box>
-          </Box>
-
-          {/* Content Section - Mobile */}
-          <Box sx={{ display: { xs: 'block', md: 'none' } }}>
-            <Card elevation={3} sx={{ borderRadius: 3, overflow: 'hidden' }}>
-              <CardContent sx={{ p: { xs: 1.5, sm: 2 } }}>
-                {isLoadingResumes ? (
-                  <Box
-                    sx={{
-                      display: 'flex',
-                      flexDirection: 'column',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      minHeight: '300px',
-                      gap: 2,
-                    }}
-                  >
-                    <CircularProgress size={isMobile ? 36 : 48} />
-                    <Typography variant="h6" sx={{ fontWeight: 600, fontSize: { xs: '1rem', sm: '1.25rem' } }}>
-                      Loading resumes...
-                    </Typography>
-                    <Typography variant="body2" color="text.secondary" sx={{ fontSize: { xs: '0.75rem', sm: '0.875rem' } }}>
-                      Please wait while we fetch your resumes...
-                    </Typography>
-                  </Box>
-                ) : resumeError ? (
-                  <Box
-                    sx={{
-                      display: 'flex',
-                      flexDirection: 'column',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      minHeight: '300px',
-                      gap: 2,
-                      textAlign: 'center',
-                    }}
-                  >
-                    <FileText size={isMobile ? 36 : 48} style={{ opacity: 0.5, marginBottom: '16px' }} />
-                    <Typography variant="h6" sx={{ fontWeight: 600, fontSize: { xs: '1rem', sm: '1.25rem' } }}>
-                      Error loading resumes
-                    </Typography>
-                    <Typography variant="body2" color="text.secondary" sx={{ fontSize: { xs: '0.75rem', sm: '0.875rem' } }}>
-                      {resumeError}
-                    </Typography>
-                  </Box>
-                ) : !selectedDate ? (
-                  <Box
-                    sx={{
-                      display: 'flex',
-                      flexDirection: 'column',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      minHeight: '300px',
-                      gap: 2,
-                      textAlign: 'center',
-                    }}
-                  >
-                    <FileText size={isMobile ? 36 : 48} style={{ opacity: 0.5, marginBottom: '16px' }} />
-                    <Typography variant="h6" sx={{ fontWeight: 600, fontSize: { xs: '1rem', sm: '1.25rem' } }}>
-                      No date selected
-                    </Typography>
-                    <Typography variant="body2" color="text.secondary" sx={{ fontSize: { xs: '0.75rem', sm: '0.875rem' } }}>
-                      Please select a date to view uploaded resumes
-                    </Typography>
-                  </Box>
-                ) : currentItems.length === 0 ? (
-                  <Box
-                    sx={{
-                      display: 'flex',
-                      flexDirection: 'column',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      minHeight: '300px',
-                      gap: 2,
-                      textAlign: 'center',
-                    }}
-                  >
-                    <FileText size={isMobile ? 36 : 48} style={{ opacity: 0.5, marginBottom: '16px' }} />
-                    <Typography variant="h6" sx={{ fontWeight: 600, fontSize: { xs: '1rem', sm: '1.25rem' } }}>
-                      No resumes found
-                    </Typography>
-                    <Typography variant="body2" color="text.secondary" sx={{ fontSize: { xs: '0.75rem', sm: '0.875rem' } }}>
-                      No resumes were uploaded on {selectedDate.format('MMMM DD, YYYY')}
-                    </Typography>
-                  </Box>
-                ) : (
-                  <Box>
-                    <Typography
-                      variant="h6"
-                      sx={{
-                        fontWeight: 600,
-                        mb: { xs: 2, sm: 3 },
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: 1,
-                        fontSize: { xs: '0.9rem', sm: '1rem', md: '1.25rem' },
-                        flexWrap: 'wrap'
-                      }}
-                    >
-                      <FileText size={isMobile ? 18 : 24} />
-                      Resumes for {selectedDate.format('MMMM DD, YYYY')}
-                    </Typography>
-
-                    <Box
-                      ref={scrollContainerRef}
-                      onScroll={handleScroll}
-                      sx={{
-                        maxHeight: { xs: 'calc(100vh - 400px)', sm: '600px', md: '70vh' },
-                        overflowY: 'auto',
-                        pr: { xs: 0.5, sm: 1 },
-                        '&::-webkit-scrollbar': {
-                          display: 'none',
-                          width: 0,
-                        },
-                        scrollbarWidth: 'none',
-                        msOverflowStyle: 'none',
-                      }}
-                    >
-                      <Stack spacing={{ xs: 1.5, sm: 2 }}>
-                        {currentItems.map((item) => (
-                          <Card
-                            key={item.id}
-                            elevation={2}
-                            sx={{
-                              borderRadius: 2,
-                              p: { xs: 1.25, sm: 1.5, md: 2 },
-                              transition: 'all 0.3s ease',
-                              '&:hover': {
-                                boxShadow: 4,
-                              },
-                            }}
-                          >
-                            <Box
-                              sx={{
-                                display: 'flex',
-                                flexDirection: { xs: 'column', sm: 'row' },
-                                justifyContent: 'space-between',
-                                alignItems: { xs: 'flex-start', sm: 'flex-start' },
-                                gap: { xs: 1.5, sm: 0 },
-                                mb: { xs: 1, sm: 2 },
-                              }}
-                            >
-                              <Box sx={{ flex: 1, width: '100%', minWidth: 0 }}>
-                                <Typography variant="h6" sx={{ fontWeight: 600, mb: 1, fontSize: { xs: '0.9rem', sm: '1rem', md: '1.25rem' }, wordBreak: 'break-word' }}>
-                                  {item.name}
-                                </Typography>
-                                {item.description && (
-                                  <Typography variant="body2" color="text.secondary" sx={{ mb: 1, fontSize: { xs: '0.75rem', sm: '0.875rem' } }}>
-                                    {item.description}
-                                  </Typography>
-                                )}
-                                <Typography variant="caption" color="text.secondary" sx={{ fontSize: { xs: '0.7rem', sm: '0.75rem' } }}>
-                                  Uploaded: {dayjs(item.uploadDate).format('MMMM DD, YYYY')}
-                                </Typography>
-                              </Box>
-                              <Stack 
-                                direction="row" 
-                                spacing={{ xs: 1, sm: 1.5 }} 
-                                sx={{ 
-                                  width: { xs: '100%', sm: 'auto' },
-                                  mt: { xs: 1, sm: 0 }
-                                }}
-                              >
-                                <Button
-                                  variant="outlined"
-                                  size="small"
-                                  startIcon={<Eye size={isMobile ? 14 : 16} />}
-                                  onClick={() => handleViewItem(item)}
-                                  sx={{ 
-                                    minWidth: { xs: 'auto', sm: '100px' },
-                                    fontSize: { xs: '0.7rem', sm: '0.75rem', md: '0.875rem' },
-                                    py: { xs: 0.75, sm: 1 },
-                                    px: { xs: 1, sm: 2 },
-                                    flex: { xs: 1, sm: 'none' },
-                                    whiteSpace: 'nowrap'
-                                  }}
-                                  title={`View ${item.name}`}
-                                >
-                                  View
-                                </Button>
-                                <Button
-                                  variant="contained"
-                                  size="small"
-                                  startIcon={<Download size={isMobile ? 14 : 16} />}
-                                  onClick={() => handleDownloadItem(item)}
-                                  sx={{ 
-                                    minWidth: { xs: 'auto', sm: '120px' },
-                                    fontSize: { xs: '0.7rem', sm: '0.75rem', md: '0.875rem' },
-                                    py: { xs: 0.75, sm: 1 },
-                                    px: { xs: 1, sm: 2 },
-                                    flex: { xs: 1, sm: 'none' },
-                                    whiteSpace: 'nowrap'
-                                  }}
-                                  title={`Download ${item.name}`}
-                                >
-                                  Download
-                                </Button>
-                              </Stack>
-                            </Box>
-                          </Card>
-                        ))}
-                      </Stack>
-                    </Box>
-                  </Box>
-                )}
-              </CardContent>
-            </Card>
           </Box>
 
           {/* Content Section - Desktop */}
@@ -1018,6 +1149,25 @@ const ResumeAccess: React.FC = () => {
           <DialogContent sx={{ px: { xs: 2, sm: 3 } }}>
             <Stack spacing={2} sx={{ mt: 1 }}>
               <Button
+                variant="contained"
+                fullWidth
+                startIcon={<MessageCircle size={20} />}
+                onClick={handleContactSupport}
+                sx={{
+                  py: 1.5,
+                  borderRadius: 2,
+                  textTransform: 'none',
+                  fontSize: '1rem',
+                  fontWeight: 600,
+                  background: theme.palette.primary.main,
+                  '&:hover': {
+                    background: theme.palette.primary.dark,
+                  },
+                }}
+              >
+                Contact Support
+              </Button>
+              <Button
                 variant="outlined"
                 fullWidth
                 startIcon={<MessageCircle size={20} />}
@@ -1066,6 +1216,407 @@ const ResumeAccess: React.FC = () => {
               Close
             </Button>
           </DialogActions>
+        </Dialog>
+
+        {/* Resume View Modal */}
+        <Dialog
+          open={showResumeModal}
+          onClose={handleCloseResumeModal}
+          maxWidth="lg"
+          fullWidth
+          fullScreen={isMobile}
+          PaperProps={{
+            sx: {
+              borderRadius: { xs: 0, sm: 3 },
+              height: { xs: '100%', sm: '90vh' },
+              maxHeight: { xs: '100%', sm: '90vh' },
+              m: { xs: 0, sm: 2 },
+            },
+          }}
+        >
+          <DialogTitle
+            sx={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              pb: 1,
+              borderBottom: '1px solid',
+              borderColor: 'divider',
+              fontWeight: 600,
+              fontSize: { xs: '1rem', sm: '1.25rem' },
+              '& > span': {
+                flex: 1,
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+                whiteSpace: 'nowrap',
+              },
+            }}
+          >
+            <span>{selectedResumeName}</span>
+            <Button
+              onClick={handleCloseResumeModal}
+              sx={{ minWidth: 'auto', ml: 2 }}
+              size="small"
+            >
+              Close
+            </Button>
+          </DialogTitle>
+          <DialogContent
+            sx={{
+              p: { xs: 1, sm: 2 },
+              height: '100%',
+              display: 'flex',
+              flexDirection: 'column',
+              overflow: 'hidden',
+            }}
+          >
+            {isLoadingResume ? (
+              <Box
+                sx={{
+                  flex: 1,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  minHeight: { xs: 'calc(100vh - 120px)', sm: '500px' },
+                  gap: 2,
+                }}
+              >
+                <CircularProgress size={48} />
+                <Typography variant="body1" color="text.secondary">
+                  Loading resume...
+                </Typography>
+              </Box>
+            ) : resumeLoadError ? (
+              <Box
+                sx={{
+                  flex: 1,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  minHeight: { xs: 'calc(100vh - 120px)', sm: '500px' },
+                  gap: 2,
+                  p: 3,
+                  textAlign: 'center',
+                }}
+              >
+                <FileText size={48} style={{ opacity: 0.5 }} />
+                <Typography variant="h6" color="error">
+                  Failed to Load Resume
+                </Typography>
+                <Typography variant="body2" color="text.secondary">
+                  {resumeLoadError}
+                </Typography>
+                {currentResumeItem && (
+                  <Button
+                    variant="contained"
+                    onClick={() => handleViewItem(currentResumeItem)}
+                    sx={{ mt: 2 }}
+                  >
+                    Try Again
+                  </Button>
+                )}
+              </Box>
+            ) : pdfDoc ? (
+              <Box
+                sx={{
+                  flex: 1,
+                  width: '100%',
+                  height: '100%',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  minHeight: { xs: 'calc(100vh - 120px)', sm: '500px' },
+                  border: '1px solid',
+                  borderColor: 'divider',
+                  borderRadius: 1,
+                  overflow: 'hidden',
+                  bgcolor: '#525252',
+                }}
+              >
+                {/* PDF Controls */}
+                <Box
+                  sx={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    p: 1,
+                    bgcolor: 'background.paper',
+                    borderBottom: '1px solid',
+                    borderColor: 'divider',
+                    gap: 2,
+                    flexWrap: 'wrap',
+                  }}
+                >
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                    <IconButton
+                      onClick={handlePreviousPage}
+                      disabled={currentPage <= 1}
+                      size="small"
+                      sx={{ 
+                        '&:disabled': { opacity: 0.5 }
+                      }}
+                    >
+                      <ChevronLeft size={20} />
+                    </IconButton>
+                    <Typography variant="body2" sx={{ minWidth: '80px', textAlign: 'center' }}>
+                      {currentPage} / {totalPages}
+                    </Typography>
+                    <IconButton
+                      onClick={handleNextPage}
+                      disabled={currentPage >= totalPages}
+                      size="small"
+                      sx={{ 
+                        '&:disabled': { opacity: 0.5 }
+                      }}
+                    >
+                      <ChevronRight size={20} />
+                    </IconButton>
+                  </Box>
+                  
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                    <IconButton
+                      onClick={handleZoomOut}
+                      disabled={pdfScale <= 0.5}
+                      size="small"
+                      sx={{ 
+                        '&:disabled': { opacity: 0.5 }
+                      }}
+                    >
+                      <ZoomOut size={18} />
+                    </IconButton>
+                    <Typography variant="body2" sx={{ minWidth: '50px', textAlign: 'center' }}>
+                      {Math.round(pdfScale * 100)}%
+                    </Typography>
+                    <IconButton
+                      onClick={handleZoomIn}
+                      disabled={pdfScale >= 3}
+                      size="small"
+                      sx={{ 
+                        '&:disabled': { opacity: 0.5 }
+                      }}
+                    >
+                      <ZoomIn size={18} />
+                    </IconButton>
+                  </Box>
+                </Box>
+
+                {/* PDF Canvas */}
+                <Box
+                  sx={{
+                    flex: 1,
+                    overflow: 'auto',
+                    display: 'flex',
+                    justifyContent: 'center',
+                    alignItems: 'flex-start',
+                    p: 2,
+                    bgcolor: '#525252',
+                    '&::-webkit-scrollbar': {
+                      width: '8px',
+                      height: '8px',
+                    },
+                    '&::-webkit-scrollbar-track': {
+                      background: '#424242',
+                    },
+                    '&::-webkit-scrollbar-thumb': {
+                      background: '#616161',
+                      borderRadius: '4px',
+                      '&:hover': {
+                        background: '#757575',
+                      },
+                    },
+                  }}
+                >
+                  <canvas
+                    ref={canvasRef}
+                    style={{
+                      maxWidth: '100%',
+                      height: 'auto',
+                      boxShadow: '0 4px 8px rgba(0,0,0,0.3)',
+                    }}
+                  />
+                </Box>
+              </Box>
+            ) : null}
+          </DialogContent>
+        </Dialog>
+
+        {/* Contact Support Form Modal */}
+        <Dialog
+          open={showContactSupportForm}
+          onClose={() => setShowContactSupportForm(false)}
+          maxWidth="lg"
+          fullWidth
+          fullScreen={false}
+          PaperProps={{
+            sx: {
+              borderRadius: { xs: 0, sm: 3 },
+              background: '#ffffff',
+              boxShadow: '0 20px 60px rgba(0, 0, 0, 0.3)',
+              height: { xs: '100vh', sm: '90vh' },
+              maxHeight: { xs: '100vh', sm: '900px' },
+              width: { xs: '100%', sm: 'auto' },
+              maxWidth: { xs: '100%', sm: '1300px' },
+              margin: { xs: 0, sm: 2 },
+              display: 'flex',
+              flexDirection: 'column',
+            }
+          }}
+          BackdropProps={{
+            sx: {
+              backdropFilter: { xs: 'blur(5px)', sm: 'blur(10px)' },
+              backgroundColor: 'rgba(0, 0, 0, 0.5)',
+            }
+          }}
+        >
+          <DialogContent sx={{ 
+            p: 0,
+            height: '100%',
+            overflowY: 'auto',
+            overflowX: 'hidden',
+            position: 'relative',
+            background: '#ffffff',
+            // Strictly hide scrollbar but keep scrolling functionality
+            '&::-webkit-scrollbar': {
+              display: 'none !important',
+              width: '0 !important',
+              height: '0 !important',
+              background: 'transparent !important',
+              appearance: 'none !important',
+              WebkitAppearance: 'none !important',
+            },
+            '&::-webkit-scrollbar-track': {
+              display: 'none !important',
+              width: '0 !important',
+              height: '0 !important',
+              background: 'transparent !important',
+            },
+            '&::-webkit-scrollbar-thumb': {
+              display: 'none !important',
+              width: '0 !important',
+              height: '0 !important',
+              background: 'transparent !important',
+            },
+            scrollbarWidth: 'none !important', // Firefox
+            msOverflowStyle: 'none !important', // IE and Edge
+          }}>
+            {/* Close Button */}
+            <IconButton
+              onClick={() => setShowContactSupportForm(false)}
+              size="small"
+              sx={{
+                position: 'absolute',
+                top: { xs: 8, sm: 16 },
+                right: { xs: 8, sm: 16 },
+                zIndex: 1000,
+                background: 'rgba(0, 0, 0, 0.05)',
+                '&:hover': { 
+                  background: 'rgba(0, 0, 0, 0.1)',
+                  transform: 'scale(1.1)',
+                },
+                transition: 'all 0.2s ease-in-out',
+              }}
+            >
+              <X size={20} />
+            </IconButton>
+
+            {/* Iframe */}
+            <Box 
+              sx={{ 
+                flex: 1,
+                width: '100%',
+                height: '100%',
+                p: 0,
+                m: 0,
+                overflowY: 'auto',
+                overflowX: { xs: 'hidden', sm: 'auto' },
+                background: '#ffffff',
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: { xs: 'stretch', sm: 'center' },
+                justifyContent: 'flex-start',
+                padding: { xs: '8px', sm: 0 },
+                paddingTop: { xs: '48px', sm: 0 },
+                boxSizing: 'border-box',
+                // Strictly hide scrollbar but keep scrolling functionality
+                '&::-webkit-scrollbar': {
+                  display: 'none !important',
+                  width: '0 !important',
+                  height: '0 !important',
+                  background: 'transparent !important',
+                  appearance: 'none !important',
+                  WebkitAppearance: 'none !important',
+                },
+                '&::-webkit-scrollbar-track': {
+                  display: 'none !important',
+                  width: '0 !important',
+                  height: '0 !important',
+                  background: 'transparent !important',
+                },
+                '&::-webkit-scrollbar-thumb': {
+                  display: 'none !important',
+                  width: '0 !important',
+                  height: '0 !important',
+                  background: 'transparent !important',
+                },
+                scrollbarWidth: 'none !important', // Firefox
+                msOverflowStyle: 'none !important', // IE and Edge
+                '& > div': {
+                  margin: 0,
+                  padding: 0,
+                  width: '100%',
+                  height: 'auto',
+                  minHeight: '100%',
+                  display: 'block',
+                  '&::-webkit-scrollbar': {
+                    display: 'none !important',
+                    width: '0 !important',
+                    height: '0 !important',
+                  },
+                  scrollbarWidth: 'none !important',
+                  msOverflowStyle: 'none !important',
+                },
+                '& iframe': {
+                  width: { xs: '100%', sm: '1200px' },
+                  height: { xs: 'calc(100vh - 64px)', sm: '100%' },
+                  minHeight: { xs: 'calc(100vh - 64px)', sm: '100%' },
+                  maxHeight: { xs: 'none', sm: '100%' },
+                  border: 'none',
+                  margin: 0,
+                  padding: 0,
+                  display: 'block',
+                  verticalAlign: 'top',
+                  background: '#ffffff',
+                  borderRadius: isMobile ? '0' : '12px',
+                  overflow: { xs: 'auto' },
+                  '&::-webkit-scrollbar': {
+                    display: 'none !important',
+                    width: '0 !important',
+                    height: '0 !important',
+                  },
+                },
+              }}
+            >
+              <iframe
+                ref={contactFormIframeRef}
+                src={contactFormUrl}
+                title="Contact Support Form"
+                allow="geolocation;"
+                scrolling="yes"
+                onError={handleContactFormError}
+                style={{
+                  height: '100%',
+                  border: 'none',
+                  margin: 0,
+                  padding: 0,
+                  display: 'block',
+                  verticalAlign: 'top',
+                  overflow: isMobile ? 'auto' : 'hidden',
+                  background: '#ffffff',
+                }}
+              />
+            </Box>
+          </DialogContent>
         </Dialog>
       </Box>
     </Box>

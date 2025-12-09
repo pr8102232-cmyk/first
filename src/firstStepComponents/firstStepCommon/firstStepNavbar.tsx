@@ -56,7 +56,6 @@ import {
   formatRelativeTime,
   Notification
 } from '../../firstStepServices/firstStepNotificationService';
-import FAQModal from '../firstStepMarketing/FAQModal';
 import { downloadUserAttachment, getUserAttachments, type UserAttachments } from '../../firstStepServices/firstStepUserAttachmentService';
 
 interface NavbarProps {
@@ -166,7 +165,6 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [faqModalOpen, setFaqModalOpen] = useState(false);
   const [documentModalOpen, setDocumentModalOpen] = useState(false);
   const [documentAttachments, setDocumentAttachments] = useState<UserAttachments | null>(null);
   const [documentLoading, setDocumentLoading] = useState(false);
@@ -788,7 +786,7 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
                 Pricing
               </Button>
               <Button
-                onClick={() => setFaqModalOpen(true)}
+                onClick={() => navigate('/faq')}
                 sx={{
                   color: '#023345',
                   fontWeight: 300,
@@ -1218,7 +1216,7 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
                 </Button>
                 <Button
                   onClick={() => {
-                    setFaqModalOpen(true);
+                    navigate('/faq');
                     setMobileMenuOpen(false);
                   }}
                   sx={{
@@ -1277,8 +1275,6 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
         </Toolbar>
       </AppBar>
 
-      {/* FAQ Modal */}
-      <FAQModal open={faqModalOpen} onClose={() => setFaqModalOpen(false)} />
 
       {/* User Menu */}
             <Menu

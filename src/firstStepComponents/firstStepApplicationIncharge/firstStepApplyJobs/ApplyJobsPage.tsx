@@ -136,7 +136,7 @@ const ApplyJobsPage: React.FC = () => {
   const [isLoadingJobsWithApplications, setIsLoadingJobsWithApplications] = useState(false);
   const [selectedCandidateId, setSelectedCandidateId] = useState<string | ''>('');
   const [selectedDate, setSelectedDate] = useState<Date | null>(today);
-  const [selectedCategory, setSelectedCategory] = useState<string>('all');
+  const [selectedCategory, setSelectedCategory] = useState<string[]>([]);
   const [savedJobs, setSavedJobs] = useState<Set<string>>(new Set());
   const [flaggedJobs, setFlaggedJobs] = useState<Set<string>>(new Set());
   const [dashboardJobs, setDashboardJobs] = useState<Set<string>>(new Set());
@@ -199,6 +199,11 @@ const ApplyJobsPage: React.FC = () => {
     appliedAt: '',
     reason: ''
   });
+  const [dashboardConfirmDialog, setDashboardConfirmDialog] = useState({
+    open: false,
+    type: 'add' as 'add' | 'remove',
+    job: null as any,
+  });
   const [viewFlagDialog, setViewFlagDialog] = useState({
     open: false,
     jobId: '',
@@ -231,7 +236,9 @@ const ApplyJobsPage: React.FC = () => {
         throw new Error('API_BASE_URL is not defined. Please check your environment variables.');
       }
       
-      const categoryParam = selectedCategory !== 'all' ? `&category=${selectedCategory}` : '';
+      const categoryParam = selectedCategory.length > 0 
+        ? `&category=${selectedCategory.join(',')}` 
+        : '';
       const dateParam = selectedDate ? `&date=${formatDateForAPI(selectedDate)}` : '';
       const statusParam = '&status=active'; // Only show active jobs to ApplicationIncharge
       const fullUrl = `${API_BASE_URL}/api/jobs?limit=100&skip=0${categoryParam}${dateParam}${statusParam}`;
@@ -302,7 +309,9 @@ const ApplyJobsPage: React.FC = () => {
         throw new Error('API_BASE_URL is not defined. Please check your environment variables.');
       }
       
-      const categoryParam = selectedCategory !== 'all' ? `&category=${selectedCategory}` : '';
+      const categoryParam = selectedCategory.length > 0 
+        ? `&category=${selectedCategory.join(',')}` 
+        : '';
       const dateParam = selectedDate ? `&date=${formatDateForAPI(selectedDate)}` : '';
       const statusParam = '&status=active'; // Only show active jobs to ApplicationIncharge
       const fullUrl = `${API_BASE_URL}/api/jobs?limit=100&skip=0${categoryParam}${dateParam}${statusParam}`;
@@ -438,7 +447,7 @@ const ApplyJobsPage: React.FC = () => {
   };
   
   const filteredJobs = displayJobs.filter(job => {
-    const categoryMatch = selectedCategory === 'all' || job.category === selectedCategory;
+    const categoryMatch = selectedCategory.length === 0 || selectedCategory.includes(job.category);
     const searchMatch = !searchQuery || 
       job.id.toLowerCase().includes(searchQuery.toLowerCase()) ||
       job.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -504,8 +513,8 @@ const ApplyJobsPage: React.FC = () => {
     setSelectedDate(newDate);
   };
   
-  const handleCategoryChange = (category: string) => {
-    setSelectedCategory(category);
+  const handleCategoryChange = (categories: string[]) => {
+    setSelectedCategory(categories);
   };
   
   const handleSearchChange = (query: string) => {
@@ -929,6 +938,39 @@ const ApplyJobsPage: React.FC = () => {
       const hasApplied = job.appliedAt !== null;
       
       if (!hasApplied) {
+        // For jobs not yet applied, show add confirmation
+        setDashboardConfirmDialog({
+          open: true,
+          type: 'add',
+          job: job
+        });
+      } else {
+        const jobKey = `${job.id}_${job.appliedAt}`;
+        const isCurrentlyInDashboard = dashboardJobs.has(jobKey);
+        
+        // Show appropriate confirmation dialog
+        setDashboardConfirmDialog({
+          open: true,
+          type: isCurrentlyInDashboard ? 'remove' : 'add',
+          job: job
+        });
+      }
+    } catch (error) {
+    }
+  };
+
+  const handleConfirmDashboardAction = async () => {
+    if (!selectedCandidateId || !dashboardConfirmDialog.job) {
+      return;
+    }
+
+    const job = dashboardConfirmDialog.job;
+    const isAddAction = dashboardConfirmDialog.type === 'add';
+
+    try {
+      const hasApplied = job.appliedAt !== null;
+      
+      if (!hasApplied && isAddAction) {
         const today = new Date();
         const appliedDate = formatDateForAPI(today);
         
@@ -944,6 +986,7 @@ const ApplyJobsPage: React.FC = () => {
           } else {
             showNotification(`Failed to apply job: ${error.message || 'Unknown error'}`, 'error');
           }
+          setDashboardConfirmDialog({ open: false, type: 'add', job: null });
           return;
         }
         
@@ -958,11 +1001,15 @@ const ApplyJobsPage: React.FC = () => {
         setDashboardJobs(prev => new Set(prev).add(newJobKey));
         updateJobState(job.id, newAppliedAt, { isDashboard: true, dashboardAt: new Date().toISOString() });
         await fetchJobsForUser(selectedCandidateId);
-      } else {
+      } else if (hasApplied) {
         const jobKey = `${job.id}_${job.appliedAt}`;
-        const isCurrentlyInDashboard = dashboardJobs.has(jobKey);
         
-        if (isCurrentlyInDashboard) {
+        if (isAddAction) {
+          await dispatch(addToDashboardForUser({ userId: selectedCandidateId, jobId: job.id, appliedAt: job.appliedAt })).unwrap();
+          setDashboardJobs(prev => new Set(prev).add(jobKey));
+          updateJobState(job.id, job.appliedAt, { isDashboard: true, dashboardAt: new Date().toISOString() });
+          await fetchJobsForUser(selectedCandidateId);
+        } else {
           await dispatch(removeFromDashboardForUser({ userId: selectedCandidateId, jobId: job.id, appliedAt: job.appliedAt })).unwrap();
           setDashboardJobs(prev => {
             const updated = new Set(prev);
@@ -971,15 +1018,17 @@ const ApplyJobsPage: React.FC = () => {
           });
           updateJobState(job.id, job.appliedAt, { isDashboard: false, dashboardAt: null });
           await fetchJobsForUser(selectedCandidateId);
-        } else {
-          await dispatch(addToDashboardForUser({ userId: selectedCandidateId, jobId: job.id, appliedAt: job.appliedAt })).unwrap();
-          setDashboardJobs(prev => new Set(prev).add(jobKey));
-          updateJobState(job.id, job.appliedAt, { isDashboard: true, dashboardAt: new Date().toISOString() });
-          await fetchJobsForUser(selectedCandidateId);
         }
       }
+      
+      setDashboardConfirmDialog({ open: false, type: 'add', job: null });
     } catch (error) {
+      setDashboardConfirmDialog({ open: false, type: 'add', job: null });
     }
+  };
+
+  const handleCancelDashboardAction = () => {
+    setDashboardConfirmDialog({ open: false, type: 'add', job: null });
   };
 
   const handleOpenAddJobModal = () => {
@@ -3180,20 +3229,21 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
                 />
               </LocalizationProvider>
 
-            {/* Category Filter */}
+            {/* Category Filter - Multi-Select */}
             <FormControl fullWidth>
               <InputLabel>Category</InputLabel>
               <Select
+                multiple
                 value={selectedCategory}
                 label="Category"
-                onChange={(e) => handleCategoryChange(e.target.value)}
+                onChange={(e) => handleCategoryChange(typeof e.target.value === 'string' ? e.target.value.split(',') : e.target.value)}
+                renderValue={(selected) => (selected as string[]).join(', ')}
                 sx={{
                   '& .MuiOutlinedInput-root': {
                     borderRadius: 2,
                   }
                 }}
               >
-                <MenuItem value="all">All</MenuItem>
                 <MenuItem value="Technology">Technology</MenuItem>
                 <MenuItem value="Finance">Finance</MenuItem>
                 <MenuItem value="Healthcare">Healthcare</MenuItem>
@@ -3565,12 +3615,6 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
                     fontSize: { xs: '0.8rem', sm: '0.875rem', md: '1rem' }, 
                     color: theme.palette.text.primary,
                     px: { xs: 1, sm: 2 }
-                  }} align="center">Category</TableCell>
-                  <TableCell sx={{ 
-                    fontWeight: 600, 
-                    fontSize: { xs: '0.8rem', sm: '0.875rem', md: '1rem' }, 
-                    color: theme.palette.text.primary,
-                    px: { xs: 1, sm: 2 }
                   }} align="center">Date</TableCell>
                   <TableCell sx={{ 
                     fontWeight: 600, 
@@ -3748,19 +3792,6 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
                         >
                           {job.company}
                         </Typography>
-                      </TableCell>
-                      <TableCell align="center" sx={{ py: { xs: 1, sm: 2 }, px: { xs: 1, sm: 2 } }}>
-                        <Chip 
-                          label={job.category} 
-                          size="small" 
-                          color="primary"
-                          variant="outlined"
-                          sx={{ 
-                            fontSize: { xs: '0.7rem', sm: '0.875rem' }, 
-                            height: { xs: 24, sm: 28 }, 
-                            fontWeight: 600 
-                          }}
-                        />
                       </TableCell>
                       <TableCell align="center" sx={{ py: { xs: 1, sm: 2 }, px: { xs: 1, sm: 2 } }}>
                         <Typography 
@@ -6299,6 +6330,105 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
             }}
           >
             Flag Job
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      {/* Dashboard Confirmation Dialog */}
+      <Dialog
+        open={dashboardConfirmDialog.open}
+        onClose={handleCancelDashboardAction}
+        maxWidth="sm"
+        fullWidth
+        PaperProps={{
+          sx: {
+            borderRadius: 3,
+            boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)',
+            border: '1px solid rgba(226, 232, 240, 0.8)',
+            m: { xs: 2, sm: 4 },
+            maxHeight: { xs: '90vh', sm: 'auto' }
+          }
+        }}
+      >
+        <DialogTitle sx={{
+          background: `linear-gradient(135deg, ${theme.palette.primary.main}, ${theme.palette.primary.dark})`,
+          color: 'white',
+          fontWeight: 700,
+          pb: { xs: 2, sm: 3 },
+          pt: { xs: 2, sm: 3 },
+          px: { xs: 2, sm: 3 },
+          fontFamily: "Rotunda Regular, sans-serif",
+          fontSize: { xs: '1rem', sm: '1.25rem' }
+        }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+            <LayoutDashboard size={20} />
+            Confirm Application
+          </Box>
+        </DialogTitle>
+        <DialogContent sx={{ pt: { xs: 3, sm: 5 }, pb: { xs: 2, sm: 3 }, px: { xs: 2, sm: 3 } }}>
+          <Typography 
+            variant="body1" 
+            color="text.secondary" 
+            sx={{ 
+              mb: 2,
+              fontSize: '1rem',
+              lineHeight: 1.6
+            }}
+          >
+            {dashboardConfirmDialog.type === 'add' 
+              ? "Are you sure you want to add this job to the dashboard? Confirm that you have applied for this job."
+              : "Are you sure you want to remove this job from the dashboard?"
+            }
+          </Typography>
+        </DialogContent>
+        <DialogActions sx={{ 
+          p: { xs: 2, sm: 3 }, 
+          pt: { xs: 1, sm: 1 }, 
+          gap: { xs: 1, sm: 2 },
+          flexDirection: { xs: 'column', sm: 'row' }
+        }}>
+          <Button 
+            onClick={handleCancelDashboardAction} 
+            variant="outlined"
+            sx={{
+              borderColor: theme.palette.grey[400],
+              color: theme.palette.text.secondary,
+              px: { xs: 2, sm: 3 },
+              py: { xs: 0.75, sm: 1 },
+              fontSize: { xs: '0.8rem', sm: '1rem' },
+              fontWeight: 600,
+              borderRadius: 2,
+              textTransform: 'none',
+              width: { xs: '100%', sm: 'auto' },
+              '&:hover': {
+                borderColor: theme.palette.grey[600],
+                backgroundColor: theme.palette.grey[50]
+              }
+            }}
+          >
+            Cancel
+          </Button>
+          <Button
+            onClick={handleConfirmDashboardAction}
+            variant="contained"
+            startIcon={<LayoutDashboard size={20} />}
+            sx={{
+              background: `linear-gradient(135deg, ${theme.palette.primary.main}, ${theme.palette.primary.dark})`,
+              px: { xs: 2, sm: 3 },
+              py: { xs: 0.75, sm: 1 },
+              fontSize: { xs: '0.8rem', sm: '1rem' },
+              fontWeight: 600,
+              borderRadius: 2,
+              textTransform: 'none',
+              width: { xs: '100%', sm: 'auto' },
+              '&:hover': {
+                background: `linear-gradient(135deg, ${theme.palette.primary.dark}, ${theme.palette.primary.main})`,
+                transform: 'translateY(-1px)',
+                boxShadow: '0 8px 25px rgba(0, 0, 0, 0.15)'
+              }
+            }}
+          >
+            Confirm
           </Button>
         </DialogActions>
       </Dialog>

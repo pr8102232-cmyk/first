@@ -1296,7 +1296,7 @@ export const {
         { id: 2, title: 'Welcome Letter', fileName: 'welcome_letter_john.pdf', uploadDate: '2024-01-15', isRequired: true, isUploaded: true },
         { id: 3, title: 'Terms & Conditions', fileName: 'terms_conditions.pdf', uploadDate: '2024-01-15', isRequired: true, isUploaded: true },
         { id: 4, title: 'Invoice', fileName: 'invoice_001.pdf', uploadDate: '2024-01-15', isRequired: true, isUploaded: true },
-        { id: 5, title: 'Client Submitted Intake Form', fileName: 'intake_form_john.pdf', uploadDate: '2024-01-16', isRequired: true, isUploaded: true }
+        { id: 5, title: 'Intake Form', fileName: 'intake_form_john.pdf', uploadDate: '2024-01-16', isRequired: true, isUploaded: true }
       ],
       additionalDocuments: [
         { id: 6, title: 'Tax Form', fileName: 'tax_form_2024.pdf', uploadDate: '2024-01-18', isRequired: false, isUploaded: true }
@@ -1336,7 +1336,7 @@ export const {
         { id: 2, title: 'Welcome Letter', fileName: 'welcome_letter_jane.pdf', uploadDate: '2024-01-10', isRequired: true, isUploaded: true },
         { id: 3, title: 'Terms & Conditions', fileName: 'terms_conditions.pdf', uploadDate: '2024-01-10', isRequired: true, isUploaded: true },
         { id: 4, title: 'Invoice', fileName: 'invoice_002.pdf', uploadDate: '2024-01-10', isRequired: true, isUploaded: true },
-        { id: 5, title: 'Client Submitted Intake Form', fileName: 'intake_form_jane.pdf', uploadDate: '2024-01-11', isRequired: true, isUploaded: true }
+        { id: 5, title: 'Intake Form', fileName: 'intake_form_jane.pdf', uploadDate: '2024-01-11', isRequired: true, isUploaded: true }
       ],
       additionalDocuments: [
         { id: 6, title: 'Background Check', fileName: 'background_check_jane.pdf', uploadDate: '2024-01-12', isRequired: false, isUploaded: true },
@@ -1377,7 +1377,7 @@ export const {
         { id: 2, title: 'Welcome Letter', fileName: 'welcome_letter_mike.pdf', uploadDate: '2024-01-05', isRequired: true, isUploaded: true },
         { id: 3, title: 'Terms & Conditions', fileName: 'terms_conditions.pdf', uploadDate: '2024-01-05', isRequired: true, isUploaded: true },
         { id: 4, title: 'Invoice', fileName: 'invoice_003.pdf', uploadDate: '2024-01-05', isRequired: true, isUploaded: true },
-        { id: 5, title: 'Client Submitted Intake Form', fileName: 'intake_form_mike.pdf', uploadDate: '2024-01-06', isRequired: true, isUploaded: true }
+        { id: 5, title: 'Intake Form', fileName: 'intake_form_mike.pdf', uploadDate: '2024-01-06', isRequired: true, isUploaded: true }
       ],
       additionalDocuments: []
     }
@@ -1415,7 +1415,7 @@ export const {
         { id: 2, title: 'Welcome Letter', fileName: 'welcome_letter_sarah.pdf', uploadDate: '2024-01-12', isRequired: true, isUploaded: true },
         { id: 3, title: 'Terms & Conditions', fileName: 'terms_conditions.pdf', uploadDate: '2024-01-12', isRequired: true, isUploaded: true },
         { id: 4, title: 'Invoice', fileName: 'invoice_004.pdf', uploadDate: '2024-01-12', isRequired: true, isUploaded: true },
-        { id: 5, title: 'Client Submitted Intake Form', fileName: 'intake_form_sarah.pdf', uploadDate: '2024-01-13', isRequired: true, isUploaded: true }
+        { id: 5, title: 'Intake Form', fileName: 'intake_form_sarah.pdf', uploadDate: '2024-01-13', isRequired: true, isUploaded: true }
       ],
       additionalDocuments: [
         { id: 6, title: 'Certification', fileName: 'certification_sarah.pdf', uploadDate: '2024-01-15', isRequired: false, isUploaded: true }
@@ -1454,7 +1454,7 @@ export const {
         { id: 2, title: 'Welcome Letter', fileName: 'welcome_letter_david.pdf', uploadDate: '2024-01-08', isRequired: true, isUploaded: true },
         { id: 3, title: 'Terms & Conditions', fileName: 'terms_conditions.pdf', uploadDate: '2024-01-08', isRequired: true, isUploaded: true },
         { id: 4, title: 'Invoice', fileName: 'invoice_005.pdf', uploadDate: '2024-01-08', isRequired: true, isUploaded: false },
-        { id: 5, title: 'Client Submitted Intake Form', fileName: 'intake_form_david.pdf', uploadDate: '2024-01-09', isRequired: true, isUploaded: true }
+        { id: 5, title: 'Intake Form', fileName: 'intake_form_david.pdf', uploadDate: '2024-01-09', isRequired: true, isUploaded: true }
       ],
       additionalDocuments: []
     }
