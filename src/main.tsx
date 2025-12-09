@@ -10,15 +10,6 @@ import './index.css';
 
 // Check imports
 
-// Set default zoom to 80% to prevent layout breaking on different monitors
-if (document.body) {
-  document.body.style.zoom = '0.8';
-} else {
-  document.addEventListener('DOMContentLoaded', function() {
-    document.body.style.zoom = '0.8';
-  });
-}
-
 // Get root element
 const rootElement = document.getElementById('root');
 
