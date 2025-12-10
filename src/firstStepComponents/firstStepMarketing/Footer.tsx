@@ -14,9 +14,9 @@ const FooterLink = ({ href, children }: { href: string; children: React.ReactNod
 
 const Footer: React.FC = () => {
   return (
-    <footer className="w-full bg-primary-dark text-white py-8 sm:py-12 pb-16 sm:pb-20 md:pb-12">
+    <footer className="w-full bg-primary-dark text-white pt-0 pb-16 sm:pb-20 md:pb-12">
       <div className="container max-w-7xl mx-auto px-4 sm:px-6 md:px-6">
-        <div className="border-t border-white/20 mt-6 sm:mt-8 pt-6 sm:pt-8 flex flex-col items-center gap-6 sm:gap-8">
+        <div className="border-t border-white/10 pt-8 sm:pt-10 flex flex-col items-center gap-6 sm:gap-8">
           <div className="flex flex-wrap items-center justify-center gap-4 sm:gap-6">
             <FooterLink href="https://www.linkedin.com/company/firststepjob/">LinkedIn</FooterLink>
             <FooterLink href="mailto:sales@firststepjob.com">Email</FooterLink>

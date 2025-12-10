@@ -1204,7 +1204,8 @@ const QuickActions: React.FC = (props: any) => {
 
       <Box sx={{ 
         mt: { xs: 4, sm: 6, md: 8 },
-        py: { xs: 4, md: 6 },
+        pt: { xs: 4, md: 6 },
+        pb: { xs: 12, md: 16 },
         px: { xs: 2, sm: 3, md: 6 },
         background: `linear-gradient(135deg, ${theme.palette.primary.main} 0%, ${theme.palette.primary.dark} 100%)`,
         color: 'white'

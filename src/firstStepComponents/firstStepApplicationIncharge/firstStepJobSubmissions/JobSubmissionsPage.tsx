@@ -25,6 +25,8 @@ import {
   CircularProgress,
   Snackbar,
   Alert,
+  Tabs,
+  Tab,
 } from '@mui/material';
 import { styled } from '@mui/material/styles';
 import { DatePicker } from '@mui/x-date-pickers/DatePicker';
@@ -41,7 +43,7 @@ import { useTheme } from '@mui/material/styles';
 import { useSelector } from 'react-redux';
 import { FirstStepApplicationInchargeService } from '../../../firstStepServices/firstStepApplicationInchargeService';
 
-const StyledCard = styled(Card)(({ theme }) => ({
+const StyledCard = styled(Card)(() => ({
   borderRadius: 8,
   background: 'linear-gradient(135deg, #ffffff 0%, #f8fafc 100%)',
   border: '1px solid rgba(226, 232, 240, 0.8)',
@@ -62,6 +64,23 @@ interface RejectedJob {
   candidateId: string;
 }
 
+interface AcceptedJob {
+  _id: string;
+  jobId: string;
+  jobUrl: string;
+  jobTitle: string;
+  companyName: string;
+  jobDescription: string;
+  jobCategory: string;
+  date: string;
+  createdBy: string;
+  status: string;
+  createdAt: string;
+  updatedAt: string;
+  candidateName: string;
+  candidateId: string;
+}
+
 interface User {
   userId: string;
   userName: string;
@@ -74,12 +93,17 @@ const JobSubmissionsPage: React.FC = () => {
   const backendUser = useSelector((state: any) => state.userInformation?.user);
 
   const [rejectedJobs, setRejectedJobs] = useState<RejectedJob[]>([]);
+  const [acceptedJobs, setAcceptedJobs] = useState<AcceptedJob[]>([]);
   const [users, setUsers] = useState<User[]>([]);
   const [isLoading, setIsLoading] = useState(false);
+  const [isLoadingAccepted, setIsLoadingAccepted] = useState(false);
   const [selectedUserId, setSelectedUserId] = useState<string>('');
   const [selectedDate, setSelectedDate] = useState<Date | null>(null);
+  const [activeTab, setActiveTab] = useState(0);
   const [editModalOpen, setEditModalOpen] = useState(false);
+  const [editAcceptedModalOpen, setEditAcceptedModalOpen] = useState(false);
   const [selectedJob, setSelectedJob] = useState<RejectedJob | null>(null);
+  const [selectedAcceptedJob, setSelectedAcceptedJob] = useState<AcceptedJob | null>(null);
   const [jobFormData, setJobFormData] = useState({
     jobTitle: '',
     companyName: '',
@@ -88,6 +112,7 @@ const JobSubmissionsPage: React.FC = () => {
     date: new Date(),
   });
   const [isActivating, setIsActivating] = useState(false);
+  const [isUpdatingAccepted, setIsUpdatingAccepted] = useState(false);
   const [notification, setNotification] = useState({
     open: false,
     message: '',
@@ -118,20 +143,20 @@ const JobSubmissionsPage: React.FC = () => {
   useEffect(() => {
     // Get AIC user ID with all possible fallbacks
     const currentAicUserId = backendUser?.user_id || backendUser?.id || backendUser?.sub;
-    console.log('🔍 AIC User ID:', currentAicUserId, 'Backend user:', backendUser);
     if (currentAicUserId) {
-      fetchRejectedJobs();
-    } else {
-      console.warn('⚠️ No AIC user ID found. Backend user:', backendUser);
+      if (activeTab === 0) {
+        fetchRejectedJobs();
+      } else {
+        fetchAcceptedJobs();
+      }
     }
-  }, [backendUser?.user_id, backendUser?.id, backendUser?.sub, selectedUserId, selectedDate]);
+  }, [backendUser?.user_id, backendUser?.id, backendUser?.sub, selectedUserId, selectedDate, activeTab]);
 
   const fetchRejectedJobs = async () => {
     // Get AIC user ID with all possible fallbacks
     const currentAicUserId = backendUser?.user_id || backendUser?.id || backendUser?.sub;
     
     if (!currentAicUserId) {
-      console.warn('⚠️ No AIC user ID available. Backend user:', backendUser);
       return;
     }
 
@@ -141,15 +166,11 @@ const JobSubmissionsPage: React.FC = () => {
         ? `${selectedDate.getFullYear()}-${String(selectedDate.getMonth() + 1).padStart(2, '0')}-${String(selectedDate.getDate()).padStart(2, '0')}`
         : undefined;
 
-      console.log('📡 Fetching rejected jobs:', { aicUserId: currentAicUserId, selectedUserId, dateStr });
-
       const response = await FirstStepApplicationInchargeService.getRejectedJobsForAIC(
         currentAicUserId,
         selectedUserId || undefined,
         dateStr
       );
-
-      console.log('📥 Response received:', response);
 
       // Response is sent directly, not wrapped in success/data
       if (response) {
@@ -159,18 +180,11 @@ const JobSubmissionsPage: React.FC = () => {
         
         setRejectedJobs(jobsList);
         setUsers(usersList);
-        console.log(`✅ Loaded ${jobsList.length} rejected jobs and ${usersList.length} users`);
-        
-        if (usersList.length === 0) {
-          console.warn('⚠️ No users found for this AIC');
-        }
       } else {
-        console.warn('⚠️ Empty response received');
         setRejectedJobs([]);
         setUsers([]);
       }
     } catch (error: any) {
-      console.error('❌ Error fetching rejected jobs:', error);
       setNotification({
         open: true,
         message: error.message || 'Failed to fetch rejected jobs',
@@ -180,6 +194,51 @@ const JobSubmissionsPage: React.FC = () => {
       setUsers([]);
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  const fetchAcceptedJobs = async () => {
+    // Get AIC user ID with all possible fallbacks
+    const currentAicUserId = backendUser?.user_id || backendUser?.id || backendUser?.sub;
+    
+    if (!currentAicUserId) {
+      return;
+    }
+
+    setIsLoadingAccepted(true);
+    try {
+      const dateStr = selectedDate 
+        ? `${selectedDate.getFullYear()}-${String(selectedDate.getMonth() + 1).padStart(2, '0')}-${String(selectedDate.getDate()).padStart(2, '0')}`
+        : undefined;
+
+      const response = await FirstStepApplicationInchargeService.getAcceptedJobsForAIC(
+        currentAicUserId,
+        selectedUserId || undefined,
+        dateStr
+      );
+
+      // Response is sent directly, not wrapped in success/data
+      if (response) {
+        // Always set users, even if empty array
+        const usersList = Array.isArray(response.users) ? response.users : [];
+        const jobsList = Array.isArray(response.acceptedJobs) ? response.acceptedJobs : [];
+        
+        setAcceptedJobs(jobsList);
+        setUsers(usersList);
+      } else {
+        setAcceptedJobs([]);
+        setUsers([]);
+      }
+    } catch (error: any) {
+      setNotification({
+        open: true,
+        message: error.message || 'Failed to fetch accepted jobs',
+        severity: 'error',
+      });
+      setAcceptedJobs([]);
+      setUsers([]);
+    } finally {
+      setIsLoadingAccepted(false);
     }
   };
 
@@ -195,19 +254,23 @@ const JobSubmissionsPage: React.FC = () => {
     setEditModalOpen(true);
   };
 
+  const handleEditAcceptedJob = (job: AcceptedJob) => {
+    setSelectedAcceptedJob(job);
+    setJobFormData({
+      jobTitle: job.jobTitle || '',
+      companyName: job.companyName || '',
+      jobDescription: job.jobDescription || '',
+      jobCategory: job.jobCategory || '',
+      date: new Date(job.date || job.createdAt),
+    });
+    setEditAcceptedModalOpen(true);
+  };
+
   const handleActivateJob = async () => {
     // Get AIC user ID with all possible fallbacks
     const currentAicUserId = backendUser?.user_id || backendUser?.id || backendUser?.sub;
     
     if (!selectedJob || !currentAicUserId) {
-      console.error('❌ Missing required data:', { 
-        selectedJob: !!selectedJob, 
-        aicUserId: currentAicUserId,
-        backendUser: backendUser,
-        user_id: backendUser?.user_id,
-        id: backendUser?.id,
-        sub: backendUser?.sub
-      });
       setNotification({
         open: true,
         message: 'Missing required information. Please refresh the page and try again.',
@@ -222,16 +285,6 @@ const JobSubmissionsPage: React.FC = () => {
     const trimmedDescription = jobFormData.jobDescription.trim();
     
     if (!trimmedTitle || !trimmedCompany || !trimmedDescription || !jobFormData.jobCategory) {
-      console.warn('⚠️ Validation failed:', {
-        jobTitle: trimmedTitle,
-        companyName: trimmedCompany,
-        jobDescription: trimmedDescription,
-        jobCategory: jobFormData.jobCategory,
-        hasTitle: !!trimmedTitle,
-        hasCompany: !!trimmedCompany,
-        hasDescription: !!trimmedDescription,
-        hasCategory: !!jobFormData.jobCategory,
-      });
       setNotification({
         open: true,
         message: 'Please fill in all required fields (Job Title, Company Name, Job Description, and Job Category)',
@@ -246,7 +299,6 @@ const JobSubmissionsPage: React.FC = () => {
 
       // Ensure we have a valid AIC user ID
       if (!currentAicUserId || currentAicUserId.trim() === '') {
-        console.error('❌ Invalid AIC user ID:', currentAicUserId);
         setNotification({
           open: true,
           message: 'Invalid user ID. Please refresh the page and try again.',
@@ -255,23 +307,6 @@ const JobSubmissionsPage: React.FC = () => {
         setIsActivating(false);
         return;
       }
-
-      console.log('🔄 Activating job:', {
-        rejectedJobId: selectedJob._id,
-        aicUserId: currentAicUserId,
-        backendUserFields: {
-          user_id: backendUser?.user_id,
-          id: backendUser?.id,
-          sub: backendUser?.sub
-        },
-        jobData: {
-          jobTitle: trimmedTitle,
-          companyName: trimmedCompany,
-          jobDescription: trimmedDescription,
-          jobCategory: jobFormData.jobCategory,
-          date: dateStr,
-        }
-      });
 
       const response = await FirstStepApplicationInchargeService.activateRejectedJob(
         selectedJob._id,
@@ -284,8 +319,6 @@ const JobSubmissionsPage: React.FC = () => {
           date: dateStr,
         }
       );
-
-      console.log('📥 Activation response:', response);
 
       // Response is sent directly - check for success
       if (response) {
@@ -305,7 +338,6 @@ const JobSubmissionsPage: React.FC = () => {
           fetchRejectedJobs(); // Refresh the list
         }, 500);
       } else {
-        console.warn('⚠️ Empty response received');
         setNotification({
           open: true,
           message: 'Received empty response from server',
@@ -313,7 +345,6 @@ const JobSubmissionsPage: React.FC = () => {
         });
       }
     } catch (error: any) {
-      console.error('❌ Error activating job:', error);
       const errorMessage = error?.message || error?.error || 'Failed to activate job. Please try again.';
       setNotification({
         open: true,
@@ -322,6 +353,93 @@ const JobSubmissionsPage: React.FC = () => {
       });
     } finally {
       setIsActivating(false);
+    }
+  };
+
+  const handleUpdateAcceptedJob = async () => {
+    // Get AIC user ID with all possible fallbacks
+    const currentAicUserId = backendUser?.user_id || backendUser?.id || backendUser?.sub;
+    
+    if (!selectedAcceptedJob || !currentAicUserId) {
+      setNotification({
+        open: true,
+        message: 'Missing required information. Please refresh the page and try again.',
+        severity: 'error',
+      });
+      return;
+    }
+
+    // Validate form
+    const trimmedTitle = jobFormData.jobTitle.trim();
+    const trimmedCompany = jobFormData.companyName.trim();
+    const trimmedDescription = jobFormData.jobDescription.trim();
+    
+    if (!trimmedTitle || !trimmedCompany || !trimmedDescription || !jobFormData.jobCategory) {
+      setNotification({
+        open: true,
+        message: 'Please fill in all required fields (Job Title, Company Name, Job Description, and Job Category)',
+        severity: 'error',
+      });
+      return;
+    }
+
+    setIsUpdatingAccepted(true);
+    try {
+      const dateStr = `${jobFormData.date.getFullYear()}-${String(jobFormData.date.getMonth() + 1).padStart(2, '0')}-${String(jobFormData.date.getDate()).padStart(2, '0')}`;
+
+      // Ensure we have a valid AIC user ID
+      if (!currentAicUserId || currentAicUserId.trim() === '') {
+        setNotification({
+          open: true,
+          message: 'Invalid user ID. Please refresh the page and try again.',
+          severity: 'error',
+        });
+        setIsUpdatingAccepted(false);
+        return;
+      }
+
+      const response = await FirstStepApplicationInchargeService.updateAcceptedJob(
+        selectedAcceptedJob.jobId,
+        currentAicUserId.trim(),
+        {
+          jobTitle: trimmedTitle,
+          companyName: trimmedCompany,
+          jobDescription: trimmedDescription,
+          jobCategory: jobFormData.jobCategory,
+          date: dateStr,
+        }
+      );
+
+      // Response is sent directly - check for success
+      if (response) {
+        const successMessage = response.message || 'Job updated successfully!';
+        
+        setNotification({
+          open: true,
+          message: successMessage,
+          severity: 'success',
+        });
+        setEditAcceptedModalOpen(false);
+        // Small delay before refreshing to ensure backend has processed
+        setTimeout(() => {
+          fetchAcceptedJobs(); // Refresh the list
+        }, 500);
+      } else {
+        setNotification({
+          open: true,
+          message: 'Received empty response from server',
+          severity: 'warning',
+        });
+      }
+    } catch (error: any) {
+      const errorMessage = error?.message || error?.error || 'Failed to update job. Please try again.';
+      setNotification({
+        open: true,
+        message: errorMessage,
+        severity: 'error',
+      });
+    } finally {
+      setIsUpdatingAccepted(false);
     }
   };
 
@@ -389,7 +507,7 @@ const JobSubmissionsPage: React.FC = () => {
       <Box sx={{ p: 3 }}>
         <Box sx={{ mb: 4 }}>
           <Typography variant="h4" sx={{ fontWeight: 700, mb: 1, color: theme.palette.text.primary }}>
-            Job Submissions
+            Job Submissions-(Sent by user)
           </Typography>
           <Typography variant="body2" sx={{ color: theme.palette.text.secondary }}>
             Review and activate rejected job submissions from your assigned candidates
@@ -397,6 +515,13 @@ const JobSubmissionsPage: React.FC = () => {
         </Box>
 
         <StyledCard sx={{ p: 3, mb: 3 }}>
+          <Box sx={{ borderBottom: 1, borderColor: 'divider', mb: 3 }}>
+            <Tabs value={activeTab} onChange={(_e, newValue) => setActiveTab(newValue)}>
+              <Tab label="Rejected Jobs" />
+              <Tab label="Accepted Jobs" />
+            </Tabs>
+          </Box>
+
           <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap', alignItems: 'center', mb: 3 }}>
             <FormControl sx={{ minWidth: 600 }}>
               <InputLabel>Select Candidate</InputLabel>
@@ -459,102 +584,208 @@ const JobSubmissionsPage: React.FC = () => {
             <Button
               variant="outlined"
               startIcon={<RefreshCw size={18} />}
-              onClick={fetchRejectedJobs}
-              disabled={isLoading}
+              onClick={() => activeTab === 0 ? fetchRejectedJobs() : fetchAcceptedJobs()}
+              disabled={isLoading || isLoadingAccepted}
               sx={{ minWidth: 140 }}
             >
               Refresh
             </Button>
           </Box>
 
-          {isLoading ? (
-            <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
-              <CircularProgress />
-            </Box>
-          ) : users.length === 0 ? (
-            <Box sx={{ textAlign: 'center', py: 4 }}>
-              <AlertCircle size={48} color={theme.palette.text.secondary} style={{ opacity: 0.5, marginBottom: 16 }} />
-              <Typography variant="body1" sx={{ color: theme.palette.text.secondary, mb: 1 }}>
-                No candidates assigned to you
-              </Typography>
-              <Typography variant="body2" sx={{ color: theme.palette.text.secondary }}>
-                Please contact an administrator to assign candidates to your account.
-              </Typography>
-            </Box>
-          ) : rejectedJobs.length === 0 ? (
-            <Box sx={{ textAlign: 'center', py: 4 }}>
-              <AlertCircle size={48} color={theme.palette.text.secondary} style={{ opacity: 0.5, marginBottom: 16 }} />
-              <Typography variant="body1" sx={{ color: theme.palette.text.secondary }}>
-                No rejected jobs found for the selected filters
-              </Typography>
-            </Box>
+          {activeTab === 0 ? (
+            // Rejected Jobs Tab
+            <>
+              {isLoading ? (
+                <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
+                  <CircularProgress />
+                </Box>
+              ) : users.length === 0 ? (
+                <Box sx={{ textAlign: 'center', py: 4 }}>
+                  <AlertCircle size={48} color={theme.palette.text.secondary} style={{ opacity: 0.5, marginBottom: 16 }} />
+                  <Typography variant="body1" sx={{ color: theme.palette.text.secondary, mb: 1 }}>
+                    No candidates assigned to you
+                  </Typography>
+                  <Typography variant="body2" sx={{ color: theme.palette.text.secondary }}>
+                    Please contact an administrator to assign candidates to your account.
+                  </Typography>
+                </Box>
+              ) : rejectedJobs.length === 0 ? (
+                <Box sx={{ textAlign: 'center', py: 4 }}>
+                  <AlertCircle size={48} color={theme.palette.text.secondary} style={{ opacity: 0.5, marginBottom: 16 }} />
+                  <Typography variant="body1" sx={{ color: theme.palette.text.secondary }}>
+                    No rejected jobs found for the selected filters
+                  </Typography>
+                </Box>
+              ) : (
+                <TableContainer component={Paper} variant="outlined">
+                  <Table>
+                    <TableHead>
+                      <TableRow sx={{ backgroundColor: theme.palette.grey[50] }}>
+                        <TableCell sx={{ fontWeight: 600 }}>Candidate</TableCell>
+                        <TableCell sx={{ fontWeight: 600 }}>Job URL</TableCell>
+                        <TableCell sx={{ fontWeight: 600 }}>Reason Failed</TableCell>
+                        <TableCell sx={{ fontWeight: 600 }}>Date Submitted</TableCell>
+                        <TableCell sx={{ fontWeight: 600 }} align="center">Actions</TableCell>
+                      </TableRow>
+                    </TableHead>
+                    <TableBody>
+                      {rejectedJobs.map((job) => (
+                        <TableRow key={job._id} hover>
+                          <TableCell>{job.candidateName}</TableCell>
+                          <TableCell>
+                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                              <Typography
+                                variant="body2"
+                                sx={{
+                                  maxWidth: 300,
+                                  overflow: 'hidden',
+                                  textOverflow: 'ellipsis',
+                                  whiteSpace: 'nowrap',
+                                }}
+                              >
+                                {job.url}
+                              </Typography>
+                              <IconButton
+                                size="small"
+                                onClick={() => window.open(job.url, '_blank')}
+                                sx={{ color: theme.palette.primary.main }}
+                              >
+                                <ExternalLink size={16} />
+                              </IconButton>
+                            </Box>
+                          </TableCell>
+                          <TableCell>
+                            <Chip
+                              label={job.rejected_reason}
+                              size="small"
+                              color={getReasonColor(job.rejected_reason)}
+                              variant="outlined"
+                            />
+                          </TableCell>
+                          <TableCell>{formatDate(job.createdAt)}</TableCell>
+                          <TableCell align="center">
+                            <Button
+                              variant="contained"
+                              size="small"
+                              startIcon={<Edit size={16} />}
+                              onClick={() => handleEditAndActivate(job)}
+                              sx={{ textTransform: 'none' }}
+                            >
+                              Edit & Activate
+                            </Button>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </TableContainer>
+              )}
+            </>
           ) : (
-            <TableContainer component={Paper} variant="outlined">
-              <Table>
-                <TableHead>
-                  <TableRow sx={{ backgroundColor: theme.palette.grey[50] }}>
-                    <TableCell sx={{ fontWeight: 600 }}>Candidate</TableCell>
-                    <TableCell sx={{ fontWeight: 600 }}>Job URL</TableCell>
-                    <TableCell sx={{ fontWeight: 600 }}>Reason Failed</TableCell>
-                    <TableCell sx={{ fontWeight: 600 }}>Date Submitted</TableCell>
-                    <TableCell sx={{ fontWeight: 600 }} align="center">Actions</TableCell>
-                  </TableRow>
-                </TableHead>
-                <TableBody>
-                  {rejectedJobs.map((job) => (
-                    <TableRow key={job._id} hover>
-                      <TableCell>{job.candidateName}</TableCell>
-                      <TableCell>
-                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                          <Typography
-                            variant="body2"
-                            sx={{
-                              maxWidth: 300,
-                              overflow: 'hidden',
-                              textOverflow: 'ellipsis',
-                              whiteSpace: 'nowrap',
-                            }}
-                          >
-                            {job.url}
-                          </Typography>
-                          <IconButton
-                            size="small"
-                            onClick={() => window.open(job.url, '_blank')}
-                            sx={{ color: theme.palette.primary.main }}
-                          >
-                            <ExternalLink size={16} />
-                          </IconButton>
-                        </Box>
-                      </TableCell>
-                      <TableCell>
-                        <Chip
-                          label={job.rejected_reason}
-                          size="small"
-                          color={getReasonColor(job.rejected_reason)}
-                          variant="outlined"
-                        />
-                      </TableCell>
-                      <TableCell>{formatDate(job.createdAt)}</TableCell>
-                      <TableCell align="center">
-                        <Button
-                          variant="contained"
-                          size="small"
-                          startIcon={<Edit size={16} />}
-                          onClick={() => handleEditAndActivate(job)}
-                          sx={{ textTransform: 'none' }}
-                        >
-                          Edit & Activate
-                        </Button>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </TableContainer>
+            // Accepted Jobs Tab
+            <>
+              {isLoadingAccepted ? (
+                <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
+                  <CircularProgress />
+                </Box>
+              ) : users.length === 0 ? (
+                <Box sx={{ textAlign: 'center', py: 4 }}>
+                  <AlertCircle size={48} color={theme.palette.text.secondary} style={{ opacity: 0.5, marginBottom: 16 }} />
+                  <Typography variant="body1" sx={{ color: theme.palette.text.secondary, mb: 1 }}>
+                    No candidates assigned to you
+                  </Typography>
+                  <Typography variant="body2" sx={{ color: theme.palette.text.secondary }}>
+                    Please contact an administrator to assign candidates to your account.
+                  </Typography>
+                </Box>
+              ) : acceptedJobs.length === 0 ? (
+                <Box sx={{ textAlign: 'center', py: 4 }}>
+                  <CheckCircle size={48} color={theme.palette.text.secondary} style={{ opacity: 0.5, marginBottom: 16 }} />
+                  <Typography variant="body1" sx={{ color: theme.palette.text.secondary }}>
+                    No accepted jobs found for the selected filters
+                  </Typography>
+                </Box>
+              ) : (
+                <TableContainer component={Paper} variant="outlined">
+                  <Table>
+                    <TableHead>
+                      <TableRow sx={{ backgroundColor: theme.palette.grey[50] }}>
+                        <TableCell sx={{ fontWeight: 600 }}>Candidate</TableCell>
+                        <TableCell sx={{ fontWeight: 600 }}>Job Title</TableCell>
+                        <TableCell sx={{ fontWeight: 600 }}>Company</TableCell>
+                        <TableCell sx={{ fontWeight: 600 }}>Category</TableCell>
+                        <TableCell sx={{ fontWeight: 600 }}>Job URL</TableCell>
+                        <TableCell sx={{ fontWeight: 600 }}>Status</TableCell>
+                        <TableCell sx={{ fontWeight: 600 }}>Date Created</TableCell>
+                        <TableCell sx={{ fontWeight: 600 }} align="center">Actions</TableCell>
+                      </TableRow>
+                    </TableHead>
+                    <TableBody>
+                      {acceptedJobs.map((job) => (
+                        <TableRow key={job._id} hover>
+                          <TableCell>{job.candidateName}</TableCell>
+                          <TableCell>{job.jobTitle}</TableCell>
+                          <TableCell>{job.companyName}</TableCell>
+                          <TableCell>
+                            <Chip
+                              label={job.jobCategory}
+                              size="small"
+                              variant="outlined"
+                            />
+                          </TableCell>
+                          <TableCell>
+                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                              <Typography
+                                variant="body2"
+                                sx={{
+                                  maxWidth: 300,
+                                  overflow: 'hidden',
+                                  textOverflow: 'ellipsis',
+                                  whiteSpace: 'nowrap',
+                                }}
+                              >
+                                {job.jobUrl}
+                              </Typography>
+                              <IconButton
+                                size="small"
+                                onClick={() => window.open(job.jobUrl, '_blank')}
+                                sx={{ color: theme.palette.primary.main }}
+                              >
+                                <ExternalLink size={16} />
+                              </IconButton>
+                            </Box>
+                          </TableCell>
+                          <TableCell>
+                            <Chip
+                              label={job.status}
+                              size="small"
+                              color={job.status === 'active' ? 'success' : 'default'}
+                              variant="outlined"
+                            />
+                          </TableCell>
+                          <TableCell>{formatDate(job.createdAt)}</TableCell>
+                          <TableCell align="center">
+                            <Button
+                              variant="contained"
+                              size="small"
+                              startIcon={<Edit size={16} />}
+                              onClick={() => handleEditAcceptedJob(job)}
+                              sx={{ textTransform: 'none' }}
+                            >
+                              Edit & Activate
+                            </Button>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </TableContainer>
+              )}
+            </>
           )}
         </StyledCard>
 
-        {/* Edit & Activate Modal */}
+        {/* Edit & Activate Modal for Rejected Jobs */}
         <Dialog
           open={editModalOpen}
           onClose={() => !isActivating && setEditModalOpen(false)}
@@ -647,7 +878,6 @@ const JobSubmissionsPage: React.FC = () => {
               variant="contained"
               onClick={(e) => {
                 e.preventDefault();
-                console.log('🔘 Activate button clicked');
                 handleActivateJob();
               }}
               disabled={isActivating}
@@ -659,12 +889,116 @@ const JobSubmissionsPage: React.FC = () => {
           </DialogActions>
         </Dialog>
 
+        {/* Edit & Activate Modal for Accepted Jobs */}
+        <Dialog
+          open={editAcceptedModalOpen}
+          onClose={() => !isUpdatingAccepted && setEditAcceptedModalOpen(false)}
+          maxWidth="md"
+          fullWidth
+        >
+          <DialogTitle>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <Edit size={20} />
+              <Typography variant="h6">Edit & Activate Job</Typography>
+            </Box>
+          </DialogTitle>
+          <DialogContent>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, pt: 2 }}>
+              <TextField
+                label="Job Title *"
+                value={jobFormData.jobTitle}
+                onChange={(e) => setJobFormData({ ...jobFormData, jobTitle: e.target.value })}
+                fullWidth
+                required
+              />
+
+              <TextField
+                label="Company Name *"
+                value={jobFormData.companyName}
+                onChange={(e) => setJobFormData({ ...jobFormData, companyName: e.target.value })}
+                fullWidth
+                required
+              />
+
+              <FormControl fullWidth required>
+                <InputLabel>Job Category *</InputLabel>
+                <Select
+                  value={jobFormData.jobCategory}
+                  label="Job Category *"
+                  onChange={(e) => setJobFormData({ ...jobFormData, jobCategory: e.target.value })}
+                >
+                  {jobCategories.map((category) => (
+                    <MenuItem key={category} value={category}>
+                      {category}
+                    </MenuItem>
+                  ))}
+                </Select>
+              </FormControl>
+
+              <DatePicker
+                label="Job Date *"
+                value={jobFormData.date}
+                onChange={(newValue: any) => {
+                  if (newValue instanceof Date) {
+                    setJobFormData({ ...jobFormData, date: newValue });
+                  }
+                }}
+                slotProps={{
+                  textField: {
+                    fullWidth: true,
+                    required: true,
+                  },
+                }}
+              />
+
+               <TextField
+                 label="Job Description *"
+                 value={jobFormData.jobDescription}
+                 onChange={(e) => setJobFormData({ ...jobFormData, jobDescription: e.target.value })}
+                 fullWidth
+                 required
+                 multiline
+                 rows={6}
+                 placeholder="Enter job description..."
+               />
+
+              {selectedAcceptedJob && (
+                <Box sx={{ mt: 1 }}>
+                  <Typography variant="caption" sx={{ color: theme.palette.text.secondary }}>
+                    Original URL: {selectedAcceptedJob.jobUrl}
+                  </Typography>
+                </Box>
+              )}
+            </Box>
+          </DialogContent>
+          <DialogActions sx={{ px: 3, pb: 2 }}>
+            <Button
+              onClick={() => setEditAcceptedModalOpen(false)}
+              disabled={isUpdatingAccepted}
+            >
+              Cancel
+            </Button>
+            <Button
+              variant="contained"
+              onClick={(e) => {
+                e.preventDefault();
+                handleUpdateAcceptedJob();
+              }}
+              disabled={isUpdatingAccepted}
+              type="button"
+              startIcon={isUpdatingAccepted ? <CircularProgress size={16} /> : <CheckCircle size={16} />}
+            >
+              {isUpdatingAccepted ? 'Updating...' : 'Activate Job'}
+            </Button>
+          </DialogActions>
+        </Dialog>
+
         {/* Notification Snackbar */}
         <Snackbar
           open={notification.open}
           autoHideDuration={6000}
           onClose={() => setNotification({ ...notification, open: false })}
-          anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+          anchorOrigin={{ vertical: 'top', horizontal: 'right' }}
         >
           <Alert
             onClose={() => setNotification({ ...notification, open: false })}
