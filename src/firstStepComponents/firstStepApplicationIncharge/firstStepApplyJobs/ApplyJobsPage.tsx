@@ -171,6 +171,8 @@ const ApplyJobsPage: React.FC = () => {
   const [isPersonalInfoAndProjectsCopied, setIsPersonalInfoAndProjectsCopied] = useState(false);
   const [copiedJobUrls, setCopiedJobUrls] = useState<Set<string>>(new Set());
   const [isResumeSectionsCopied, setIsResumeSectionsCopied] = useState(false);
+  const [isCopyingPrompt, setIsCopyingPrompt] = useState(false);
+  const [isPromptCopied, setIsPromptCopied] = useState(false);
   const profiles = useSelector((state: any) => state.userInformation?.applicationIncharge?.profiles || []);
   const isLoadingProfiles = useSelector((state: any) => state.userInformation?.applicationIncharge?.profilesLoading || false);
   const [selectedProfileId, setSelectedProfileId] = useState<string>('');
@@ -532,6 +534,82 @@ const ApplyJobsPage: React.FC = () => {
 
   const showNotification = (message: string, severity: 'success' | 'error' | 'warning' | 'info' = 'success') => {
     setNotification({ open: true, message, severity });
+  };
+
+  const handleCopyResumePrompt = async () => {
+    setIsCopyingPrompt(true);
+    setIsPromptCopied(false);
+    
+    try {
+      const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
+      if (!API_BASE_URL) {
+        throw new Error('API_BASE_URL is not defined');
+      }
+      
+      const response = await fetch(`${API_BASE_URL}/firstStep/resumeBuilder/prompts`, {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+      });
+      
+      if (!response.ok) {
+        throw new Error(`Failed to fetch resume prompt: ${response.status}`);
+      }
+      
+      const data = await response.json();
+      
+      // Backend sends: { prompt: {...}, message: '...' }
+      // or wrapped as: { success: true, data: { prompt: {...}, message: '...' } }
+      const prompt = data.prompt || data.data?.prompt;
+      
+      if (!prompt) {
+        console.error('Response data:', data);
+        throw new Error('No prompt data found in response');
+      }
+      
+      // Copy the prompts object as readable text
+      if (!prompt.prompts) {
+        console.error('Prompt object:', prompt);
+        throw new Error('No prompts data found in response');
+      }
+      
+      const prompts = prompt.prompts;
+      
+      // Convert JSON object to readable text format
+      const promptsText = [
+        '=== SYSTEM PROMPT ===',
+        prompts.system || '',
+        '',
+        '=== INITIAL PROMPT ===',
+        prompts.initial || '',
+        '',
+        '=== FULL REGENERATION PROMPT ===',
+        prompts.full_regeneration || '',
+        '',
+        '=== ATS IMPROVEMENT PROMPT ===',
+        prompts.ats_improvement || '',
+        '',
+        '=== CUSTOM IMPROVEMENT PROMPT ===',
+        prompts.custom_improvement || '',
+        '',
+        '=== UNIVERSAL GUIDELINES ===',
+        prompts.universal_guidelines || '',
+        '',
+        '=== JSON FORMAT ===',
+        prompts.json_format || '',
+      ].join('\n');
+      
+      await navigator.clipboard.writeText(promptsText);
+      setIsPromptCopied(true);
+      showNotification('Resume prompt copied to clipboard!', 'success');
+      setTimeout(() => setIsPromptCopied(false), 2000);
+    } catch (error: any) {
+      console.error('Error copying resume prompt:', error);
+      showNotification(error.message || 'Failed to copy resume prompt', 'error');
+    } finally {
+      setIsCopyingPrompt(false);
+    }
   };
 
   const handleCopyJobDescription = async () => {
@@ -4150,9 +4228,35 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
           borderBottom: `1px solid ${theme.palette.grey[200]}`,
           fontSize: { xs: '1.1rem', sm: '1.25rem', md: '1.5rem' },
           px: { xs: 2, sm: 3 },
-          pt: { xs: 2, sm: 3 }
+          pt: { xs: 2, sm: 3 },
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between'
         }}>
-          Create Tailored Resume
+          <Box>Create Tailored Resume</Box>
+          <Tooltip title={isPromptCopied ? "Copied!" : "Copy Resume Prompt"}>
+            <IconButton
+              onClick={handleCopyResumePrompt}
+              disabled={isCopyingPrompt}
+              sx={{
+                color: theme.palette.primary.main,
+                '&:hover': {
+                  backgroundColor: theme.palette.primary.light + '20',
+                },
+                '&:disabled': {
+                  opacity: 0.5
+                }
+              }}
+            >
+              {isCopyingPrompt ? (
+                <CircularProgress size={20} />
+              ) : isPromptCopied ? (
+                <Check size={20} />
+              ) : (
+                <Copy size={20} />
+              )}
+            </IconButton>
+          </Tooltip>
         </DialogTitle>
         <DialogContent sx={{ p: 0 }}>
           {selectedJobForResume && selectedCandidateId && (

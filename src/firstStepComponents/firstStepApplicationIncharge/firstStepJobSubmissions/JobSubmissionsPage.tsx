@@ -98,7 +98,7 @@ const JobSubmissionsPage: React.FC = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [isLoadingAccepted, setIsLoadingAccepted] = useState(false);
   const [selectedUserId, setSelectedUserId] = useState<string>('');
-  const [selectedDate, setSelectedDate] = useState<Date | null>(null);
+  const [selectedDate, setSelectedDate] = useState<Date | null>(new Date());
   const [activeTab, setActiveTab] = useState(0);
   const [editModalOpen, setEditModalOpen] = useState(false);
   const [editAcceptedModalOpen, setEditAcceptedModalOpen] = useState(false);
@@ -507,10 +507,10 @@ const JobSubmissionsPage: React.FC = () => {
       <Box sx={{ p: 3 }}>
         <Box sx={{ mb: 4 }}>
           <Typography variant="h4" sx={{ fontWeight: 700, mb: 1, color: theme.palette.text.primary }}>
-            Job Submissions-(Sent by user)
+            On Demand Jobs (ODJ)
           </Typography>
           <Typography variant="body2" sx={{ color: theme.palette.text.secondary }}>
-            Review and activate rejected job submissions from your assigned candidates
+            Review and activate on-demand jobs submitted by your assigned candidates
           </Typography>
         </Box>
 
@@ -531,7 +531,6 @@ const JobSubmissionsPage: React.FC = () => {
                 onChange={(e) => setSelectedUserId(e.target.value)}
                 disabled={isLoading || users.length === 0}
               >
-                <MenuItem value="">All Candidates</MenuItem>
                 {users.length === 0 && !isLoading ? (
                   <MenuItem value="" disabled>
                     No candidates assigned
@@ -563,6 +562,11 @@ const JobSubmissionsPage: React.FC = () => {
               onChange={(newValue: any) => {
                 setSelectedDate(newValue instanceof Date ? newValue : null);
               }}
+              maxDate={(() => {
+                const tomorrow = new Date();
+                tomorrow.setDate(tomorrow.getDate() + 1);
+                return tomorrow;
+              })()}
               slotProps={{
                 textField: {
                   sx: { 
@@ -595,7 +599,14 @@ const JobSubmissionsPage: React.FC = () => {
           {activeTab === 0 ? (
             // Rejected Jobs Tab
             <>
-              {isLoading ? (
+              {!selectedUserId ? (
+                <Box sx={{ textAlign: 'center', py: 4 }}>
+                  <AlertCircle size={48} color={theme.palette.text.secondary} style={{ opacity: 0.5, marginBottom: 16 }} />
+                  <Typography variant="body1" sx={{ color: theme.palette.text.secondary }}>
+                    Please select a candidate to view jobs
+                  </Typography>
+                </Box>
+              ) : isLoading ? (
                 <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
                   <CircularProgress />
                 </Box>
@@ -684,7 +695,14 @@ const JobSubmissionsPage: React.FC = () => {
           ) : (
             // Accepted Jobs Tab
             <>
-              {isLoadingAccepted ? (
+              {!selectedUserId ? (
+                <Box sx={{ textAlign: 'center', py: 4 }}>
+                  <CheckCircle size={48} color={theme.palette.text.secondary} style={{ opacity: 0.5, marginBottom: 16 }} />
+                  <Typography variant="body1" sx={{ color: theme.palette.text.secondary }}>
+                    Please select a candidate to view jobs
+                  </Typography>
+                </Box>
+              ) : isLoadingAccepted ? (
                 <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
                   <CircularProgress />
                 </Box>
@@ -711,6 +729,7 @@ const JobSubmissionsPage: React.FC = () => {
                     <TableHead>
                       <TableRow sx={{ backgroundColor: theme.palette.grey[50] }}>
                         <TableCell sx={{ fontWeight: 600 }}>Candidate</TableCell>
+                        <TableCell sx={{ fontWeight: 600 }}>Job ID</TableCell>
                         <TableCell sx={{ fontWeight: 600 }}>Job Title</TableCell>
                         <TableCell sx={{ fontWeight: 600 }}>Company</TableCell>
                         <TableCell sx={{ fontWeight: 600 }}>Category</TableCell>
@@ -724,6 +743,7 @@ const JobSubmissionsPage: React.FC = () => {
                       {acceptedJobs.map((job) => (
                         <TableRow key={job._id} hover>
                           <TableCell>{job.candidateName}</TableCell>
+                          <TableCell>{job.jobId}</TableCell>
                           <TableCell>{job.jobTitle}</TableCell>
                           <TableCell>{job.companyName}</TableCell>
                           <TableCell>
@@ -920,33 +940,34 @@ const JobSubmissionsPage: React.FC = () => {
                 required
               />
 
-              <FormControl fullWidth required>
-                <InputLabel>Job Category *</InputLabel>
-                <Select
-                  value={jobFormData.jobCategory}
-                  label="Job Category *"
-                  onChange={(e) => setJobFormData({ ...jobFormData, jobCategory: e.target.value })}
-                >
-                  {jobCategories.map((category) => (
-                    <MenuItem key={category} value={category}>
-                      {category}
-                    </MenuItem>
-                  ))}
-                </Select>
-              </FormControl>
-
-              <DatePicker
-                label="Job Date *"
-                value={jobFormData.date}
-                onChange={(newValue: any) => {
-                  if (newValue instanceof Date) {
-                    setJobFormData({ ...jobFormData, date: newValue });
-                  }
+              <TextField
+                label="Job Category"
+                value={jobFormData.jobCategory}
+                fullWidth
+                InputProps={{
+                  readOnly: true,
                 }}
-                slotProps={{
-                  textField: {
-                    fullWidth: true,
-                    required: true,
+                sx={{
+                  '& .MuiInputBase-input': {
+                    cursor: 'default',
+                  },
+                }}
+              />
+
+              <TextField
+                label="Job Date"
+                value={jobFormData.date ? new Date(jobFormData.date).toLocaleDateString('en-US', {
+                  year: 'numeric',
+                  month: 'long',
+                  day: 'numeric'
+                }) : ''}
+                fullWidth
+                InputProps={{
+                  readOnly: true,
+                }}
+                sx={{
+                  '& .MuiInputBase-input': {
+                    cursor: 'default',
                   },
                 }}
               />

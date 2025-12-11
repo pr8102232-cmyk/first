@@ -241,7 +241,7 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
       ? [
           { label: 'Dashboard', icon: Home, path: '/application-incharge/dashboard', segment: 'dashboard' },
           { label: 'Apply Jobs', icon: FileText, path: '/application-incharge/apply-jobs', segment: 'apply-jobs' },
-          { label: 'Job Submissions', icon: ClipboardList, path: '/application-incharge/job-submissions', segment: 'job-submissions' },
+          { label: 'OD Jobs', icon: ClipboardList, path: '/application-incharge/job-submissions', segment: 'job-submissions' },
           { label: 'Profile', icon: User, path: '/application-incharge/profile', segment: 'profile' },
           { label: 'More', icon: MoreHorizontal, path: '/more', segment: 'more' }
         ]

@@ -223,6 +223,8 @@ const AdminDashboard: React.FC = () => {
     userEmail: string;
     userAvatar: string;
     jobsAppliedToday: number;
+    rejectedJobsCount?: number;
+    pendingJobsCount?: number;
     target: number;
     subscriptionType?: string;
   }
@@ -1384,6 +1386,61 @@ const AdminDashboard: React.FC = () => {
                       >
                         No daily limit for this plan
                       </Typography>
+                    )}
+                  </Box>
+
+                  {/* Rejected and Pending Jobs Count */}
+                  <Box sx={{ 
+                    display: 'flex', 
+                    gap: 1, 
+                    mt: 1.5,
+                    flexWrap: 'wrap'
+                  }}>
+                    {user.rejectedJobsCount !== undefined && (
+                      <Box sx={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 0.5,
+                        px: 1,
+                        py: 0.5,
+                        borderRadius: 1,
+                        backgroundColor: '#fee2e2',
+                        border: '1px solid #fecaca'
+                      }}>
+                        <Typography 
+                          variant="caption" 
+                          sx={{ 
+                            color: '#dc2626',
+                            fontSize: { xs: '0.65rem', sm: '0.7rem' },
+                            fontWeight: 600
+                          }}
+                        >
+                          ❌ Rejected: {user.rejectedJobsCount || 0}
+                        </Typography>
+                      </Box>
+                    )}
+                    {user.pendingJobsCount !== undefined && (
+                      <Box sx={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 0.5,
+                        px: 1,
+                        py: 0.5,
+                        borderRadius: 1,
+                        backgroundColor: '#fef3c7',
+                        border: '1px solid #fde68a'
+                      }}>
+                        <Typography 
+                          variant="caption" 
+                          sx={{ 
+                            color: '#d97706',
+                            fontSize: { xs: '0.65rem', sm: '0.7rem' },
+                            fontWeight: 600
+                          }}
+                        >
+                          ⏳ Pending: {user.pendingJobsCount || 0}
+                        </Typography>
+                      </Box>
                     )}
                   </Box>
 

@@ -48,6 +48,7 @@ import LogoCarousel from '../../firstStepMarketing/LogoCarousel';
 import HowItWorks from '../../firstStepMarketing/HowItWorks';
 import Pricing from '../../firstStepMarketing/Pricing';
 import CTA from '../../firstStepMarketing/CTA';
+import Footer from '../../firstStepMarketing/Footer';
 import WhatsAppButton from '../../firstStepMarketing/WhatsAppButton';
 
 const fadeIn = keyframes`
@@ -1609,6 +1610,7 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
           <Pricing />
         </Box>
         <CTA />
+        <Footer />
         <WhatsAppButton />
       </>
     );

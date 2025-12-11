@@ -116,7 +116,7 @@ export const FIRSTSTEP_NAVIGATION: Navigation = [
           {
             path: "application-incharge/job-submissions",
             Component: () => <FirstStepAuthGuard Component={JobSubmissionsPage} />,
-            errorElement: <div>Error loading job submissions page</div>,
+            errorElement: <div>Error loading on-demand jobs page</div>,
           },
           {
             path: "application-incharge/profile",
