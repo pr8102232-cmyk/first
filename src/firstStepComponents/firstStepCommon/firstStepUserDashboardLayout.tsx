@@ -14,7 +14,7 @@ import { useNavigate, Outlet, useLocation } from 'react-router-dom';
 import { useSelector, useDispatch } from 'react-redux';
 import { useAuth0 } from '@auth0/auth0-react';
 import Navbar from './firstStepNavbar';
-import CompactFooter from '../firstStepMarketing/CompactFooter';
+import { CompactFooter } from '../firstStepMarketing/Footer';
 import { setUser as setUserAction, setLoggingOut as setLoggingOutAction, setUserRole as setUserRoleAction } from '../../firstStepStore/firstStepReducer';
 import type { AppDispatch } from '../../firstStepStore/firstStepStore';
 import { useUserInfoWithRedux } from '../../firstStepServices/firstStepUserInfoService';
@@ -1388,7 +1388,7 @@ const FirstStepUnifiedLayout: React.FC<PageLayoutProps> = ({
             <Outlet />
           </Box>
         </Box>
-        <CompactFooter />
+        {isAuthenticated && <CompactFooter />}
       </Box>
     </DashboardDataContext.Provider>
   );
