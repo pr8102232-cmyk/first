@@ -11,7 +11,6 @@ import {
   TableHead,
   TableRow,
   Paper,
-  IconButton,
   Dialog,
   DialogTitle,
   DialogContent,
@@ -22,7 +21,6 @@ import {
   Select,
   MenuItem,
   Chip,
-  Avatar,
   Tooltip,
   Switch,
   FormControlLabel,
@@ -33,6 +31,10 @@ import {
   Snackbar,
   Alert,
   Autocomplete,
+  Radio,
+  RadioGroup,
+  FormLabel,
+  Divider,
 } from '@mui/material';
 import { styled } from '@mui/material/styles';
 import { 
@@ -42,6 +44,8 @@ import {
   CheckCircle,
   Plus,
   Users,
+  Calendar,
+  History,
 } from 'lucide-react';
 import { useTheme } from '@mui/material/styles';
 import { useSelector } from 'react-redux';
@@ -79,14 +83,12 @@ const StyledCard = styled(Card)(({ theme }) => ({
 const UserDashboardAutomations: React.FC = () => {
   const theme = useTheme();
   const backendUser = useSelector((state: any) => state.userInformation?.user);
-  const userName = backendUser?.name || backendUser?.given_name || 'Super Admin User';
   
   // Get users from Redux (same as SuperAdminDashboard)
   const { users: reduxUsers } = useSelector((state: any) => state.userManagement || { users: [] });
   
   // State management
   const [users, setUsers] = useState<any[]>(reduxUsers || []);
-  const [selectedUsers, setSelectedUsers] = useState<any[]>([]);
   const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
   const [isTaskModalOpen, setIsTaskModalOpen] = useState(false);
   const [isCustomDocumentModalOpen, setIsCustomDocumentModalOpen] = useState(false);
@@ -118,6 +120,22 @@ const UserDashboardAutomations: React.FC = () => {
     file: null as File | null,
     description: ''
   });
+  
+  // Date Adjustment Modal States
+  const [isDateAdjustmentModalOpen, setIsDateAdjustmentModalOpen] = useState(false);
+  const [dateAdjustmentForm, setDateAdjustmentForm] = useState({
+    mode: 'specific_users' as 'specific_users' | 'all_paying_users',
+    selectedUserIds: [] as string[],
+    businessDays: '',
+    comment: ''
+  });
+  const [dateAdjustmentLoading, setDateAdjustmentLoading] = useState(false);
+  const [loadingUsersForDateAdjustment, setLoadingUsersForDateAdjustment] = useState(false);
+  const [allSubscriptionUsers, setAllSubscriptionUsers] = useState<any[]>([]);
+  const [payingUsersCount, setPayingUsersCount] = useState(0);
+  const [isAdjustmentHistoryModalOpen, setIsAdjustmentHistoryModalOpen] = useState(false);
+  const [adjustmentHistory, setAdjustmentHistory] = useState<any[]>([]);
+  const [historyLoading, setHistoryLoading] = useState(false);
   
   // Snackbar state for messages
   const [snackbar, setSnackbar] = useState({
@@ -285,22 +303,6 @@ const UserDashboardAutomations: React.FC = () => {
     fetchAllTasks();
   }, []);
 
-  const handleUserSelection = (user: any, isSelected: boolean) => {
-    if (isSelected) {
-      setSelectedUsers(prev => [...prev, user]);
-    } else {
-      setSelectedUsers(prev => prev.filter(u => u.id !== user.id));
-    }
-  };
-
-  const handleSelectAllUsers = () => {
-    if (selectedUsers.length === users.length) {
-      setSelectedUsers([]);
-    } else {
-      setSelectedUsers([...users]);
-    }
-  };
-
   const handleUploadDocument = () => {
     setUploadForm({
       documentType: '',
@@ -420,7 +422,7 @@ const UserDashboardAutomations: React.FC = () => {
         throw new Error(errorData.error || `HTTP error! status: ${response.status}`);
       }
 
-      const result = await response.json();
+      await response.json();
 
       setSnackbar({
         open: true,
@@ -460,6 +462,190 @@ const UserDashboardAutomations: React.FC = () => {
     // Here you would typically send the data to your backend
     alert(`Custom document created for ${selectedUsersForCustomDoc.length} user(s)!`);
     handleCloseCustomDocumentModal();
+  };
+
+  // Date Adjustment Modal Handlers
+  const handleOpenDateAdjustmentModal = () => {
+    setDateAdjustmentForm({
+      mode: 'specific_users',
+      selectedUserIds: [],
+      businessDays: '',
+      comment: ''
+    });
+    setIsDateAdjustmentModalOpen(true);
+  };
+
+  const handleCloseDateAdjustmentModal = () => {
+    setIsDateAdjustmentModalOpen(false);
+  };
+
+  // Fetch all subscription users when date adjustment modal opens
+  useEffect(() => {
+    const fetchSubscriptionUsers = async () => {
+      if (isDateAdjustmentModalOpen) {
+        try {
+          setLoadingUsersForDateAdjustment(true);
+          const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
+          
+          // Fetch all users from subscription collection
+          const allUsersResponse = await fetch(`${API_BASE_URL}/firstStep/subscription/all-users?limit=1000&skip=0`, {
+            method: 'GET',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+          });
+
+          if (!allUsersResponse.ok) {
+            throw new Error(`HTTP error! status: ${allUsersResponse.status}`);
+          }
+
+          const allUsersResult = await allUsersResponse.json();
+          if (allUsersResult.success && allUsersResult.data?.users) {
+            setAllSubscriptionUsers(allUsersResult.data.users);
+          }
+
+          // Fetch paying users count for "All Paying Users" mode display
+          const payingUsersResponse = await fetch(`${API_BASE_URL}/firstStep/subscription/paying-users`, {
+            method: 'GET',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+          });
+
+          if (payingUsersResponse.ok) {
+            const payingUsersResult = await payingUsersResponse.json();
+            if (payingUsersResult.success && payingUsersResult.data?.count) {
+              setPayingUsersCount(payingUsersResult.data.count);
+            }
+          }
+        } catch (error: any) {
+          setSnackbar({
+            open: true,
+            message: error.message || 'Failed to fetch subscription users',
+            severity: 'error'
+          });
+        } finally {
+          setLoadingUsersForDateAdjustment(false);
+        }
+      }
+    };
+
+    fetchSubscriptionUsers();
+  }, [isDateAdjustmentModalOpen]);
+
+  const handleDateAdjustmentSubmit = async () => {
+    // Validation
+    if (dateAdjustmentForm.mode === 'specific_users' && dateAdjustmentForm.selectedUserIds.length === 0) {
+      setSnackbar({
+        open: true,
+        message: 'Please select at least one user',
+        severity: 'warning'
+      });
+      return;
+    }
+
+    if (!dateAdjustmentForm.businessDays || parseInt(dateAdjustmentForm.businessDays) <= 0) {
+      setSnackbar({
+        open: true,
+        message: 'Please enter a valid number of business days (greater than 0)',
+        severity: 'warning'
+      });
+      return;
+    }
+
+    if (!dateAdjustmentForm.comment || dateAdjustmentForm.comment.trim() === '') {
+      setSnackbar({
+        open: true,
+        message: 'Comment is mandatory. Please provide a reason for this adjustment.',
+        severity: 'warning'
+      });
+      return;
+    }
+
+    try {
+      setDateAdjustmentLoading(true);
+      const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
+
+      const requestData: any = {
+        mode: dateAdjustmentForm.mode,
+        business_days: parseInt(dateAdjustmentForm.businessDays),
+        comment: dateAdjustmentForm.comment.trim(),
+        adjusted_by: backendUser?.user_id || backendUser?.sub || '',
+        adjusted_by_email: backendUser?.email || ''
+      };
+
+      if (dateAdjustmentForm.mode === 'specific_users') {
+        requestData.user_ids = dateAdjustmentForm.selectedUserIds;
+      }
+
+      const response = await fetch(`${API_BASE_URL}/firstStep/subscription/adjust-dates`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(requestData),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || `HTTP error! status: ${response.status}`);
+      }
+
+      const result = await response.json();
+
+      setSnackbar({
+        open: true,
+        message: `Successfully adjusted ${result.data?.adjusted_count || 0} subscription(s)`,
+        severity: 'success'
+      });
+
+      handleCloseDateAdjustmentModal();
+    } catch (error: any) {
+      setSnackbar({
+        open: true,
+        message: error.message || 'Failed to adjust subscription dates',
+        severity: 'error'
+      });
+    } finally {
+      setDateAdjustmentLoading(false);
+    }
+  };
+
+  // View Adjustment History
+  const handleViewAdjustmentHistory = async () => {
+    try {
+      setHistoryLoading(true);
+      setIsAdjustmentHistoryModalOpen(true);
+      
+      const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
+      const response = await fetch(`${API_BASE_URL}/firstStep/subscription/all-adjustment-history?limit=100&skip=0`, {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+      });
+
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+
+      const result = await response.json();
+      if (result.success && result.data?.adjustments) {
+        setAdjustmentHistory(result.data.adjustments);
+      }
+    } catch (error: any) {
+      setSnackbar({
+        open: true,
+        message: error.message || 'Failed to fetch adjustment history',
+        severity: 'error'
+      });
+    } finally {
+      setHistoryLoading(false);
+    }
+  };
+
+  const handleCloseAdjustmentHistoryModal = () => {
+    setIsAdjustmentHistoryModalOpen(false);
   };
 
   return (
@@ -612,7 +798,7 @@ const UserDashboardAutomations: React.FC = () => {
               fontSize: { xs: '1rem', sm: '1.25rem' }
             }}
           >
-            Bulk Actions {selectedUsers.length > 0 ? `for ${selectedUsers.length} selected user(s)` : ''}
+            Bulk Actions
           </Typography>
           <Box sx={{ 
             display: 'flex', 
@@ -669,15 +855,104 @@ const UserDashboardAutomations: React.FC = () => {
         </Box>
       </StyledCard>
 
-      {/* Task Automation Section */}
-      <StyledCard sx={{ p: 4 }}>
+      {/* Subscription Date Adjustment Section */}
+      <StyledCard sx={{ p: { xs: 2, sm: 3, md: 4 }, mb: { xs: 3, sm: 4 } }}>
         <Typography
           variant="h4"
           sx={{
             fontFamily: "Rotunda Regular, sans-serif",
             color: theme.palette.primary.main,
             fontWeight: 700,
-            mb: 3
+            mb: 3,
+            fontSize: { xs: '1.5rem', sm: '2rem' }
+          }}
+        >
+          Holiday / End-Date Automation
+        </Typography>
+
+        <Typography variant="body1" color="text.secondary" sx={{ mb: 3 }}>
+          Adjust subscription end dates for users by adding business days (weekends are automatically skipped).
+        </Typography>
+
+        <Box sx={{ 
+          display: 'flex', 
+          flexDirection: { xs: 'column', sm: 'row' },
+          gap: { xs: 1.5, sm: 2 }, 
+          flexWrap: 'wrap',
+          mb: 3
+        }}>
+          <Button
+            variant="contained"
+            startIcon={<Calendar size={16} />}
+            onClick={handleOpenDateAdjustmentModal}
+            sx={{
+              background: theme.palette.primary.main,
+              width: { xs: '100%', sm: 'auto' },
+              fontSize: { xs: '0.875rem', sm: '1rem' },
+              px: { xs: 2, sm: 3 },
+              py: { xs: 0.75, sm: 1 },
+              '&:hover': { background: theme.palette.primary.dark }
+            }}
+          >
+            Adjust End Dates
+          </Button>
+          <Button
+            variant="outlined"
+            startIcon={<History size={16} />}
+            onClick={handleViewAdjustmentHistory}
+            sx={{
+              borderColor: theme.palette.primary.main,
+              color: theme.palette.primary.main,
+              width: { xs: '100%', sm: 'auto' },
+              fontSize: { xs: '0.875rem', sm: '1rem' },
+              px: { xs: 2, sm: 3 },
+              py: { xs: 0.75, sm: 1 },
+              '&:hover': { 
+                borderColor: theme.palette.primary.dark,
+                background: theme.palette.primary.light + '10'
+              }
+            }}
+          >
+            View Adjustment History
+          </Button>
+        </Box>
+
+        <Box sx={{
+          p: { xs: 2, sm: 3 },
+          borderRadius: 2,
+          background: 'linear-gradient(135deg, #fef3c7 0%, #fef9c3 100%)',
+          border: '1px solid #fcd34d'
+        }}>
+          <Typography variant="h6" sx={{ fontWeight: 600, color: '#92400e', mb: 2, fontSize: { xs: '1rem', sm: '1.25rem' } }}>
+            Features
+          </Typography>
+          <Box component="ul" sx={{ m: 0, pl: 2, color: '#92400e' }}>
+            <Typography component="li" variant="body2" sx={{ mb: 1, fontSize: { xs: '0.8rem', sm: '0.875rem' } }}>
+              Select specific users or adjust all paying users at once
+            </Typography>
+            <Typography component="li" variant="body2" sx={{ mb: 1, fontSize: { xs: '0.8rem', sm: '0.875rem' } }}>
+              Add N business days (weekends are automatically skipped)
+            </Typography>
+            <Typography component="li" variant="body2" sx={{ mb: 1, fontSize: { xs: '0.8rem', sm: '0.875rem' } }}>
+              Mandatory comment for audit trail
+            </Typography>
+            <Typography component="li" variant="body2" sx={{ fontSize: { xs: '0.8rem', sm: '0.875rem' } }}>
+              Complete adjustment history with records of all changes
+            </Typography>
+          </Box>
+        </Box>
+      </StyledCard>
+
+      {/* Task Automation Section */}
+      <StyledCard sx={{ p: { xs: 2, sm: 3, md: 4 } }}>
+        <Typography
+          variant="h4"
+          sx={{
+            fontFamily: "Rotunda Regular, sans-serif",
+            color: theme.palette.primary.main,
+            fontWeight: 700,
+            mb: 3,
+            fontSize: { xs: '1.5rem', sm: '2rem' }
           }}
         >
           Task Automation
@@ -686,18 +961,18 @@ const UserDashboardAutomations: React.FC = () => {
         <Box sx={{ 
           display: 'grid', 
           gridTemplateColumns: { xs: '1fr', md: 'repeat(2, 1fr)' },
-          gap: 3
+          gap: { xs: 2, sm: 3 }
         }}>
           <Box sx={{
-            p: 3,
+            p: { xs: 2, sm: 3 },
             borderRadius: 2,
             background: 'linear-gradient(135deg, #e0f2fe 0%, #f0f9ff 100%)',
             border: `1px solid ${theme.palette.info.light}`
           }}>
-            <Typography variant="h6" sx={{ fontWeight: 600, color: theme.palette.info.dark, mb: 2 }}>
+            <Typography variant="h6" sx={{ fontWeight: 600, color: theme.palette.info.dark, mb: 2, fontSize: { xs: '1rem', sm: '1.25rem' } }}>
               Intake Form
             </Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+            <Typography variant="body2" color="text.secondary" sx={{ mb: 2, fontSize: { xs: '0.8rem', sm: '0.875rem' } }}>
               Automatically enabled after premium upgrade. Users can access immediately.
             </Typography>
             <FormControlLabel
@@ -707,15 +982,15 @@ const UserDashboardAutomations: React.FC = () => {
           </Box>
 
           <Box sx={{
-            p: 3,
+            p: { xs: 2, sm: 3 },
             borderRadius: 2,
             background: 'linear-gradient(135deg, #f0fdf4 0%, #f7fee7 100%)',
             border: `1px solid #86efac`
           }}>
-            <Typography variant="h6" sx={{ fontWeight: 600, color: '#166534', mb: 2 }}>
+            <Typography variant="h6" sx={{ fontWeight: 600, color: '#166534', mb: 2, fontSize: { xs: '1rem', sm: '1.25rem' } }}>
               Bi-weekly Surveys
             </Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+            <Typography variant="body2" color="text.secondary" sx={{ mb: 2, fontSize: { xs: '0.8rem', sm: '0.875rem' } }}>
               Survey 1 after 2 weeks, Survey 2 after 4 weeks from subscription start.
             </Typography>
             <FormControlLabel
@@ -963,7 +1238,7 @@ const UserDashboardAutomations: React.FC = () => {
                   return name.includes(searchTerm) || email.includes(searchTerm);
                 });
               }}
-              onChange={(event, newValue: any) => {
+              onChange={(_event, newValue: any) => {
                 if (newValue) {
                   const userId = newValue.user_id || newValue.id;
                   if (!selectedUsersForTask.includes(userId)) {
@@ -974,7 +1249,7 @@ const UserDashboardAutomations: React.FC = () => {
                 }
               }}
               inputValue={taskUserSearchTerm}
-              onInputChange={(event, newInputValue) => {
+              onInputChange={(_event, newInputValue) => {
                 setTaskUserSearchTerm(newInputValue);
                 if (newInputValue.trim()) {
                   setSearchDropdownOpen(true);
@@ -1318,6 +1593,352 @@ const UserDashboardAutomations: React.FC = () => {
             }}
           >
             Create Custom Document
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      {/* Date Adjustment Modal */}
+      <Dialog
+        open={isDateAdjustmentModalOpen}
+        onClose={handleCloseDateAdjustmentModal}
+        maxWidth="md"
+        fullWidth
+        PaperProps={{
+          sx: {
+            borderRadius: 3,
+            boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)',
+            m: { xs: 2, sm: 4 },
+            maxHeight: { xs: '90vh', sm: 'auto' }
+          }
+        }}
+      >
+        <DialogTitle sx={{
+          fontFamily: "Rotunda Regular, sans-serif",
+          fontWeight: 700,
+          color: theme.palette.primary.main,
+          pb: { xs: 2, sm: 2 },
+          fontSize: { xs: '1.1rem', sm: '1.25rem' },
+          px: { xs: 2, sm: 3 },
+          pt: { xs: 2, sm: 3 }
+        }}>
+          Adjust Subscription End Dates
+        </DialogTitle>
+        <DialogContent sx={{ px: { xs: 2, sm: 3 }, pb: { xs: 2, sm: 3 } }}>
+          <Box sx={{ mt: { xs: 1, sm: 2 }, display: 'flex', flexDirection: 'column', gap: { xs: 2, sm: 3 } }}>
+            {/* Mode Selection */}
+            <FormControl component="fieldset">
+              <FormLabel component="legend" sx={{ fontWeight: 600, mb: 1, fontSize: { xs: '0.875rem', sm: '1rem' } }}>
+                Select Mode
+              </FormLabel>
+              <RadioGroup
+                value={dateAdjustmentForm.mode}
+                onChange={(e) => setDateAdjustmentForm(prev => ({ 
+                  ...prev, 
+                  mode: e.target.value as 'specific_users' | 'all_paying_users',
+                  selectedUserIds: [] // Reset selection when mode changes
+                }))}
+              >
+                <FormControlLabel 
+                  value="specific_users" 
+                  control={<Radio />} 
+                  label="By Specific Users"
+                  sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}
+                />
+                <FormControlLabel 
+                  value="all_paying_users" 
+                  control={<Radio />} 
+                  label="All Paying Users (Active Subscriptions)"
+                  sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}
+                />
+              </RadioGroup>
+            </FormControl>
+
+            {/* User Selection (only shown if mode is specific_users) */}
+            {dateAdjustmentForm.mode === 'specific_users' && (
+              <>
+                <Alert severity="info" icon={<Users size={20} />} sx={{ fontSize: { xs: '0.8rem', sm: '0.875rem' } }}>
+                  Showing paying users only (Premium, Elite, Essentials). Normal Plan and N/A users are excluded.
+                </Alert>
+                <FormControl fullWidth>
+                  <InputLabel>Select Users</InputLabel>
+                  <Select
+                  multiple
+                  value={dateAdjustmentForm.selectedUserIds}
+                  onChange={(e) => setDateAdjustmentForm(prev => ({
+                    ...prev,
+                    selectedUserIds: typeof e.target.value === 'string' ? e.target.value.split(',') : e.target.value
+                  }))}
+                  input={<OutlinedInput label="Select Users" />}
+                  renderValue={(selected) => (
+                    <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
+                      {selected.map((userId) => {
+                        const user = allSubscriptionUsers.find((u: any) => u.user_id === userId);
+                        return (
+                          <Chip 
+                            key={userId} 
+                            label={user?.user_email || userId} 
+                            size="small"
+                            color="primary"
+                          />
+                        );
+                      })}
+                    </Box>
+                  )}
+                  sx={{
+                    '& .MuiOutlinedInput-root': {
+                      borderRadius: 2,
+                    }
+                  }}
+                  disabled={loadingUsersForDateAdjustment}
+                >
+                  {loadingUsersForDateAdjustment ? (
+                    <MenuItem disabled>
+                      <CircularProgress size={20} sx={{ mr: 1 }} />
+                      Loading users...
+                    </MenuItem>
+                  ) : allSubscriptionUsers.length === 0 ? (
+                    <MenuItem disabled>
+                      No paying users found
+                    </MenuItem>
+                  ) : (
+                    allSubscriptionUsers.map((user: any) => {
+                      return (
+                        <MenuItem key={user.user_id} value={user.user_id}>
+                          <Checkbox checked={dateAdjustmentForm.selectedUserIds.indexOf(user.user_id) > -1} />
+                          <ListItemText 
+                            primary={
+                              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                                <Typography variant="body2">
+                                  {user.user_email}
+                                </Typography>
+                                <Chip 
+                                  label={user.subscription_type}
+                                  size="small" 
+                                  color="primary" 
+                                  sx={{ height: 18, fontSize: '0.7rem' }}
+                                />
+                              </Box>
+                            }
+                            secondary={`End: ${new Date(user.end_date).toLocaleDateString()} - Status: ${user.subscription_status || 'N/A'}`}
+                          />
+                        </MenuItem>
+                      );
+                    })
+                  )}
+                </Select>
+              </FormControl>
+              <Typography variant="caption" color="text.secondary" sx={{ mt: -1, display: 'block' }}>
+                {dateAdjustmentForm.selectedUserIds.length > 0 
+                  ? `${dateAdjustmentForm.selectedUserIds.length} user(s) selected from ${allSubscriptionUsers.length} paying users`
+                  : `${allSubscriptionUsers.length} paying users available`
+                }
+              </Typography>
+              </>
+            )}
+
+            {/* Show count for all_paying_users mode */}
+            {dateAdjustmentForm.mode === 'all_paying_users' && (
+              <Alert severity="info" sx={{ fontSize: { xs: '0.8rem', sm: '0.875rem' } }}>
+                This will adjust end dates for <strong>{payingUsersCount}</strong> paying user{payingUsersCount !== 1 ? 's' : ''} with active subscriptions (excludes Normal Plan users).
+              </Alert>
+            )}
+
+            <Divider />
+
+            {/* Business Days Input */}
+            <TextField
+              fullWidth
+              label="Number of Business Days to Add"
+              type="number"
+              value={dateAdjustmentForm.businessDays}
+              onChange={(e) => setDateAdjustmentForm(prev => ({ ...prev, businessDays: e.target.value }))}
+              InputProps={{
+                inputProps: { min: 1 }
+              }}
+              helperText="Weekends (Saturday & Sunday) will be automatically skipped"
+              sx={{
+                '& .MuiOutlinedInput-root': {
+                  borderRadius: 2,
+                }
+              }}
+            />
+
+            {/* Mandatory Comment */}
+            <TextField
+              fullWidth
+              required
+              label="Comment (Mandatory)"
+              multiline
+              rows={4}
+              value={dateAdjustmentForm.comment}
+              onChange={(e) => setDateAdjustmentForm(prev => ({ ...prev, comment: e.target.value }))}
+              placeholder="e.g., Holiday extension for Thanksgiving week"
+              helperText="Please provide a reason for this adjustment. This will be recorded in the audit log."
+              sx={{
+                '& .MuiOutlinedInput-root': {
+                  borderRadius: 2,
+                }
+              }}
+            />
+
+            {/* Warning Box */}
+            <Alert severity="warning" sx={{ fontSize: { xs: '0.8rem', sm: '0.875rem' } }}>
+              <strong>Important:</strong> This action will permanently adjust subscription end dates. All changes will be recorded in the audit log.
+            </Alert>
+          </Box>
+        </DialogContent>
+        <DialogActions sx={{ 
+          p: { xs: 2, sm: 3 }, 
+          pt: { xs: 1, sm: 1 },
+          gap: { xs: 1, sm: 2 },
+          flexDirection: { xs: 'column', sm: 'row' }
+        }}>
+          <Button
+            onClick={handleCloseDateAdjustmentModal}
+            disabled={dateAdjustmentLoading}
+            sx={{
+              color: theme.palette.text.secondary,
+              fontWeight: 600,
+              borderRadius: 2,
+              width: { xs: '100%', sm: 'auto' },
+              fontSize: { xs: '0.875rem', sm: '1rem' },
+              px: { xs: 2, sm: 3 },
+              py: { xs: 0.75, sm: 1 }
+            }}
+          >
+            Cancel
+          </Button>
+          <Button
+            onClick={handleDateAdjustmentSubmit}
+            variant="contained"
+            disabled={dateAdjustmentLoading}
+            sx={{
+              background: theme.palette.primary.main,
+              width: { xs: '100%', sm: 'auto' },
+              fontSize: { xs: '0.875rem', sm: '1rem' },
+              px: { xs: 2, sm: 3 },
+              py: { xs: 0.75, sm: 1 },
+              fontWeight: 600,
+              borderRadius: 2,
+              '&:hover': { background: theme.palette.primary.dark }
+            }}
+          >
+            {dateAdjustmentLoading ? 'Adjusting...' : 'Adjust End Dates'}
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      {/* Adjustment History Modal */}
+      <Dialog
+        open={isAdjustmentHistoryModalOpen}
+        onClose={handleCloseAdjustmentHistoryModal}
+        maxWidth="lg"
+        fullWidth
+        PaperProps={{
+          sx: {
+            borderRadius: 3,
+            boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)',
+            m: { xs: 2, sm: 4 },
+            maxHeight: { xs: '90vh', sm: '80vh' }
+          }
+        }}
+      >
+        <DialogTitle sx={{
+          fontFamily: "Rotunda Regular, sans-serif",
+          fontWeight: 700,
+          color: theme.palette.primary.main,
+          pb: { xs: 2, sm: 2 },
+          fontSize: { xs: '1.1rem', sm: '1.25rem' },
+          px: { xs: 2, sm: 3 },
+          pt: { xs: 2, sm: 3 }
+        }}>
+          Subscription End Date Adjustment History
+        </DialogTitle>
+        <DialogContent sx={{ px: { xs: 2, sm: 3 }, pb: { xs: 2, sm: 3 } }}>
+          {historyLoading ? (
+            <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: 200 }}>
+              <CircularProgress />
+            </Box>
+          ) : adjustmentHistory.length === 0 ? (
+            <Alert severity="info">No adjustment history found.</Alert>
+          ) : (
+            <TableContainer component={Paper} sx={{ maxHeight: { xs: 400, sm: 500 }, mt: 2 }}>
+              <Table stickyHeader>
+                <TableHead>
+                  <TableRow>
+                    <TableCell sx={{ fontWeight: 600, fontSize: { xs: '0.75rem', sm: '0.875rem' } }}>Date</TableCell>
+                    <TableCell sx={{ fontWeight: 600, fontSize: { xs: '0.75rem', sm: '0.875rem' } }}>User</TableCell>
+                    <TableCell sx={{ fontWeight: 600, fontSize: { xs: '0.75rem', sm: '0.875rem' } }}>Subscription</TableCell>
+                    <TableCell sx={{ fontWeight: 600, fontSize: { xs: '0.75rem', sm: '0.875rem' } }}>Old End Date</TableCell>
+                    <TableCell sx={{ fontWeight: 600, fontSize: { xs: '0.75rem', sm: '0.875rem' } }}>New End Date</TableCell>
+                    <TableCell sx={{ fontWeight: 600, fontSize: { xs: '0.75rem', sm: '0.875rem' } }}>Days Added</TableCell>
+                    <TableCell sx={{ fontWeight: 600, fontSize: { xs: '0.75rem', sm: '0.875rem' } }}>Comment</TableCell>
+                    <TableCell sx={{ fontWeight: 600, fontSize: { xs: '0.75rem', sm: '0.875rem' } }}>Adjusted By</TableCell>
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {adjustmentHistory.map((adjustment: any, index: number) => (
+                    <TableRow key={index} hover>
+                      <TableCell sx={{ fontSize: { xs: '0.7rem', sm: '0.875rem' } }}>
+                        {new Date(adjustment.adjusted_at).toLocaleString()}
+                      </TableCell>
+                      <TableCell sx={{ fontSize: { xs: '0.7rem', sm: '0.875rem' } }}>
+                        {adjustment.user_email}
+                      </TableCell>
+                      <TableCell sx={{ fontSize: { xs: '0.7rem', sm: '0.875rem' } }}>
+                        <Chip 
+                          label={adjustment.subscription_type} 
+                          size="small" 
+                          color="primary" 
+                          variant="outlined"
+                        />
+                      </TableCell>
+                      <TableCell sx={{ fontSize: { xs: '0.7rem', sm: '0.875rem' } }}>
+                        {new Date(adjustment.old_end_date).toLocaleDateString()}
+                      </TableCell>
+                      <TableCell sx={{ fontSize: { xs: '0.7rem', sm: '0.875rem' } }}>
+                        {new Date(adjustment.new_end_date).toLocaleDateString()}
+                      </TableCell>
+                      <TableCell sx={{ fontSize: { xs: '0.7rem', sm: '0.875rem' } }}>
+                        <Chip 
+                          label={`+${adjustment.business_days_added}`} 
+                          size="small" 
+                          color="success"
+                        />
+                      </TableCell>
+                      <TableCell sx={{ fontSize: { xs: '0.7rem', sm: '0.875rem' }, maxWidth: 200 }}>
+                        <Tooltip title={adjustment.comment}>
+                          <Typography variant="body2" noWrap>
+                            {adjustment.comment}
+                          </Typography>
+                        </Tooltip>
+                      </TableCell>
+                      <TableCell sx={{ fontSize: { xs: '0.7rem', sm: '0.875rem' } }}>
+                        {adjustment.adjusted_by_email}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </TableContainer>
+          )}
+        </DialogContent>
+        <DialogActions sx={{ 
+          p: { xs: 2, sm: 3 }, 
+          pt: { xs: 1, sm: 1 }
+        }}>
+          <Button
+            onClick={handleCloseAdjustmentHistoryModal}
+            sx={{
+              color: theme.palette.text.secondary,
+              fontWeight: 600,
+              borderRadius: 2,
+              fontSize: { xs: '0.875rem', sm: '1rem' },
+              px: { xs: 2, sm: 3 },
+              py: { xs: 0.75, sm: 1 }
+            }}
+          >
+            Close
           </Button>
         </DialogActions>
       </Dialog>

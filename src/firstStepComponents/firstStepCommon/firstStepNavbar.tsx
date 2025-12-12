@@ -257,6 +257,7 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
           { label: 'Dashboard', icon: Home, path: '/super-admin/dashboard', segment: 'dashboard' },
           { label: 'Automations', icon: FileText, path: '/super-admin/automations', segment: 'automations' },
           { label: 'Communications', icon: MessageSquare, path: '/super-admin/communications', segment: 'communications' },
+          { label: 'Prompt Control', icon: FileText, path: '/super-admin/prompt-control', segment: 'prompt-control' },
           { label: 'AIC', icon: Users, path: '/super-admin/aic-dashboard', segment: 'aic-dashboard' },
           { label: 'UDC', icon: Users, path: '/super-admin/udc-dashboard', segment: 'udc-dashboard' }
         ]

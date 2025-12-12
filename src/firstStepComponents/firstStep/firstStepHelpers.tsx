@@ -18,6 +18,7 @@ import JobCollectorProfile from "../firstStepJobCollector/Profile/JobCollectorPr
 import SuperAdminDashboard from "../firstStepSuperAdmin/SuperAdminDashboard/SuperAdminDashboard";
 import UserDashboardAutomations from "../firstStepSuperAdmin/UserDashboardAutomations/UserDashboardAutomations";
 import CommunicationNotifications from "../firstStepSuperAdmin/CommunicationNotifications/CommunicationNotifications";
+import PromptControl from "../firstStepSuperAdmin/PromptControl/PromptControl";
 import AICDashboard from "../firstStepSuperAdmin/AIC_controls/AIC_controls";
 import UDC from "../firstStepSuperAdmin/UDC/UDC";
 import ApplyJobsPage from "../firstStepApplicationIncharge/firstStepApplyJobs/ApplyJobsPage";
@@ -152,6 +153,11 @@ export const FIRSTSTEP_NAVIGATION: Navigation = [
             path: "super-admin/communications",
             Component: () => <FirstStepAuthGuard Component={CommunicationNotifications} />,
             errorElement: <div>Error loading communications page</div>,
+          },
+          {
+            path: "super-admin/prompt-control",
+            Component: () => <FirstStepAuthGuard Component={PromptControl} />,
+            errorElement: <div>Error loading prompt control page</div>,
           },
           {
             path: "super-admin/aic-dashboard",
