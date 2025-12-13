@@ -1,0 +1,61 @@
+import { useEffect, useRef, useState } from 'react';
+
+interface UseScrollAnimationOptions {
+  threshold?: number;
+  rootMargin?: string;
+  triggerOnce?: boolean;
+  delay?: number;
+}
+
+export const useScrollAnimation = (options: UseScrollAnimationOptions = {}) => {
+  const {
+    threshold = 0.1,
+    rootMargin = '0px',
+    triggerOnce = false,
+    delay = 0,
+  } = options;
+
+  const elementRef = useRef<HTMLElement | null>(null);
+  const [isVisible, setIsVisible] = useState(false);
+  const [hasAnimated, setHasAnimated] = useState(false);
+
+  useEffect(() => {
+    const element = elementRef.current;
+    if (!element) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            if (delay > 0) {
+              setTimeout(() => {
+                setIsVisible(true);
+                if (triggerOnce) setHasAnimated(true);
+              }, delay);
+            } else {
+              setIsVisible(true);
+              if (triggerOnce) setHasAnimated(true);
+            }
+          } else if (!triggerOnce) {
+            setIsVisible(false);
+          }
+        });
+      },
+      {
+        threshold,
+        rootMargin,
+      }
+    );
+
+    observer.observe(element);
+
+    return () => {
+      observer.disconnect();
+    };
+  }, [threshold, rootMargin, triggerOnce, delay]);
+
+  return { elementRef, isVisible: triggerOnce ? (hasAnimated || isVisible) : isVisible };
+};
+
+export default useScrollAnimation;
+

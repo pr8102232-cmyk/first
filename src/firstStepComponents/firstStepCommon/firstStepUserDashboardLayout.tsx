@@ -1167,12 +1167,12 @@ const FirstStepUnifiedLayout: React.FC<PageLayoutProps> = ({
     <DashboardDataContext.Provider value={contextValue}>
       <Box sx={{ display: 'flex', flexDirection: 'column', minHeight: '100vh' }}>
         <Navbar />
-        <Box component="main" sx={{ 
+        <Box component="main" sx={{
           width: '100%',
           flex: 1,
           margin: 0,
           padding: 0,
-          mt: 0,
+          mt: { xs: '64px', md: '96px' },
         }}>
             {/* Page Layout Content */}
             <Box sx={{ 

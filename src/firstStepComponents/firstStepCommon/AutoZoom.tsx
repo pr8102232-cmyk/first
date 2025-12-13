@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 
-export default function AutoZoom({ scale = 0.8, breakpoint = 1024 }) {
+export default function AutoZoom({ scale = 0.8, breakpoint = 1024, enabled = true }) {
   const currentScaleRef = useRef(scale);
 
   useEffect(() => {
@@ -19,6 +19,18 @@ export default function AutoZoom({ scale = 0.8, breakpoint = 1024 }) {
 
     const applyZoom = (customScale?: number) => {
       const scaleToApply = customScale !== undefined ? customScale : currentScaleRef.current;
+      
+      // If zoom is disabled, reset to normal scale
+      if (!enabled) {
+        root.style.overflow = "auto";
+        wrapper.style.transform = "scale(1)";
+        wrapper.style.margin = "0";
+        wrapper.style.width = "100%";
+        wrapper.style.height = "100%";
+        wrapper.style.overflow = "auto";
+        wrapper.style.position = "relative";
+        return;
+      }
       
       if (window.innerWidth >= breakpoint) {
         root.style.overflow = "hidden";
@@ -51,6 +63,9 @@ export default function AutoZoom({ scale = 0.8, breakpoint = 1024 }) {
 
     // Handle keyboard zoom shortcuts (Ctrl + +, Ctrl + -, Ctrl + 0)
     const handleKeyDown = (e: KeyboardEvent) => {
+      // Only handle zoom shortcuts if zoom is enabled
+      if (!enabled) return;
+      
       // Check if Ctrl (or Cmd on Mac) is pressed
       if (e.ctrlKey || e.metaKey) {
         // Zoom in: Ctrl + + or Ctrl + =
@@ -88,7 +103,7 @@ export default function AutoZoom({ scale = 0.8, breakpoint = 1024 }) {
       window.removeEventListener("resize", handleResize);
       window.removeEventListener("keydown", handleKeyDown);
     };
-  }, [scale, breakpoint]);
+  }, [scale, breakpoint, enabled]);
 
   return null;
 }
