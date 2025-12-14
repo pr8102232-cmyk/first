@@ -111,8 +111,30 @@ export const theme = createTheme({
           textTransform: 'none',
           borderRadius: 12,
           fontWeight: 500,
-          padding: '10px 24px',
+          fontSize: '0.875rem', // 14px - smaller default font size
+          padding: '8px 16px', // Reduced padding from 10px 24px
+          minHeight: '36px', // Reduced from default 36.5px
           transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+          '@media (max-width: 600px)': {
+            fontSize: '0.75rem', // 12px on mobile
+            padding: '6px 12px',
+            minHeight: '32px',
+          },
+        },
+        sizeSmall: {
+          fontSize: '0.75rem', // 12px
+          padding: '4px 12px',
+          minHeight: '28px',
+        },
+        sizeMedium: {
+          fontSize: '0.875rem', // 14px
+          padding: '8px 16px',
+          minHeight: '36px',
+        },
+        sizeLarge: {
+          fontSize: '0.9375rem', // 15px (reduced from typical 16px)
+          padding: '10px 20px',
+          minHeight: '40px',
         },
         contained: {
           boxShadow: '0 4px 12px rgba(0, 0, 0, 0.15)',
@@ -129,6 +151,69 @@ export const theme = createTheme({
           boxShadow: '0 2px 20px rgba(0, 0, 0, 0.1)',
           backdropFilter: 'blur(20px)',
           backgroundColor: 'rgba(248, 250, 252, 0.95)',
+        },
+      },
+    },
+    MuiTableCell: {
+      styleOverrides: {
+        root: {
+          fontSize: '0.875rem', // 14px - smaller default font size
+          padding: '8px 12px', // Reduced padding from default 16px
+          '@media (max-width: 600px)': {
+            fontSize: '0.75rem', // 12px on mobile
+            padding: '6px 8px', // Even smaller padding on mobile
+          },
+        },
+        head: {
+          fontSize: '0.875rem', // 14px for headers
+          fontWeight: 600,
+          padding: '10px 12px', // Slightly more padding for headers
+          '@media (max-width: 600px)': {
+            fontSize: '0.75rem', // 12px on mobile
+            padding: '8px 10px',
+          },
+        },
+      },
+    },
+    MuiInputLabel: {
+      styleOverrides: {
+        root: {
+          fontSize: '0.875rem', // 14px - smaller default
+          '@media (max-width: 600px)': {
+            fontSize: '0.75rem', // 12px on mobile
+          },
+        },
+      },
+    },
+    MuiInputBase: {
+      styleOverrides: {
+        root: {
+          fontSize: '0.875rem', // 14px - smaller default
+          '@media (max-width: 600px)': {
+            fontSize: '0.75rem', // 12px on mobile
+          },
+        },
+      },
+    },
+    MuiFormLabel: {
+      styleOverrides: {
+        root: {
+          fontSize: '0.875rem', // 14px - smaller default
+          '@media (max-width: 600px)': {
+            fontSize: '0.75rem', // 12px on mobile
+          },
+        },
+      },
+    },
+    MuiChip: {
+      styleOverrides: {
+        root: {
+          fontSize: '0.75rem', // 12px - smaller default
+          height: '24px',
+          '@media (max-width: 600px)': {
+            fontSize: '0.7rem', // 11px on mobile
+            height: '22px',
+          },
         },
       },
     },
