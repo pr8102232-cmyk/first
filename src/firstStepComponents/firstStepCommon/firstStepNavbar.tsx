@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import {
   AppBar,
   Box,
@@ -43,6 +44,7 @@ import {
   Users,
   Download,
   ExternalLink,
+  ClipboardList,
 } from 'lucide-react';
 import { useSelector } from 'react-redux';
 import { useNavigate, useLocation } from 'react-router-dom';
@@ -92,7 +94,7 @@ const AuthButtons: React.FC<{ ignoreLoading?: boolean }> = ({ ignoreLoading = fa
   };
 
   return (
-    <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, gap: { xs: 1.5, sm: 1 }, width: { xs: '100%', sm: 'auto' }, alignItems: 'stretch' }}>
+    <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, gap: { xs: 1.5, sm: 0.75 }, width: { xs: '100%', sm: 'auto' }, alignItems: 'stretch' }}>
       <Button
         onClick={handleAuth}
         variant="outlined"
@@ -104,9 +106,9 @@ const AuthButtons: React.FC<{ ignoreLoading?: boolean }> = ({ ignoreLoading = fa
           borderColor: (theme: any) => theme.palette.primary.main,
           color: (theme: any) => `${theme.palette.primary.main} !important`,
           width: { xs: '100%', sm: 'auto' },
-          fontSize: { xs: '0.875rem', sm: '1rem' },
-          py: { xs: 1.25, sm: 0.75 },
-          px: { xs: 3, sm: 2 },
+          fontSize: { xs: '0.8rem', sm: '0.85rem' },
+          py: { xs: 1, sm: 0.6 },
+          px: { xs: 2.5, sm: 1.5 },
           display: 'block',
           minWidth: { xs: '100%', sm: 'auto' },
           '&:hover': {
@@ -127,9 +129,9 @@ const AuthButtons: React.FC<{ ignoreLoading?: boolean }> = ({ ignoreLoading = fa
           borderRadius: 2,
           boxShadow: '0 4px 12px rgba(2, 51, 69, 0.3)',
           width: { xs: '100%', sm: 'auto' },
-          fontSize: { xs: '0.875rem', sm: '1rem' },
-          py: { xs: 1.25, sm: 0.75 },
-          px: { xs: 3, sm: 2 },
+          fontSize: { xs: '0.8rem', sm: '0.85rem' },
+          py: { xs: 1, sm: 0.6 },
+          px: { xs: 2.5, sm: 1.5 },
           display: 'block',
           minWidth: { xs: '100%', sm: 'auto' },
           '&:hover': {
@@ -240,6 +242,7 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
       ? [
           { label: 'Dashboard', icon: Home, path: '/application-incharge/dashboard', segment: 'dashboard' },
           { label: 'Apply Jobs', icon: FileText, path: '/application-incharge/apply-jobs', segment: 'apply-jobs' },
+          { label: 'OD Jobs', icon: ClipboardList, path: '/application-incharge/job-submissions', segment: 'job-submissions' },
           { label: 'Profile', icon: User, path: '/application-incharge/profile', segment: 'profile' },
           { label: 'More', icon: MoreHorizontal, path: '/more', segment: 'more' }
         ]
@@ -255,6 +258,7 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
           { label: 'Dashboard', icon: Home, path: '/super-admin/dashboard', segment: 'dashboard' },
           { label: 'Automations', icon: FileText, path: '/super-admin/automations', segment: 'automations' },
           { label: 'Communications', icon: MessageSquare, path: '/super-admin/communications', segment: 'communications' },
+          { label: 'Prompt Control', icon: FileText, path: '/super-admin/prompt-control', segment: 'prompt-control' },
           { label: 'AIC', icon: Users, path: '/super-admin/aic-dashboard', segment: 'aic-dashboard' },
           { label: 'UDC', icon: Users, path: '/super-admin/udc-dashboard', segment: 'udc-dashboard' }
         ]
@@ -641,16 +645,25 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
 
   const container = windowProp !== undefined ? () => windowProp().document.body : undefined;
 
-  return (
+  const navbarContent = (
     <>
       <CssBaseline />
       <AppBar
-        position="sticky"
+        position={isAuthenticated ? "fixed" : "relative"}
         sx={{
-          backgroundColor: '#f5f9fa',
-          top: 0,
-          zIndex: 50,
+          backgroundColor: '#f5f9fa !important',
+          ...(isAuthenticated ? {
+            top: '0 !important',
+            left: '0 !important',
+            right: '0 !important',
+            position: 'fixed !important',
+            zIndex: '1300 !important',
+          } : {
+            position: 'relative !important',
+            zIndex: 'auto',
+          }),
           boxShadow: 'none',
+          width: '100% !important',
         }}
       >
         <Toolbar sx={{ 
@@ -708,13 +721,13 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
           {!isLoadingAuth && !isAuthenticated && (
             <Box sx={{
               display: { xs: 'none', md: 'flex' },
-              gap: { md: '3rem', lg: '4.5rem' },
+              gap: { md: '2.5rem', lg: '3.5rem' },
               alignItems: 'center',
               position: 'absolute',
               left: '50%',
               transform: 'translateX(-50%)',
               fontWeight: 300,
-              fontSize: { md: '0.9rem', lg: '1rem' },
+              fontSize: { md: '0.8rem', lg: '0.85rem' },
             }}>
               <Button
                 onClick={() => {
@@ -726,10 +739,11 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
                 sx={{
                   color: '#023345',
                   fontWeight: 300,
-                  fontSize: '1rem',
+                  fontSize: { md: '0.8rem', lg: '0.85rem' },
                   textTransform: 'none',
                   letterSpacing: '-0.025em',
                   px: 0,
+                  py: 0.5,
                   fontFamily: "'Geologica', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif",
                   '&:hover': {
                     textDecoration: 'underline',
@@ -749,10 +763,11 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
                 sx={{
                   color: '#023345',
                   fontWeight: 300,
-                  fontSize: '1rem',
+                  fontSize: { md: '0.8rem', lg: '0.85rem' },
                   textTransform: 'none',
                   letterSpacing: '-0.025em',
                   px: 0,
+                  py: 0.5,
                   fontFamily: "'Geologica', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif",
                   '&:hover': {
                     textDecoration: 'underline',
@@ -772,10 +787,11 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
                 sx={{
                   color: '#023345',
                   fontWeight: 300,
-                  fontSize: '1rem',
+                  fontSize: { md: '0.8rem', lg: '0.85rem' },
                   textTransform: 'none',
                   letterSpacing: '-0.025em',
                   px: 0,
+                  py: 0.5,
                   fontFamily: "'Geologica', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif",
                   '&:hover': {
                     textDecoration: 'underline',
@@ -790,10 +806,11 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
                 sx={{
                   color: '#023345',
                   fontWeight: 300,
-                  fontSize: '1rem',
+                  fontSize: { md: '0.8rem', lg: '0.85rem' },
                   textTransform: 'none',
                   letterSpacing: '-0.025em',
                   px: 0,
+                  py: 0.5,
                   fontFamily: "'Geologica', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif",
                   '&:hover': {
                     textDecoration: 'underline',
@@ -914,7 +931,7 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
           {!isLoadingAuth && !isAuthenticated && (
             <Box sx={{ 
               display: { xs: 'flex', md: 'none' }, 
-              gap: 1, 
+              gap: 0.75, 
               alignItems: "center", 
               ml: "auto",
               flexWrap: 'nowrap'
@@ -926,10 +943,10 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
                 sx={{
                   borderColor: '#023345',
                   color: '#023345',
-                  borderRadius: '0.75rem',
-                  px: 1.5,
-                  py: 0.5,
-                  fontSize: '0.75rem',
+                  borderRadius: '0.625rem',
+                  px: 1.25,
+                  py: 0.4,
+                  fontSize: '0.7rem',
                   fontWeight: 600,
                   textTransform: 'none',
                   whiteSpace: 'nowrap',
@@ -951,10 +968,10 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
                 sx={{
                   backgroundColor: '#023345',
                   color: 'white',
-                  borderRadius: '0.75rem',
-                  px: 1.5,
-                  py: 0.5,
-                  fontSize: '0.75rem',
+                  borderRadius: '0.625rem',
+                  px: 1.25,
+                  py: 0.4,
+                  fontSize: '0.7rem',
                   fontWeight: 600,
                   textTransform: 'none',
                   whiteSpace: 'nowrap',
@@ -975,10 +992,10 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
                 sx={{
                   backgroundColor: '#2a8e9e',
                   color: 'white',
-                  borderRadius: '0.75rem',
-                  px: 1.5,
-                  py: 0.5,
-                  fontSize: '0.75rem',
+                  borderRadius: '0.625rem',
+                  px: 1.25,
+                  py: 0.4,
+                  fontSize: '0.7rem',
                   fontWeight: 400,
                   letterSpacing: '-0.025em',
                   textTransform: 'none',
@@ -997,7 +1014,7 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
           {/* Right Side Actions - Desktop */}
           <Box sx={{ 
             display: { xs: 'none', md: "flex" }, 
-            gap: { md: 1.5, lg: 2 }, 
+            gap: { md: 1, lg: 1.5 }, 
             alignItems: "center", 
             ml: "auto",
             flexWrap: 'nowrap'
@@ -1079,10 +1096,10 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
                       sx={{
                         backgroundColor: '#2a8e9e',
                         color: 'white',
-                        borderRadius: '1rem',
-                        px: { md: 2, lg: 3 },
-                        py: { md: 0.75, lg: 1 },
-                        fontSize: { md: '0.9rem', lg: '1.05rem' },
+                        borderRadius: '0.875rem',
+                        px: { md: 1.5, lg: 2 },
+                        py: { md: 0.6, lg: 0.7 },
+                        fontSize: { md: '0.8rem', lg: '0.9rem' },
                         fontWeight: 400,
                         letterSpacing: '-0.025em',
                         textTransform: 'none',
@@ -1274,7 +1291,6 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
           })()}
         </Toolbar>
       </AppBar>
-
 
       {/* User Menu */}
             <Menu
@@ -1931,6 +1947,14 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
       </Dialog>
     </>
   );
+
+  // Use Portal to render navbar outside the zoom-wrapper transform context
+  // For unauthenticated users, render normally (no portal) so it scrolls with content
+  // For authenticated users, use portal to avoid zoom transform
+  if (!isAuthenticated) {
+    return navbarContent;
+  }
+  return createPortal(navbarContent, document.body);
 };
 
 export default Navbar;

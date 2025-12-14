@@ -18,9 +18,11 @@ import JobCollectorProfile from "../firstStepJobCollector/Profile/JobCollectorPr
 import SuperAdminDashboard from "../firstStepSuperAdmin/SuperAdminDashboard/SuperAdminDashboard";
 import UserDashboardAutomations from "../firstStepSuperAdmin/UserDashboardAutomations/UserDashboardAutomations";
 import CommunicationNotifications from "../firstStepSuperAdmin/CommunicationNotifications/CommunicationNotifications";
+import PromptControl from "../firstStepSuperAdmin/PromptControl/PromptControl";
 import AICDashboard from "../firstStepSuperAdmin/AIC_controls/AIC_controls";
 import UDC from "../firstStepSuperAdmin/UDC/UDC";
 import ApplyJobsPage from "../firstStepApplicationIncharge/firstStepApplyJobs/ApplyJobsPage";
+import JobSubmissionsPage from "../firstStepApplicationIncharge/firstStepJobSubmissions/JobSubmissionsPage";
 import ResumeAccess from "../firstStepUser/firstStepQuickActions/firstStepResumeAccess/ResumeAccess";
 import AppliedJobs from "../firstStepUser/firstStepQuickActions/firstStepAppliedJobs/AppliedJobs";
 import AddJobPage from "../firstStepUser/firstStepAddJob/AddJobPage";
@@ -113,6 +115,11 @@ export const FIRSTSTEP_NAVIGATION: Navigation = [
             errorElement: <div>Error loading apply jobs page</div>,
           },
           {
+            path: "application-incharge/job-submissions",
+            Component: () => <FirstStepAuthGuard Component={JobSubmissionsPage} />,
+            errorElement: <div>Error loading on-demand jobs page</div>,
+          },
+          {
             path: "application-incharge/profile",
             Component: () => <FirstStepAuthGuard Component={ApplicationInchargeProfile} />,
             errorElement: <div>Error loading application incharge profile page</div>,
@@ -146,6 +153,11 @@ export const FIRSTSTEP_NAVIGATION: Navigation = [
             path: "super-admin/communications",
             Component: () => <FirstStepAuthGuard Component={CommunicationNotifications} />,
             errorElement: <div>Error loading communications page</div>,
+          },
+          {
+            path: "super-admin/prompt-control",
+            Component: () => <FirstStepAuthGuard Component={PromptControl} />,
+            errorElement: <div>Error loading prompt control page</div>,
           },
           {
             path: "super-admin/aic-dashboard",

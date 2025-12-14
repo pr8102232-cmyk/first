@@ -171,6 +171,13 @@ const ApplyJobsPage: React.FC = () => {
   const [isPersonalInfoAndProjectsCopied, setIsPersonalInfoAndProjectsCopied] = useState(false);
   const [copiedJobUrls, setCopiedJobUrls] = useState<Set<string>>(new Set());
   const [isResumeSectionsCopied, setIsResumeSectionsCopied] = useState(false);
+  const [isCopyingPrompt, setIsCopyingPrompt] = useState(false);
+  const [isPromptCopied, setIsPromptCopied] = useState(false);
+  const [errorModal, setErrorModal] = useState({
+    open: false,
+    title: '',
+    message: ''
+  });
   const profiles = useSelector((state: any) => state.userInformation?.applicationIncharge?.profiles || []);
   const isLoadingProfiles = useSelector((state: any) => state.userInformation?.applicationIncharge?.profilesLoading || false);
   const [selectedProfileId, setSelectedProfileId] = useState<string>('');
@@ -532,6 +539,171 @@ const ApplyJobsPage: React.FC = () => {
 
   const showNotification = (message: string, severity: 'success' | 'error' | 'warning' | 'info' = 'success') => {
     setNotification({ open: true, message, severity });
+  };
+
+  const handleCopyResumePrompt = async () => {
+    if (!selectedJobForResume || !selectedCandidateId) {
+      setErrorModal({
+        open: true,
+        title: 'Missing Selection',
+        message: 'Please select a job and candidate first before copying the AI prompt.'
+      });
+      return;
+    }
+    
+    if (!selectedProfileId || selectedProfileId.trim() === '') {
+      setErrorModal({
+        open: true,
+        title: 'Profile Not Selected',
+        message: 'Please select a canidate profile first.'
+      });
+      return;
+    }
+    
+    setIsCopyingPrompt(true);
+    setIsPromptCopied(false);
+    
+    try {
+      const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
+      if (!API_BASE_URL) {
+        throw new Error('API_BASE_URL is not defined');
+      }
+      
+      const selectedProfile = profiles.find((p: any) => p._id === selectedProfileId);
+      
+      if (!selectedProfile) {
+        setIsCopyingPrompt(false);
+        setErrorModal({
+          open: true,
+          title: 'Profile Error',
+          message: 'Selected profile not found. Please select a valid profile from the dropdown.'
+        });
+        return;
+      }
+      
+      // Build the same job description that will be sent to AI
+      const jobDescription = `
+Job Title: ${selectedJobForResume.title || 'N/A'}
+Company: ${selectedJobForResume.company || 'N/A'}
+Category: ${selectedJobForResume.category || 'N/A'}
+Description: ${selectedJobForResume.description || 'Please apply for this position'}
+      `.trim();
+      
+      // Build comprehensive candidate experience from manual inputs, profile, and candidate data
+      const candidateData = candidates.find((c: any) => c.id === selectedCandidateId);
+      
+      let candidateExperience = `Profile Type: ${selectedProfile.profileType}\n\n`;
+      
+      // Add Name if manually entered
+      if (manualInputs.name) {
+        candidateExperience += `NAME: ${manualInputs.name}\n\n`;
+      }
+      
+      // Contact Information - Prioritize manual inputs, fallback to profile/candidate data
+      candidateExperience += `CONTACT INFORMATION:\n`;
+      const phone = manualInputs.phone || candidateData?.phone || selectedProfile.phone;
+      const email = manualInputs.email || candidateData?.email;
+      const location = manualInputs.location || selectedProfile.location;
+      const linkedin = manualInputs.linkedin || selectedProfile.linkedin;
+      const github = manualInputs.github || selectedProfile.github;
+      const portfolio = manualInputs.portfolio || selectedProfile.portfolio;
+      
+      if (phone) candidateExperience += `Phone: ${phone}\n`;
+      if (email) candidateExperience += `Email: ${email}\n`;
+      if (location) candidateExperience += `Location: ${location}\n`;
+      if (linkedin) candidateExperience += `LinkedIn: ${linkedin}\n`;
+      if (github) candidateExperience += `GitHub: ${github}\n`;
+      if (portfolio) candidateExperience += `Portfolio: ${portfolio}\n`;
+      candidateExperience += `\n`;
+      
+      // Professional Summary
+      candidateExperience += `PROFESSIONAL SUMMARY:\n${selectedProfile.summary || 'Experienced professional'}\n\n`;
+      
+      // Education
+      if (selectedProfile.education) {
+        candidateExperience += `EDUCATION:\n${selectedProfile.education}\n\n`;
+      }
+      
+      // Skills
+      candidateExperience += `SKILLS:\n${Array.isArray(selectedProfile.skills) ? selectedProfile.skills.join(', ') : selectedProfile.skills || 'Various technical skills'}\n\n`;
+      
+      // Experience/Internships
+      if (selectedProfile.experience) {
+        candidateExperience += `PROFESSIONAL EXPERIENCE:\n${selectedProfile.experience}\n\n`;
+      }
+      
+      // Projects - Prioritize manual input, then profile
+      const projectsData = manualInputs.projects || selectedProfile.projects;
+      if (projectsData) {
+        candidateExperience += `PROJECTS:\n${projectsData}\n\n`;
+      }
+      
+      // Achievements
+      if (selectedProfile.achievements) {
+        candidateExperience += `ACHIEVEMENTS:\n${selectedProfile.achievements}\n\n`;
+      }
+      
+      // Additional Info (Coursework, Problem Solving Stats, etc.)
+      if (selectedProfile.coursework) {
+        candidateExperience += `COURSEWORK:\n${selectedProfile.coursework}\n\n`;
+      }
+      if (selectedProfile.problemsSolved) {
+        candidateExperience += `PROBLEM SOLVING:\n${selectedProfile.problemsSolved}\n\n`;
+      }
+      
+      candidateExperience = candidateExperience.trim();
+      
+      // Fetch the actual prompt that will be sent to AI
+      const response = await fetch(`${API_BASE_URL}/firstStep/resumeBuilder/build-prompt`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          jobDescription,
+          candidateExperience,
+          customUserPrompts: extraKeywords || undefined,
+          techStack: selectedProfile?.techStack || undefined,
+          improvementType: 'initial'
+        })
+      });
+      
+      if (!response.ok) {
+        throw new Error(`Failed to build resume prompt: ${response.status}`);
+      }
+      
+      const data = await response.json();
+      
+      // Format the prompt for copying
+      const promptText = [
+        '=== SYSTEM PROMPT (Sent to AI) ===',
+        data.systemPrompt || '',
+        '',
+        '',
+        '=== MAIN PROMPT (Sent to AI) ===',
+        data.mainPrompt || '',
+        '',
+        '',
+        '=== ADDITIONAL INFO ===',
+        `Tech Stack: ${selectedProfile?.techStack || 'Not specified'}`,
+        `Additional Keywords & Notes: ${extraKeywords || 'None'}`,
+        `Improvement Type: initial`,
+      ].join('\n');
+      
+      await navigator.clipboard.writeText(promptText);
+      setIsPromptCopied(true);
+      showNotification('Complete AI prompt copied to clipboard!', 'success');
+      setTimeout(() => setIsPromptCopied(false), 2000);
+    } catch (error: any) {
+      console.error('Error copying resume prompt:', error);
+      setErrorModal({
+        open: true,
+        title: 'Copy Failed',
+        message: error.message || 'Failed to copy the AI prompt. Please try again or check your network connection.'
+      });
+    } finally {
+      setIsCopyingPrompt(false);
+    }
   };
 
   const handleCopyJobDescription = async () => {
@@ -4150,9 +4322,35 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
           borderBottom: `1px solid ${theme.palette.grey[200]}`,
           fontSize: { xs: '1.1rem', sm: '1.25rem', md: '1.5rem' },
           px: { xs: 2, sm: 3 },
-          pt: { xs: 2, sm: 3 }
+          pt: { xs: 2, sm: 3 },
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between'
         }}>
-          Create Tailored Resume
+          <Box>Create Tailored Resume</Box>
+          <Tooltip title={isPromptCopied ? "Copied!" : "Copy AI Prompt (What will be sent to AI)"}>
+            <IconButton
+              onClick={handleCopyResumePrompt}
+              disabled={isCopyingPrompt}
+              sx={{
+                color: theme.palette.primary.main,
+                '&:hover': {
+                  backgroundColor: theme.palette.primary.light + '20',
+                },
+                '&:disabled': {
+                  opacity: 0.5
+                }
+              }}
+            >
+              {isCopyingPrompt ? (
+                <CircularProgress size={20} />
+              ) : isPromptCopied ? (
+                <Check size={20} />
+              ) : (
+                <Copy size={20} />
+              )}
+            </IconButton>
+          </Tooltip>
         </DialogTitle>
         <DialogContent sx={{ p: 0 }}>
           {selectedJobForResume && selectedCandidateId && (
@@ -6285,6 +6483,65 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
             }}
           >
             Flag Job
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      {/* Error Modal */}
+      <Dialog
+        open={errorModal.open}
+        onClose={() => setErrorModal({ open: false, title: '', message: '' })}
+        maxWidth="sm"
+        fullWidth
+        PaperProps={{
+          sx: {
+            borderRadius: 3,
+            boxShadow: '0 8px 32px rgba(0, 0, 0, 0.12)'
+          }
+        }}
+      >
+        <DialogTitle sx={{
+          background: `linear-gradient(135deg, ${theme.palette.error.main}, ${theme.palette.error.dark})`,
+          color: 'white',
+          fontWeight: 700,
+          fontSize: { xs: '1.1rem', sm: '1.3rem' },
+          py: 2,
+          display: 'flex',
+          alignItems: 'center',
+          gap: 1
+        }}>
+          <AlertTriangle size={24} />
+          {errorModal.title}
+        </DialogTitle>
+        <DialogContent sx={{ mt: 3, mb: 2 }}>
+          <Typography sx={{ 
+            fontSize: { xs: '0.95rem', sm: '1rem' },
+            color: theme.palette.text.primary,
+            lineHeight: 1.6
+          }}>
+            {errorModal.message}
+          </Typography>
+        </DialogContent>
+        <DialogActions sx={{ px: 3, pb: 3 }}>
+          <Button
+            onClick={() => setErrorModal({ open: false, title: '', message: '' })}
+            variant="contained"
+            sx={{
+              background: `linear-gradient(135deg, ${theme.palette.primary.main}, ${theme.palette.primary.dark})`,
+              px: 4,
+              py: 1,
+              fontSize: '1rem',
+              fontWeight: 600,
+              borderRadius: 2,
+              textTransform: 'none',
+              '&:hover': {
+                background: `linear-gradient(135deg, ${theme.palette.primary.dark}, ${theme.palette.primary.main})`,
+                transform: 'translateY(-1px)',
+                boxShadow: '0 8px 25px rgba(0, 0, 0, 0.15)'
+              }
+            }}
+          >
+            Got it
           </Button>
         </DialogActions>
       </Dialog>

@@ -6,6 +6,7 @@ import { LocalizationProvider } from '@mui/x-date-pickers';
 import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ToastContainer } from 'react-toastify';
+import { useAuth0 } from '@auth0/auth0-react';
 import 'react-toastify/dist/ReactToastify.css';
 
 import theme from './assets/themes/theme';
@@ -81,13 +82,26 @@ const AppContent = (): JSX.Element => {
   );
 };
 
+// Wrapper component to access Auth0 and conditionally enable AutoZoom
+const AutoZoomWrapper = () => {
+  const { isAuthenticated, isLoading } = useAuth0();
+  
+  // Only enable zoom for authenticated users
+  // Wait for auth to load before deciding
+  if (isLoading) {
+    return <AutoZoom scale={0.8} breakpoint={1024} enabled={false} />;
+  }
+  
+  return <AutoZoom scale={0.8} breakpoint={1024} enabled={isAuthenticated} />;
+};
+
 function App(): JSX.Element {
   return (
     <QueryClientProvider client={queryClient}>
       <Provider store={store}>
         <ThemeProvider theme={theme}>
           <LocalizationProvider dateAdapter={AdapterDayjs}>
-            <AutoZoom scale={0.8} breakpoint={1024} />
+            <AutoZoomWrapper />
             <CssBaseline />
             <AppContent />
             <ToastContainer />

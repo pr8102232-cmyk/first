@@ -83,6 +83,101 @@ export class FirstStepUserDashboardService {
   }
 
   /**
+   * Get ALL applied jobs for user dashboard (no date filter)
+   * Used for Company View where we need all jobs across all dates
+   * 
+   * @param user_Id - The user ID
+   * @returns Applied jobs data with job_ids (all dates)
+   */
+  static async getAllAppliedJobsForUserDashboard(user_Id: string) {
+    try {
+      
+      const response = await fetch(`${this.API_BASE_URL}/firstStep/user/dashboard/allAppliedJobs`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          user_Id
+        }),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || errorData.error || 'Failed to fetch all applied jobs for dashboard');
+      }
+
+      const data = await response.json();
+      
+      return data;
+    } catch (error) {
+      throw error;
+    }
+  }
+
+  /**
+   * Get ALL applied jobs with full details for user dashboard (no date filter)
+   * Used for Company View - fetches all jobs across all dates
+   * 
+   * @param user_Id - The user ID
+   * @returns Applied jobs with full job details (all dates)
+   */
+  static async getAllAppliedJobsWithDetails(user_Id: string) {
+    try {
+      
+      // Step 1: Get ALL applied jobs (no date filter)
+      const appliedJobsResponse = await this.getAllAppliedJobsForUserDashboard(user_Id);
+      
+      const appliedJobs = appliedJobsResponse.appliedJobs || [];
+      const jobIds = appliedJobsResponse.jobIds || [];
+      
+      if (jobIds.length === 0) {
+        return {
+          success: true,
+          appliedJobs: [],
+          jobs: [],
+          count: 0
+        };
+      }
+      
+      // Step 2: Get full job details for those job IDs
+      const jobDetailsResponse = await this.getJobDetailsByIds(jobIds);
+      
+      const jobs = jobDetailsResponse.jobs || [];
+      
+      // Combine applied jobs data with full job details
+      const jobsWithApplicationData = appliedJobs.map((appliedJob: any) => {
+        const jobDetail = jobs.find((job: any) => job.jobId === appliedJob.job_id);
+        
+        if (!jobDetail) {
+          return null;
+        }
+        
+        return {
+          ...jobDetail,
+          appliedAt: appliedJob.appliedAt,
+          // Transform backend fields to frontend format
+          id: jobDetail.jobId,
+          title: jobDetail.jobTitle,
+          company: jobDetail.companyName,
+          url: jobDetail.jobUrl,
+          description: jobDetail.jobDescription,
+          category: jobDetail.jobCategory
+        };
+      }).filter((job: any) => job !== null);
+
+      return {
+        success: true,
+        appliedJobs: appliedJobs,
+        jobs: jobsWithApplicationData,
+        count: jobsWithApplicationData.length
+      };
+    } catch (error) {
+      throw error;
+    }
+  }
+
+  /**
    * Get applied jobs with full details for user dashboard (combined API calls)
    * This is a convenience method that combines both API calls
    * 

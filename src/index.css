@@ -2,13 +2,24 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Fixed Navbar - ensure it stays at top */
+.MuiAppBar-root {
+  position: fixed !important;
+  top: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  z-index: 1300 !important;
+}
+
 /* Smooth scrolling */
 html {
   scroll-behavior: smooth !important;
+  overflow-x: hidden;
 }
 
 body {
   overscroll-behavior: none;
+  overflow-x: hidden;
   background-color: #f5f9fa;
   color: #070924;
   font-family: 'Geologica', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif !important;
@@ -18,6 +29,16 @@ html,
 body,
 #root {
   font-family: 'Geologica', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif !important;
+  overflow-x: hidden !important;
+}
+
+/* Override any inline styles causing horizontal scroll */
+* {
+  max-width: 100vw;
+}
+
+#root > div {
+  overflow-x: hidden !important;
 }
 
 /* Highlight form animation */
@@ -63,6 +84,89 @@ body,
 
 .logo-carousel-track {
   animation: scroll-left 40s linear infinite;
+}
+
+/* Fade In Animation */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fadeIn {
+  animation: fadeIn 0.6s ease-out forwards;
+}
+
+/* Slide In Animations */
+@keyframes slideInLeft {
+  from {
+    opacity: 0;
+    transform: translateX(-30px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes slideInRight {
+  from {
+    opacity: 0;
+    transform: translateX(30px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes slideInUp {
+  from {
+    opacity: 0;
+    transform: translateY(30px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-slideInLeft {
+  animation: slideInLeft 0.6s ease-out forwards;
+}
+
+.animate-slideInRight {
+  animation: slideInRight 0.6s ease-out forwards;
+}
+
+.animate-slideInUp {
+  animation: slideInUp 0.6s ease-out forwards;
+}
+
+/* Zoom In Animation */
+@keyframes zoomIn {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.animate-zoomIn {
+  animation: zoomIn 0.5s ease-out forwards;
+}
+
+/* Smooth transitions for interactive elements */
+.transition-smooth {
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .logo-carousel-mask-effect {
@@ -118,6 +222,166 @@ body,
   select,
   textarea {
     font-size: 16px !important;
+  }
+}
+
+/* Remove vertical scroll from all tables */
+.MuiTableContainer-root,
+.MuiTableContainer-root *,
+table,
+.MuiTable-root,
+[class*="TableContainer"] {
+  overflow-y: visible !important;
+  max-height: none !important;
+}
+
+/* Remove scrollbar from table containers */
+.MuiTableContainer-root::-webkit-scrollbar,
+table::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}
+
+.MuiTableContainer-root {
+  scrollbar-width: none !important; /* Firefox */
+  -ms-overflow-style: none !important; /* IE and Edge */
+}
+
+/* Reduce default table cell font size and padding */
+.MuiTableCell-root {
+  font-size: 0.875rem !important; /* 14px */
+  padding: 8px 12px !important;
+}
+
+.MuiTableCell-head {
+  font-size: 0.875rem !important; /* 14px */
+  padding: 10px 12px !important;
+  font-weight: 600 !important;
+}
+
+/* Mobile responsive table cells */
+@media (max-width: 600px) {
+  .MuiTableCell-root {
+    font-size: 0.75rem !important; /* 12px */
+    padding: 6px 8px !important;
+  }
+  
+  .MuiTableCell-head {
+    font-size: 0.75rem !important; /* 12px */
+    padding: 8px 10px !important;
+  }
+}
+
+/* Reduce default button font size and padding */
+.MuiButton-root {
+  font-size: 0.875rem !important; /* 14px */
+  padding: 8px 16px !important;
+  min-height: 36px !important;
+}
+
+.MuiButton-sizeSmall {
+  font-size: 0.75rem !important; /* 12px */
+  padding: 4px 12px !important;
+  min-height: 28px !important;
+}
+
+.MuiButton-sizeLarge {
+  font-size: 0.9375rem !important; /* 15px */
+  padding: 10px 20px !important;
+  min-height: 40px !important;
+}
+
+/* Mobile responsive buttons */
+@media (max-width: 600px) {
+  .MuiButton-root {
+    font-size: 0.75rem !important; /* 12px */
+    padding: 6px 12px !important;
+    min-height: 32px !important;
+  }
+}
+
+/* Reduce input label and form label sizes */
+.MuiInputLabel-root,
+.MuiFormLabel-root {
+  font-size: 0.875rem !important; /* 14px */
+}
+
+.MuiInputBase-root {
+  font-size: 0.875rem !important; /* 14px */
+}
+
+/* Mobile responsive form elements */
+@media (max-width: 600px) {
+  .MuiInputLabel-root,
+  .MuiFormLabel-root,
+  .MuiInputBase-root {
+    font-size: 0.75rem !important; /* 12px */
+  }
+}
+
+/* Reduce chip sizes */
+.MuiChip-root {
+  font-size: 0.75rem !important; /* 12px */
+  height: 24px !important;
+}
+
+@media (max-width: 600px) {
+  .MuiChip-root {
+    font-size: 0.7rem !important; /* 11px */
+    height: 22px !important;
+  }
+}
+
+/* Ensure body text is not too large */
+.MuiTypography-body1 {
+  font-size: 0.875rem !important; /* 14px - reduced from 1rem */
+  line-height: 1.5 !important;
+}
+
+.MuiTypography-body2 {
+  font-size: 0.8125rem !important; /* 13px - reduced from 0.875rem */
+  line-height: 1.5 !important;
+}
+
+/* Note: .MuiButton-sizeLarge is already defined above */
+
+/* Reduce Typography h6 if used for body text */
+.MuiTypography-h6 {
+  font-size: clamp(0.875rem, 1vw, 1rem) !important; /* Responsive but capped */
+}
+
+/* Ensure form helper text is small */
+.MuiFormHelperText-root {
+  font-size: 0.75rem !important; /* 12px */
+}
+
+/* Reduce dialog title sizes */
+.MuiDialogTitle-root {
+  font-size: 1.125rem !important; /* 18px - reduced from typical 1.25rem */
+}
+
+/* Reduce card title sizes if they're too large */
+.MuiCardHeader-title {
+  font-size: 1rem !important; /* 16px max */
+}
+
+.MuiCardHeader-subheader {
+  font-size: 0.875rem !important; /* 14px */
+}
+
+/* Mobile responsive body text */
+@media (max-width: 600px) {
+  .MuiTypography-body1 {
+    font-size: 0.8125rem !important; /* 13px */
+  }
+  
+  .MuiTypography-body2 {
+    font-size: 0.75rem !important; /* 12px */
+  }
+  
+  .MuiDialogTitle-root {
+    font-size: 1rem !important; /* 16px */
   }
 }
 

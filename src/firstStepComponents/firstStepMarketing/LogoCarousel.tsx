@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
+import { useScrollAnimation } from './hooks/useScrollAnimation';
 
 interface LogoCarouselProps {
   className?: string;
@@ -54,10 +55,38 @@ const companyLogos = [
 
 const LogoCarousel: React.FC<LogoCarouselProps> = ({ className, folder, title }) => {
   const logos = folder === 'University logos' ? universityLogos : companyLogos;
+  const trackRef = useRef<HTMLDivElement>(null);
+  const { elementRef: sectionRef, isVisible } = useScrollAnimation({ threshold: 0.2, triggerOnce: true });
+
+  useEffect(() => {
+    if (!isVisible || !trackRef.current) return;
+    
+    const track = trackRef.current;
+    let animationId: number;
+    let position = 0;
+    const speed = 0.5; // Adjust speed here
+    
+    const animate = () => {
+      position -= speed;
+      track.style.transform = `translateX(${position}px)`;
+      
+      // Reset position when one set of logos has scrolled completely
+      const trackWidth = track.scrollWidth / 2;
+      if (Math.abs(position) >= trackWidth) {
+        position = 0;
+      }
+      
+      animationId = requestAnimationFrame(animate);
+    };
+    
+    animate();
+    
+    return () => {
+      if (animationId) cancelAnimationFrame(animationId);
+    };
+  }, [isVisible]);
 
   const logoElements = logos.map((logo, i) => {
-    // Pure React/Vite approach: Vite serves public folder from root
-    // For paths with spaces, we need to URL encode them
     const imagePath = `/${folder.replace(/ /g, '%20')}/${logo}`;
     
     return (
@@ -67,21 +96,36 @@ const LogoCarousel: React.FC<LogoCarouselProps> = ({ className, folder, title })
         alt={logo.split('.')[0].replace(/-/g, ' ')}
         width={112}
         height={48}
-        className="object-contain opacity-80 hover:opacity-100 transition-all mx-12"
+        className="object-contain opacity-80 hover:opacity-100 transition-opacity duration-300 mx-12 flex-shrink-0"
         loading="lazy"
       />
     );
   });
 
   return (
-    <div className={`py-6 sm:py-8 md:py-12 bg-white ${className || ''}`}>
-      <h2 className="text-xl sm:text-2xl md:text-3xl font-bold text-center mb-6 sm:mb-8 text-primary-dark px-4">{title}</h2>
-      <div className="w-full flex flex-nowrap overflow-hidden logo-carousel-mask-effect">
-        <div className="logo-carousel-track flex-shrink-0 flex items-center">
-          {logoElements}
-        </div>
-        <div className="logo-carousel-track flex-shrink-0 flex items-center" aria-hidden="true">
-          {logoElements}
+    <div 
+      ref={sectionRef as React.RefObject<HTMLDivElement>}
+      className={`py-6 sm:py-8 md:py-12 bg-white ${className || ''} transition-all duration-1000 ${
+        isVisible ? 'opacity-100' : 'opacity-0'
+      }`}
+    >
+      <h2 className="text-xl sm:text-2xl md:text-3xl font-bold text-center mb-6 sm:mb-8 text-primary-dark px-4">
+        {title}
+      </h2>
+      <div className="w-full overflow-hidden relative">
+        <div 
+          ref={trackRef}
+          className="flex items-center"
+          style={{ width: 'fit-content' }}
+        >
+          {/* First set of logos */}
+          <div className="flex items-center flex-shrink-0">
+            {logoElements}
+          </div>
+          {/* Duplicate set for seamless loop */}
+          <div className="flex items-center flex-shrink-0" aria-hidden="true">
+            {logoElements}
+          </div>
         </div>
       </div>
     </div>

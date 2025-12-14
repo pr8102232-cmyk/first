@@ -1202,20 +1202,29 @@ const QuickActions: React.FC = (props: any) => {
         </DialogContent>
       </Dialog>
 
+      {/* Quick Actions Section - Full Width Like Footer */}
       <Box sx={{ 
+        width: '100vw',
+        position: 'relative',
+        left: '50%',
+        right: '50%',
+        marginLeft: '-50vw',
+        marginRight: '-50vw',
         mt: { xs: 4, sm: 6, md: 8 },
-        py: { xs: 4, md: 6 },
+        mb: {  sm: -1, md: -2 },
+        pt: { xs: 4, md: 6 },
+        pb: { xs: 12, md: 16 },
         px: { xs: 2, sm: 3, md: 6 },
         background: `linear-gradient(135deg, ${theme.palette.primary.main} 0%, ${theme.palette.primary.dark} 100%)`,
         color: 'white'
       }}>
-      <Box sx={{ maxWidth: '1200px', mx: 'auto' }}>
+      <Box sx={{ maxWidth: '1200px', mx: 'auto', px: { xs: 2, sm: 3 } }}>
         <Typography
           variant="h4"
           sx={{
             fontFamily: "Rotunda Regular, sans-serif",
             fontWeight: 700,
-            mb: { xs: 3, md: 4 },
+            mb: { xs: 3, md: 2 },
             textAlign: 'center',
             fontSize: { xs: '1.5rem', sm: '2rem', md: '2.125rem' }
           }}

@@ -320,6 +320,37 @@ export const fetchAppliedJobsWithDetails = createAsyncThunk(
     }
 );
 
+// Fetch ALL applied jobs with details for user dashboard (no date filter - for Company View)
+export const fetchAllAppliedJobsWithDetails = createAsyncThunk(
+    'userInformation/fetchAllAppliedJobsWithDetails',
+    async ({ userId }: { userId: string }) => {
+        try {
+            const response = await FirstStepUserDashboardService.getAllAppliedJobsWithDetails(userId);
+            
+            const jobs = response.jobs || [];
+            
+            // Transform jobs to match the expected format
+            const transformedJobs = jobs.map((job: any) => ({
+                id: job.id || job.jobId,
+                name: job.title || job.jobTitle,
+                position: job.title || job.jobTitle,
+                description: job.description || job.jobDescription,
+                companyName: job.company || job.companyName,
+                location: job.location || 'Remote',
+                applicationDate: job.appliedAt,
+                status: 'Applied',
+                url: job.url || job.jobUrl,
+                category: job.category || job.jobCategory,
+                ...job
+            }));
+            
+            return transformedJobs;
+        } catch (error: any) {
+            throw new Error(error.message || 'Failed to fetch all applied jobs');
+        }
+    }
+);
+
 // Async thunks for Job Collector operations
 export const fetchJobCollectorJobs = createAsyncThunk(
     'userInformation/fetchJobCollectorJobs',
@@ -1143,6 +1174,20 @@ const userInformation = createSlice({
             .addCase(fetchAppliedJobsWithDetails.rejected, (state, action) => {
                 state.userDashboard.appliedJobsLoading = false;
                 state.userDashboard.appliedJobsError = action.error.message || 'Failed to fetch applied jobs';
+            })
+            // Handle fetchAllAppliedJobsWithDetails
+            .addCase(fetchAllAppliedJobsWithDetails.pending, (state) => {
+                state.userDashboard.appliedJobsLoading = true;
+                state.userDashboard.appliedJobsError = null;
+            })
+            .addCase(fetchAllAppliedJobsWithDetails.fulfilled, (state, action) => {
+                state.userDashboard.appliedJobsLoading = false;
+                state.userDashboard.appliedJobs = action.payload;
+                state.userDashboard.appliedJobsError = null;
+            })
+            .addCase(fetchAllAppliedJobsWithDetails.rejected, (state, action) => {
+                state.userDashboard.appliedJobsLoading = false;
+                state.userDashboard.appliedJobsError = action.error.message || 'Failed to fetch all applied jobs';
             })
             // Handle fetchProfiles
             .addCase(fetchProfiles.pending, (state) => {
