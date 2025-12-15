@@ -873,7 +873,6 @@ const FirstStepUnifiedLayout: React.FC<PageLayoutProps> = ({
     return (
       <DashboardDataContext.Provider value={contextValue}>
         {/* Only enable zoom for authenticated users */}
-        {isAuthenticated && !auth0Loading && <AutoZoom scale={0.8} breakpoint={1024} enabled={true} />}
         <Box sx={{ 
           maxWidth: '100%', 
           mx: 0, 
@@ -1169,7 +1168,6 @@ const FirstStepUnifiedLayout: React.FC<PageLayoutProps> = ({
   return (
     <DashboardDataContext.Provider value={contextValue}>
       {/* Only enable zoom for authenticated users */}
-      {isAuthenticated && !auth0Loading && <AutoZoom scale={0.8} breakpoint={1024} enabled={true} />}
       <Box sx={{ display: 'flex', flexDirection: 'column', minHeight: '100vh' }}>
         <Navbar />
         <Box component="main" sx={{
