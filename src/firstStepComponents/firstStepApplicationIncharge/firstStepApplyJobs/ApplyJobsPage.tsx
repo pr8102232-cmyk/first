@@ -268,6 +268,7 @@ const ApplyJobsPage: React.FC = () => {
           job_creation_type: job.job_creation_type,
           applicationCount: job.appliedJobs?.length || 0,
           date: job.date,
+          yoe: job.yoe,
           createdAt: job.createdAt
         }));
         setJobsWithApplications(transformedJobs);
@@ -387,6 +388,7 @@ const ApplyJobsPage: React.FC = () => {
           job_creation_type: job.job_creation_type,
           status: job.status,
           isFlagged: job.isFlagged || false,
+          yoe: job.yoe,
           appliedJobs: job.appliedJobs || [],
           createdAt: job.createdAt,
           updatedAt: job.updatedAt,
@@ -3737,6 +3739,14 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
                     color: theme.palette.text.primary,
                     px: { xs: 1, sm: 2 }
                   }}>Company</TableCell>
+                  {selectedCandidateId && (
+                    <TableCell sx={{ 
+                      fontWeight: 600, 
+                      fontSize: { xs: '0.8rem', sm: '0.875rem', md: '1rem' }, 
+                      color: theme.palette.text.primary,
+                      px: { xs: 1, sm: 2 }
+                    }} align="center">YOE</TableCell>
+                  )}
                   <TableCell sx={{ 
                     fontWeight: 600, 
                     fontSize: { xs: '0.8rem', sm: '0.875rem', md: '1rem' }, 
@@ -3836,9 +3846,9 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
                       </Typography>
                     </TableCell>
                   </TableRow>
-                ) : selectedCandidateId && isLoadingJobs ? (
+                 ) : selectedCandidateId && isLoadingJobs ? (
                    <TableRow>
-                     <TableCell colSpan={11} align="center" sx={{ py: 8 }}>
+                     <TableCell colSpan={12} align="center" sx={{ py: 8 }}>
                       <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 2 }}>
                         <CircularProgress 
                           size={60} 
@@ -3856,7 +3866,7 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
                   </TableRow>
                  ) : selectedCandidateId && jobsError ? (
                   <TableRow>
-                    <TableCell colSpan={11} align="center" sx={{ py: 4 }}>
+                    <TableCell colSpan={12} align="center" sx={{ py: 4 }}>
                       <Typography variant="h6" color="error">
                         Error loading jobs: {jobsError}
                          </Typography>
@@ -3867,7 +3877,7 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
                    </TableRow>
                  ) : selectedCandidateId && paginatedJobs.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={11} align="center" sx={{ py: 4 }}>
+                    <TableCell colSpan={12} align="center" sx={{ py: 4 }}>
                       <Typography variant="h6" color="text.secondary">
                         No jobs found for {selectedCandidate?.name}
                       </Typography>
@@ -3920,6 +3930,23 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
                           {job.company}
                         </Typography>
                       </TableCell>
+                      {selectedCandidateId && (
+                        <TableCell align="center" sx={{ py: { xs: 1, sm: 2 }, px: { xs: 1, sm: 2 } }}>
+                          {job.yoe !== undefined && job.yoe !== null ? (
+                            <Chip 
+                              label={`${job.yoe} yrs`} 
+                              size="small" 
+                              color="info"
+                              variant="outlined"
+                              sx={{ fontSize: { xs: '0.7rem', sm: '0.875rem' }, height: { xs: 24, sm: 28 }, fontWeight: 600 }}
+                            />
+                          ) : (
+                            <Typography variant="body2" color="text.disabled" sx={{ fontSize: { xs: '0.7rem', sm: '0.875rem' } }}>
+                              -
+                            </Typography>
+                          )}
+                        </TableCell>
+                      )}
                       <TableCell align="center" sx={{ py: { xs: 1, sm: 2 }, px: { xs: 1, sm: 2 } }}>
                         <Typography 
                           variant="body2" 
