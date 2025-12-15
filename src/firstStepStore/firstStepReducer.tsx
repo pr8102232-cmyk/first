@@ -380,6 +380,7 @@ export const fetchJobCollectorJobs = createAsyncThunk(
                     isFlagged: job.isFlagged || false,
                     flagReason: job.flagReason || '',
                     flaggedAt: job.flaggedAt || null,
+                    jobExperience: job.jobExperience,
                     lastModified: job.updatedAt
                 }));
                 

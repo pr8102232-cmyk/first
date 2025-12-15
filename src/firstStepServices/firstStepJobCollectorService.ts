@@ -14,6 +14,7 @@ export interface Job {
   isFlagged?: boolean;
   flagReason?: string;
   flaggedAt?: string | null;
+  jobExperience: number;
   createdAt: string | Date;
   updatedAt: string | Date;
 }
@@ -259,6 +260,7 @@ class FirstStepJobService {
     jobUrl: string;
     jobDescription?: string;
     createdBy: string;
+    jobExperience?: number;
   }): Promise<JobResponse> {
     try {
 

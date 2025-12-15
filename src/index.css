@@ -14,11 +14,10 @@
 /* Smooth scrolling */
 html {
   scroll-behavior: smooth !important;
-  overflow-x: hidden;
+
 }
 
 body {
-  overscroll-behavior: none;
   overflow-x: hidden;
   background-color: #f5f9fa;
   color: #070924;
@@ -29,17 +28,9 @@ html,
 body,
 #root {
   font-family: 'Geologica', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif !important;
-  overflow-x: hidden !important;
+  
 }
 
-/* Override any inline styles causing horizontal scroll */
-* {
-  max-width: 100vw;
-}
-
-#root > div {
-  overflow-x: hidden !important;
-}
 
 /* Highlight form animation */
 .highlight-form {

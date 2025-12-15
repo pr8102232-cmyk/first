@@ -18,6 +18,7 @@ import { CompactFooter } from '../firstStepMarketing/Footer';
 import { setUser as setUserAction, setLoggingOut as setLoggingOutAction, setUserRole as setUserRoleAction } from '../../firstStepStore/firstStepReducer';
 import type { AppDispatch } from '../../firstStepStore/firstStepStore';
 import { useUserInfoWithRedux } from '../../firstStepServices/firstStepUserInfoService';
+import AutoZoom from './AutoZoom';
 
 dayjs.extend(isSameOrAfter);
 dayjs.extend(utc);
@@ -871,6 +872,8 @@ const FirstStepUnifiedLayout: React.FC<PageLayoutProps> = ({
   if (isWrapperComponent) {
     return (
       <DashboardDataContext.Provider value={contextValue}>
+        {/* Only enable zoom for authenticated users */}
+        {isAuthenticated && !auth0Loading && <AutoZoom scale={0.8} breakpoint={1024} enabled={true} />}
         <Box sx={{ 
           maxWidth: '100%', 
           mx: 0, 
@@ -1165,6 +1168,8 @@ const FirstStepUnifiedLayout: React.FC<PageLayoutProps> = ({
   // Route component mode - render full layout with Navbar
   return (
     <DashboardDataContext.Provider value={contextValue}>
+      {/* Only enable zoom for authenticated users */}
+      {isAuthenticated && !auth0Loading && <AutoZoom scale={0.8} breakpoint={1024} enabled={true} />}
       <Box sx={{ display: 'flex', flexDirection: 'column', minHeight: '100vh' }}>
         <Navbar />
         <Box component="main" sx={{

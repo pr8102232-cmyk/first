@@ -58,6 +58,7 @@ interface RejectedJob {
     jobTitle?: string;
     companyName?: string;
     jobCategory?: string;
+    jobExperience?: number;
   };
   createdAt: string;
   candidateName: string;
@@ -79,6 +80,7 @@ interface AcceptedJob {
   updatedAt: string;
   candidateName: string;
   candidateId: string;
+  jobExperience?: number;
 }
 
 interface User {
@@ -110,6 +112,7 @@ const JobSubmissionsPage: React.FC = () => {
     jobDescription: '',
     jobCategory: '',
     date: new Date(),
+    jobExperience: 0,
   });
   const [isActivating, setIsActivating] = useState(false);
   const [isUpdatingAccepted, setIsUpdatingAccepted] = useState(false);
@@ -250,6 +253,7 @@ const JobSubmissionsPage: React.FC = () => {
       jobDescription: '',
       jobCategory: job.attempted_data?.jobCategory || '',
       date: new Date(job.createdAt),
+      jobExperience: job.attempted_data?.jobExperience || 0,
     });
     setEditModalOpen(true);
   };
@@ -262,6 +266,7 @@ const JobSubmissionsPage: React.FC = () => {
       jobDescription: job.jobDescription || '',
       jobCategory: job.jobCategory || '',
       date: new Date(job.date || job.createdAt),
+      jobExperience: job.jobExperience || 0,
     });
     setEditAcceptedModalOpen(true);
   };
@@ -293,6 +298,17 @@ const JobSubmissionsPage: React.FC = () => {
       return;
     }
 
+    // Validate jobExperience
+    const jobExperience = Number(jobFormData.jobExperience);
+    if (isNaN(jobExperience) || jobExperience < 0 || jobExperience > 15) {
+      setNotification({
+        open: true,
+        message: 'Job Experience must be a number between 0 and 15 years',
+        severity: 'error',
+      });
+      return;
+    }
+
     setIsActivating(true);
     try {
       const dateStr = `${jobFormData.date.getFullYear()}-${String(jobFormData.date.getMonth() + 1).padStart(2, '0')}-${String(jobFormData.date.getDate()).padStart(2, '0')}`;
@@ -317,6 +333,7 @@ const JobSubmissionsPage: React.FC = () => {
           jobDescription: trimmedDescription,
           jobCategory: jobFormData.jobCategory,
           date: dateStr,
+          jobExperience: jobExperience,
         }
       );
 
@@ -383,6 +400,17 @@ const JobSubmissionsPage: React.FC = () => {
       return;
     }
 
+    // Validate jobExperience
+    const jobExperience = Number(jobFormData.jobExperience);
+    if (isNaN(jobExperience) || jobExperience < 0 || jobExperience > 15) {
+      setNotification({
+        open: true,
+        message: 'Job Experience must be a number between 0 and 15 years',
+        severity: 'error',
+      });
+      return;
+    }
+
     setIsUpdatingAccepted(true);
     try {
       const dateStr = `${jobFormData.date.getFullYear()}-${String(jobFormData.date.getMonth() + 1).padStart(2, '0')}-${String(jobFormData.date.getDate()).padStart(2, '0')}`;
@@ -407,6 +435,7 @@ const JobSubmissionsPage: React.FC = () => {
           jobDescription: trimmedDescription,
           jobCategory: jobFormData.jobCategory,
           date: dateStr,
+          jobExperience: jobExperience,
         }
       );
 
@@ -867,6 +896,21 @@ const JobSubmissionsPage: React.FC = () => {
                 }}
               />
 
+              <TextField
+                label="Job Experience (Years) *"
+                type="number"
+                value={jobFormData.jobExperience}
+                onChange={(e) => setJobFormData({ ...jobFormData, jobExperience: Number(e.target.value) })}
+                fullWidth
+                required
+                inputProps={{
+                  min: 0,
+                  max: 15,
+                  step: 0.5,
+                }}
+                helperText="Enter years of experience required (0-15)"
+              />
+
                <TextField
                  label="Job Description *"
                  value={jobFormData.jobDescription}
@@ -970,6 +1014,21 @@ const JobSubmissionsPage: React.FC = () => {
                     cursor: 'default',
                   },
                 }}
+              />
+
+              <TextField
+                label="Job Experience (Years) *"
+                type="number"
+                value={jobFormData.jobExperience}
+                onChange={(e) => setJobFormData({ ...jobFormData, jobExperience: Number(e.target.value) })}
+                fullWidth
+                required
+                inputProps={{
+                  min: 0,
+                  max: 15,
+                  step: 0.5,
+                }}
+                helperText="Enter years of experience required (0-15)"
               />
 
                <TextField
