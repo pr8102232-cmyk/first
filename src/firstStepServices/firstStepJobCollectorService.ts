@@ -259,6 +259,7 @@ class FirstStepJobService {
     jobUrl: string;
     jobDescription?: string;
     createdBy: string;
+    yoe?: number;
   }): Promise<JobResponse> {
     try {
 

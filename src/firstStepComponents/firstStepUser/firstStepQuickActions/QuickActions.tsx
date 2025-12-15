@@ -1204,7 +1204,7 @@ const QuickActions: React.FC = (props: any) => {
 
       {/* Quick Actions Section - Full Width Like Footer */}
       <Box sx={{ 
-        width: '100vw',
+        width: ' 99.7732426vw',
         position: 'relative',
         left: '50%',
         right: '50%',

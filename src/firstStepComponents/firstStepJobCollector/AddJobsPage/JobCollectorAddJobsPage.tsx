@@ -124,7 +124,8 @@ const AddJobsPage: React.FC = () => {
     companyName: '',
     jobTitle: '',
     jobUrl: '',
-    jobDescription: ''
+    jobDescription: '',
+    yoe: ''
   });
 
   // Debug logging for add jobs page
@@ -563,7 +564,8 @@ const AddJobsPage: React.FC = () => {
         jobUrl: manualForm.jobUrl,
         jobDescription: manualForm.jobDescription || '',
         createdBy: backendUser?.user_id || backendUser?.sub || 'unknown',
-        job_creation_type: 'job_collector' as const // Job collector creating manual jobs
+        job_creation_type: 'job_collector' as const, // Job collector creating manual jobs
+        yoe: manualForm.yoe ? Number(manualForm.yoe) : undefined
       };
 
       // Use Redux action to create job
@@ -575,7 +577,8 @@ const AddJobsPage: React.FC = () => {
         companyName: '',
         jobTitle: '',
         jobUrl: '',
-        jobDescription: ''
+        jobDescription: '',
+        yoe: ''
       }));
 
       setNotification({
@@ -832,6 +835,26 @@ const AddJobsPage: React.FC = () => {
                  fullWidth
                  variant="outlined"
                  placeholder="Enter job description, requirements, and other details..."
+                 sx={{
+                   '& .MuiOutlinedInput-root': {
+                     borderRadius: 2,
+                     '&:hover .MuiOutlinedInput-notchedOutline': {
+                       borderColor: theme.palette.primary.main,
+                     },
+                   }
+                 }}
+               />
+
+               <TextField
+                 label="Years of Experience"
+                 type="number"
+                 value={manualForm.yoe}
+                 onChange={(e) => handleManualFormChange('yoe', e.target.value)}
+                 fullWidth
+                 variant="outlined"
+                 placeholder="e.g., 2, 3, 5"
+                 inputProps={{ min: 0, max: 15, step: 1 }}
+                 helperText="Enter the number of years of experience required (0-15)"
                  sx={{
                    '& .MuiOutlinedInput-root': {
                      borderRadius: 2,

@@ -88,6 +88,7 @@ interface Job {
   trustWeight?: number;
   isActive?: boolean;
   lastModified?: string;
+  yoe?: number; // Years of experience
 }
 
 // Debug: Check if connect is available
@@ -936,6 +937,7 @@ const JobCollectorDashboard: React.FC = () => {
                     <TableCell sx={{ fontWeight: 600, fontSize: '1rem', color: theme.palette.text.primary }}>Status</TableCell>
                     <TableCell sx={{ fontWeight: 600, fontSize: '1rem', color: theme.palette.text.primary }}>Job ID</TableCell>
                     <TableCell sx={{ fontWeight: 600, fontSize: '1rem', color: theme.palette.text.primary }}>Date</TableCell>
+                    <TableCell sx={{ fontWeight: 600, fontSize: '1rem', color: theme.palette.text.primary }}>YOE</TableCell>
                     <TableCell sx={{ fontWeight: 600, fontSize: '1rem', color: theme.palette.text.primary }}>Category</TableCell>
                     <TableCell sx={{ fontWeight: 600, fontSize: '1rem', color: theme.palette.text.primary }}>Company</TableCell>
                     <TableCell sx={{ fontWeight: 600, fontSize: '1rem', color: theme.palette.text.primary }}>Job Title</TableCell>
@@ -968,7 +970,23 @@ const JobCollectorDashboard: React.FC = () => {
                       );
                     }
                     
-                    return filteredJobs;
+                    // Create a copy of the array before sorting (Redux arrays are immutable)
+                    const sortedJobs = [...filteredJobs];
+                    
+                    // Sort jobs by date (newest first), then by createdAt if date is the same
+                    sortedJobs.sort((a: Job, b: Job) => {
+                      const dateA = new Date(a.date).getTime();
+                      const dateB = new Date(b.date).getTime();
+                      if (dateB !== dateA) {
+                        return dateB - dateA; // Newest first
+                      }
+                      // If dates are the same, sort by createdAt (newest first)
+                      const createdA = a.lastModified ? new Date(a.lastModified).getTime() : 0;
+                      const createdB = b.lastModified ? new Date(b.lastModified).getTime() : 0;
+                      return createdB - createdA;
+                    });
+                    
+                    return sortedJobs;
                   })()
                     .slice(0, displayedJobs) // Show jobs up to displayedJobs count
                     .map((job: Job) => (
@@ -1036,6 +1054,21 @@ const JobCollectorDashboard: React.FC = () => {
                           <Typography variant="body1" sx={{ fontWeight: 600, color: theme.palette.text.primary, fontSize: '0.95rem' }}>
                             {new Date(job.date).toLocaleDateString()}
                           </Typography>
+                        </TableCell>
+                        <TableCell sx={{ py: 2 }}>
+                          {job.yoe !== undefined && job.yoe !== null ? (
+                            <Chip 
+                              label={`${job.yoe} yrs`} 
+                              size="small" 
+                              color="info"
+                              variant="outlined"
+                              sx={{ fontSize: '0.875rem', height: 28, fontWeight: 600 }}
+                            />
+                          ) : (
+                            <Typography variant="body2" color="text.disabled" sx={{ fontSize: '0.875rem' }}>
+                              -
+                            </Typography>
+                          )}
                         </TableCell>
                         <TableCell sx={{ py: 2 }}>
                           <Chip 
