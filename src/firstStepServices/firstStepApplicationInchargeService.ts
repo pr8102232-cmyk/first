@@ -609,7 +609,7 @@ export class FirstStepApplicationInchargeService {
    * Activate a rejected job (create or update job)
    * @param rejectedJobId - ID of the rejected job
    * @param aicUserId - AIC user ID who is handling this
-   * @param jobData - Job data (title, company, description, category, date)
+   * @param jobData - Job data (title, company, description, category, date, experience)
    */
   static async activateRejectedJob(
     rejectedJobId: string,
@@ -620,6 +620,7 @@ export class FirstStepApplicationInchargeService {
       jobDescription: string;
       jobCategory: string;
       date: string;
+      jobExperience: number;
     }
   ) {
     try {
@@ -689,7 +690,7 @@ export class FirstStepApplicationInchargeService {
    * Update an accepted job (update job in jobs model)
    * @param jobId - ID of the job to update
    * @param aicUserId - AIC user ID who is handling this
-   * @param jobData - Job data (title, company, description, category, date)
+   * @param jobData - Job data (title, company, description, category, date, experience)
    */
   static async updateAcceptedJob(
     jobId: string,
@@ -700,6 +701,7 @@ export class FirstStepApplicationInchargeService {
       jobDescription: string;
       jobCategory: string;
       date: string;
+      jobExperience: number;
     }
   ) {
     try {
