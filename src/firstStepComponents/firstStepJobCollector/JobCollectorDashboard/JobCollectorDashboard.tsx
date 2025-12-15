@@ -88,7 +88,7 @@ interface Job {
   trustWeight?: number;
   isActive?: boolean;
   lastModified?: string;
-  yoe?: number; // Years of experience
+  jobExperience?: number; // Years of experience
 }
 
 // Debug: Check if connect is available
@@ -1056,9 +1056,9 @@ const JobCollectorDashboard: React.FC = () => {
                           </Typography>
                         </TableCell>
                         <TableCell sx={{ py: 2 }}>
-                          {job.yoe !== undefined && job.yoe !== null ? (
+                          {job.jobExperience !== undefined && job.jobExperience !== null ? (
                             <Chip 
-                              label={`${job.yoe} yrs`} 
+                              label={`${job.jobExperience} yrs`} 
                               size="small" 
                               color="info"
                               variant="outlined"

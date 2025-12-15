@@ -81,7 +81,7 @@ export class FirstStepApplicationInchargeService {
       isFlagged: backendJob.isFlagged,
       flagReason: backendJob.flagReason,
       flaggedAt: backendJob.flaggedAt,
-      yoe: backendJob.yoe,
+      jobExperience: backendJob.jobExperience,
       createdAt: backendJob.createdAt,
       updatedAt: backendJob.updatedAt,
       // Keep original backend data for reference

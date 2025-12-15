@@ -268,7 +268,7 @@ const ApplyJobsPage: React.FC = () => {
           job_creation_type: job.job_creation_type,
           applicationCount: job.appliedJobs?.length || 0,
           date: job.date,
-          yoe: job.yoe,
+          jobExperience: job.jobExperience,
           createdAt: job.createdAt
         }));
         setJobsWithApplications(transformedJobs);
@@ -388,7 +388,7 @@ const ApplyJobsPage: React.FC = () => {
           job_creation_type: job.job_creation_type,
           status: job.status,
           isFlagged: job.isFlagged || false,
-          yoe: job.yoe,
+          jobExperience: job.jobExperience,
           appliedJobs: job.appliedJobs || [],
           createdAt: job.createdAt,
           updatedAt: job.updatedAt,
@@ -3932,9 +3932,9 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
                       </TableCell>
                       {selectedCandidateId && (
                         <TableCell align="center" sx={{ py: { xs: 1, sm: 2 }, px: { xs: 1, sm: 2 } }}>
-                          {job.yoe !== undefined && job.yoe !== null ? (
+                          {job.jobExperience !== undefined && job.jobExperience !== null ? (
                             <Chip 
-                              label={`${job.yoe} yrs`} 
+                              label={`${job.jobExperience} yrs`} 
                               size="small" 
                               color="info"
                               variant="outlined"

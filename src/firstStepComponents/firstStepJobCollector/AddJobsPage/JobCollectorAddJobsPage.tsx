@@ -125,7 +125,7 @@ const AddJobsPage: React.FC = () => {
     jobTitle: '',
     jobUrl: '',
     jobDescription: '',
-    yoe: ''
+    jobExperience: ''
   });
 
   // Debug logging for add jobs page
@@ -565,7 +565,7 @@ const AddJobsPage: React.FC = () => {
         jobDescription: manualForm.jobDescription || '',
         createdBy: backendUser?.user_id || backendUser?.sub || 'unknown',
         job_creation_type: 'job_collector' as const, // Job collector creating manual jobs
-        yoe: manualForm.yoe ? Number(manualForm.yoe) : undefined
+        jobExperience: manualForm.jobExperience ? Number(manualForm.jobExperience) : undefined
       };
 
       // Use Redux action to create job
@@ -578,7 +578,7 @@ const AddJobsPage: React.FC = () => {
         jobTitle: '',
         jobUrl: '',
         jobDescription: '',
-        yoe: ''
+        jobExperience: ''
       }));
 
       setNotification({
@@ -848,8 +848,8 @@ const AddJobsPage: React.FC = () => {
                <TextField
                  label="Years of Experience"
                  type="number"
-                 value={manualForm.yoe}
-                 onChange={(e) => handleManualFormChange('yoe', e.target.value)}
+                 value={manualForm.jobExperience}
+                 onChange={(e) => handleManualFormChange('jobExperience', e.target.value)}
                  fullWidth
                  variant="outlined"
                  placeholder="e.g., 2, 3, 5"
