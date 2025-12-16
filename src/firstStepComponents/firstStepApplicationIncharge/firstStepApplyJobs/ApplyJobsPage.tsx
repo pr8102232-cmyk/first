@@ -213,6 +213,11 @@ const ApplyJobsPage: React.FC = () => {
     appliedAt: '',
     reason: ''
   });
+  const [dashboardConfirmDialog, setDashboardConfirmDialog] = useState({
+    open: false,
+    job: null as any,
+    action: 'add' as 'add' | 'remove'
+  });
   
   // Fetch candidates on component mount
   // Wait for backendUser to be loaded so we can get the Application Incharge user ID
@@ -1098,67 +1103,105 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
     }
   };
 
-  const handleToggleDashboard = async (job: any) => {
+  const handleOpenDashboardConfirm = (job: any) => {
     if (!selectedCandidateId) {
       return;
     }
 
+    const hasApplied = job.appliedAt !== null;
+    const jobKey = `${job.id}_${job.appliedAt}`;
+    const isCurrentlyInDashboard = dashboardJobs.has(jobKey);
+    
+    setDashboardConfirmDialog({
+      open: true,
+      job: job,
+      action: !hasApplied || !isCurrentlyInDashboard ? 'add' : 'remove'
+    });
+  };
+
+  const handleCloseDashboardConfirm = () => {
+    setDashboardConfirmDialog({
+      open: false,
+      job: null,
+      action: 'add'
+    });
+  };
+
+  const handleConfirmDashboardAction = async () => {
+    if (!selectedCandidateId || !dashboardConfirmDialog.job) {
+      return;
+    }
+
+    const job = dashboardConfirmDialog.job;
+    const action = dashboardConfirmDialog.action;
+
     try {
-      const hasApplied = job.appliedAt !== null;
-      
-      if (!hasApplied) {
-        const today = new Date();
-        const appliedDate = formatDateForAPI(today);
+      if (action === 'add') {
+        const hasApplied = job.appliedAt !== null;
         
-        try {
-          await dispatch(addJobIdsForUser({
-            userId: selectedCandidateId,
-            jobIds: [job.id],
-            date: appliedDate
-          })).unwrap();
-        } catch (error: any) {
-          if (error.message?.includes('already assigned to this user')) {
-            showNotification(`This job has already been assigned to the user on ${appliedDate}. Please select a different job or date.`, 'warning');
-          } else {
-            showNotification(`Failed to apply job: ${error.message || 'Unknown error'}`, 'error');
+        if (!hasApplied) {
+          const today = new Date();
+          const appliedDate = formatDateForAPI(today);
+          
+          try {
+            await dispatch(addJobIdsForUser({
+              userId: selectedCandidateId,
+              jobIds: [job.id],
+              date: appliedDate
+            })).unwrap();
+          } catch (error: any) {
+            if (error.message?.includes('already assigned to this user')) {
+              showNotification(`This job has already been assigned to the user on ${appliedDate}. Please select a different job or date.`, 'warning');
+            } else {
+              showNotification(`Failed to apply job: ${error.message || 'Unknown error'}`, 'error');
+            }
+            handleCloseDashboardConfirm();
+            return;
           }
-          return;
-        }
-        
-        const newAppliedAt = today.toISOString();
-        const newJobKey = `${job.id}_${newAppliedAt}`;
-        await dispatch(addToDashboardForUser({ 
-          userId: selectedCandidateId, 
-          jobId: job.id, 
-          appliedAt: newAppliedAt 
-        })).unwrap();
-        
-        setDashboardJobs(prev => new Set(prev).add(newJobKey));
-        updateJobState(job.id, newAppliedAt, { isDashboard: true, dashboardAt: new Date().toISOString() });
-        await fetchJobsForUser(selectedCandidateId);
-      } else {
-        const jobKey = `${job.id}_${job.appliedAt}`;
-        const isCurrentlyInDashboard = dashboardJobs.has(jobKey);
-        
-        if (isCurrentlyInDashboard) {
-          await dispatch(removeFromDashboardForUser({ userId: selectedCandidateId, jobId: job.id, appliedAt: job.appliedAt })).unwrap();
-          setDashboardJobs(prev => {
-            const updated = new Set(prev);
-            updated.delete(jobKey);
-            return updated;
-          });
-          updateJobState(job.id, job.appliedAt, { isDashboard: false, dashboardAt: null });
+          
+          const newAppliedAt = today.toISOString();
+          const newJobKey = `${job.id}_${newAppliedAt}`;
+          await dispatch(addToDashboardForUser({ 
+            userId: selectedCandidateId, 
+            jobId: job.id, 
+            appliedAt: newAppliedAt 
+          })).unwrap();
+          
+          setDashboardJobs(prev => new Set(prev).add(newJobKey));
+          updateJobState(job.id, newAppliedAt, { isDashboard: true, dashboardAt: new Date().toISOString() });
           await fetchJobsForUser(selectedCandidateId);
+          showNotification(`Job "${job.title}" at ${job.company} has been added to dashboard for ${selectedCandidate?.name}`, 'success');
         } else {
+          const jobKey = `${job.id}_${job.appliedAt}`;
           await dispatch(addToDashboardForUser({ userId: selectedCandidateId, jobId: job.id, appliedAt: job.appliedAt })).unwrap();
           setDashboardJobs(prev => new Set(prev).add(jobKey));
           updateJobState(job.id, job.appliedAt, { isDashboard: true, dashboardAt: new Date().toISOString() });
           await fetchJobsForUser(selectedCandidateId);
+          showNotification(`Job "${job.title}" at ${job.company} has been added to dashboard for ${selectedCandidate?.name}`, 'success');
         }
+      } else {
+        // Remove action
+        const jobKey = `${job.id}_${job.appliedAt}`;
+        await dispatch(removeFromDashboardForUser({ userId: selectedCandidateId, jobId: job.id, appliedAt: job.appliedAt })).unwrap();
+        setDashboardJobs(prev => {
+          const updated = new Set(prev);
+          updated.delete(jobKey);
+          return updated;
+        });
+        updateJobState(job.id, job.appliedAt, { isDashboard: false, dashboardAt: null });
+        await fetchJobsForUser(selectedCandidateId);
+        showNotification(`Job "${job.title}" at ${job.company} has been removed from dashboard for ${selectedCandidate?.name}`, 'success');
       }
-    } catch (error) {
+      
+      handleCloseDashboardConfirm();
+    } catch (error: any) {
+      showNotification(`Failed to ${action === 'add' ? 'add' : 'remove'} job from dashboard: ${error.message || 'Unknown error'}`, 'error');
+      handleCloseDashboardConfirm();
     }
   };
+
+  // Keep the old function name for backward compatibility, but it now opens the confirmation dialog
+  const handleToggleDashboard = handleOpenDashboardConfirm;
 
   const handleOpenAddJobModal = () => {
     if (!selectedCandidateId) {
@@ -6569,6 +6612,222 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
             }}
           >
             Got it
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      {/* Dashboard Confirmation Dialog */}
+      <Dialog
+        open={dashboardConfirmDialog.open}
+        onClose={handleCloseDashboardConfirm}
+        maxWidth="sm"
+        fullWidth
+        PaperProps={{
+          sx: {
+            borderRadius: 3,
+            boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)',
+            border: '1px solid rgba(226, 232, 240, 0.8)',
+            m: { xs: 2, sm: 4 },
+            maxHeight: { xs: '90vh', sm: 'auto' }
+          }
+        }}
+      >
+        <DialogTitle sx={{ 
+          background: dashboardConfirmDialog.action === 'add' 
+            ? `linear-gradient(135deg, ${theme.palette.primary.main}, ${theme.palette.primary.dark})`
+            : `linear-gradient(135deg, ${theme.palette.warning.main}, ${theme.palette.warning.dark})`,
+          color: 'white',
+          fontWeight: 700,
+          fontSize: { xs: '1.1rem', sm: '1.3rem' },
+          py: 2,
+          display: 'flex',
+          alignItems: 'center',
+          gap: 1.5
+        }}>
+          <LayoutDashboard size={24} />
+          {dashboardConfirmDialog.action === 'add' ? 'Add to Dashboard' : 'Remove from Dashboard'}
+        </DialogTitle>
+        <DialogContent sx={{ pt: { xs: 3, sm: 4 }, pb: { xs: 2, sm: 3 }, px: { xs: 2, sm: 3 } }}>
+          {dashboardConfirmDialog.job && (
+            <Box>
+              <Typography sx={{ 
+                fontSize: { xs: '1rem', sm: '1.1rem' },
+                fontWeight: 600,
+                color: theme.palette.text.primary,
+                mb: 2,
+                lineHeight: 1.6
+              }}>
+                {dashboardConfirmDialog.action === 'add' 
+                  ? `Are you sure you want to add this job to the dashboard?`
+                  : `Are you sure you want to remove this job from the dashboard?`
+                }
+              </Typography>
+              
+              <Box sx={{ 
+                backgroundColor: theme.palette.grey[50],
+                borderRadius: 2,
+                p: 2.5,
+                border: `1px solid ${theme.palette.grey[200]}`,
+                mb: 2
+              }}>
+                <Typography sx={{ 
+                  fontSize: { xs: '0.85rem', sm: '0.9rem' },
+                  fontWeight: 600,
+                  color: theme.palette.text.secondary,
+                  mb: 1.5,
+                  textTransform: 'uppercase',
+                  letterSpacing: 0.5
+                }}>
+                  Candidate
+                </Typography>
+                <Typography sx={{ 
+                  fontSize: { xs: '1rem', sm: '1.1rem' },
+                  fontWeight: 700,
+                  color: theme.palette.text.primary,
+                  mb: 2.5
+                }}>
+                  {selectedCandidate?.name || 'Unknown Candidate'}
+                </Typography>
+
+                <Typography sx={{ 
+                  fontSize: { xs: '0.85rem', sm: '0.9rem' },
+                  fontWeight: 600,
+                  color: theme.palette.text.secondary,
+                  mb: 1.5,
+                  textTransform: 'uppercase',
+                  letterSpacing: 0.5
+                }}>
+                  Job Details
+                </Typography>
+                
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+                  <Box>
+                    <Typography sx={{ 
+                      fontSize: { xs: '0.8rem', sm: '0.85rem' },
+                      fontWeight: 600,
+                      color: theme.palette.text.secondary,
+                      mb: 0.5
+                    }}>
+                      Job Title
+                    </Typography>
+                    <Typography sx={{ 
+                      fontSize: { xs: '0.95rem', sm: '1rem' },
+                      fontWeight: 700,
+                      color: theme.palette.text.primary
+                    }}>
+                      {dashboardConfirmDialog.job.title}
+                    </Typography>
+                  </Box>
+                  
+                  <Box>
+                    <Typography sx={{ 
+                      fontSize: { xs: '0.8rem', sm: '0.85rem' },
+                      fontWeight: 600,
+                      color: theme.palette.text.secondary,
+                      mb: 0.5
+                    }}>
+                      Company
+                    </Typography>
+                    <Typography sx={{ 
+                      fontSize: { xs: '0.95rem', sm: '1rem' },
+                      fontWeight: 600,
+                      color: theme.palette.text.primary
+                    }}>
+                      {dashboardConfirmDialog.job.company}
+                    </Typography>
+                  </Box>
+
+                  <Box>
+                    <Typography sx={{ 
+                      fontSize: { xs: '0.8rem', sm: '0.85rem' },
+                      fontWeight: 600,
+                      color: theme.palette.text.secondary,
+                      mb: 0.5
+                    }}>
+                      Job ID
+                    </Typography>
+                    <Typography sx={{ 
+                      fontSize: { xs: '0.9rem', sm: '0.95rem' },
+                      fontFamily: 'monospace',
+                      fontWeight: 600,
+                      color: theme.palette.primary.main,
+                      backgroundColor: theme.palette.primary.light + '20',
+                      px: 1.5,
+                      py: 0.5,
+                      borderRadius: 1,
+                      display: 'inline-block'
+                    }}>
+                      {dashboardConfirmDialog.job.id}
+                    </Typography>
+                  </Box>
+                </Box>
+              </Box>
+
+              <Typography sx={{ 
+                fontSize: { xs: '0.85rem', sm: '0.9rem' },
+                color: theme.palette.text.secondary,
+                fontStyle: 'italic',
+                lineHeight: 1.6
+              }}>
+                {dashboardConfirmDialog.action === 'add' 
+                  ? `This candidate will see this job "${dashboardConfirmDialog.job.title}" at ${dashboardConfirmDialog.job.company} on their dashboard.`
+                  : `This job will be removed from the candidate's dashboard and they will no longer see it.`
+                }
+              </Typography>
+            </Box>
+          )}
+        </DialogContent>
+        <DialogActions sx={{ 
+          p: { xs: 2, sm: 3 }, 
+          pt: { xs: 1, sm: 2 }, 
+          borderTop: `1px solid ${theme.palette.grey[200]}`, 
+          gap: { xs: 1, sm: 2 },
+          flexDirection: { xs: 'column', sm: 'row' }
+        }}>
+          <Button 
+            onClick={handleCloseDashboardConfirm}
+            sx={{ 
+              color: theme.palette.text.secondary,
+              fontWeight: 600,
+              borderRadius: 2,
+              px: { xs: 2, sm: 3 },
+              py: { xs: 0.75, sm: 1 },
+              fontSize: { xs: '0.8rem', sm: '0.875rem' },
+              width: { xs: '100%', sm: 'auto' },
+              border: `1px solid ${theme.palette.grey[300]}`,
+              '&:hover': {
+                backgroundColor: theme.palette.grey[100],
+                borderColor: theme.palette.grey[400]
+              }
+            }}
+          >
+            Cancel
+          </Button>
+          
+          <Button 
+            variant="contained"
+            onClick={handleConfirmDashboardAction}
+            sx={{
+              background: dashboardConfirmDialog.action === 'add'
+                ? `linear-gradient(135deg, ${theme.palette.primary.main}, ${theme.palette.primary.dark})`
+                : `linear-gradient(135deg, ${theme.palette.warning.main}, ${theme.palette.warning.dark})`,
+              color: 'white',
+              fontWeight: 600,
+              borderRadius: 2,
+              px: { xs: 2, sm: 3 },
+              py: { xs: 0.75, sm: 1 },
+              fontSize: { xs: '0.8rem', sm: '0.875rem' },
+              width: { xs: '100%', sm: 'auto' },
+              '&:hover': {
+                background: dashboardConfirmDialog.action === 'add'
+                  ? `linear-gradient(135deg, ${theme.palette.primary.dark}, ${theme.palette.primary.main})`
+                  : `linear-gradient(135deg, ${theme.palette.warning.dark}, ${theme.palette.warning.main})`,
+                transform: 'translateY(-1px)',
+                boxShadow: '0 4px 12px rgba(0, 0, 0, 0.15)'
+              }
+            }}
+          >
+            {dashboardConfirmDialog.action === 'add' ? 'Confirm & Add' : 'Confirm & Remove'}
           </Button>
         </DialogActions>
       </Dialog>

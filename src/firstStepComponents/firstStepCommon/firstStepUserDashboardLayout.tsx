@@ -86,126 +86,126 @@ const ContentDisplay: React.FC<{
   renderItemContent,
   theme
 }) => {
-     return (
-     <Card elevation={3} sx={{ borderRadius: 3, overflow: 'hidden', minHeight: { xs: 'auto', sm: '1000px' } }}>
-       <CardContent sx={{ p: { xs: 2, sm: 3 }, minHeight: { xs: 'auto', sm: '980px' } }}>
-        <Typography
-          variant="h6"
-          sx={{
-            fontFamily: "Rotunda Regular, sans-serif",
-            fontWeight: 600,
-            mb: { xs: 2, sm: 3 },
-            color: theme.palette.primary.main,
-            display: 'flex',
-            alignItems: 'center',
-            gap: 1,
-            fontSize: { xs: '1rem', sm: '1.25rem' },
-            flexWrap: 'wrap'
-          }}
-        >
-          {contentConfig.contentIcon}
-          {contentConfig.contentTitle}
-        </Typography>
-
-        {selectedDate && !isDateSelectable(selectedDate) && (
-          <Alert severity="warning" sx={{ mb: { xs: 2, sm: 3 }, borderRadius: 2 }}>
-            <Typography 
-              variant="body2"
-              sx={{ fontSize: { xs: '0.8rem', sm: '0.875rem' } }}
-            >
-              This date is not available for selection. Please choose a date on or after {premiumStartDate?.format('MMM DD, YYYY')}.
-            </Typography>
-          </Alert>
-        )}
-
-        {/* Content display */}
-        {selectedDateItems.length > 0 ? (
-          <Box
-            ref={scrollContainerRef}
-            onScroll={handleScroll}
+    return (
+      <Card elevation={3} sx={{ borderRadius: 3, overflow: 'hidden', minHeight: { xs: 'auto', sm: '1000px' } }}>
+        <CardContent sx={{ p: { xs: 2, sm: 3 }, minHeight: { xs: 'auto', sm: '980px' } }}>
+          <Typography
+            variant="h6"
             sx={{
-              maxHeight: { xs: '60vh', sm: '880px' },
-              overflowY: 'auto',
-              pr: 1,
-              '&::-webkit-scrollbar': {
-                width: '0px',
-                display: 'none',
-              },
-              '&::-webkit-scrollbar-track': {
-                display: 'none',
-              },
-              '&::-webkit-scrollbar-thumb': {
-                display: 'none',
-              },
-              scrollbarWidth: 'none', // Firefox
-              msOverflowStyle: 'none', // IE and Edge
+              fontFamily: "Rotunda Regular, sans-serif",
+              fontWeight: 600,
+              mb: { xs: 2, sm: 3 },
+              color: theme.palette.primary.main,
+              display: 'flex',
+              alignItems: 'center',
+              gap: 1,
+              fontSize: { xs: '1rem', sm: '1.25rem' },
+              flexWrap: 'wrap'
             }}
           >
-            <Stack spacing={{ xs: 1.5, sm: 2 }}>
-              {currentItems.map((item: any) => (
-                <Paper
-                  key={item.id}
-                  elevation={1}
-                  sx={{
-                    p: { xs: 1.5, sm: 2 },
-                    borderRadius: 2,
-                    border: '1px solid',
-                    borderColor: 'divider',
-                    '&:hover': {
-                      boxShadow: 3,
-                      borderColor: 'primary.main'
-                    }
-                  }}
-                >
-                  {renderItemContent(item)}
-                </Paper>
-              ))}
-              
-              {/* Loading indicator */}
-              {hasMoreItems && (
-                <Box sx={{ 
-                  textAlign: 'center', 
-                  py: { xs: 1.5, sm: 2 },
-                  color: 'text.secondary'
-                }}>
-                  <Typography 
-                    variant="body2"
-                    sx={{ fontSize: { xs: '0.8rem', sm: '0.875rem' } }}
-                  >
-                    Scroll down to load more...
-                  </Typography>
-                </Box>
-              )}
-            </Stack>
-          </Box>
-        ) : (
-          <Box sx={{ 
-            textAlign: 'center', 
-            py: { xs: 4, sm: 8 },
-            color: 'text.secondary'
-          }}>
-            {contentConfig.emptyStateIcon}
-            <Typography 
-              variant="h6" 
-              sx={{ 
-                mb: 1,
-                fontSize: { xs: '1rem', sm: '1.25rem' }
+            {contentConfig.contentIcon}
+            {contentConfig.contentTitle}
+          </Typography>
+
+          {selectedDate && !isDateSelectable(selectedDate) && (
+            <Alert severity="warning" sx={{ mb: { xs: 2, sm: 3 }, borderRadius: 2 }}>
+              <Typography
+                variant="body2"
+                sx={{ fontSize: { xs: '0.8rem', sm: '0.875rem' } }}
+              >
+                This date is not available for selection. Please choose a date on or after {premiumStartDate?.format('MMM DD, YYYY')}.
+              </Typography>
+            </Alert>
+          )}
+
+          {/* Content display */}
+          {selectedDateItems.length > 0 ? (
+            <Box
+              ref={scrollContainerRef}
+              onScroll={handleScroll}
+              sx={{
+                maxHeight: { xs: '60vh', sm: '880px' },
+                overflowY: 'auto',
+                pr: 1,
+                '&::-webkit-scrollbar': {
+                  width: '0px',
+                  display: 'none',
+                },
+                '&::-webkit-scrollbar-track': {
+                  display: 'none',
+                },
+                '&::-webkit-scrollbar-thumb': {
+                  display: 'none',
+                },
+                scrollbarWidth: 'none', // Firefox
+                msOverflowStyle: 'none', // IE and Edge
               }}
             >
-              {contentConfig.emptyStateTitle}
-            </Typography>
-            <Typography 
-              variant="body2"
-              sx={{ fontSize: { xs: '0.8rem', sm: '0.875rem' } }}
-            >
-              {contentConfig.emptyStateMessage}
-            </Typography>
-          </Box>
-        )}
-      </CardContent>
-    </Card>
-  );
-};
+              <Stack spacing={{ xs: 1.5, sm: 2 }}>
+                {currentItems.map((item: any) => (
+                  <Paper
+                    key={item.id}
+                    elevation={1}
+                    sx={{
+                      p: { xs: 1.5, sm: 2 },
+                      borderRadius: 2,
+                      border: '1px solid',
+                      borderColor: 'divider',
+                      '&:hover': {
+                        boxShadow: 3,
+                        borderColor: 'primary.main'
+                      }
+                    }}
+                  >
+                    {renderItemContent(item)}
+                  </Paper>
+                ))}
+
+                {/* Loading indicator */}
+                {hasMoreItems && (
+                  <Box sx={{
+                    textAlign: 'center',
+                    py: { xs: 1.5, sm: 2 },
+                    color: 'text.secondary'
+                  }}>
+                    <Typography
+                      variant="body2"
+                      sx={{ fontSize: { xs: '0.8rem', sm: '0.875rem' } }}
+                    >
+                      Scroll down to load more...
+                    </Typography>
+                  </Box>
+                )}
+              </Stack>
+            </Box>
+          ) : (
+            <Box sx={{
+              textAlign: 'center',
+              py: { xs: 4, sm: 8 },
+              color: 'text.secondary'
+            }}>
+              {contentConfig.emptyStateIcon}
+              <Typography
+                variant="h6"
+                sx={{
+                  mb: 1,
+                  fontSize: { xs: '1rem', sm: '1.25rem' }
+                }}
+              >
+                {contentConfig.emptyStateTitle}
+              </Typography>
+              <Typography
+                variant="body2"
+                sx={{ fontSize: { xs: '0.8rem', sm: '0.875rem' } }}
+              >
+                {contentConfig.emptyStateMessage}
+              </Typography>
+            </Box>
+          )}
+        </CardContent>
+      </Card>
+    );
+  };
 
 // Extracted Support Section Component
 const SupportSection: React.FC<{
@@ -223,54 +223,54 @@ const SupportSection: React.FC<{
   handleWhatsAppGroup,
   handleReportBug
 }) => {
-     return (
-     <Box>
-       <Card elevation={3} sx={{ borderRadius: 3, overflow: 'hidden', minHeight: { xs: 'auto', sm: '120px' }, width: '100%' }}>
-         <CardContent sx={{ p: { xs: 1.5, sm: 2 }, minHeight: { xs: 'auto', sm: '100px' } }}>
-                                <Typography
-             variant="h6"
-             sx={{
-               fontFamily: "Rotunda Regular, sans-serif",
-               fontWeight: 600,
-               mb: { xs: 1, sm: 1.5 },
-               color: 'primary.main',
-               textAlign: 'center',
-               fontSize: { xs: '0.95rem', sm: '1.1rem' }
-             }}
-           >
-             Need Help?
-           </Typography> 
-          
-                     <Box sx={{ 
-             display: 'flex',
-             flexDirection: { xs: 'column', md: 'row' },
-             gap: { xs: 1, sm: 1 },
-             alignItems: 'center',
-             justifyContent: 'center',
-             minHeight: { xs: 'auto', sm: '60px' }
-           }}>
-             {/* Contact Button */}
-                            <Button
-                 variant="contained"
-                 color="primary"
-                 size="large"
-                 onClick={handleContactClick}
-                 sx={{
-                   minWidth: { xs: '100%', sm: '160px' },
-                   py: { xs: 1.25, sm: 1.5 },
-                   px: { xs: 2, sm: 3 },
-                   borderRadius: 3,
-                   textTransform: 'none',
-                   fontSize: { xs: '0.9rem', sm: '1rem' },
-                   fontWeight: 600
-                 }}
-               >
-                 Contact
-               </Button>
-             
-                           {/* Contact Dialog */}
-              <Dialog 
-                open={showContactDialog} 
+    return (
+      <Box>
+        <Card elevation={3} sx={{ borderRadius: 3, overflow: 'hidden', minHeight: { xs: 'auto', sm: '120px' }, width: '100%' }}>
+          <CardContent sx={{ p: { xs: 1.5, sm: 2 }, minHeight: { xs: 'auto', sm: '100px' } }}>
+            <Typography
+              variant="h6"
+              sx={{
+                fontFamily: "Rotunda Regular, sans-serif",
+                fontWeight: 600,
+                mb: { xs: 1, sm: 1.5 },
+                color: 'primary.main',
+                textAlign: 'center',
+                fontSize: { xs: '0.95rem', sm: '1.1rem' }
+              }}
+            >
+              Need Help?
+            </Typography>
+
+            <Box sx={{
+              display: 'flex',
+              flexDirection: { xs: 'column', md: 'row' },
+              gap: { xs: 1, sm: 1 },
+              alignItems: 'center',
+              justifyContent: 'center',
+              minHeight: { xs: 'auto', sm: '60px' }
+            }}>
+              {/* Contact Button */}
+              <Button
+                variant="contained"
+                color="primary"
+                size="large"
+                onClick={handleContactClick}
+                sx={{
+                  minWidth: { xs: '100%', sm: '160px' },
+                  py: { xs: 1.25, sm: 1.5 },
+                  px: { xs: 2, sm: 3 },
+                  borderRadius: 3,
+                  textTransform: 'none',
+                  fontSize: { xs: '0.9rem', sm: '1rem' },
+                  fontWeight: 600
+                }}
+              >
+                Contact
+              </Button>
+
+              {/* Contact Dialog */}
+              <Dialog
+                open={showContactDialog}
                 onClose={handleCloseDialog}
                 maxWidth="sm"
                 fullWidth
@@ -283,8 +283,8 @@ const SupportSection: React.FC<{
                   }
                 }}
               >
-                <DialogTitle sx={{ 
-                  textAlign: 'center', 
+                <DialogTitle sx={{
+                  textAlign: 'center',
                   fontFamily: "Rotunda Regular, sans-serif",
                   fontWeight: 600,
                   color: 'primary.main',
@@ -295,56 +295,56 @@ const SupportSection: React.FC<{
                 }}>
                   Choose Contact Method
                 </DialogTitle>
-                                 <DialogContent sx={{ pt: { xs: 1.5, sm: 2 }, px: { xs: 2, sm: 3 } }}>
-                   <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 2, sm: 3 } }}>
-                                           <Button
-                        variant="contained"
-                        size="large"
-                        onClick={handleSupportChannel}
-                        startIcon={<MessageCircle size={24} />}
-                        sx={{
-                          py: { xs: 2, sm: 3 },
-                          px: { xs: 3, sm: 4 },
-                          borderRadius: 3,
-                          textTransform: 'none',
-                          fontSize: { xs: '0.95rem', sm: '1.1rem' },
-                          fontWeight: 700,
-                          boxShadow: '0 4px 12px rgba(0, 0, 0, 0.15)',
-                          '&:hover': {
-                            boxShadow: '0 6px 20px rgba(0, 0, 0, 0.2)',
-                            transform: 'translateY(-2px)'
-                          },
-                          transition: 'all 0.3s ease-in-out'
-                        }}
-                      >
-                        Support Channel
-                      </Button>
-                      <Button
-                        variant="contained"
-                        size="large"
-                        onClick={handleWhatsAppGroup}
-                        startIcon={<MessageCircle size={24} />}
-                        sx={{
-                          py: { xs: 2, sm: 3 },
-                          px: { xs: 3, sm: 4 },
-                          borderRadius: 3,
-                          textTransform: 'none',
-                          fontSize: { xs: '0.95rem', sm: '1.1rem' },
-                          fontWeight: 700,
-                          boxShadow: '0 4px 12px rgba(0, 0, 0, 0.15)',
-                          '&:hover': {
-                            boxShadow: '0 6px 20px rgba(0, 0, 0, 0.2)',
-                            transform: 'translateY(-2px)'
-                          },
-                          transition: 'all 0.3s ease-in-out'
-                        }}
-                      >
-                        WhatsApp Group
-                      </Button>
-                   </Box>
-                 </DialogContent>
+                <DialogContent sx={{ pt: { xs: 1.5, sm: 2 }, px: { xs: 2, sm: 3 } }}>
+                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 2, sm: 3 } }}>
+                    <Button
+                      variant="contained"
+                      size="large"
+                      onClick={handleSupportChannel}
+                      startIcon={<MessageCircle size={24} />}
+                      sx={{
+                        py: { xs: 2, sm: 3 },
+                        px: { xs: 3, sm: 4 },
+                        borderRadius: 3,
+                        textTransform: 'none',
+                        fontSize: { xs: '0.95rem', sm: '1.1rem' },
+                        fontWeight: 700,
+                        boxShadow: '0 4px 12px rgba(0, 0, 0, 0.15)',
+                        '&:hover': {
+                          boxShadow: '0 6px 20px rgba(0, 0, 0, 0.2)',
+                          transform: 'translateY(-2px)'
+                        },
+                        transition: 'all 0.3s ease-in-out'
+                      }}
+                    >
+                      Support Channel
+                    </Button>
+                    <Button
+                      variant="contained"
+                      size="large"
+                      onClick={handleWhatsAppGroup}
+                      startIcon={<MessageCircle size={24} />}
+                      sx={{
+                        py: { xs: 2, sm: 3 },
+                        px: { xs: 3, sm: 4 },
+                        borderRadius: 3,
+                        textTransform: 'none',
+                        fontSize: { xs: '0.95rem', sm: '1.1rem' },
+                        fontWeight: 700,
+                        boxShadow: '0 4px 12px rgba(0, 0, 0, 0.15)',
+                        '&:hover': {
+                          boxShadow: '0 6px 20px rgba(0, 0, 0, 0.2)',
+                          transform: 'translateY(-2px)'
+                        },
+                        transition: 'all 0.3s ease-in-out'
+                      }}
+                    >
+                      WhatsApp Group
+                    </Button>
+                  </Box>
+                </DialogContent>
                 <DialogActions sx={{ p: { xs: 2, sm: 2 }, pt: 0, gap: { xs: 1, sm: 2 } }}>
-                  <Button 
+                  <Button
                     onClick={handleCloseDialog}
                     variant="outlined"
                     sx={{
@@ -361,35 +361,35 @@ const SupportSection: React.FC<{
                   </Button>
                 </DialogActions>
               </Dialog>
-             
-             {/* Report Bug Button */}
-                            <Button
-                 variant="outlined"
-                 color="error"
-                 size="large"
-                 onClick={handleReportBug}
-                 sx={{
-                   minWidth: { xs: '100%', sm: '160px' },
-                   py: { xs: 1.25, sm: 1.5 },
-                   px: { xs: 2, sm: 3 },
-                   borderRadius: 3,
-                   textTransform: 'none',
-                   fontSize: { xs: '0.9rem', sm: '1rem' },
-                   fontWeight: 600,
-                   borderWidth: 2,
-                   '&:hover': {
-                     borderWidth: 2
-                   }
-                 }}
-               >
-                 Report a Bug
-               </Button>
-           </Box>
-        </CardContent>
-      </Card>
-    </Box>
-  );
-};
+
+              {/* Report Bug Button */}
+              <Button
+                variant="outlined"
+                color="error"
+                size="large"
+                onClick={handleReportBug}
+                sx={{
+                  minWidth: { xs: '100%', sm: '160px' },
+                  py: { xs: 1.25, sm: 1.5 },
+                  px: { xs: 2, sm: 3 },
+                  borderRadius: 3,
+                  textTransform: 'none',
+                  fontSize: { xs: '0.9rem', sm: '1rem' },
+                  fontWeight: 600,
+                  borderWidth: 2,
+                  '&:hover': {
+                    borderWidth: 2
+                  }
+                }}
+              >
+                Report a Bug
+              </Button>
+            </Box>
+          </CardContent>
+        </Card>
+      </Box>
+    );
+  };
 
 // Main Unified Layout Component
 const FirstStepUnifiedLayout: React.FC<PageLayoutProps> = ({
@@ -406,7 +406,7 @@ const FirstStepUnifiedLayout: React.FC<PageLayoutProps> = ({
   // Support section props
   showSupportSection = false
 }) => {
-  
+
   // Check if this is being used as a wrapper component (has explicit props) vs route component (via Outlet)
   // If used as wrapper, don't render Navbar and outer structure - just render the content
   const isWrapperComponent = title !== undefined || showCalendar || showContentSection;
@@ -450,7 +450,7 @@ const FirstStepUnifiedLayout: React.FC<PageLayoutProps> = ({
     if (isAuthenticated && user && !userInformation.isLoggingOut) {
       const authUser = user as any;
       dispatch(setUserAction(authUser));
-      
+
       // Set user role if not already set
       if (!userInformation.userRole) {
         const userRole = authUser.user_metadata?.role || authUser.auth0_data?.user_metadata?.role;
@@ -461,7 +461,7 @@ const FirstStepUnifiedLayout: React.FC<PageLayoutProps> = ({
           dispatch(setUserRoleAction('user'));
         }
       }
-      
+
       // Reset logout flag
       if (userInformation.isLoggingOut) {
         dispatch(setLoggingOutAction(false));
@@ -479,15 +479,15 @@ const FirstStepUnifiedLayout: React.FC<PageLayoutProps> = ({
   const isJobCollectorRoute = location.pathname.includes('/job-collector/');
   const isSuperAdminRoute = location.pathname.includes('/super-admin/');
   const isRootRoute = location.pathname === '/';
-  
+
   // Check if user might be admin (Application_Incharge, Job_Collector, or Super_Admin)
-  const mightBeAdmin = user?.user_metadata?.role === 'Application_Incharge' || 
-                      user?.auth0_data?.user_metadata?.role === 'Application_Incharge' ||
-                      user?.user_metadata?.role === 'Job_Collector' || 
-                      user?.auth0_data?.user_metadata?.role === 'Job_Collector' ||
-                      user?.user_metadata?.role === 'Super_Admin' || 
-                      user?.auth0_data?.user_metadata?.role === 'Super_Admin';
-  
+  const mightBeAdmin = user?.user_metadata?.role === 'Application_Incharge' ||
+    user?.auth0_data?.user_metadata?.role === 'Application_Incharge' ||
+    user?.user_metadata?.role === 'Job_Collector' ||
+    user?.auth0_data?.user_metadata?.role === 'Job_Collector' ||
+    user?.user_metadata?.role === 'Super_Admin' ||
+    user?.auth0_data?.user_metadata?.role === 'Super_Admin';
+
   // Show loader for essential loading states
   // Check isLoading, isPending, and isFetching to ensure loader shows during entire API call
   // Also check if user is not available yet (query might be disabled when user.email is not available)
@@ -496,10 +496,10 @@ const FirstStepUnifiedLayout: React.FC<PageLayoutProps> = ({
   const isWaitingForUser = auth0Loading || (isAuthenticated && !user);
   // Also check if query is disabled but we're authenticated (means we're waiting for user data)
   const isQueryDisabledButWaiting = isAuthenticated && user && !user.email && !isUserInfoLoading;
-  
+
   // Don't show loader if user is clearly not authenticated (let Dashboard show welcome page)
   // Only show loader when we're actually waiting for something
-  const shouldShowLoader = 
+  const shouldShowLoader =
     (isAuthenticated === undefined) || // Still determining auth status
     isWaitingForUser || // Auth0 loading or authenticated but no user object
     (isAuthenticated && isUserInfoLoading) || // Authenticated and loading user info
@@ -511,7 +511,7 @@ const FirstStepUnifiedLayout: React.FC<PageLayoutProps> = ({
   useEffect(() => {
     if (isAuthenticated && userInformation?.userRole && !shouldShowLoader) {
       const currentPath = location.pathname;
-      
+
       if (userInformation.isAdmin) {
         if (userInformation.userRole === 'Application_Incharge') {
           if (currentPath.includes('/job-collector/') || currentPath.includes('/super-admin/')) {
@@ -541,8 +541,8 @@ const FirstStepUnifiedLayout: React.FC<PageLayoutProps> = ({
   const getItemsForDate = (date: Dayjs | null) => {
     if (!date) return [];
     const dateString = date.format('YYYY-MM-DD');
-    
-    return (resumes || []).filter((item: any) => 
+
+    return (resumes || []).filter((item: any) =>
       item.uploadDate === dateString
     );
   };
@@ -551,11 +551,11 @@ const FirstStepUnifiedLayout: React.FC<PageLayoutProps> = ({
   const currentItems = selectedDateItems.slice(0, visibleItems);
   const hasMoreItems = visibleItems < selectedDateItems.length;
 
-     // Reset visible items and expanded descriptions when date changes
-   useEffect(() => {
-     setVisibleItems(8);
-     setExpandedDescriptions(new Set()); // Reset expanded state when date changes
-   }, [selectedDate]);
+  // Reset visible items and expanded descriptions when date changes
+  useEffect(() => {
+    setVisibleItems(8);
+    setExpandedDescriptions(new Set()); // Reset expanded state when date changes
+  }, [selectedDate]);
 
   // Scroll handler for infinite loading
   const handleScroll = useCallback(() => {
@@ -649,8 +649,8 @@ const FirstStepUnifiedLayout: React.FC<PageLayoutProps> = ({
     const isExpanded = expandedDescriptions.has(item.id);
     const description = item.description || '';
     const shouldTruncate = description.length > 200;
-    const displayDescription = shouldTruncate && !isExpanded 
-      ? truncateText(description, 200) 
+    const displayDescription = shouldTruncate && !isExpanded
+      ? truncateText(description, 200)
       : description;
 
     return (
@@ -659,11 +659,11 @@ const FirstStepUnifiedLayout: React.FC<PageLayoutProps> = ({
           <Typography variant="h6" sx={{ fontWeight: 600, mb: 1 }}>
             {item.name}
           </Typography>
-          
-          <Typography 
-            variant="body2" 
-            color="text.secondary" 
-            sx={{ 
+
+          <Typography
+            variant="body2"
+            color="text.secondary"
+            sx={{
               mb: 1,
               lineHeight: 1.6,
               whiteSpace: 'pre-line',
@@ -672,7 +672,7 @@ const FirstStepUnifiedLayout: React.FC<PageLayoutProps> = ({
           >
             {displayDescription}
           </Typography>
-          
+
           {shouldTruncate && (
             <Button
               size="small"
@@ -693,7 +693,7 @@ const FirstStepUnifiedLayout: React.FC<PageLayoutProps> = ({
               {isExpanded ? 'Read Less' : 'Read More'}
             </Button>
           )}
-          
+
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 1 }}>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
               <Building size={16} color={theme.palette.text.secondary} />
@@ -708,22 +708,22 @@ const FirstStepUnifiedLayout: React.FC<PageLayoutProps> = ({
               </Typography>
             </Box>
           </Box>
-          
+
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
             <Clock size={16} color={theme.palette.text.secondary} />
             <Typography variant="body2" color="text.secondary">
               Applied: {dayjs(item.applicationDate).format('MMM DD, YYYY')}
             </Typography>
           </Box>
-          
-          <Chip 
-            label={item.status} 
-            size="small" 
+
+          <Chip
+            label={item.status}
+            size="small"
             color={getStatusColor(item.status) as any}
             variant="outlined"
           />
         </Box>
-        
+
         <Stack direction="row" spacing={1} sx={{ flexShrink: 0 }}>
           <Button
             variant="outlined"
@@ -757,7 +757,7 @@ const FirstStepUnifiedLayout: React.FC<PageLayoutProps> = ({
       contentIcon: <FileText size={24} />,
       emptyStateIcon: <FileText size={48} style={{ opacity: 0.5, marginBottom: '16px' }} />,
       emptyStateTitle: "No content found",
-      emptyStateMessage: selectedDate 
+      emptyStateMessage: selectedDate
         ? `No content found for ${selectedDate.format('MMMM DD, YYYY')}`
         : 'Please select a date to view content'
     };
@@ -778,7 +778,7 @@ const FirstStepUnifiedLayout: React.FC<PageLayoutProps> = ({
   if (shouldShowLoader) {
     let loadingMessage = "Loading...";
     let loadingSubtitle = "Please wait...";
-    
+
     if (isWaitingForUser || auth0Loading) {
       loadingMessage = "Signing in...";
       loadingSubtitle = "Please wait while we authenticate you...";
@@ -795,7 +795,7 @@ const FirstStepUnifiedLayout: React.FC<PageLayoutProps> = ({
       loadingMessage = "Verifying admin access...";
       loadingSubtitle = "Please wait while we verify your access permissions...";
     }
-    
+
     // Debug logging
 
     // Show loader for all routes when loading user info
@@ -818,18 +818,18 @@ const FirstStepUnifiedLayout: React.FC<PageLayoutProps> = ({
           bottom: 0,
           zIndex: 99999
         }}>
-          <CircularProgress 
-            size={60} 
+          <CircularProgress
+            size={60}
             thickness={4}
-            sx={{ 
+            sx={{
               color: '#023345',
               mb: 1
-            }} 
+            }}
           />
-          <Typography 
-            variant="h4" 
+          <Typography
+            variant="h4"
             color="text.secondary"
-            sx={{ 
+            sx={{
               textAlign: 'center',
               fontWeight: 600,
               maxWidth: '500px',
@@ -839,9 +839,9 @@ const FirstStepUnifiedLayout: React.FC<PageLayoutProps> = ({
           >
             {loadingMessage}
           </Typography>
-          <Typography 
-            variant="h6" 
-            sx={{ 
+          <Typography
+            variant="h6"
+            sx={{
               textAlign: 'center',
               maxWidth: '600px',
               fontWeight: 400,
@@ -874,8 +874,8 @@ const FirstStepUnifiedLayout: React.FC<PageLayoutProps> = ({
       <DashboardDataContext.Provider value={contextValue}>
         {/* Only enable zoom for authenticated users */}
         <Box sx={{ 
-          maxWidth: '100%', 
-          mx: 0, 
+          maxWidth: '100%',
+          mx: 0,
           pt: 0,
           px: { xs: 2, md: 4 },
           pb: { xs: 1, md: 2 },
@@ -888,7 +888,7 @@ const FirstStepUnifiedLayout: React.FC<PageLayoutProps> = ({
                 <Button
                   startIcon={<ArrowLeft size={20} />}
                   onClick={handleBackToDashboard}
-                  sx={{ 
+                  sx={{
                     mb: 2,
                     fontSize: { xs: '0.875rem', sm: '1rem' }
                   }}
@@ -915,10 +915,10 @@ const FirstStepUnifiedLayout: React.FC<PageLayoutProps> = ({
                 </Typography>
               )}
               {subtitle && (
-                <Typography 
-                  variant="body1" 
-                  color="text.secondary" 
-                  sx={{ 
+                <Typography
+                  variant="body1"
+                  color="text.secondary"
+                  sx={{
                     mt: 1,
                     fontSize: { xs: '0.875rem', sm: '1rem' }
                   }}
@@ -931,7 +931,7 @@ const FirstStepUnifiedLayout: React.FC<PageLayoutProps> = ({
 
           {/* Calendar and Content Layout */}
           {showCalendar && (
-            <Box sx={{ 
+            <Box sx={{
               display: 'grid',
               gridTemplateColumns: { xs: '1fr', md: '1fr 2fr' },
               gap: { xs: 2, sm: 3, md: 4 },
@@ -957,34 +957,34 @@ const FirstStepUnifiedLayout: React.FC<PageLayoutProps> = ({
                       Select Date
                     </Typography>
 
-                    <Alert 
-                      severity="info" 
+                    <Alert
+                      severity="info"
                       icon={<Crown size={20} />}
-                      sx={{ 
-                        mb: { xs: 2, sm: 3 }, 
+                      sx={{
+                        mb: { xs: 2, sm: 3 },
                         borderRadius: 2,
                         fontSize: { xs: '0.875rem', sm: '1rem' }
                       }}
                     >
-                      <Typography 
-                        variant="body2" 
-                        sx={{ 
-                          fontWeight: 600, 
+                      <Typography
+                        variant="body2"
+                        sx={{
+                          fontWeight: 600,
                           mb: 0.5,
                           fontSize: { xs: '0.8rem', sm: '0.875rem' }
                         }}
                       >
                         Premium Subscription Active
                       </Typography>
-                      <Typography 
-                        variant="caption" 
+                      <Typography
+                        variant="caption"
                         color="text.secondary"
                         sx={{ fontSize: { xs: '0.7rem', sm: '0.75rem' } }}
                       >
                         Valid from {premiumStartDate?.format('MMM DD, YYYY')} to {premiumEndDate?.format('MMM DD, YYYY')}
                       </Typography>
                     </Alert>
-                    
+
                     <LocalizationProvider dateAdapter={AdapterDayjs}>
                       <DateCalendar
                         value={selectedDate}
@@ -1010,32 +1010,32 @@ const FirstStepUnifiedLayout: React.FC<PageLayoutProps> = ({
                     </LocalizationProvider>
 
                     {selectedDate && (
-                      <Box sx={{ 
-                        mt: { xs: 2, sm: 3 }, 
-                        p: { xs: 1.5, sm: 2 }, 
-                        bgcolor: 'grey.50', 
-                        borderRadius: 2 
+                      <Box sx={{
+                        mt: { xs: 2, sm: 3 },
+                        p: { xs: 1.5, sm: 2 },
+                        bgcolor: 'grey.50',
+                        borderRadius: 2
                       }}>
-                        <Typography 
-                          variant="body2" 
+                        <Typography
+                          variant="body2"
                           color="text.secondary"
                           sx={{ fontSize: { xs: '0.8rem', sm: '0.875rem' } }}
                         >
                           Selected: {selectedDate.format('MMMM DD, YYYY')}
                         </Typography>
-                        <Typography 
-                          variant="body2" 
+                        <Typography
+                          variant="body2"
                           color="text.secondary"
                           sx={{ fontSize: { xs: '0.8rem', sm: '0.875rem' } }}
                         >
                           Items: {selectedDateItems.length}
                         </Typography>
                         {!isDateSelectable(selectedDate) && (
-                          <Typography 
-                            variant="caption" 
-                            color="error" 
-                            sx={{ 
-                              mt: 1, 
+                          <Typography
+                            variant="caption"
+                            color="error"
+                            sx={{
+                              mt: 1,
                               display: 'block',
                               fontSize: { xs: '0.7rem', sm: '0.75rem' }
                             }}
@@ -1046,39 +1046,39 @@ const FirstStepUnifiedLayout: React.FC<PageLayoutProps> = ({
                       </Box>
                     )}
 
-                    <Box sx={{ 
-                      mt: { xs: 2, sm: 3 }, 
-                      p: { xs: 1.5, sm: 2 }, 
-                      bgcolor: 'warning.50', 
-                      borderRadius: 2, 
-                      border: `1px solid ${theme.palette.warning.light}` 
+                    <Box sx={{
+                      mt: { xs: 2, sm: 3 },
+                      p: { xs: 1.5, sm: 2 },
+                      bgcolor: 'warning.50',
+                      borderRadius: 2,
+                      border: `1px solid ${theme.palette.warning.light}`
                     }}>
-                      <Typography 
-                        variant="body2" 
-                        color="warning.dark" 
-                        sx={{ 
-                          fontWeight: 600, 
+                      <Typography
+                        variant="body2"
+                        color="warning.dark"
+                        sx={{
+                          fontWeight: 600,
                           mb: 1,
                           fontSize: { xs: '0.8rem', sm: '0.875rem' }
                         }}
                       >
                         Date Selection Rules:
                       </Typography>
-                      <Typography 
-                        variant="caption" 
-                        color="warning.dark" 
-                        sx={{ 
-                          display: 'block', 
+                      <Typography
+                        variant="caption"
+                        color="warning.dark"
+                        sx={{
+                          display: 'block',
                           mb: 0.5,
                           fontSize: { xs: '0.7rem', sm: '0.75rem' }
                         }}
                       >
                         • Cannot select dates before premium start ({premiumStartDate?.format('MMM DD, YYYY')})
                       </Typography>
-                      <Typography 
-                        variant="caption" 
-                        color="warning.dark" 
-                        sx={{ 
+                      <Typography
+                        variant="caption"
+                        color="warning.dark"
+                        sx={{
                           display: 'block',
                           fontSize: { xs: '0.7rem', sm: '0.75rem' }
                         }}
@@ -1177,15 +1177,15 @@ const FirstStepUnifiedLayout: React.FC<PageLayoutProps> = ({
           padding: 0,
           mt: { xs: '64px', md: '96px' },
         }}>
-            {/* Page Layout Content */}
-            <Box sx={{ 
-              maxWidth: '100%', 
-              mx: 0, 
-              pt: 0,
-              px: isRootRoute ? 0 : { xs: 2, md: 4 },
-              pb: isRootRoute ? 0 : { xs: 1, md: 2 },
-              width: '100%',
-            }}>
+          {/* Page Layout Content */}
+          <Box sx={{
+            maxWidth: '100%',
+            mx: 0,
+            pt: 0,
+            px: isRootRoute ? 0 : { xs: 2, md: 4 },
+            pb: isRootRoute ? 0 : { xs: 1, md: 2 },
+            width: '100%',
+          }}>
             {/* Page Header */}
             {!isRootRoute && (title || showBackButton) && (
               <Box sx={{ mb: 2 }}>
@@ -1224,7 +1224,7 @@ const FirstStepUnifiedLayout: React.FC<PageLayoutProps> = ({
 
             {/* Calendar and Content Layout */}
             {showCalendar && (
-              <Box sx={{ 
+              <Box sx={{
                 display: 'grid',
                 gridTemplateColumns: { xs: '1fr', md: '1fr 2fr' },
                 gap: 4,
@@ -1249,8 +1249,8 @@ const FirstStepUnifiedLayout: React.FC<PageLayoutProps> = ({
                         Select Date
                       </Typography>
 
-                      <Alert 
-                        severity="info" 
+                      <Alert
+                        severity="info"
                         icon={<Crown size={20} />}
                         sx={{ mb: 3, borderRadius: 2 }}
                       >
@@ -1261,7 +1261,7 @@ const FirstStepUnifiedLayout: React.FC<PageLayoutProps> = ({
                           Valid from {premiumStartDate?.format('MMM DD, YYYY')} to {premiumEndDate?.format('MMM DD, YYYY')}
                         </Typography>
                       </Alert>
-                      
+
                       <LocalizationProvider dateAdapter={AdapterDayjs}>
                         <DateCalendar
                           value={selectedDate}

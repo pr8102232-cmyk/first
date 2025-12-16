@@ -45,6 +45,7 @@ import {
   Download,
   ExternalLink,
   ClipboardList,
+  Star,
 } from 'lucide-react';
 import { useSelector } from 'react-redux';
 import { useNavigate, useLocation } from 'react-router-dom';
@@ -94,7 +95,7 @@ const AuthButtons: React.FC<{ ignoreLoading?: boolean }> = ({ ignoreLoading = fa
   };
 
   return (
-    <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, gap: { xs: 1.5, sm: 0.75 }, width: { xs: '100%', sm: 'auto' }, alignItems: 'stretch' }}>
+    <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, gap: { xs: 1.5, sm: 1 }, width: { xs: '100%', sm: 'auto' }, alignItems: 'stretch' }}>
       <Button
         onClick={handleAuth}
         variant="outlined"
@@ -172,11 +173,13 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
   const [documentLoading, setDocumentLoading] = useState(false);
   const [notificationAnchor, setNotificationAnchor] = useState<null | HTMLElement>(null);
   const [moreMenuAnchor, setMoreMenuAnchor] = useState<null | HTMLElement>(null);
+  const [unauthenticatedMoreMenuAnchor, setUnauthenticatedMoreMenuAnchor] = useState<null | HTMLElement>(null);
   const [hasCompletedInitialAuthCheck, setHasCompletedInitialAuthCheck] = useState(false);
   const isFirstRender = useRef(true);
   const open = Boolean(anchorEl);
   const notificationOpen = Boolean(notificationAnchor);
   const moreMenuOpen = Boolean(moreMenuAnchor);
+  const unauthenticatedMoreMenuOpen = Boolean(unauthenticatedMoreMenuAnchor);
 
   // Get user ID for notifications
   const userId = user?.sub || user?.user_id || user?.id;
@@ -297,6 +300,15 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
     setMoreMenuAnchor(null);
   };
 
+  // Handle Unauthenticated More menu
+  const handleUnauthenticatedMoreMenuClick = (event: React.MouseEvent<HTMLElement>) => {
+    setUnauthenticatedMoreMenuAnchor(event.currentTarget);
+  };
+
+  const handleUnauthenticatedMoreMenuClose = () => {
+    setUnauthenticatedMoreMenuAnchor(null);
+  };
+
   // Fetch document attachments
   const handleFetchDocumentAttachments = async (userId: string) => {
     try {
@@ -381,26 +393,6 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
     });
   };
 
-  const handleBookACallClick = (e?: React.MouseEvent) => {
-    if (e) {
-      e.preventDefault();
-    }
-
-    // Scroll to top
-    window.scrollTo({
-      top: 0,
-      behavior: 'smooth'
-    });
-
-    // Highlight form
-    const formCard = document.getElementById('consultation-form-card');
-    if (formCard) {
-      formCard.classList.add('highlight-form');
-      setTimeout(() => {
-        formCard.classList.remove('highlight-form');
-      }, 2000); // Duration of the animation
-    }
-  };
 
   const handleSignOut = async () => {
     
@@ -672,7 +664,7 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
           justifyContent: 'space-between',
           position: 'relative',
         }}>
-          {/* Mobile Menu Button - Only for authenticated users */}
+          {/* Mobile Menu Button - For authenticated users */}
           {isAuthenticated && (
             <IconButton
               color="inherit"
@@ -691,6 +683,25 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
             </IconButton>
           )}
 
+          {/* Mobile Menu Button - For unauthenticated users */}
+          {!isAuthenticated && (
+            <IconButton
+              color="inherit"
+              aria-label="toggle menu"
+              edge="start"
+              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+              sx={{
+                mr: 2,
+                display: { md: 'none' },
+                color: '#023345',
+                zIndex: 51,
+                position: 'relative',
+              }}
+            >
+              {mobileMenuOpen ? <X size={24} /> : <MenuIcon size={24} />}
+            </IconButton>
+          )}
+
           {/* Logo */}
           <Box
             onClick={() => navigate('/')}
@@ -702,6 +713,7 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
               mr: { xs: isAuthenticated ? 0 : 'auto', md: 0 },
               flexGrow: { xs: isAuthenticated ? 1 : 0, md: 1 },
               justifyContent: { xs: isAuthenticated ? 'center' : 'flex-start', md: 'flex-start' },
+              height: '150%',
             }}
           >
             <Box
@@ -709,7 +721,8 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
               src="https://raw.githubusercontent.com/adminfirststep/firststep_assets/main/FSTLOGOTB.png"
               alt="FirstStep Logo"
               sx={{
-                height: { xs: '4.5rem', md: '5.5rem' },
+                height: { xs: '5.5rem', md: '7rem' },
+                maxHeight: { xs: '64px', md: '96px' },
                 width: 'auto',
                 objectFit: 'contain',
                 display: 'block',
@@ -721,7 +734,7 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
           {!isLoadingAuth && !isAuthenticated && (
             <Box sx={{
               display: { xs: 'none', md: 'flex' },
-              gap: { md: '2.5rem', lg: '3.5rem' },
+              gap: { md: '2rem', lg: '2.5rem' },
               alignItems: 'center',
               position: 'absolute',
               left: '50%',
@@ -755,6 +768,30 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
               </Button>
               <Button
                 onClick={() => {
+                  const element = document.getElementById('products-solutions');
+                  if (element) {
+                    element.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                  }
+                }}
+                sx={{
+                  color: '#023345',
+                  fontWeight: 300,
+                  fontSize: { md: '0.8rem', lg: '0.85rem' },
+                  textTransform: 'none',
+                  letterSpacing: '-0.025em',
+                  px: 0,
+                  py: 0.5,
+                  fontFamily: "'Geologica', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif",
+                  '&:hover': {
+                    textDecoration: 'underline',
+                    backgroundColor: 'transparent',
+                  },
+                }}
+              >
+                Products & Services
+              </Button>
+              <Button
+                onClick={() => {
                   const element = document.getElementById('howitworks');
                   if (element) {
                     element.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -775,7 +812,7 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
                   },
                 }}
               >
-                How it Works
+                How It Works
               </Button>
               <Button
                 onClick={() => {
@@ -802,7 +839,8 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
                 Pricing
               </Button>
               <Button
-                onClick={() => navigate('/faq')}
+                onClick={handleUnauthenticatedMoreMenuClick}
+                endIcon={<MoreHorizontal size={16} />}
                 sx={{
                   color: '#023345',
                   fontWeight: 300,
@@ -818,7 +856,7 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
                   },
                 }}
               >
-                FAQ
+                More
               </Button>
             </Box>
           )}
@@ -931,7 +969,7 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
           {!isLoadingAuth && !isAuthenticated && (
             <Box sx={{ 
               display: { xs: 'flex', md: 'none' }, 
-              gap: 0.75, 
+              gap: 1, 
               alignItems: "center", 
               ml: "auto",
               flexWrap: 'nowrap'
@@ -985,36 +1023,13 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
               >
                 Sign Up
               </Button>
-              <Button
-                onClick={handleBookACallClick}
-                variant="contained"
-                size="small"
-                sx={{
-                  backgroundColor: '#2a8e9e',
-                  color: 'white',
-                  borderRadius: '0.625rem',
-                  px: 1.25,
-                  py: 0.4,
-                  fontSize: '0.7rem',
-                  fontWeight: 400,
-                  letterSpacing: '-0.025em',
-                  textTransform: 'none',
-                  whiteSpace: 'nowrap',
-                  minWidth: 'auto',
-                  '&:hover': {
-                    backgroundColor: 'rgba(42, 142, 158, 0.9)',
-                  },
-                }}
-              >
-                Book a Call
-              </Button>
             </Box>
           )}
 
           {/* Right Side Actions - Desktop */}
           <Box sx={{ 
             display: { xs: 'none', md: "flex" }, 
-            gap: { md: 1, lg: 1.5 }, 
+            gap: { md: 1.5, lg: 2 }, 
             alignItems: "center", 
             ml: "auto",
             flexWrap: 'nowrap'
@@ -1086,32 +1101,10 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
               </>
                 );
               } else {
-                // Not authenticated - show Auth buttons and Book a Call button
+                // Not authenticated - show Auth buttons
                 return (
                   <>
                     <AuthButtons />
-                    <Button
-                      onClick={handleBookACallClick}
-                      variant="contained"
-                      sx={{
-                        backgroundColor: '#2a8e9e',
-                        color: 'white',
-                        borderRadius: '0.875rem',
-                        px: { md: 1.5, lg: 2 },
-                        py: { md: 0.6, lg: 0.7 },
-                        fontSize: { md: '0.8rem', lg: '0.9rem' },
-                        fontWeight: 400,
-                        letterSpacing: '-0.025em',
-                        textTransform: 'none',
-                        border: '1px solid transparent',
-                        whiteSpace: 'nowrap',
-                        '&:hover': {
-                          backgroundColor: 'rgba(42, 142, 158, 0.9)',
-                        },
-                      }}
-                    >
-                      Book a Call
-                    </Button>
                   </>
                 );
               }
@@ -1179,6 +1172,33 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
                 </Button>
                 <Button
                   onClick={() => {
+                    const element = document.getElementById('products-solutions');
+                    if (element) {
+                      element.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    }
+                    setMobileMenuOpen(false);
+                  }}
+                  sx={{
+                    color: '#023345 !important',
+                    fontSize: { xs: '1.25rem', sm: '1.5rem' },
+                    fontWeight: 300,
+                    textTransform: 'none',
+                    letterSpacing: '-0.025em',
+                    py: { xs: 1, sm: 1.5 },
+                    px: { xs: 2, sm: 3 },
+                    width: { xs: '100%', sm: 'auto' },
+                    minWidth: { xs: '200px', sm: 'auto' },
+                    display: 'block',
+                    '&:hover': {
+                      textDecoration: 'underline',
+                      backgroundColor: 'transparent',
+                    },
+                  }}
+                >
+                  Products & Solutions
+                </Button>
+                <Button
+                  onClick={() => {
                     const element = document.getElementById('howitworks');
                     if (element) {
                       element.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -1202,7 +1222,7 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
                     },
                   }}
                 >
-                  How it Works
+                  How It Works
                 </Button>
                 <Button
                   onClick={() => {
@@ -1233,6 +1253,105 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
                 </Button>
                 <Button
                   onClick={() => {
+                    navigate('/community');
+                    setMobileMenuOpen(false);
+                  }}
+                  sx={{
+                    color: '#023345 !important',
+                    fontSize: { xs: '1.25rem', sm: '1.5rem' },
+                    fontWeight: 300,
+                    textTransform: 'none',
+                    letterSpacing: '-0.025em',
+                    py: { xs: 1, sm: 1.5 },
+                    px: { xs: 2, sm: 3 },
+                    width: { xs: '100%', sm: 'auto' },
+                    minWidth: { xs: '200px', sm: 'auto' },
+                    display: 'block',
+                    '&:hover': {
+                      textDecoration: 'underline',
+                      backgroundColor: 'transparent',
+                    },
+                  }}
+                >
+                  Community
+                </Button>
+                <Button
+                  onClick={() => {
+                    navigate('/interview-prep');
+                    setMobileMenuOpen(false);
+                  }}
+                  sx={{
+                    color: '#023345 !important',
+                    fontSize: { xs: '1.25rem', sm: '1.5rem' },
+                    fontWeight: 300,
+                    textTransform: 'none',
+                    letterSpacing: '-0.025em',
+                    py: { xs: 1, sm: 1.5 },
+                    px: { xs: 2, sm: 3 },
+                    width: { xs: '100%', sm: 'auto' },
+                    minWidth: { xs: '200px', sm: 'auto' },
+                    display: 'block',
+                    '&:hover': {
+                      textDecoration: 'underline',
+                      backgroundColor: 'transparent',
+                    },
+                  }}
+                >
+                  Interview Prep
+                </Button>
+                <Button
+                  onClick={() => {
+                    navigate('/learning-center');
+                    setMobileMenuOpen(false);
+                  }}
+                  sx={{
+                    color: '#023345 !important',
+                    fontSize: { xs: '1.25rem', sm: '1.5rem' },
+                    fontWeight: 300,
+                    textTransform: 'none',
+                    letterSpacing: '-0.025em',
+                    py: { xs: 1, sm: 1.5 },
+                    px: { xs: 2, sm: 3 },
+                    width: { xs: '100%', sm: 'auto' },
+                    minWidth: { xs: '200px', sm: 'auto' },
+                    display: 'block',
+                    '&:hover': {
+                      textDecoration: 'underline',
+                      backgroundColor: 'transparent',
+                    },
+                  }}
+                >
+                  Learning Center
+                </Button>
+                <Button
+                  onClick={() => {
+                    const element = document.getElementById('testimonials');
+                    if (element) {
+                      element.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    }
+                    setMobileMenuOpen(false);
+                  }}
+                  sx={{
+                    color: '#023345 !important',
+                    fontSize: { xs: '1.25rem', sm: '1.5rem' },
+                    fontWeight: 300,
+                    textTransform: 'none',
+                    letterSpacing: '-0.025em',
+                    py: { xs: 1, sm: 1.5 },
+                    px: { xs: 2, sm: 3 },
+                    width: { xs: '100%', sm: 'auto' },
+                    minWidth: { xs: '200px', sm: 'auto' },
+                    display: 'block',
+                    '&:hover': {
+                      textDecoration: 'underline',
+                      backgroundColor: 'transparent',
+                    },
+                  }}
+                >
+                  Testimonials
+                </Button>
+                <Button
+                  onClick={() => {
                     navigate('/faq');
                     setMobileMenuOpen(false);
                   }}
@@ -1253,37 +1372,60 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
                     },
                   }}
                 >
-                  FAQ
+                  FAQs
+                </Button>
+                <Button
+                  onClick={() => {
+                    navigate('/about');
+                    setMobileMenuOpen(false);
+                  }}
+                  sx={{
+                    color: '#023345 !important',
+                    fontSize: { xs: '1.25rem', sm: '1.5rem' },
+                    fontWeight: 300,
+                    textTransform: 'none',
+                    letterSpacing: '-0.025em',
+                    py: { xs: 1, sm: 1.5 },
+                    px: { xs: 2, sm: 3 },
+                    width: { xs: '100%', sm: 'auto' },
+                    minWidth: { xs: '200px', sm: 'auto' },
+                    display: 'block',
+                    '&:hover': {
+                      textDecoration: 'underline',
+                      backgroundColor: 'transparent',
+                    },
+                  }}
+                >
+                  About
+                </Button>
+                <Button
+                  onClick={() => {
+                    navigate('/careers');
+                    setMobileMenuOpen(false);
+                  }}
+                  sx={{
+                    color: '#023345 !important',
+                    fontSize: { xs: '1.25rem', sm: '1.5rem' },
+                    fontWeight: 300,
+                    textTransform: 'none',
+                    letterSpacing: '-0.025em',
+                    py: { xs: 1, sm: 1.5 },
+                    px: { xs: 2, sm: 3 },
+                    width: { xs: '100%', sm: 'auto' },
+                    minWidth: { xs: '200px', sm: 'auto' },
+                    display: 'block',
+                    '&:hover': {
+                      textDecoration: 'underline',
+                      backgroundColor: 'transparent',
+                    },
+                  }}
+                >
+                  Careers
                 </Button>
                 <Box sx={{ mt: { xs: 3, sm: 4 }, display: 'flex', flexDirection: 'column', gap: 2, width: '100%', px: { xs: 2, sm: 4 }, maxWidth: '400px', alignItems: 'stretch' }}>
                   <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, width: '100%' }}>
                     <AuthButtons ignoreLoading={true} />
                   </Box>
-                  <Button
-                    onClick={(e) => {
-                      handleBookACallClick(e);
-                      setMobileMenuOpen(false);
-                    }}
-                    variant="contained"
-                    sx={{
-                      backgroundColor: '#2a8e9e',
-                      color: 'white !important',
-                      borderRadius: '1rem',
-                      px: 4,
-                      py: { xs: 1.25, sm: 1.5 },
-                      fontSize: { xs: '0.875rem', sm: '1rem' },
-                      fontWeight: 400,
-                      letterSpacing: '-0.025em',
-                      textTransform: 'none',
-                      width: '100%',
-                      display: 'block',
-                      '&:hover': {
-                        backgroundColor: 'rgba(42, 142, 158, 0.9)',
-                      },
-                    }}
-                  >
-                    Book a Call
-                  </Button>
                 </Box>
               </Box>
             </Box>
@@ -1424,6 +1566,179 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
                 <FileText size={20} color={theme.palette.text.secondary} />
                 <Typography variant="body1" sx={{ fontWeight: 500, fontSize: { xs: '0.9rem', sm: '1rem' } }}>
                   Document
+                </Typography>
+              </MenuItem>
+            </Menu>
+
+            {/* Unauthenticated More Menu */}
+            <Menu
+              anchorEl={unauthenticatedMoreMenuAnchor}
+              open={unauthenticatedMoreMenuOpen}
+              onClose={handleUnauthenticatedMoreMenuClose}
+              PaperProps={{
+                elevation: 8,
+                sx: {
+                  borderRadius: 3,
+                  minWidth: { xs: 260, sm: 280 },
+                  mt: 1,
+                  border: '1px solid #e2e8f0',
+                  maxWidth: { xs: '90vw', sm: 'none' }
+                },
+              }}
+            >
+              <Box sx={{ px: { xs: 2, sm: 2 }, py: { xs: 1.25, sm: 1.5 }, borderBottom: '1px solid #e2e8f0' }}>
+                <Typography 
+                  variant="h6" 
+                  sx={{ 
+                    fontWeight: 600, 
+                    color: theme.palette.primary.main,
+                    fontSize: { xs: '1rem', sm: '1.25rem' }
+                  }}
+                >
+                  More
+                </Typography>
+              </Box>
+              
+              <MenuItem
+                onClick={() => {
+                  navigate('/community');
+                  handleUnauthenticatedMoreMenuClose();
+                }}
+                sx={{
+                  px: { xs: 2, sm: 3 },
+                  py: { xs: 1.5, sm: 2 },
+                  gap: { xs: 1.5, sm: 2 },
+                  '&:hover': {
+                    backgroundColor: 'rgba(2, 51, 69, 0.08)',
+                  },
+                }}
+              >
+                <Users size={20} color={theme.palette.text.secondary} />
+                <Typography variant="body1" sx={{ fontWeight: 500, fontSize: { xs: '0.9rem', sm: '1rem' } }}>
+                  Community
+                </Typography>
+              </MenuItem>
+
+              <MenuItem
+                onClick={() => {
+                  navigate('/interview-prep');
+                  handleUnauthenticatedMoreMenuClose();
+                }}
+                sx={{
+                  px: { xs: 2, sm: 3 },
+                  py: { xs: 1.5, sm: 2 },
+                  gap: { xs: 1.5, sm: 2 },
+                  '&:hover': {
+                    backgroundColor: 'rgba(2, 51, 69, 0.08)',
+                  },
+                }}
+              >
+                <MessageSquare size={20} color={theme.palette.text.secondary} />
+                <Typography variant="body1" sx={{ fontWeight: 500, fontSize: { xs: '0.9rem', sm: '1rem' } }}>
+                  Interview Prep
+                </Typography>
+              </MenuItem>
+
+              <MenuItem
+                onClick={() => {
+                  navigate('/learning-center');
+                  handleUnauthenticatedMoreMenuClose();
+                }}
+                sx={{
+                  px: { xs: 2, sm: 3 },
+                  py: { xs: 1.5, sm: 2 },
+                  gap: { xs: 1.5, sm: 2 },
+                  '&:hover': {
+                    backgroundColor: 'rgba(2, 51, 69, 0.08)',
+                  },
+                }}
+              >
+                <GraduationCap size={20} color={theme.palette.text.secondary} />
+                <Typography variant="body1" sx={{ fontWeight: 500, fontSize: { xs: '0.9rem', sm: '1rem' } }}>
+                  Learning Center
+                </Typography>
+              </MenuItem>
+
+              <MenuItem
+                onClick={() => {
+                  const element = document.getElementById('testimonials');
+                  if (element) {
+                    element.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                  }
+                  handleUnauthenticatedMoreMenuClose();
+                }}
+                sx={{
+                  px: { xs: 2, sm: 3 },
+                  py: { xs: 1.5, sm: 2 },
+                  gap: { xs: 1.5, sm: 2 },
+                  '&:hover': {
+                    backgroundColor: 'rgba(2, 51, 69, 0.08)',
+                  },
+                }}
+              >
+                <Star size={20} color={theme.palette.text.secondary} />
+                <Typography variant="body1" sx={{ fontWeight: 500, fontSize: { xs: '0.9rem', sm: '1rem' } }}>
+                  Testimonials
+                </Typography>
+              </MenuItem>
+
+              <MenuItem
+                onClick={() => {
+                  navigate('/faq');
+                  handleUnauthenticatedMoreMenuClose();
+                }}
+                sx={{
+                  px: { xs: 2, sm: 3 },
+                  py: { xs: 1.5, sm: 2 },
+                  gap: { xs: 1.5, sm: 2 },
+                  '&:hover': {
+                    backgroundColor: 'rgba(2, 51, 69, 0.08)',
+                  },
+                }}
+              >
+                <FileText size={20} color={theme.palette.text.secondary} />
+                <Typography variant="body1" sx={{ fontWeight: 500, fontSize: { xs: '0.9rem', sm: '1rem' } }}>
+                  FAQs
+                </Typography>
+              </MenuItem>
+
+              <MenuItem
+                onClick={() => {
+                  navigate('/about');
+                  handleUnauthenticatedMoreMenuClose();
+                }}
+                sx={{
+                  px: { xs: 2, sm: 3 },
+                  py: { xs: 1.5, sm: 2 },
+                  gap: { xs: 1.5, sm: 2 },
+                  '&:hover': {
+                    backgroundColor: 'rgba(2, 51, 69, 0.08)',
+                  },
+                }}
+              >
+                <User size={20} color={theme.palette.text.secondary} />
+                <Typography variant="body1" sx={{ fontWeight: 500, fontSize: { xs: '0.9rem', sm: '1rem' } }}>
+                  About
+                </Typography>
+              </MenuItem>
+
+              <MenuItem
+                onClick={() => {
+                  navigate('/careers');
+                  handleUnauthenticatedMoreMenuClose();
+                }}
+                sx={{
+                  px: { xs: 2, sm: 3 },
+                  py: { xs: 1.5, sm: 2 },
+                  gap: { xs: 1.5, sm: 2 },
+                  '&:hover': {
+                    backgroundColor: 'rgba(2, 51, 69, 0.08)',
+                  },
+                }}
+              >
+                <FileText size={20} color={theme.palette.text.secondary} />
+                <Typography variant="body1" sx={{ fontWeight: 500, fontSize: { xs: '0.9rem', sm: '1rem' } }}>
+                  Careers
                 </Typography>
               </MenuItem>
             </Menu>

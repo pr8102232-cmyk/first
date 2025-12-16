@@ -20,7 +20,7 @@ import {
   DialogActions,
 } from '@mui/material';
 import { styled, keyframes } from '@mui/material/styles';
-import { 
+import {
   ArrowRight,
   Activity,
   Lock,
@@ -459,12 +459,12 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
   const { userInformation } = props || {};
   const { user: mockUser, stats, recentActivity: propsRecentActivity } = userInformation || {};
   const { user: auth0User, isAuthenticated, isLoading, error } = useAuth0();
-  
+
   // Task state - fetch from backend
   const [userTasks, setUserTasks] = useState<any[]>([]);
   const [tasksLoading, setTasksLoading] = useState(false);
   const [tasksError, setTasksError] = useState<string | null>(null);
-  
+
   // Task completion state (for backward compatibility)
   const [taskCompletion, setTaskCompletion] = useState({
     intakeForm: false,
@@ -479,25 +479,25 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
   const [selectedTask, setSelectedTask] = useState<any>(null);
   const [selectedTaskFormPerma, setSelectedTaskFormPerma] = useState<string>('');
   const [isSubmittingTask, setIsSubmittingTask] = useState(false);
-  
+
   // Application Incharge loading state
   const [applicationManagerLoading, setApplicationManagerLoading] = useState(false);
   const [applicationManagerError, setApplicationManagerError] = useState<string | null>(null);
-  
+
   // AIC Modal state
   const [aicModalOpen, setAicModalOpen] = useState(false);
   const [aicData, setAicData] = useState<any>(null);
   const [aicLoading, setAicLoading] = useState(false);
-  
+
   // Banner state
   const [userBanners, setUserBanners] = useState<Banner[]>([]);
   const [bannersLoading, setBannersLoading] = useState(false);
   const [dismissedBanners, setDismissedBanners] = useState<Set<string>>(new Set());
-  
+
   // Overdue payment banner state
   const [overdueStatus, setOverdueStatus] = useState<UserOverdueStatusResponse | null>(null);
   const [isLoadingOverdueStatus, setIsLoadingOverdueStatus] = useState(false);
-  
+
   // Info dialog state
   const [infoDialogOpen, setInfoDialogOpen] = useState(false);
   const [infoDialogContent, setInfoDialogContent] = useState<{ title: string; description: string } | null>(null);
@@ -510,27 +510,27 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
   } | null>(null);
   const [statsLoading, setStatsLoading] = useState(false);
   const [statsError, setStatsError] = useState<string | null>(null);
-  
+
   // Recent activity state
   const [recentActivityList, setRecentActivityList] = useState<any[]>([]);
   const [recentActivityLoading, setRecentActivityLoading] = useState(false);
   const [recentActivityError, setRecentActivityError] = useState<string | null>(null);
   const [viewAllActivityOpen, setViewAllActivityOpen] = useState(false);
-  
+
   // Limit initial display to 3 most recent activities
   const INITIAL_ACTIVITY_LIMIT = 3;
-  
+
   // Helper function to calculate time saved based on jobs applied
   // Each job application saves 3-6 minutes (randomized for realism)
   const calculateTimeSaved = (jobsApplied: number): string => {
     if (jobsApplied === 0) return '0 hr';
-    
+
     // Calculate total minutes: jobsApplied * (3-6 minutes per job)
     // Using average of 4.5 minutes per job
     const totalMinutes = jobsApplied * 4.5;
     const hours = Math.floor(totalMinutes / 60);
     const minutes = Math.round(totalMinutes % 60);
-    
+
     if (hours === 0) {
       return `${minutes} min`;
     } else if (minutes === 0) {
@@ -539,13 +539,13 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
       return `${hours} hr ${minutes} min`;
     }
   };
-  
+
   // Helper function to open info dialog
   const handleInfoClick = (title: string, description: string) => {
     setInfoDialogContent({ title, description });
     setInfoDialogOpen(true);
   };
-  
+
   // Helper function to close info dialog
   const handleInfoClose = () => {
     setInfoDialogOpen(false);
@@ -556,15 +556,15 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
   const handleOpenAICModal = async () => {
     setAicModalOpen(true);
     setAicLoading(true);
-    
+
     try {
       // Get AIC user ID from current user's application_representative_user_id
-      const applicationRepUserId = 
-        backendUser?.application_representative_user_id || 
+      const applicationRepUserId =
+        backendUser?.application_representative_user_id ||
         reduxUserInformation?.user?.application_representative_user_id ||
         reduxUserInformation?.user?.db_user?.application_representative_user_id ||
         backendUser?.db_user?.application_representative_user_id;
-      
+
       if (applicationRepUserId) {
         const aicData = await getUserById(applicationRepUserId);
         const userData = aicData?.user || aicData?.db_user || aicData;
@@ -583,21 +583,21 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
     setAicModalOpen(false);
     setAicData(null);
   };
-  
+
   // Get backend data from Redux
   const backendUser = useSelector((state: any) => state.userInformation?.user);
   const directPremiumSubscription = useSelector((state: any) => state.userInformation?.premiumSubscription);
   const reduxUserInformation = useSelector((state: any) => state.userInformation);
   const applicationManager = useSelector((state: any) => state.userInformation?.applicationManager);
-  
+
   // Use dynamic recent activity from backend, fallback to Redux/props
-  const recentActivity = recentActivityList.length > 0 
-    ? recentActivityList 
+  const recentActivity = recentActivityList.length > 0
+    ? recentActivityList
     : (reduxUserInformation?.recentActivity || propsRecentActivity || []);
-  
+
   // Use props or Redux data
   const finalUserInformation = userInformation || reduxUserInformation || {};
-  
+
   // Get user properties (backend data priority)
   const userName = backendUser?.name || auth0User?.name || auth0User?.nickname || auth0User?.email?.split('@')[0] || mockUser?.name || 'User';
   const userEmail = backendUser?.email || auth0User?.email || mockUser?.email || 'user@example.com';
@@ -620,9 +620,9 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
     }
     return null;
   };
-  
+
   const planName = getPlanName();
-  
+
   // Calculate subscription progress based on start and end dates
   const getSubscriptionProgress = () => {
     if (!directPremiumSubscription?.startDate || !directPremiumSubscription?.endDate) {
@@ -635,23 +635,23 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
         endDate: null
       };
     }
-    
+
     const startDate = new Date(directPremiumSubscription.startDate);
     const endDate = new Date(directPremiumSubscription.endDate);
     const today = new Date();
-    
+
     // Reset time to compare dates only
     startDate.setHours(0, 0, 0, 0);
     endDate.setHours(0, 0, 0, 0);
     today.setHours(0, 0, 0, 0);
-    
+
     const totalDays = Math.ceil((endDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24));
     const daysElapsed = Math.max(0, Math.ceil((today.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24)));
     const daysRemaining = Math.max(0, totalDays - daysElapsed);
-    
+
     // Calculate percentage (capped at 100%)
     const percentage = totalDays > 0 ? Math.min(100, (daysElapsed / totalDays) * 100) : 0;
-    
+
     return {
       percentage,
       daysElapsed,
@@ -661,9 +661,9 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
       endDate: endDate
     };
   };
-  
+
   const subscriptionProgress = getSubscriptionProgress();
-  
+
   // Compute stats - use dashboardStats (from API) with fallback to stats from props
   const displayStats = dashboardStats || {
     ...stats,
@@ -673,13 +673,13 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
     timeSaved: '0 hr',
     responsesCount: 0
   };
-  
+
   // Premium Lock Component - Blur Effect with Lock Icon
   const PremiumLock = ({ children, infoTooltip }: { children: React.ReactNode; infoTooltip?: string }) => {
     if (isPremiumUser) {
       return <>{children}</>;
     }
-    
+
     return (
       <Box sx={{ position: 'relative' }}>
         {children}
@@ -698,9 +698,9 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
           }}>
             <Lock size={24} color="white" />
           </Box>
-          <Typography 
-            variant="body2" 
-            sx={{ 
+          <Typography
+            variant="body2"
+            sx={{
               fontFamily: "Rotunda Regular, sans-serif",
               color: theme.palette.primary.main,
               textAlign: 'center',
@@ -717,29 +717,29 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
   };
 
   // Check admin status (Application_Incharge, Job_Collector, or Super_Admin)
-  const isAdmin = auth0User?.user_metadata?.role === 'Application_Incharge' || 
-  auth0User?.auth0_data?.user_metadata?.role === 'Application_Incharge' ||
-  backendUser?.user_metadata?.role === 'Application_Incharge' || 
-  backendUser?.auth0_data?.user_metadata?.role === 'Application_Incharge' ||
-  auth0User?.user_metadata?.role === 'Job_Collector' || 
-  auth0User?.auth0_data?.user_metadata?.role === 'Job_Collector' ||
-  backendUser?.user_metadata?.role === 'Job_Collector' || 
-  backendUser?.auth0_data?.user_metadata?.role === 'Job_Collector' ||
-  auth0User?.user_metadata?.role === 'Super_Admin' || 
-  auth0User?.auth0_data?.user_metadata?.role === 'Super_Admin' ||
-  backendUser?.user_metadata?.role === 'Super_Admin' || 
-  backendUser?.auth0_data?.user_metadata?.role === 'Super_Admin';
+  const isAdmin = auth0User?.user_metadata?.role === 'Application_Incharge' ||
+    auth0User?.auth0_data?.user_metadata?.role === 'Application_Incharge' ||
+    backendUser?.user_metadata?.role === 'Application_Incharge' ||
+    backendUser?.auth0_data?.user_metadata?.role === 'Application_Incharge' ||
+    auth0User?.user_metadata?.role === 'Job_Collector' ||
+    auth0User?.auth0_data?.user_metadata?.role === 'Job_Collector' ||
+    backendUser?.user_metadata?.role === 'Job_Collector' ||
+    backendUser?.auth0_data?.user_metadata?.role === 'Job_Collector' ||
+    auth0User?.user_metadata?.role === 'Super_Admin' ||
+    auth0User?.auth0_data?.user_metadata?.role === 'Super_Admin' ||
+    backendUser?.user_metadata?.role === 'Super_Admin' ||
+    backendUser?.auth0_data?.user_metadata?.role === 'Super_Admin';
 
   // Fetch Application Incharge data when user has application_representative_user_id
   useEffect(() => {
     const fetchApplicationManager = async () => {
       // Get application_representative_user_id from multiple possible sources
-      const applicationRepUserId = 
-        backendUser?.application_representative_user_id || 
+      const applicationRepUserId =
+        backendUser?.application_representative_user_id ||
         reduxUserInformation?.user?.application_representative_user_id ||
         reduxUserInformation?.user?.db_user?.application_representative_user_id ||
         backendUser?.db_user?.application_representative_user_id;
-      
+
       // Check if user doesn't have an assigned Application Incharge (valid state, not an error)
       if (isAuthenticated && !applicationRepUserId) {
         // Only clear if we already have data (user's Application Incharge was removed)
@@ -750,44 +750,44 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
         setApplicationManagerLoading(false);
         return;
       }
-      
+
       // Only fetch if:
       // 1. User is authenticated
       // 2. We have application_representative_user_id
       // 3. We haven't already fetched the application manager (or it's null)
       // 4. We're not already loading
       if (
-        isAuthenticated && 
-        applicationRepUserId && 
+        isAuthenticated &&
+        applicationRepUserId &&
         applicationRepUserId.trim() !== '' &&
-        !applicationManager && 
+        !applicationManager &&
         !applicationManagerLoading
       ) {
         try {
           setApplicationManagerLoading(true);
           setApplicationManagerError(null);
-          
+
           // Fetch Application Incharge details from backend
           const applicationInchargeData = await getUserById(applicationRepUserId);
-          
+
           // Handle different response formats - could be direct object, wrapped in user property, or db_user
-          const userData = applicationInchargeData?.user || 
-                          applicationInchargeData?.db_user || 
-                          applicationInchargeData;
-          
+          const userData = applicationInchargeData?.user ||
+            applicationInchargeData?.db_user ||
+            applicationInchargeData;
+
           if (userData && (userData.user_id || userData._id || userData.email)) {
             // Format the data for Redux state
             const managerData = {
-              name: userData.name || 
-                    `${userData.given_name || ''} ${userData.family_name || ''}`.trim() || 
-                    userData.email?.split('@')[0] || 
-                    'Application Incharge',
+              name: userData.name ||
+                `${userData.given_name || ''} ${userData.family_name || ''}`.trim() ||
+                userData.email?.split('@')[0] ||
+                'Application Incharge',
               email: userData.email || 'N/A',
-              avatar: userData.picture || 
-                      userData.avatar || 
-                      `https://ui-avatars.com/api/?name=${encodeURIComponent(userData.name || userData.email?.split('@')[0] || 'AI')}&background=random`
+              avatar: userData.picture ||
+                userData.avatar ||
+                `https://ui-avatars.com/api/?name=${encodeURIComponent(userData.name || userData.email?.split('@')[0] || 'AI')}&background=random`
             };
-            
+
             // Update Redux state with fetched data
             dispatch(setApplicationManager(managerData as any));
             setApplicationManagerError(null);
@@ -805,9 +805,9 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
 
     fetchApplicationManager();
   }, [
-    isAuthenticated, 
-    backendUser?.application_representative_user_id, 
-    applicationManager, 
+    isAuthenticated,
+    backendUser?.application_representative_user_id,
+    applicationManager,
     applicationManagerLoading,
     dispatch,
     reduxUserInformation?.user?.application_representative_user_id
@@ -817,14 +817,14 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
   useEffect(() => {
     const fetchBanners = async () => {
       // Try to get user_id from multiple possible sources
-      const userId = backendUser?.user_id || 
-                     backendUser?.id || 
-                     backendUser?.sub || 
-                     auth0User?.sub ||
-                     reduxUserInformation?.user?.user_id ||
-                     reduxUserInformation?.user?.id ||
-                     reduxUserInformation?.user?.sub;
-      
+      const userId = backendUser?.user_id ||
+        backendUser?.id ||
+        backendUser?.sub ||
+        auth0User?.sub ||
+        reduxUserInformation?.user?.user_id ||
+        reduxUserInformation?.user?.id ||
+        reduxUserInformation?.user?.sub;
+
       if (isAuthenticated && userId) {
         try {
           setBannersLoading(true);
@@ -836,7 +836,7 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
         }
       }
     };
-    
+
     fetchBanners();
   }, [isAuthenticated, backendUser?.user_id, backendUser?.id, backendUser?.sub, auth0User?.sub, reduxUserInformation?.user?.user_id]);
 
@@ -872,7 +872,7 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
     } else {
       document.body.style.overflow = '';
     }
-    
+
     return () => {
       document.body.style.overflow = '';
     };
@@ -881,33 +881,33 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
   // Fetch dashboard stats from backend
   useEffect(() => {
     const fetchDashboardStats = async () => {
-      const userId = backendUser?.user_id || 
-                     backendUser?.id || 
-                     backendUser?.sub || 
-                     auth0User?.sub ||
-                     reduxUserInformation?.user?.user_id ||
-                     reduxUserInformation?.user?.sub ||
-                     reduxUserInformation?.user?.id;
+      const userId = backendUser?.user_id ||
+        backendUser?.id ||
+        backendUser?.sub ||
+        auth0User?.sub ||
+        reduxUserInformation?.user?.user_id ||
+        reduxUserInformation?.user?.sub ||
+        reduxUserInformation?.user?.id;
 
       if (isAuthenticated && userId) {
         try {
           setStatsLoading(true);
           setStatsError(null);
-          
+
           const result = await FirstStepUserDashboardService.getDashboardStats(userId);
-          
+
           if (result.success && result.stats) {
             const { jobsApplied, responsesCount } = result.stats;
             const timeSaved = calculateTimeSaved(jobsApplied || 0);
-            
+
             const statsData = {
               jobsApplied: jobsApplied || 0,
               timeSaved,
               responsesCount: responsesCount || 0
             };
-            
+
             setDashboardStats(statsData);
-            
+
             // Update Redux store with fetched stats
             const fullStatsData = {
               ...statsData,
@@ -944,28 +944,28 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
         });
       }
     };
-    
+
     fetchDashboardStats();
   }, [isAuthenticated, backendUser?.user_id, backendUser?.id, backendUser?.sub, auth0User?.sub, reduxUserInformation?.user?.user_id, isPremiumUser, dispatch]);
 
   // Fetch recent activity from backend
   useEffect(() => {
     const fetchRecentActivity = async () => {
-      const userId = backendUser?.user_id || 
-                     backendUser?.id || 
-                     backendUser?.sub || 
-                     auth0User?.sub ||
-                     reduxUserInformation?.user?.user_id ||
-                     reduxUserInformation?.user?.sub ||
-                     reduxUserInformation?.user?.id;
+      const userId = backendUser?.user_id ||
+        backendUser?.id ||
+        backendUser?.sub ||
+        auth0User?.sub ||
+        reduxUserInformation?.user?.user_id ||
+        reduxUserInformation?.user?.sub ||
+        reduxUserInformation?.user?.id;
 
       if (isAuthenticated && userId) {
         try {
           setRecentActivityLoading(true);
           setRecentActivityError(null);
-          
+
           const activities = await getRecentActivity(userId, 10);
-          
+
           setRecentActivityList(activities);
         } catch (error: any) {
           setRecentActivityError(error.message || 'Failed to load recent activity');
@@ -977,9 +977,9 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
         setRecentActivityList([]);
       }
     };
-    
+
     fetchRecentActivity();
-    
+
     // Refetch every minute to keep activity fresh
     const interval = setInterval(fetchRecentActivity, 60000);
     return () => clearInterval(interval);
@@ -988,19 +988,19 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
   // Fetch user tasks from backend
   useEffect(() => {
     const fetchTasks = async () => {
-      const userId = backendUser?.user_id || 
-                     backendUser?.id || 
-                     backendUser?.sub || 
-                     auth0User?.sub ||
-                     reduxUserInformation?.user?.user_id ||
-                     reduxUserInformation?.user?.id ||
-                     reduxUserInformation?.user?.sub;
-      
+      const userId = backendUser?.user_id ||
+        backendUser?.id ||
+        backendUser?.sub ||
+        auth0User?.sub ||
+        reduxUserInformation?.user?.user_id ||
+        reduxUserInformation?.user?.id ||
+        reduxUserInformation?.user?.sub;
+
       if (isAuthenticated && userId && !isAdmin) {
         try {
           setTasksLoading(true);
           setTasksError(null);
-          
+
           const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
           const response = await fetch(`${API_BASE_URL}/firstStep/task/user`, {
             method: 'POST',
@@ -1016,7 +1016,7 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
           }
 
           const result = await response.json();
-          
+
           if (result.success && result.data) {
             setUserTasks(result.data || []);
             // Update taskCompletion state based on fetched tasks for backward compatibility
@@ -1037,7 +1037,7 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
         }
       }
     };
-    
+
     fetchTasks();
   }, [isAuthenticated, backendUser?.user_id, backendUser?.id, backendUser?.sub, auth0User?.sub, reduxUserInformation?.user?.user_id, isAdmin]);
 
@@ -1051,16 +1051,16 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
         formName: task.task_title || 'Task'
       };
     }
-    
+
     try {
-      const userId = backendUser?.user_id || 
-                     backendUser?.id || 
-                     backendUser?.sub || 
-                     auth0User?.sub ||
-                     reduxUserInformation?.user?.user_id ||
-                     reduxUserInformation?.user?.id ||
-                     reduxUserInformation?.user?.sub;
-      
+      const userId = backendUser?.user_id ||
+        backendUser?.id ||
+        backendUser?.sub ||
+        auth0User?.sub ||
+        reduxUserInformation?.user?.user_id ||
+        reduxUserInformation?.user?.id ||
+        reduxUserInformation?.user?.sub;
+
       if (!userId) {
         return null;
       }
@@ -1071,7 +1071,7 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ 
+        body: JSON.stringify({
           task_type: task.task_type,
           user_id: userId
         }),
@@ -1083,7 +1083,7 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
       }
 
       const result = await response.json();
-      
+
       if (result.success && result.data) {
         return {
           url: result.data.url,
@@ -1091,7 +1091,7 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
           formName: result.data.formName || task.task_title || 'Task'
         };
       }
-      
+
       return null;
     } catch (error: any) {
       return null;
@@ -1102,7 +1102,7 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
   const handleTaskButtonClick = async (task: any) => {
     try {
       const formData = await getTaskUrl(task);
-      
+
       if (formData && formData.url) {
         setSelectedTaskUrl(formData.url);
         setSelectedTaskTitle(formData.formName);
@@ -1131,9 +1131,9 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ 
+        body: JSON.stringify({
           task_id: selectedTask._id,
-          task_status: 'COMPLETED' 
+          task_status: 'COMPLETED'
         }),
       });
 
@@ -1166,16 +1166,16 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
       setSelectedTaskUrl('');
       setSelectedTaskTitle('');
       setSelectedTaskFormPerma('');
-      
+
       // Refresh tasks list to get updated status
-      const userId = backendUser?.user_id || 
-                     backendUser?.id || 
-                     backendUser?.sub || 
-                     auth0User?.sub ||
-                     reduxUserInformation?.user?.user_id ||
-                     reduxUserInformation?.user?.id ||
-                     reduxUserInformation?.user?.sub;
-      
+      const userId = backendUser?.user_id ||
+        backendUser?.id ||
+        backendUser?.sub ||
+        auth0User?.sub ||
+        reduxUserInformation?.user?.user_id ||
+        reduxUserInformation?.user?.id ||
+        reduxUserInformation?.user?.sub;
+
       if (userId) {
         try {
           const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
@@ -1207,7 +1207,7 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
   useEffect(() => {
     if (isAuthenticated && finalUserInformation?.userRole) {
       const currentPath = window.location.pathname;
-      
+
       // Handle root route redirects
       if (currentPath === '/') {
         if (finalUserInformation?.isAdmin) {
@@ -1222,7 +1222,7 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
           navigate('/dashboard', { replace: true });
         }
       }
-      
+
       // Handle wrong route redirects for admin users
       if (finalUserInformation?.isAdmin) {
         if (finalUserInformation?.userRole === 'Application_Incharge' && (currentPath.includes('/job-collector/') || currentPath.includes('/super-admin/'))) {
@@ -1240,12 +1240,12 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
   const isWaitingForRole = isAuthenticated && finalUserInformation.userRole === null;
 
   // Check if should show redirect loader
-  const shouldShowRedirectLoader = isAuthenticated && window.location.pathname === '/' && 
+  const shouldShowRedirectLoader = isAuthenticated && window.location.pathname === '/' &&
     ((finalUserInformation?.isAdmin) || (!finalUserInformation?.isAdmin && finalUserInformation?.userRole !== null));
 
   // Show loading state
   const shouldShowLoading = isLoading || (isAuthenticated && finalUserInformation.userRole === null);
-  
+
   // Show welcome page when not authenticated
   const shouldShowWelcome = isAuthenticated === false;
 
@@ -1330,7 +1330,7 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
         iframe.setAttribute("aria-label", selectedTaskTitle || 'Premium Intake Form');
         iframe.setAttribute("allow", "geolocation;");
         iframe.setAttribute("frameborder", "0");
-        
+
         // Container styles are handled by Box CSS ('& > div')
 
         container.appendChild(iframe);
@@ -1352,22 +1352,22 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
         const evntData = event.data;
         if (evntData && typeof evntData === 'string') {
           const zf_ifrm_data = evntData.split("|");
-          
+
           // Check for form completion message (Zoho Forms sends completion messages)
           // Format: "formperma|status|message" or similar completion indicators
           if (zf_ifrm_data.length >= 2) {
             const zf_perma = zf_ifrm_data[0];
             const status = zf_ifrm_data[1]?.toLowerCase();
-            
+
             // Check if this is a completion message for our form
             if (zf_perma === formPerma && selectedTask) {
               // Check for completion indicators
               const completionIndicators = ['submitted', 'completed', 'success', 'thank you', 'thankyou'];
-              const isCompleted = completionIndicators.some(indicator => 
-                status.includes(indicator) || 
+              const isCompleted = completionIndicators.some(indicator =>
+                status.includes(indicator) ||
                 evntData.toLowerCase().includes(indicator)
               );
-              
+
               if (isCompleted) {
                 // Auto-complete the task
                 handleTaskComplete();
@@ -1375,13 +1375,13 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
               }
             }
           }
-          
+
           // Handle height adjustment messages - make iframe match form content size
           if (zf_ifrm_data.length == 2 || zf_ifrm_data.length == 3) {
             const zf_perma = zf_ifrm_data[0];
             const formHeight = parseInt(zf_ifrm_data[1], 10);
             const zf_ifrm_ht_nw = (formHeight + 15) + "px"; // Add small buffer
-            
+
             const container = document.getElementById(containerId);
             const iframeElement = container?.getElementsByTagName("iframe")[0] as HTMLIFrameElement;
 
@@ -1415,7 +1415,7 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
             }
           }
         }
-        
+
         // Also check for JSON completion messages
         if (evntData && typeof evntData === 'object') {
           const data = evntData as any;
@@ -1442,7 +1442,7 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
       }
     };
   }, [showTaskIframe, selectedTaskFormPerma, selectedTaskUrl, selectedTaskTitle, selectedTask]);
-  
+
   // Show redirect loader for authenticated users
   if (shouldShowRedirectLoader) {
     return (
@@ -1456,18 +1456,18 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
         gap: 3,
         p: 4,
       }}>
-        <CircularProgress 
-          size={60} 
+        <CircularProgress
+          size={60}
           thickness={4}
-          sx={{ 
+          sx={{
             color: theme.palette.primary.main,
             mb: 1
-          }} 
+          }}
         />
-        <Typography 
-          variant="h4" 
+        <Typography
+          variant="h4"
           color="text.secondary"
-          sx={{ 
+          sx={{
             textAlign: 'center',
             fontWeight: 600,
             maxWidth: '500px',
@@ -1476,10 +1476,10 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
         >
           Redirecting...
         </Typography>
-        <Typography 
-          variant="h6" 
+        <Typography
+          variant="h6"
           color="text.disabled"
-          sx={{ 
+          sx={{
             textAlign: 'center',
             maxWidth: '600px',
             fontWeight: 400
@@ -1505,7 +1505,7 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
 
   if (shouldShowLoading) {
     let loadingMessage = 'Loading...';
-    
+
     if (finalUserInformation.isLoggingOut) {
       loadingMessage = 'Signing out...';
     } else if (isWaitingForRole) {
@@ -1513,7 +1513,7 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
     } else if (isLoading) {
       loadingMessage = 'Signing in...';
     }
-    
+
     return (
       <Fade in={true} timeout={800}>
         <Box sx={{
@@ -1526,49 +1526,49 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
           gap: 3,
           p: 4,
         }}>
-          <CircularProgress 
-            size={60} 
+          <CircularProgress
+            size={60}
             thickness={4}
-            sx={{ 
+            sx={{
               color: theme.palette.primary.main,
-            mb: 1
-          }} 
-        />
-        <Typography 
-          variant="h4" 
-          color="text.secondary"
-          sx={{ 
-            textAlign: 'center',
-            fontWeight: 600,
-            maxWidth: '500px',
-            mb: 1
-          }}
-        >
-          {loadingMessage}
-        </Typography>
-        <Typography 
-          variant="h6" 
-          color="text.disabled"
-          sx={{ 
-            textAlign: 'center',
-            maxWidth: '600px',
-            fontWeight: 400
-          }}
-        >
-          Please wait while we process your request...
-        </Typography>
-        <Box sx={{
-          mt: 4,
-          display: 'flex',
-          alignItems: 'center',
-          gap: 1,
-          color: theme.palette.primary.main,
-          opacity: 0.7
-        }}>
-          <Typography variant="body2" sx={{ fontWeight: 500 }}>
-            FirstStep
+              mb: 1
+            }}
+          />
+          <Typography
+            variant="h4"
+            color="text.secondary"
+            sx={{
+              textAlign: 'center',
+              fontWeight: 600,
+              maxWidth: '500px',
+              mb: 1
+            }}
+          >
+            {loadingMessage}
           </Typography>
-        </Box>
+          <Typography
+            variant="h6"
+            color="text.disabled"
+            sx={{
+              textAlign: 'center',
+              maxWidth: '600px',
+              fontWeight: 400
+            }}
+          >
+            Please wait while we process your request...
+          </Typography>
+          <Box sx={{
+            mt: 4,
+            display: 'flex',
+            alignItems: 'center',
+            gap: 1,
+            color: theme.palette.primary.main,
+            opacity: 0.7
+          }}>
+            <Typography variant="body2" sx={{ fontWeight: 500 }}>
+              FirstStep
+            </Typography>
+          </Box>
         </Box>
       </Fade>
     );
@@ -1627,11 +1627,11 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
 
   const handleDismissBanner = async (bannerId: string) => {
     try {
-      const userId = backendUser?.user_id || 
-                   backendUser?.id || 
-                   backendUser?.sub || 
-                   auth0User?.sub ||
-                   reduxUserInformation?.user?.user_id;
+      const userId = backendUser?.user_id ||
+        backendUser?.id ||
+        backendUser?.sub ||
+        auth0User?.sub ||
+        reduxUserInformation?.user?.user_id;
       if (userId) {
         await FirstStepBannerService.dismissBanner(bannerId, userId);
         setDismissedBanners(prev => new Set([...prev, bannerId]));
@@ -1652,7 +1652,7 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
       {isAuthenticated && !isLoadingOverdueStatus && overdueStatus && overdueStatus.showBanner && (
         <Modal
           open={true}
-          onClose={() => {}} // Non-dismissible
+          onClose={() => { }} // Non-dismissible
           closeAfterTransition
           slots={{ backdrop: Backdrop }}
           slotProps={{
@@ -1802,7 +1802,7 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
       {isAuthenticated && !bannersLoading && visibleBanners.length > 0 && (
         <Modal
           open={true}
-          onClose={() => {}} // Prevent closing by clicking backdrop unless banner is dismissible
+          onClose={() => { }} // Prevent closing by clicking backdrop unless banner is dismissible
           closeAfterTransition
           slots={{ backdrop: Backdrop }}
           slotProps={{
@@ -1906,7 +1906,7 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
         <GradientBlob />
         <GradientBlob />
         <GradientBlob />
-        
+
         {/* Subscription Plan Ribbon - Top Right Corner */}
         {isPremiumUser && planName && (
           <Box
@@ -1923,22 +1923,22 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
             </StyledRibbon>
           </Box>
         )}
-        
-        <Box sx={{ 
-          maxWidth: '1200px', 
-          mx: 'auto', 
-          position: 'relative', 
+
+        <Box sx={{
+          maxWidth: '1200px',
+          mx: 'auto',
+          position: 'relative',
           zIndex: 2, // Above the animation blobs
         }}>
-          <Box sx={{ 
-            display: 'flex', 
+          <Box sx={{
+            display: 'flex',
             flexDirection: { xs: 'column', md: 'row' },
             gap: { xs: 2, sm: 3, md: 4 },
             alignItems: { xs: 'flex-start', md: 'center' },
             justifyContent: 'flex-start',
           }}>
             {/* Left Column - Content */}
-            <Box sx={{ 
+            <Box sx={{
               flex: { xs: 1, md: '0 0 45%' },
               width: { xs: '100%', md: '45%' },
               animation: `${fadeIn} 0.8s ease-out`,
@@ -2021,10 +2021,10 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
             </Box>
 
             {/* Right Column - Visual */}
-            <Box sx={{ 
+            <Box sx={{
               flex: { xs: 1, md: '0 0 50%' },
               width: { xs: '100%', md: '50%' },
-              animation: `${fadeIn} 1s ease-out`, 
+              animation: `${fadeIn} 1s ease-out`,
               animationDelay: '0.2s',
               ml: { md: '15%' },
               pl: { md: 1 },
@@ -2039,7 +2039,7 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
                 <BlobShape />
                 <BlobShape />
                 <BlobShape />
-                
+
                 {/* Icon in center */}
                 <Box
                   sx={{
@@ -2077,125 +2077,125 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
 
           {/* Profile Section - Moved to Top - Only show for non-premium users */}
           {!isPremiumUser && (
-          <StyledCard 
-            id="profile-section" 
-            sx={{ 
-              p: { xs: 3, sm: 4, md: 5 }, 
-              mb: { xs: 4, md: 6 }, 
-              background: isPremiumUser 
-                ? `linear-gradient(135deg, 
+            <StyledCard
+              id="profile-section"
+              sx={{
+                p: { xs: 3, sm: 4, md: 5 },
+                mb: { xs: 4, md: 6 },
+                background: isPremiumUser
+                  ? `linear-gradient(135deg, 
                     rgba(255, 255, 255, 1) 0%, 
                     rgba(248, 250, 252, 1) 50%, 
                     rgba(241, 245, 249, 1) 100%)`
-                : 'white',
-              position: 'relative',
-              overflow: 'visible',
-              border: isPremiumUser 
-                ? `2px solid ${theme.palette.primary.main}15` 
-                : '1px solid rgba(226, 232, 240, 0.8)',
-              '&::before': isPremiumUser ? {
-                content: '""',
-                position: 'absolute',
-                top: 0,
-                left: 0,
-                right: 0,
-                height: '6px',
-                background: `linear-gradient(90deg, 
+                  : 'white',
+                position: 'relative',
+                overflow: 'visible',
+                border: isPremiumUser
+                  ? `2px solid ${theme.palette.primary.main}15`
+                  : '1px solid rgba(226, 232, 240, 0.8)',
+                '&::before': isPremiumUser ? {
+                  content: '""',
+                  position: 'absolute',
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  height: '6px',
+                  background: `linear-gradient(90deg, 
                   ${theme.palette.primary.main}, 
                   ${theme.palette.secondary.main}, 
                   #10b981)`,
-                borderRadius: '6px 6px 0 0',
-              } : {},
-              '&::after': isPremiumUser ? {
-                content: '""',
-                position: 'absolute',
-                top: -20,
-                right: -20,
-                width: 100,
-                height: 100,
-                background: `radial-gradient(circle, ${theme.palette.secondary.main}15 0%, transparent 70%)`,
-                borderRadius: '50%',
-                filter: 'blur(20px)',
-                animation: `${float} 6s ease-in-out infinite`,
-                zIndex: -1,
-              } : {},
-            }}
-          >
-            {/* Decorative Corner Elements for Premium */}
-            {isPremiumUser && (
-              <>
-                <Box
-                  sx={{
-                    position: 'absolute',
-                    top: 20,
-                    left: 20,
-                    width: 40,
-                    height: 40,
-                    borderLeft: `3px solid ${theme.palette.primary.main}40`,
-                    borderTop: `3px solid ${theme.palette.primary.main}40`,
-                    borderRadius: '8px 0 0 0',
-                  }}
-                />
-                <Box
-                  sx={{
-                    position: 'absolute',
-                    bottom: 20,
-                    right: 20,
-                    width: 40,
-                    height: 40,
-                    borderRight: `3px solid ${theme.palette.secondary.main}40`,
-                    borderBottom: `3px solid ${theme.palette.secondary.main}40`,
-                    borderRadius: '0 0 8px 0',
-                  }}
-                />
-              </>
-            )}
-
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 3 }}>
-              <Box
-              >
-               
-              </Box>
-              <Typography
-                variant="h4"
-                sx={{
-                  fontFamily: "Rotunda Regular, sans-serif",
-                  color: theme.palette.primary.main,
-                  fontWeight: 700,
-                  fontSize: { xs: '1.25rem', sm: '1.75rem', md: '2.125rem' },
-                  background: isPremiumUser 
-                    ? `linear-gradient(135deg, ${theme.palette.primary.main}, ${theme.palette.secondary.main})`
-                    : 'none',
-                  WebkitBackgroundClip: isPremiumUser ? 'text' : 'none',
-                  WebkitTextFillColor: isPremiumUser ? 'transparent' : 'inherit',
-                  backgroundClip: isPremiumUser ? 'text' : 'none',
-                }}
-              >
-                Your Profile
-              </Typography>
-            </Box>
-            
-            <Box sx={{ 
-              display: 'flex', 
-              flexDirection: { xs: 'column', sm: 'row' },
-              alignItems: { xs: 'center', sm: 'flex-start' },
-              gap: { xs: 2, sm: 4 }, 
-              mb: 4 
-            }}>
-              {isPremiumUser ? (
-                <Box
-                  sx={{
-                    position: 'relative',
-                    display: 'inline-block',
-                  }}
-                >
-                  {/* Rotating Gradient Ring */}
+                  borderRadius: '6px 6px 0 0',
+                } : {},
+                '&::after': isPremiumUser ? {
+                  content: '""',
+                  position: 'absolute',
+                  top: -20,
+                  right: -20,
+                  width: 100,
+                  height: 100,
+                  background: `radial-gradient(circle, ${theme.palette.secondary.main}15 0%, transparent 70%)`,
+                  borderRadius: '50%',
+                  filter: 'blur(20px)',
+                  animation: `${float} 6s ease-in-out infinite`,
+                  zIndex: -1,
+                } : {},
+              }}
+            >
+              {/* Decorative Corner Elements for Premium */}
+              {isPremiumUser && (
+                <>
                   <Box
                     sx={{
                       position: 'absolute',
-                      inset: -8,
-                      borderRadius: '50%',
-                      background: `conic-gradient(
+                      top: 20,
+                      left: 20,
+                      width: 40,
+                      height: 40,
+                      borderLeft: `3px solid ${theme.palette.primary.main}40`,
+                      borderTop: `3px solid ${theme.palette.primary.main}40`,
+                      borderRadius: '8px 0 0 0',
+                    }}
+                  />
+                  <Box
+                    sx={{
+                      position: 'absolute',
+                      bottom: 20,
+                      right: 20,
+                      width: 40,
+                      height: 40,
+                      borderRight: `3px solid ${theme.palette.secondary.main}40`,
+                      borderBottom: `3px solid ${theme.palette.secondary.main}40`,
+                      borderRadius: '0 0 8px 0',
+                    }}
+                  />
+                </>
+              )}
+
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 3 }}>
+                <Box
+                >
+
+                </Box>
+                <Typography
+                  variant="h4"
+                  sx={{
+                    fontFamily: "Rotunda Regular, sans-serif",
+                    color: theme.palette.primary.main,
+                    fontWeight: 700,
+                    fontSize: { xs: '1.25rem', sm: '1.75rem', md: '2.125rem' },
+                    background: isPremiumUser
+                      ? `linear-gradient(135deg, ${theme.palette.primary.main}, ${theme.palette.secondary.main})`
+                      : 'none',
+                    WebkitBackgroundClip: isPremiumUser ? 'text' : 'none',
+                    WebkitTextFillColor: isPremiumUser ? 'transparent' : 'inherit',
+                    backgroundClip: isPremiumUser ? 'text' : 'none',
+                  }}
+                >
+                  Your Profile
+                </Typography>
+              </Box>
+
+              <Box sx={{
+                display: 'flex',
+                flexDirection: { xs: 'column', sm: 'row' },
+                alignItems: { xs: 'center', sm: 'flex-start' },
+                gap: { xs: 2, sm: 4 },
+                mb: 4
+              }}>
+                {isPremiumUser ? (
+                  <Box
+                    sx={{
+                      position: 'relative',
+                      display: 'inline-block',
+                    }}
+                  >
+                    {/* Rotating Gradient Ring */}
+                    <Box
+                      sx={{
+                        position: 'absolute',
+                        inset: -8,
+                        borderRadius: '50%',
+                        background: `conic-gradient(
                         from 0deg,
                         ${theme.palette.primary.main},
                         ${theme.palette.secondary.main},
@@ -2203,312 +2203,312 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
                         ${theme.palette.primary.light},
                         ${theme.palette.primary.main}
                       )`,
-                      animation: `${rotateRing} 6s linear infinite`,
-                      zIndex: 0,
-                      opacity: 0.8,
-                    }}
-                  />
-                  
-                  {/* Pulsing Glow */}
-                  <Box
-                    sx={{
-                      position: 'absolute',
-                      inset: -4,
-                      borderRadius: '50%',
-                      background: `radial-gradient(circle, 
+                        animation: `${rotateRing} 6s linear infinite`,
+                        zIndex: 0,
+                        opacity: 0.8,
+                      }}
+                    />
+
+                    {/* Pulsing Glow */}
+                    <Box
+                      sx={{
+                        position: 'absolute',
+                        inset: -4,
+                        borderRadius: '50%',
+                        background: `radial-gradient(circle, 
                         ${theme.palette.secondary.main}40 0%, 
                         ${theme.palette.primary.main}20 50%, 
                         transparent 70%
                       )`,
-                      animation: `${premiumGlow} 3s ease-in-out infinite`,
-                      filter: 'blur(12px)',
-                      zIndex: -1,
-                    }}
-                  />
-
-                  {/* Sparkle Effects */}
-                  <Box
-                    sx={{
-                      position: 'absolute',
-                      top: { xs: '5%', sm: '8%' },
-                      right: { xs: '5%', sm: '8%' },
-                      width: 8,
-                      height: 8,
-                      borderRadius: '50%',
-                      background: '#10b981',
-                      animation: `${sparkle} 2s ease-in-out infinite`,
-                      boxShadow: '0 0 10px #10b981',
-                      zIndex: 3,
-                    }}
-                  />
-                  <Box
-                    sx={{
-                      position: 'absolute',
-                      bottom: { xs: '15%', sm: '18%' },
-                      left: { xs: '8%', sm: '10%' },
-                      width: 6,
-                      height: 6,
-                      borderRadius: '50%',
-                      background: theme.palette.secondary.main,
-                      animation: `${sparkle} 2s ease-in-out 0.5s infinite`,
-                      boxShadow: `0 0 8px ${theme.palette.secondary.main}`,
-                      zIndex: 3,
-                    }}
-                  />
-                  <Box
-                    sx={{
-                      position: 'absolute',
-                      top: { xs: '50%', sm: '45%' },
-                      left: { xs: '-2%', sm: '0%' },
-                      width: 5,
-                      height: 5,
-                      borderRadius: '50%',
-                      background: theme.palette.primary.light,
-                      animation: `${sparkle} 2s ease-in-out 1s infinite`,
-                      boxShadow: `0 0 6px ${theme.palette.primary.light}`,
-                      zIndex: 3,
-                    }}
-                  />
-                  
-                  {/* Main Avatar Container */}
-                  <Box
-                    sx={{
-                      position: 'relative',
-                      p: 0.5,
-                      borderRadius: '50%',
-                      background: `linear-gradient(135deg, 
-                        ${theme.palette.primary.main} 0%, 
-                        ${theme.palette.secondary.main} 50%, 
-                        #10b981 100%)`,
-                      zIndex: 1,
-                    }}
-                  >
-                    <Avatar
-                      sx={{
-                        width: { xs: 80, sm: 100 },
-                        height: { xs: 80, sm: 100 },
-                        border: '4px solid white',
-                        boxShadow: '0 4px 20px rgba(0, 0, 0, 0.15)',
-                        position: 'relative',
-                        zIndex: 2,
+                        animation: `${premiumGlow} 3s ease-in-out infinite`,
+                        filter: 'blur(12px)',
+                        zIndex: -1,
                       }}
-                      src={userPicture}
-                      alt={userName}
                     />
-                  </Box>
 
-                  {/* Premium Badge */}
-                  <Box
-                    sx={{
-                      position: 'absolute',
-                      bottom: { xs: -2, sm: 0 },
-                      right: { xs: -2, sm: 0 },
-                      width: { xs: 28, sm: 32 },
-                      height: { xs: 28, sm: 32 },
-                      borderRadius: '50%',
-                      background: `linear-gradient(135deg, #10b981 0%, ${theme.palette.secondary.main} 100%)`,
-                      border: '3px solid white',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      boxShadow: '0 2px 8px rgba(0, 0, 0, 0.2)',
-                      zIndex: 3,
-                      '&::before': {
-                        content: '"✓"',
-                        color: 'white',
-                        fontSize: { xs: '14px', sm: '16px' },
-                        fontWeight: 700,
-                      }
-                    }}
-                  />
-                </Box>
-              ) : (
-                <Avatar
-                  sx={{
-                    width: { xs: 80, sm: 100 },
-                    height: { xs: 80, sm: 100 },
-                    border: `4px solid ${theme.palette.secondary.main}`,
-                  }}
-                  src={userPicture}
-                  alt={userName}
-                />
-              )}
-              <Box sx={{ flexGrow: 1, textAlign: { xs: 'center', sm: 'left' }, width: '100%' }}>
-                <Box sx={{ 
-                  display: 'inline-block',
-                  position: 'relative',
-                  mb: 1,
-                }}>
-                  <Typography
-                    variant="h4"
-                    sx={{
-                      fontFamily: "Rotunda Regular, sans-serif",
-                      color: theme.palette.text.primary,
-                      fontWeight: 700,
-                      fontSize: { xs: '1.5rem', sm: '2rem', md: '2.25rem' },
-                      position: 'relative',
-                      zIndex: 1,
-                    }}
-                  >
-                    {userName}
-                  </Typography>
-                  {isPremiumUser && (
+                    {/* Sparkle Effects */}
                     <Box
                       sx={{
                         position: 'absolute',
-                        bottom: -4,
-                        left: 0,
-                        width: '100%',
-                        height: '3px',
-                        background: `linear-gradient(90deg, 
+                        top: { xs: '5%', sm: '8%' },
+                        right: { xs: '5%', sm: '8%' },
+                        width: 8,
+                        height: 8,
+                        borderRadius: '50%',
+                        background: '#10b981',
+                        animation: `${sparkle} 2s ease-in-out infinite`,
+                        boxShadow: '0 0 10px #10b981',
+                        zIndex: 3,
+                      }}
+                    />
+                    <Box
+                      sx={{
+                        position: 'absolute',
+                        bottom: { xs: '15%', sm: '18%' },
+                        left: { xs: '8%', sm: '10%' },
+                        width: 6,
+                        height: 6,
+                        borderRadius: '50%',
+                        background: theme.palette.secondary.main,
+                        animation: `${sparkle} 2s ease-in-out 0.5s infinite`,
+                        boxShadow: `0 0 8px ${theme.palette.secondary.main}`,
+                        zIndex: 3,
+                      }}
+                    />
+                    <Box
+                      sx={{
+                        position: 'absolute',
+                        top: { xs: '50%', sm: '45%' },
+                        left: { xs: '-2%', sm: '0%' },
+                        width: 5,
+                        height: 5,
+                        borderRadius: '50%',
+                        background: theme.palette.primary.light,
+                        animation: `${sparkle} 2s ease-in-out 1s infinite`,
+                        boxShadow: `0 0 6px ${theme.palette.primary.light}`,
+                        zIndex: 3,
+                      }}
+                    />
+
+                    {/* Main Avatar Container */}
+                    <Box
+                      sx={{
+                        position: 'relative',
+                        p: 0.5,
+                        borderRadius: '50%',
+                        background: `linear-gradient(135deg, 
+                        ${theme.palette.primary.main} 0%, 
+                        ${theme.palette.secondary.main} 50%, 
+                        #10b981 100%)`,
+                        zIndex: 1,
+                      }}
+                    >
+                      <Avatar
+                        sx={{
+                          width: { xs: 80, sm: 100 },
+                          height: { xs: 80, sm: 100 },
+                          border: '4px solid white',
+                          boxShadow: '0 4px 20px rgba(0, 0, 0, 0.15)',
+                          position: 'relative',
+                          zIndex: 2,
+                        }}
+                        src={userPicture}
+                        alt={userName}
+                      />
+                    </Box>
+
+                    {/* Premium Badge */}
+                    <Box
+                      sx={{
+                        position: 'absolute',
+                        bottom: { xs: -2, sm: 0 },
+                        right: { xs: -2, sm: 0 },
+                        width: { xs: 28, sm: 32 },
+                        height: { xs: 28, sm: 32 },
+                        borderRadius: '50%',
+                        background: `linear-gradient(135deg, #10b981 0%, ${theme.palette.secondary.main} 100%)`,
+                        border: '3px solid white',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        boxShadow: '0 2px 8px rgba(0, 0, 0, 0.2)',
+                        zIndex: 3,
+                        '&::before': {
+                          content: '"✓"',
+                          color: 'white',
+                          fontSize: { xs: '14px', sm: '16px' },
+                          fontWeight: 700,
+                        }
+                      }}
+                    />
+                  </Box>
+                ) : (
+                  <Avatar
+                    sx={{
+                      width: { xs: 80, sm: 100 },
+                      height: { xs: 80, sm: 100 },
+                      border: `4px solid ${theme.palette.secondary.main}`,
+                    }}
+                    src={userPicture}
+                    alt={userName}
+                  />
+                )}
+                <Box sx={{ flexGrow: 1, textAlign: { xs: 'center', sm: 'left' }, width: '100%' }}>
+                  <Box sx={{
+                    display: 'inline-block',
+                    position: 'relative',
+                    mb: 1,
+                  }}>
+                    <Typography
+                      variant="h4"
+                      sx={{
+                        fontFamily: "Rotunda Regular, sans-serif",
+                        color: theme.palette.text.primary,
+                        fontWeight: 700,
+                        fontSize: { xs: '1.5rem', sm: '2rem', md: '2.25rem' },
+                        position: 'relative',
+                        zIndex: 1,
+                      }}
+                    >
+                      {userName}
+                    </Typography>
+                    {isPremiumUser && (
+                      <Box
+                        sx={{
+                          position: 'absolute',
+                          bottom: -4,
+                          left: 0,
+                          width: '100%',
+                          height: '3px',
+                          background: `linear-gradient(90deg, 
                           ${theme.palette.primary.main}, 
                           ${theme.palette.secondary.main}, 
                           #10b981)`,
-                        borderRadius: '2px',
-                        animation: `${fadeIn} 1s ease-out`,
-                      }}
-                    />
-                  )}
-                </Box>
-                
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2.5, justifyContent: { xs: 'center', sm: 'flex-start' } }}>
-                  <Typography 
-                    variant="h6" 
-                    color="text.secondary" 
-                    sx={{ 
-                      fontSize: { xs: '0.9rem', sm: '1rem', md: '1.1rem' },
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: 1,
-                    }}
-                  >
-                    ✉️ {userEmail}
-                  </Typography>
-                </Box>
+                          borderRadius: '2px',
+                          animation: `${fadeIn} 1s ease-out`,
+                        }}
+                      />
+                    )}
+                  </Box>
 
-                <Box sx={{ 
-                  display: 'flex', 
-                  gap: 2, 
-                  alignItems: 'center', 
-                  flexWrap: 'wrap',
-                  justifyContent: { xs: 'center', sm: 'flex-start' },
-                  mb: isPremiumUser ? 3 : 0,
-                }}>
-                  <Chip 
-                    label={
-                      directPremiumSubscription?.type === 'Normal Plan' 
-                        ? 'Standard User' 
-                        : directPremiumSubscription?.type
-                    }
-                    icon={isPremiumUser ? <Box sx={{ 
-                      width: 8, 
-                      height: 8, 
-                      borderRadius: '50%', 
-                      background: '#10b981',
-                      ml: 1,
-                      animation: `${pulse} 2s ease-in-out infinite`,
-                    }} /> : undefined}
-                    sx={{
-                      background: isPremiumUser 
-                        ? `linear-gradient(135deg, ${theme.palette.primary.main}, ${theme.palette.secondary.main})`
-                        : theme.palette.grey[500],
-                      color: 'white',
-                      fontWeight: 600,
-                      fontSize: { xs: '0.85rem', sm: '0.9rem' },
-                      px: 2,
-                      py: isPremiumUser ? 2.5 : 2,
-                      boxShadow: isPremiumUser 
-                        ? `0 4px 12px ${theme.palette.primary.main}30`
-                        : 'none',
-                      border: isPremiumUser ? '2px solid white' : 'none',
-                      '&:hover': {
-                        transform: 'translateY(-2px)',
-                        boxShadow: isPremiumUser 
-                          ? `0 6px 16px ${theme.palette.primary.main}40`
-                          : '0 2px 8px rgba(0, 0, 0, 0.1)',
-                      }
-                    }}
-                  />
-                  
-                  <Tooltip title="Update Profile">
-                    <Button 
-                      variant="contained" 
-                      startIcon={<Activity size={18} />}
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2.5, justifyContent: { xs: 'center', sm: 'flex-start' } }}>
+                    <Typography
+                      variant="h6"
+                      color="text.secondary"
                       sx={{
-                        background: isPremiumUser 
-                          ? `linear-gradient(135deg, ${theme.palette.secondary.main}, ${theme.palette.secondary.dark})`
-                          : theme.palette.secondary.main,
-                        color: 'white',
-                        fontWeight: 600,
-                        px: 3,
-                        py: 1.2,
-                        borderRadius: '8px',
-                        textTransform: 'none',
-                        fontSize: { xs: '0.85rem', sm: '0.9rem' },
-                        boxShadow: `0 4px 12px ${theme.palette.secondary.main}30`,
-                        '&:hover': { 
-                          background: theme.palette.secondary.dark,
-                          transform: 'translateY(-2px)',
-                          boxShadow: `0 6px 16px ${theme.palette.secondary.main}40`,
-                        }
+                        fontSize: { xs: '0.9rem', sm: '1rem', md: '1.1rem' },
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 1,
                       }}
                     >
-                      Update Profile
-                    </Button>
-                  </Tooltip>
-                </Box>
+                      ✉️ {userEmail}
+                    </Typography>
+                  </Box>
 
-                {/* Premium Stats Banner */}
-                {isPremiumUser && subscriptionProgress.endDate && (
-                  <Box
-                    sx={{
-                      mt:5,
-                      p: 2,
-                      borderRadius: '12px',
-                      background: `linear-gradient(135deg, 
+                  <Box sx={{
+                    display: 'flex',
+                    gap: 2,
+                    alignItems: 'center',
+                    flexWrap: 'wrap',
+                    justifyContent: { xs: 'center', sm: 'flex-start' },
+                    mb: isPremiumUser ? 3 : 0,
+                  }}>
+                    <Chip
+                      label={
+                        directPremiumSubscription?.type === 'Normal Plan'
+                          ? 'Standard User'
+                          : directPremiumSubscription?.type
+                      }
+                      icon={isPremiumUser ? <Box sx={{
+                        width: 8,
+                        height: 8,
+                        borderRadius: '50%',
+                        background: '#10b981',
+                        ml: 1,
+                        animation: `${pulse} 2s ease-in-out infinite`,
+                      }} /> : undefined}
+                      sx={{
+                        background: isPremiumUser
+                          ? `linear-gradient(135deg, ${theme.palette.primary.main}, ${theme.palette.secondary.main})`
+                          : theme.palette.grey[500],
+                        color: 'white',
+                        fontWeight: 600,
+                        fontSize: { xs: '0.85rem', sm: '0.9rem' },
+                        px: 2,
+                        py: isPremiumUser ? 2.5 : 2,
+                        boxShadow: isPremiumUser
+                          ? `0 4px 12px ${theme.palette.primary.main}30`
+                          : 'none',
+                        border: isPremiumUser ? '2px solid white' : 'none',
+                        '&:hover': {
+                          transform: 'translateY(-2px)',
+                          boxShadow: isPremiumUser
+                            ? `0 6px 16px ${theme.palette.primary.main}40`
+                            : '0 2px 8px rgba(0, 0, 0, 0.1)',
+                        }
+                      }}
+                    />
+
+                    <Tooltip title="Update Profile">
+                      <Button
+                        variant="contained"
+                        startIcon={<Activity size={18} />}
+                        sx={{
+                          background: isPremiumUser
+                            ? `linear-gradient(135deg, ${theme.palette.secondary.main}, ${theme.palette.secondary.dark})`
+                            : theme.palette.secondary.main,
+                          color: 'white',
+                          fontWeight: 600,
+                          px: 3,
+                          py: 1.2,
+                          borderRadius: '8px',
+                          textTransform: 'none',
+                          fontSize: { xs: '0.85rem', sm: '0.9rem' },
+                          boxShadow: `0 4px 12px ${theme.palette.secondary.main}30`,
+                          '&:hover': {
+                            background: theme.palette.secondary.dark,
+                            transform: 'translateY(-2px)',
+                            boxShadow: `0 6px 16px ${theme.palette.secondary.main}40`,
+                          }
+                        }}
+                      >
+                        Update Profile
+                      </Button>
+                    </Tooltip>
+                  </Box>
+
+                  {/* Premium Stats Banner */}
+                  {isPremiumUser && subscriptionProgress.endDate && (
+                    <Box
+                      sx={{
+                        mt: 5,
+                        p: 2,
+                        borderRadius: '12px',
+                        background: `linear-gradient(135deg, 
                         ${theme.palette.primary.main}08 0%, 
                         ${theme.palette.secondary.main}08 100%)`,
-                      border: `1px solid ${theme.palette.primary.main}20`,
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: 2,
-                      flexWrap: 'wrap',
-                    }}
-                  >
-                    <Box sx={{ flex: 1, minWidth: 150 }}>
-                      <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mb: 0.5 }}>
-                        🎯 Subscription Status
-                      </Typography>
-                      <Typography variant="body2" sx={{ fontWeight: 600, color: theme.palette.primary.main }}>
-                        {subscriptionProgress.daysRemaining} days remaining
-                      </Typography>
+                        border: `1px solid ${theme.palette.primary.main}20`,
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 2,
+                        flexWrap: 'wrap',
+                      }}
+                    >
+                      <Box sx={{ flex: 1, minWidth: 150 }}>
+                        <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mb: 0.5 }}>
+                          🎯 Subscription Status
+                        </Typography>
+                        <Typography variant="body2" sx={{ fontWeight: 600, color: theme.palette.primary.main }}>
+                          {subscriptionProgress.daysRemaining} days remaining
+                        </Typography>
+                      </Box>
+                      <Box sx={{ flex: 1, minWidth: 150 }}>
+                        <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mb: 0.5 }}>
+                          📅 Valid Until
+                        </Typography>
+                        <Typography variant="body2" sx={{ fontWeight: 600, color: theme.palette.secondary.main }}>
+                          {subscriptionProgress.endDate.toLocaleDateString('en-US', {
+                            month: 'short',
+                            day: 'numeric',
+                            year: 'numeric'
+                          })}
+                        </Typography>
+                      </Box>
                     </Box>
-                    <Box sx={{ flex: 1, minWidth: 150 }}>
-                      <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mb: 0.5 }}>
-                        📅 Valid Until
-                      </Typography>
-                      <Typography variant="body2" sx={{ fontWeight: 600, color: theme.palette.secondary.main }}>
-                        {subscriptionProgress.endDate.toLocaleDateString('en-US', { 
-                          month: 'short', 
-                          day: 'numeric', 
-                          year: 'numeric' 
-                        })}
-                      </Typography>
-                    </Box>
-                  </Box>
-                )}
+                  )}
+                </Box>
               </Box>
-            </Box>
-          </StyledCard>
+            </StyledCard>
           )}
 
           {/* Assigned Tasks Section - Only for normal users */}
           {isAuthenticated && !isAdmin && (
             <PremiumLock>
-              <StyledCard sx={{ 
-                p: { xs: 2, sm: 3, md: 4 }, 
-                mb: { xs: 3, sm: 4, md: 6 }, 
-                background: 'white' 
+              <StyledCard sx={{
+                p: { xs: 2, sm: 3, md: 4 },
+                mb: { xs: 3, sm: 4, md: 6 },
+                background: 'white'
               }}>
                 <Typography
                   variant="h4"
@@ -2523,13 +2523,13 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
                   Assigned Tasks
                 </Typography>
                 {tasksLoading ? (
-                  <Box sx={{ 
-                    display: 'flex', 
-                    justifyContent: 'center', 
-                    alignItems: 'center', 
-                    py: { xs: 3, md: 4 } 
+                  <Box sx={{
+                    display: 'flex',
+                    justifyContent: 'center',
+                    alignItems: 'center',
+                    py: { xs: 3, md: 4 }
                   }}>
-                    <CircularProgress 
+                    <CircularProgress
                       size={48}
                       sx={{
                         width: { xs: 32, sm: 40, md: 48 },
@@ -2538,26 +2538,26 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
                     />
                   </Box>
                 ) : tasksError ? (
-                  <Box sx={{ 
-                    p: { xs: 2, sm: 2.5, md: 3 }, 
-                    textAlign: 'center' 
+                  <Box sx={{
+                    p: { xs: 2, sm: 2.5, md: 3 },
+                    textAlign: 'center'
                   }}>
-                    <Box sx={{ 
-                      display: 'flex', 
-                      justifyContent: 'center', 
-                      mb: 1 
+                    <Box sx={{
+                      display: 'flex',
+                      justifyContent: 'center',
+                      mb: 1
                     }}>
-                      <AlertTriangle 
-                        size={24} 
+                      <AlertTriangle
+                        size={24}
                         color={theme.palette.error.main}
-                        style={{ 
+                        style={{
                           width: 'clamp(20px, 5vw, 24px)',
                           height: 'clamp(20px, 5vw, 24px)'
                         }}
                       />
                     </Box>
-                    <Typography 
-                      variant="body2" 
+                    <Typography
+                      variant="body2"
                       color="error"
                       sx={{
                         fontSize: { xs: '0.8rem', sm: '0.875rem', md: '0.9rem' }
@@ -2569,15 +2569,15 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
                 ) : (() => {
                   // Filter out completed tasks - they should disappear from dashboard
                   const activeTasks = userTasks.filter((task: any) => task.task_status !== 'COMPLETED');
-                  
+
                   if (activeTasks.length === 0) {
                     return (
-                      <Box sx={{ 
-                        p: { xs: 2, sm: 2.5, md: 3 }, 
-                        textAlign: 'center' 
+                      <Box sx={{
+                        p: { xs: 2, sm: 2.5, md: 3 },
+                        textAlign: 'center'
                       }}>
-                        <Typography 
-                          variant="body1" 
+                        <Typography
+                          variant="body1"
                           color="text.secondary"
                           sx={{
                             fontSize: { xs: '0.875rem', sm: '0.95rem', md: '1rem' }
@@ -2588,7 +2588,7 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
                       </Box>
                     );
                   }
-                  
+
                   // Helper function to get task type display info
                   const getTaskTypeInfo = (taskType: string) => {
                     const taskTypeMap: any = {
@@ -2653,7 +2653,7 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
                         }
                       }
                     };
-                    
+
                     return taskTypeMap[taskType] || {
                       name: 'Task',
                       icon: '✓',
@@ -2670,23 +2670,23 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
                   const formatDueDate = (dateStr: string) => {
                     try {
                       const date = new Date(dateStr);
-                      return date.toLocaleDateString('en-US', { 
-                        year: 'numeric', 
-                        month: 'short', 
-                        day: 'numeric' 
+                      return date.toLocaleDateString('en-US', {
+                        year: 'numeric',
+                        month: 'short',
+                        day: 'numeric'
                       });
                     } catch (e) {
                       return dateStr;
                     }
                   };
-                  
+
                   return (
-                    <Box sx={{ 
-                      display: 'grid', 
-                      gridTemplateColumns: { 
-                        xs: '1fr', 
-                        sm: 'repeat(2, 1fr)', 
-                        md: 'repeat(auto-fill, minmax(300px, 1fr))' 
+                    <Box sx={{
+                      display: 'grid',
+                      gridTemplateColumns: {
+                        xs: '1fr',
+                        sm: 'repeat(2, 1fr)',
+                        md: 'repeat(auto-fill, minmax(300px, 1fr))'
                       },
                       gap: { xs: 2, sm: 2.5, md: 3 }
                     }}>
@@ -2716,12 +2716,12 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
                               }
                             }}
                           >
-                            <Typography 
-                              variant="h6" 
-                              sx={{ 
-                                fontWeight: 600, 
-                                color: taskInfo.colors.text, 
-                                mb: { xs: 0.75, md: 1 }, 
+                            <Typography
+                              variant="h6"
+                              sx={{
+                                fontWeight: 600,
+                                color: taskInfo.colors.text,
+                                mb: { xs: 0.75, md: 1 },
                                 mt: { xs: 0.5, md: 1 },
                                 fontSize: { xs: '1rem', sm: '1.1rem', md: '1.25rem' },
                                 lineHeight: 1.3
@@ -2730,11 +2730,11 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
                               {taskInfo.icon} {task.task_title || taskInfo.name}
                             </Typography>
                             {task.task_description && (
-                              <Typography 
-                                variant="body2" 
-                                color="text.secondary" 
-                                sx={{ 
-                                  mb: { xs: 1.5, md: 2 }, 
+                              <Typography
+                                variant="body2"
+                                color="text.secondary"
+                                sx={{
+                                  mb: { xs: 1.5, md: 2 },
                                   minHeight: { xs: 'auto', md: 40 },
                                   fontSize: { xs: '0.8rem', sm: '0.875rem', md: '0.9rem' },
                                   lineHeight: 1.5,
@@ -2749,10 +2749,10 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
                               </Typography>
                             )}
                             {dueDate && (
-                              <Typography 
-                                variant="caption" 
-                                sx={{ 
-                                  display: 'block', 
+                              <Typography
+                                variant="caption"
+                                sx={{
+                                  display: 'block',
                                   mb: { xs: 1.5, md: 2 },
                                   color: isOverdue ? '#ef4444' : 'text.secondary',
                                   fontWeight: isOverdue ? 600 : 400,
@@ -2776,8 +2776,8 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
                                   fontWeight: 600,
                                   textTransform: 'none',
                                   borderRadius: { xs: 1.5, md: 2 },
-                                  '&:hover': { 
-                                    background: taskInfo.colors.button, 
+                                  '&:hover': {
+                                    background: taskInfo.colors.button,
                                     opacity: 0.9,
                                     transform: 'translateY(-1px)',
                                     boxShadow: `0 4px 12px ${taskInfo.colors.button}40`
@@ -2785,19 +2785,19 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
                                 }}
                               >
                                 {task.task_type === 'intake-form' ? 'Complete Form' :
-                                 task.task_type === 'payment-link' ? 'Make Payment' :
-                                 task.task_type === 'custom-document' ? 'View Document' :
-                                 task.task_type === 'survey' ? 'Take Survey' :
-                                 task.task_type === 'document' ? 'Review Document' :
-                                 task.task_type === 'meeting' ? 'Schedule Meeting' :
-                                 'Complete Task'}
+                                  task.task_type === 'payment-link' ? 'Make Payment' :
+                                    task.task_type === 'custom-document' ? 'View Document' :
+                                      task.task_type === 'survey' ? 'Take Survey' :
+                                        task.task_type === 'document' ? 'Review Document' :
+                                          task.task_type === 'meeting' ? 'Schedule Meeting' :
+                                            'Complete Task'}
                               </Button>
                             )}
                             {isCompleted && (
-                              <Chip 
+                              <Chip
                                 icon={<CheckCircle size={16} />}
-                                label="Task Completed" 
-                                sx={{ 
+                                label="Task Completed"
+                                sx={{
                                   backgroundColor: '#10b981',
                                   color: 'white',
                                   fontWeight: 600,
@@ -2807,14 +2807,14 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
                                   '& .MuiChip-icon': {
                                     fontSize: { xs: '14px', sm: '15px', md: '16px' }
                                   }
-                                }} 
+                                }}
                               />
                             )}
                             {isRejected && (
-                              <Chip 
+                              <Chip
                                 icon={<X size={16} />}
-                                label="Task Rejected" 
-                                sx={{ 
+                                label="Task Rejected"
+                                sx={{
                                   backgroundColor: '#ef4444',
                                   color: 'white',
                                   fontWeight: 600,
@@ -2824,7 +2824,7 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
                                   '& .MuiChip-icon': {
                                     fontSize: { xs: '14px', sm: '15px', md: '16px' }
                                   }
-                                }} 
+                                }}
                               />
                             )}
                           </Box>
@@ -2839,13 +2839,13 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
 
           {/* Stats Overview - Website Style Cards - Only show when authenticated */}
           {isAuthenticated && (
-            <Box 
+            <Box
               id="dashboard-metrics-section"
-              sx={{ 
-                display: 'grid', 
+              sx={{
+                display: 'grid',
                 gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr', md: 'repeat(3, 1fr)' },
                 gap: 4,
-                mb: 6 
+                mb: 6
               }}>
               {/* Jobs Applied - Premium Feature */}
               <Box sx={{ position: 'relative' }}>
@@ -2881,7 +2881,7 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
                     <Typography variant="h5" sx={{ fontWeight: 600, mb: 1, fontSize: { xs: '1rem', sm: '1.25rem', md: '1.5rem' } }}>
                       Total Jobs Applied
                     </Typography>
-                   
+
                   </StyledCard>
                 </PremiumLock>
               </Box>
@@ -2920,7 +2920,7 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
                     <Typography variant="h5" sx={{ fontWeight: 600, mb: 1, fontSize: { xs: '1rem', sm: '1.25rem', md: '1.5rem' } }}>
                       Time Saved
                     </Typography>
-                    
+
                   </StyledCard>
                 </PremiumLock>
               </Box>
@@ -2959,7 +2959,7 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
                     <Typography variant="h5" sx={{ fontWeight: 600, mb: 1, fontSize: { xs: '1rem', sm: '1.25rem', md: '1.5rem' } }}>
                       Responses Recieved
                     </Typography>
-               
+
                   </StyledCard>
                 </PremiumLock>
               </Box>
@@ -2968,10 +2968,10 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
 
           {/* Main Content - Two Column Layout - Only show when authenticated */}
           {isAuthenticated && (
-            <Box sx={{ 
-              display: 'grid', 
+            <Box sx={{
+              display: 'grid',
               gridTemplateColumns: { xs: '1fr', lg: '2fr 1fr' },
-              gap: { xs: 3, md: 4, lg: 6 } 
+              gap: { xs: 3, md: 4, lg: 6 }
             }}>
               {/* Left Column - Progress - Premium Feature */}
               <Box sx={{ position: 'relative' }}>
@@ -3008,341 +3008,341 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
                         Subscription Progress
                       </Typography>
                     </Box>
-                  
-                  <Box sx={{ mb: { xs: 3, md: 4 } }}>
-                    <Typography
-                      variant="h6"
-                      sx={{
-                        fontFamily: "Rotunda Regular, sans-serif",
-                        color: theme.palette.text.primary,
-                        fontWeight: 600,
-                        mb: { xs: 1.5, md: 2 },
-                        fontSize: { xs: '1rem', sm: '1.25rem', md: '1.5rem' }
-                      }}
-                    >
-                      Progress Tracking
-                    </Typography>
-                    
-                    {subscriptionProgress.startDate && subscriptionProgress.endDate ? (
-                      <>
-                        <Box sx={{ mb: { xs: 1.5, md: 2 } }}>
-                          <StyledProgressBar
-                            variant="determinate"
-                            value={subscriptionProgress.percentage}
-                          />
-                          <Typography 
-                            variant="caption" 
-                            sx={{ 
-                              mt: 1, 
-                              color: theme.palette.text.secondary,
-                              fontSize: { xs: '0.7rem', sm: '0.75rem' }
-                            }}
-                          >
-                            Progress: {subscriptionProgress.percentage.toFixed(1)}%
-                          </Typography>
-                        </Box>
 
-                        <Box sx={{
-                          display: 'flex',
-                          flexDirection: { xs: 'column', sm: 'row' },
-                          justifyContent: 'space-between',
-                          alignItems: { xs: 'flex-start', sm: 'center' },
-                          gap: { xs: 1, sm: 0 },
-                          mb: 2
-                        }}>
-                          <Typography 
-                            variant="body1" 
-                            color="text.secondary"
-                            sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}
-                          >
-                            {subscriptionProgress.daysElapsed} of {subscriptionProgress.totalDays} days completed
-                          </Typography>
-                          <Typography
-                            variant="h5"
-                            sx={{
-                              fontWeight: 700,
-                              color: theme.palette.secondary.main,
-                              fontSize: { xs: '1.5rem', sm: '1.75rem', md: '2rem' }
-                            }}
-                          >
-                            {Math.round(subscriptionProgress.percentage)}%
-                          </Typography>
-                        </Box>
+                    <Box sx={{ mb: { xs: 3, md: 4 } }}>
+                      <Typography
+                        variant="h6"
+                        sx={{
+                          fontFamily: "Rotunda Regular, sans-serif",
+                          color: theme.palette.text.primary,
+                          fontWeight: 600,
+                          mb: { xs: 1.5, md: 2 },
+                          fontSize: { xs: '1rem', sm: '1.25rem', md: '1.5rem' }
+                        }}
+                      >
+                        Progress Tracking
+                      </Typography>
 
-                        <Box sx={{
-                          display: 'flex',
-                          flexDirection: { xs: 'column', sm: 'row' },
-                          justifyContent: 'space-between',
-                          gap: { xs: 2, sm: 1, md: 2 },
-                          mt: { xs: 2, md: 3 },
-                          p: { xs: 1.5, sm: 2 },
-                          borderRadius: 2,
-                          background: '#f8fafc',
-                          border: '1px solid #e2e8f0'
-                        }}>
-                          <Box sx={{ flex: 1, width: { xs: '100%', sm: 'auto' } }}>
-                            <Typography 
-                              variant="caption" 
-                              color="text.secondary" 
-                              sx={{ 
-                                display: 'block', 
-                                mb: 0.5,
+                      {subscriptionProgress.startDate && subscriptionProgress.endDate ? (
+                        <>
+                          <Box sx={{ mb: { xs: 1.5, md: 2 } }}>
+                            <StyledProgressBar
+                              variant="determinate"
+                              value={subscriptionProgress.percentage}
+                            />
+                            <Typography
+                              variant="caption"
+                              sx={{
+                                mt: 1,
+                                color: theme.palette.text.secondary,
                                 fontSize: { xs: '0.7rem', sm: '0.75rem' }
                               }}
                             >
-                              Start Date
-                            </Typography>
-                            <Typography 
-                              variant="body2" 
-                              sx={{ 
-                                fontWeight: 600,
-                                fontSize: { xs: '0.8rem', sm: '0.875rem' }
-                              }}
-                            >
-                              {subscriptionProgress.startDate.toLocaleDateString('en-US', { 
-                                year: 'numeric', 
-                                month: 'short', 
-                                day: 'numeric' 
-                              })}
+                              Progress: {subscriptionProgress.percentage.toFixed(1)}%
                             </Typography>
                           </Box>
-                          <Box sx={{ flex: 1, width: { xs: '100%', sm: 'auto' } }}>
-                            <Typography 
-                              variant="caption" 
-                              color="text.secondary" 
-                              sx={{ 
-                                display: 'block', 
-                                mb: 0.5,
-                                fontSize: { xs: '0.7rem', sm: '0.75rem' }
-                              }}
-                            >
-                              End Date
-                            </Typography>
-                            <Typography 
-                              variant="body2" 
-                              sx={{ 
-                                fontWeight: 600,
-                                fontSize: { xs: '0.8rem', sm: '0.875rem' }
-                              }}
-                            >
-                              {subscriptionProgress.endDate.toLocaleDateString('en-US', { 
-                                year: 'numeric', 
-                                month: 'short', 
-                                day: 'numeric' 
-                              })}
-                            </Typography>
-                          </Box>
-                          <Box sx={{ flex: 1, width: { xs: '100%', sm: 'auto' } }}>
-                            <Typography 
-                              variant="caption" 
-                              color="text.secondary" 
-                              sx={{ 
-                                display: 'block', 
-                                mb: 0.5,
-                                fontSize: { xs: '0.7rem', sm: '0.75rem' }
-                              }}
-                            >
-                              Days Remaining
-                            </Typography>
-                            <Typography 
-                              variant="body2" 
-                              sx={{ 
-                                fontWeight: 600,
-                                color: subscriptionProgress.daysRemaining <= 30 ? theme.palette.error.main : theme.palette.text.primary,
-                                fontSize: { xs: '0.8rem', sm: '0.875rem' }
-                              }}
-                            >
-                              {subscriptionProgress.daysRemaining} days
-                            </Typography>
-                          </Box>
-                        </Box>
-                      </>
-                    ) : (
-                      <Box sx={{ 
-                        p: 3, 
-                        borderRadius: 2, 
-                        background: '#f8fafc', 
-                        border: '1px solid #e2e8f0',
-                        textAlign: 'center'
-                      }}>
-                        <Typography variant="body1" color="text.secondary">
-                          No subscription dates available
-                        </Typography>
-                      </Box>
-                    )}
-                  </Box>
 
-                  {/* Application Manager Card */}
-                  <Box sx={{ 
-                    mt: { xs: 3, md: 4 }, 
-                    p: { xs: 2, sm: 2.5, md: 3 }, 
-                    borderRadius: 3, 
-                    background: 'linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%)', 
-                    border: '1px solid #e2e8f0' 
-                  }}>
-                    <Typography
-                      variant="h6"
-                      sx={{
-                        fontFamily: "Rotunda Regular, sans-serif",
-                        color: theme.palette.primary.main,
-                        fontWeight: 600,
-                        mb: { xs: 1.5, md: 2 },
-                        fontSize: { xs: '1rem', sm: '1.25rem', md: '1.5rem' }
-                      }}
-                    >
-                      Application Incharge
-                    </Typography>
-                    
-                    {/* Loading State */}
-                    {applicationManagerLoading && (
-                      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', py: 3 }}>
-                        <CircularProgress size={24} sx={{ color: theme.palette.secondary.main, mr: 2 }} />
-                        <Typography variant="body2" color="text.secondary">
-                          Loading Application Incharge...
-                        </Typography>
-                      </Box>
-                    )}
-                    
-                    {/* Error State - Only show if we tried to fetch but failed */}
-                    {!applicationManagerLoading && applicationManagerError && (
-                      <Box sx={{ p: 2, textAlign: 'center' }}>
-                        <Typography variant="body2" color="error" sx={{ mb: 1 }}>
-                          {applicationManagerError}
-                        </Typography>
-                        <Typography variant="caption" color="text.secondary">
-                          Please try refreshing the page or contact support if the issue persists
-                        </Typography>
-                      </Box>
-                    )}
-                    
-                    {/* Success State - Application Manager Data */}
-                    {!applicationManagerLoading && applicationManager && (
-                      <Box sx={{ 
-                        display: 'flex', 
-                        flexDirection: { xs: 'column', sm: 'row' },
-                        alignItems: { xs: 'flex-start', sm: 'center' },
-                        gap: { xs: 1.5, sm: 2 } 
-                      }}>
-                        <Avatar
-                          sx={{
-                            width: { xs: 45, sm: 50 },
-                            height: { xs: 45, sm: 50 },
-                            border: `2px solid ${theme.palette.secondary.main}`,
-                          }}
-                          src={applicationManager.avatar}
-                          alt={applicationManager.name}
-                        />
-                        <Box sx={{ flexGrow: 1, width: { xs: '100%', sm: 'auto' } }}>
-                          <Typography
-                            variant="subtitle1"
-                            sx={{
-                              fontFamily: "Rotunda Regular, sans-serif",
-                              color: theme.palette.text.primary,
-                              fontWeight: 600,
-                              mb: 0.5,
-                              fontSize: { xs: '0.9rem', sm: '1rem' }
-                            }}
-                          >
-                            {applicationManager.name}
-                          </Typography>
-                          <Typography 
-                            variant="body2" 
-                            color="text.secondary"
-                            sx={{ fontSize: { xs: '0.8rem', sm: '0.875rem' } }}
-                          >
-                            {applicationManager.email !== 'N/A' ? (
-                              <a 
-                                href={`mailto:${applicationManager.email}`}
-                                style={{ 
-                                  color: 'inherit', 
-                                  textDecoration: 'none',
-                                  cursor: 'pointer'
-                                }}
-                                onMouseEnter={(e) => {
-                                  e.currentTarget.style.textDecoration = 'underline';
-                                  e.currentTarget.style.color = theme.palette.secondary.main;
-                                }}
-                                onMouseLeave={(e) => {
-                                  e.currentTarget.style.textDecoration = 'none';
-                                  e.currentTarget.style.color = 'inherit';
+                          <Box sx={{
+                            display: 'flex',
+                            flexDirection: { xs: 'column', sm: 'row' },
+                            justifyContent: 'space-between',
+                            alignItems: { xs: 'flex-start', sm: 'center' },
+                            gap: { xs: 1, sm: 0 },
+                            mb: 2
+                          }}>
+                            <Typography
+                              variant="body1"
+                              color="text.secondary"
+                              sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}
+                            >
+                              {subscriptionProgress.daysElapsed} of {subscriptionProgress.totalDays} days completed
+                            </Typography>
+                            <Typography
+                              variant="h5"
+                              sx={{
+                                fontWeight: 700,
+                                color: theme.palette.secondary.main,
+                                fontSize: { xs: '1.5rem', sm: '1.75rem', md: '2rem' }
+                              }}
+                            >
+                              {Math.round(subscriptionProgress.percentage)}%
+                            </Typography>
+                          </Box>
+
+                          <Box sx={{
+                            display: 'flex',
+                            flexDirection: { xs: 'column', sm: 'row' },
+                            justifyContent: 'space-between',
+                            gap: { xs: 2, sm: 1, md: 2 },
+                            mt: { xs: 2, md: 3 },
+                            p: { xs: 1.5, sm: 2 },
+                            borderRadius: 2,
+                            background: '#f8fafc',
+                            border: '1px solid #e2e8f0'
+                          }}>
+                            <Box sx={{ flex: 1, width: { xs: '100%', sm: 'auto' } }}>
+                              <Typography
+                                variant="caption"
+                                color="text.secondary"
+                                sx={{
+                                  display: 'block',
+                                  mb: 0.5,
+                                  fontSize: { xs: '0.7rem', sm: '0.75rem' }
                                 }}
                               >
-                                {applicationManager.email}
-                              </a>
-                            ) : (
-                              applicationManager.email
-                            )}
+                                Start Date
+                              </Typography>
+                              <Typography
+                                variant="body2"
+                                sx={{
+                                  fontWeight: 600,
+                                  fontSize: { xs: '0.8rem', sm: '0.875rem' }
+                                }}
+                              >
+                                {subscriptionProgress.startDate.toLocaleDateString('en-US', {
+                                  year: 'numeric',
+                                  month: 'short',
+                                  day: 'numeric'
+                                })}
+                              </Typography>
+                            </Box>
+                            <Box sx={{ flex: 1, width: { xs: '100%', sm: 'auto' } }}>
+                              <Typography
+                                variant="caption"
+                                color="text.secondary"
+                                sx={{
+                                  display: 'block',
+                                  mb: 0.5,
+                                  fontSize: { xs: '0.7rem', sm: '0.75rem' }
+                                }}
+                              >
+                                End Date
+                              </Typography>
+                              <Typography
+                                variant="body2"
+                                sx={{
+                                  fontWeight: 600,
+                                  fontSize: { xs: '0.8rem', sm: '0.875rem' }
+                                }}
+                              >
+                                {subscriptionProgress.endDate.toLocaleDateString('en-US', {
+                                  year: 'numeric',
+                                  month: 'short',
+                                  day: 'numeric'
+                                })}
+                              </Typography>
+                            </Box>
+                            <Box sx={{ flex: 1, width: { xs: '100%', sm: 'auto' } }}>
+                              <Typography
+                                variant="caption"
+                                color="text.secondary"
+                                sx={{
+                                  display: 'block',
+                                  mb: 0.5,
+                                  fontSize: { xs: '0.7rem', sm: '0.75rem' }
+                                }}
+                              >
+                                Days Remaining
+                              </Typography>
+                              <Typography
+                                variant="body2"
+                                sx={{
+                                  fontWeight: 600,
+                                  color: subscriptionProgress.daysRemaining <= 30 ? theme.palette.error.main : theme.palette.text.primary,
+                                  fontSize: { xs: '0.8rem', sm: '0.875rem' }
+                                }}
+                              >
+                                {subscriptionProgress.daysRemaining} days
+                              </Typography>
+                            </Box>
+                          </Box>
+                        </>
+                      ) : (
+                        <Box sx={{
+                          p: 3,
+                          borderRadius: 2,
+                          background: '#f8fafc',
+                          border: '1px solid #e2e8f0',
+                          textAlign: 'center'
+                        }}>
+                          <Typography variant="body1" color="text.secondary">
+                            No subscription dates available
                           </Typography>
                         </Box>
-                        <Box sx={{ 
-                          display: 'flex', 
-                          gap: 1,
-                          width: { xs: '100%', sm: 'auto' },
-                          justifyContent: { xs: 'flex-start', sm: 'flex-end' }
-                        }}>
-                          <Tooltip title={isPremiumUser ? `WhatsApp ${applicationManager.name}` : (applicationManager.email !== 'N/A' ? `Email ${applicationManager.name}` : 'No email available')}>
-                            <Button 
-                              variant="outlined" 
-                              size="small"
-                              disabled={!isPremiumUser && applicationManager.email === 'N/A'}
-                              onClick={() => {
-                                if (isPremiumUser) {
-                                  // For subscribed users, open WhatsApp link
-                                  window.open('https://wa.me/19803109859', '_blank');
-                                } else if (applicationManager.email !== 'N/A') {
-                                  // For non-subscribed users, use email
-                                  window.location.href = `mailto:${applicationManager.email}?subject=Contact from FirstStep Dashboard`;
-                                }
-                              }}
-                              sx={{
-                                borderColor: theme.palette.secondary.main,
-                                color: theme.palette.secondary.main,
-                                '&:hover': { 
-                                  borderColor: theme.palette.secondary.dark,
-                                  background: `${theme.palette.secondary.main}10`
-                                },
-                                '&:disabled': {
-                                  borderColor: theme.palette.text.disabled,
-                                  color: theme.palette.text.disabled
-                                }
-                              }}
-                            >
-                              Contact
-                            </Button>
-                          </Tooltip>
-                          <Tooltip title="View details">
-                            <Button 
-                              variant="contained" 
-                              size="small"
-                              onClick={handleOpenAICModal}
-                              sx={{
-                                background: theme.palette.secondary.main,
-                                '&:hover': { 
-                                  background: theme.palette.secondary.dark
-                                }
-                              }}
-                            >
-                              About
-                            </Button>
-                          </Tooltip>
+                      )}
+                    </Box>
+
+                    {/* Application Manager Card */}
+                    <Box sx={{
+                      mt: { xs: 3, md: 4 },
+                      p: { xs: 2, sm: 2.5, md: 3 },
+                      borderRadius: 3,
+                      background: 'linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%)',
+                      border: '1px solid #e2e8f0'
+                    }}>
+                      <Typography
+                        variant="h6"
+                        sx={{
+                          fontFamily: "Rotunda Regular, sans-serif",
+                          color: theme.palette.primary.main,
+                          fontWeight: 600,
+                          mb: { xs: 1.5, md: 2 },
+                          fontSize: { xs: '1rem', sm: '1.25rem', md: '1.5rem' }
+                        }}
+                      >
+                        Application Incharge
+                      </Typography>
+
+                      {/* Loading State */}
+                      {applicationManagerLoading && (
+                        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', py: 3 }}>
+                          <CircularProgress size={24} sx={{ color: theme.palette.secondary.main, mr: 2 }} />
+                          <Typography variant="body2" color="text.secondary">
+                            Loading Application Incharge...
+                          </Typography>
                         </Box>
-                      </Box>
-                    )}
-                    
-                    {/* No Application Incharge Assigned */}
-                    {!applicationManagerLoading && !applicationManagerError && !applicationManager && (
-                      <Box sx={{ p: 2, textAlign: 'center' }}>
-                        <Typography variant="body2" color="text.secondary">
-                          No Application Incharge assigned yet
-                        </Typography>
-                        <Typography variant="caption" color="text.disabled" sx={{ display: 'block', mt: 1 }}>
-                          Your Application Incharge will be assigned soon
-                        </Typography>
-                      </Box>
-                    )}
-                  </Box>
-                </StyledCard>
-              </PremiumLock>
+                      )}
+
+                      {/* Error State - Only show if we tried to fetch but failed */}
+                      {!applicationManagerLoading && applicationManagerError && (
+                        <Box sx={{ p: 2, textAlign: 'center' }}>
+                          <Typography variant="body2" color="error" sx={{ mb: 1 }}>
+                            {applicationManagerError}
+                          </Typography>
+                          <Typography variant="caption" color="text.secondary">
+                            Please try refreshing the page or contact support if the issue persists
+                          </Typography>
+                        </Box>
+                      )}
+
+                      {/* Success State - Application Manager Data */}
+                      {!applicationManagerLoading && applicationManager && (
+                        <Box sx={{
+                          display: 'flex',
+                          flexDirection: { xs: 'column', sm: 'row' },
+                          alignItems: { xs: 'flex-start', sm: 'center' },
+                          gap: { xs: 1.5, sm: 2 }
+                        }}>
+                          <Avatar
+                            sx={{
+                              width: { xs: 45, sm: 50 },
+                              height: { xs: 45, sm: 50 },
+                              border: `2px solid ${theme.palette.secondary.main}`,
+                            }}
+                            src={applicationManager.avatar}
+                            alt={applicationManager.name}
+                          />
+                          <Box sx={{ flexGrow: 1, width: { xs: '100%', sm: 'auto' } }}>
+                            <Typography
+                              variant="subtitle1"
+                              sx={{
+                                fontFamily: "Rotunda Regular, sans-serif",
+                                color: theme.palette.text.primary,
+                                fontWeight: 600,
+                                mb: 0.5,
+                                fontSize: { xs: '0.9rem', sm: '1rem' }
+                              }}
+                            >
+                              {applicationManager.name}
+                            </Typography>
+                            <Typography
+                              variant="body2"
+                              color="text.secondary"
+                              sx={{ fontSize: { xs: '0.8rem', sm: '0.875rem' } }}
+                            >
+                              {applicationManager.email !== 'N/A' ? (
+                                <a
+                                  href={`mailto:${applicationManager.email}`}
+                                  style={{
+                                    color: 'inherit',
+                                    textDecoration: 'none',
+                                    cursor: 'pointer'
+                                  }}
+                                  onMouseEnter={(e) => {
+                                    e.currentTarget.style.textDecoration = 'underline';
+                                    e.currentTarget.style.color = theme.palette.secondary.main;
+                                  }}
+                                  onMouseLeave={(e) => {
+                                    e.currentTarget.style.textDecoration = 'none';
+                                    e.currentTarget.style.color = 'inherit';
+                                  }}
+                                >
+                                  {applicationManager.email}
+                                </a>
+                              ) : (
+                                applicationManager.email
+                              )}
+                            </Typography>
+                          </Box>
+                          <Box sx={{
+                            display: 'flex',
+                            gap: 1,
+                            width: { xs: '100%', sm: 'auto' },
+                            justifyContent: { xs: 'flex-start', sm: 'flex-end' }
+                          }}>
+                            <Tooltip title={isPremiumUser ? `WhatsApp ${applicationManager.name}` : (applicationManager.email !== 'N/A' ? `Email ${applicationManager.name}` : 'No email available')}>
+                              <Button
+                                variant="outlined"
+                                size="small"
+                                disabled={!isPremiumUser && applicationManager.email === 'N/A'}
+                                onClick={() => {
+                                  if (isPremiumUser) {
+                                    // For subscribed users, open WhatsApp link
+                                    window.open('https://wa.me/19803109859', '_blank');
+                                  } else if (applicationManager.email !== 'N/A') {
+                                    // For non-subscribed users, use email
+                                    window.location.href = `mailto:${applicationManager.email}?subject=Contact from FirstStep Dashboard`;
+                                  }
+                                }}
+                                sx={{
+                                  borderColor: theme.palette.secondary.main,
+                                  color: theme.palette.secondary.main,
+                                  '&:hover': {
+                                    borderColor: theme.palette.secondary.dark,
+                                    background: `${theme.palette.secondary.main}10`
+                                  },
+                                  '&:disabled': {
+                                    borderColor: theme.palette.text.disabled,
+                                    color: theme.palette.text.disabled
+                                  }
+                                }}
+                              >
+                                Contact
+                              </Button>
+                            </Tooltip>
+                            <Tooltip title="View details">
+                              <Button
+                                variant="contained"
+                                size="small"
+                                onClick={handleOpenAICModal}
+                                sx={{
+                                  background: theme.palette.secondary.main,
+                                  '&:hover': {
+                                    background: theme.palette.secondary.dark
+                                  }
+                                }}
+                              >
+                                About
+                              </Button>
+                            </Tooltip>
+                          </Box>
+                        </Box>
+                      )}
+
+                      {/* No Application Incharge Assigned */}
+                      {!applicationManagerLoading && !applicationManagerError && !applicationManager && (
+                        <Box sx={{ p: 2, textAlign: 'center' }}>
+                          <Typography variant="body2" color="text.secondary">
+                            No Application Incharge assigned yet
+                          </Typography>
+                          <Typography variant="caption" color="text.disabled" sx={{ display: 'block', mt: 1 }}>
+                            Your Application Incharge will be assigned soon
+                          </Typography>
+                        </Box>
+                      )}
+                    </Box>
+                  </StyledCard>
+                </PremiumLock>
               </Box>
 
               {/* Right Column - Recent Activity - Premium Feature */}
@@ -3384,124 +3384,124 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
                         Recent Activity
                       </Typography>
                     </Box>
-                
-                  {recentActivityLoading ? (
-                    <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
-                      <CircularProgress size={24} sx={{ color: theme.palette.secondary.main }} />
-                    </Box>
-                  ) : recentActivityError ? (
-                    <Box sx={{ 
-                      textAlign: 'center', 
-                      py: 4,
-                      color: theme.palette.error.main 
-                    }}>
-                      <Typography variant="body2">
-                        {recentActivityError}
-                      </Typography>
-                    </Box>
-                  ) : (
-                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 1, sm: 1.5 } }}>
-                      {Array.isArray(recentActivity) && recentActivity.length > 0 ? (
-                        recentActivity.slice(0, INITIAL_ACTIVITY_LIMIT).map((activity: any) => (
-                          <Box key={activity.id || Math.random()} sx={{ 
-                            display: 'flex', 
-                            gap: { xs: 1, sm: 1.5 }, 
-                            p: { xs: 1, sm: 1.5 }, 
-                            borderRadius: 1.5,
-                            background: '#f8fafc',
-                            border: '1px solid #e2e8f0',
-                            transition: 'all 0.2s ease',
-                            '&:hover': {
-                              background: '#f1f5f9',
-                              transform: 'translateX(4px)'
-                            }
-                          }}>
-                            <Box
-                              sx={{
-                                width: { xs: 6, sm: 8 },
-                                height: { xs: 6, sm: 8 },
-                                borderRadius: '50%',
-                                backgroundColor: theme.palette.secondary.main,
-                                mt: { xs: 0.5, sm: 0.75 },
-                                flexShrink: 0
-                              }}
-                            />
-                            <Box sx={{ flex: 1, minWidth: 0 }}>
-                              <Typography 
-                                variant="body2" 
-                                sx={{ 
-                                  fontWeight: 600, 
-                                  mb: 0.25, 
-                                  fontSize: { xs: '0.8rem', sm: '0.875rem' },
-                                  wordBreak: 'break-word'
+
+                    {recentActivityLoading ? (
+                      <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
+                        <CircularProgress size={24} sx={{ color: theme.palette.secondary.main }} />
+                      </Box>
+                    ) : recentActivityError ? (
+                      <Box sx={{
+                        textAlign: 'center',
+                        py: 4,
+                        color: theme.palette.error.main
+                      }}>
+                        <Typography variant="body2">
+                          {recentActivityError}
+                        </Typography>
+                      </Box>
+                    ) : (
+                      <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 1, sm: 1.5 } }}>
+                        {Array.isArray(recentActivity) && recentActivity.length > 0 ? (
+                          recentActivity.slice(0, INITIAL_ACTIVITY_LIMIT).map((activity: any) => (
+                            <Box key={activity.id || Math.random()} sx={{
+                              display: 'flex',
+                              gap: { xs: 1, sm: 1.5 },
+                              p: { xs: 1, sm: 1.5 },
+                              borderRadius: 1.5,
+                              background: '#f8fafc',
+                              border: '1px solid #e2e8f0',
+                              transition: 'all 0.2s ease',
+                              '&:hover': {
+                                background: '#f1f5f9',
+                                transform: 'translateX(4px)'
+                              }
+                            }}>
+                              <Box
+                                sx={{
+                                  width: { xs: 6, sm: 8 },
+                                  height: { xs: 6, sm: 8 },
+                                  borderRadius: '50%',
+                                  backgroundColor: theme.palette.secondary.main,
+                                  mt: { xs: 0.5, sm: 0.75 },
+                                  flexShrink: 0
                                 }}
-                              >
-                                {activity.action || 'Activity'}
-                              </Typography>
-                              <Typography 
-                                variant="caption" 
-                                color="text.secondary" 
-                                sx={{ fontSize: { xs: '0.7rem', sm: '0.75rem' } }}
-                              >
-                                {activity.time || 'Recently'}
-                              </Typography>
+                              />
+                              <Box sx={{ flex: 1, minWidth: 0 }}>
+                                <Typography
+                                  variant="body2"
+                                  sx={{
+                                    fontWeight: 600,
+                                    mb: 0.25,
+                                    fontSize: { xs: '0.8rem', sm: '0.875rem' },
+                                    wordBreak: 'break-word'
+                                  }}
+                                >
+                                  {activity.action || 'Activity'}
+                                </Typography>
+                                <Typography
+                                  variant="caption"
+                                  color="text.secondary"
+                                  sx={{ fontSize: { xs: '0.7rem', sm: '0.75rem' } }}
+                                >
+                                  {activity.time || 'Recently'}
+                                </Typography>
+                              </Box>
                             </Box>
+                          ))
+                        ) : (
+                          <Box sx={{
+                            textAlign: 'center',
+                            py: 4,
+                            color: theme.palette.text.secondary
+                          }}>
+                            <Typography variant="body2">
+                              No recent activity to display
+                            </Typography>
                           </Box>
-                        ))
-                      ) : (
-                        <Box sx={{ 
-                          textAlign: 'center', 
-                          py: 4,
-                          color: theme.palette.text.secondary 
-                        }}>
-                          <Typography variant="body2">
-                            No recent activity to display
-                          </Typography>
-                        </Box>
-                      )}
-                    </Box>
-                  )}
-                                                     
-                  {Array.isArray(recentActivity) && recentActivity.length > INITIAL_ACTIVITY_LIMIT && (
-                    <Tooltip title="View All Activity">
-                      <Button 
-                        variant="contained" 
-                        endIcon={<ArrowRight size={16} />}
-                        onClick={() => setViewAllActivityOpen(true)}
-                        sx={{ 
-                          mt: { xs: 2, sm: 3, md: 4 }, 
-                          width: '100%',
-                          background: theme.palette.primary.main,
-                          fontSize: { xs: '0.8rem', sm: '0.875rem' },
-                          py: { xs: 1, sm: 1.5 },
-                          '&:hover': { background: theme.palette.primary.dark }
-                        }}
-                      >
-                        View All Activity ({recentActivity.length})
-                      </Button>
-                    </Tooltip>
-                  )}
-                  {Array.isArray(recentActivity) && recentActivity.length > 0 && recentActivity.length <= INITIAL_ACTIVITY_LIMIT && (
-                    <Tooltip title="View All Activity">
-                      <Button 
-                        variant="contained" 
-                        endIcon={<ArrowRight size={16} />}
-                        onClick={() => setViewAllActivityOpen(true)}
-                        sx={{ 
-                          mt: { xs: 2, sm: 3, md: 4 }, 
-                          width: '100%',
-                          background: theme.palette.primary.main,
-                          fontSize: { xs: '0.8rem', sm: '0.875rem' },
-                          py: { xs: 1, sm: 1.5 },
-                          '&:hover': { background: theme.palette.primary.dark }
-                        }}
-                      >
-                        View All Activity
-                      </Button>
-                    </Tooltip>
-                  )}
-                </StyledCard>
-              </PremiumLock>
+                        )}
+                      </Box>
+                    )}
+
+                    {Array.isArray(recentActivity) && recentActivity.length > INITIAL_ACTIVITY_LIMIT && (
+                      <Tooltip title="View All Activity">
+                        <Button
+                          variant="contained"
+                          endIcon={<ArrowRight size={16} />}
+                          onClick={() => setViewAllActivityOpen(true)}
+                          sx={{
+                            mt: { xs: 2, sm: 3, md: 4 },
+                            width: '100%',
+                            background: theme.palette.primary.main,
+                            fontSize: { xs: '0.8rem', sm: '0.875rem' },
+                            py: { xs: 1, sm: 1.5 },
+                            '&:hover': { background: theme.palette.primary.dark }
+                          }}
+                        >
+                          View All Activity ({recentActivity.length})
+                        </Button>
+                      </Tooltip>
+                    )}
+                    {Array.isArray(recentActivity) && recentActivity.length > 0 && recentActivity.length <= INITIAL_ACTIVITY_LIMIT && (
+                      <Tooltip title="View All Activity">
+                        <Button
+                          variant="contained"
+                          endIcon={<ArrowRight size={16} />}
+                          onClick={() => setViewAllActivityOpen(true)}
+                          sx={{
+                            mt: { xs: 2, sm: 3, md: 4 },
+                            width: '100%',
+                            background: theme.palette.primary.main,
+                            fontSize: { xs: '0.8rem', sm: '0.875rem' },
+                            py: { xs: 1, sm: 1.5 },
+                            '&:hover': { background: theme.palette.primary.dark }
+                          }}
+                        >
+                          View All Activity
+                        </Button>
+                      </Tooltip>
+                    )}
+                  </StyledCard>
+                </PremiumLock>
               </Box>
             </Box>
           )}
@@ -3514,166 +3514,166 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
 
       {/* Task Iframe Dialog - Similar to QuickActions */}
       <Dialog
-  open={showTaskIframe}
-  onClose={() => setShowTaskIframe(false)}
-  maxWidth={false}
-  PaperProps={{
-    sx: {
-      borderRadius: 0,
-      background: '#ffffff',
-      boxShadow: '0 20px 60px rgba(0, 0, 0, 0.3)',
-      height: '90vh',
-      width: '35%',
-      maxWidth: '45%',
-      margin: 'auto',
-      marginTop: '4vh',
-      position: 'relative',
-      overflow: 'hidden', // 🔹 Important: remove inner scrolls & gaps
-      padding: 0,
-    }
-  }}
-  BackdropProps={{
-    sx: {
-      backdropFilter: 'blur(10px)',
-      WebkitBackdropFilter: 'blur(10px)',
-      backgroundColor: 'rgba(0, 0, 0, 0.5)',
-    }
-  }}
-  sx={{
-    '& .MuiDialog-container': {
-      alignItems: 'flex-start',
-      justifyContent: 'center',
-    
-      paddingTop: 0,
-    }
-  }}
->
-  <DialogContent
-    sx={{
-      p: 0,
-      height: '100%',
-      overflow: 'auto', // Enable scrolling
-      position: 'relative',
-      background: '#ffffff',
-      // Hide scrollbar but keep scrolling functionality
-      '&::-webkit-scrollbar': {
-        display: 'none',
-        width: 0,
-        height: 0,
-        background: 'transparent',
-      },
-      scrollbarWidth: 'none', // Firefox
-      msOverflowStyle: 'none', // IE and Edge
-    }}
-  >
-    <IconButton
-      onClick={() => setShowTaskIframe(false)}
-      sx={{
-        position: 'absolute',
-        top: 16,
-        right: 16,
-        zIndex: 1000,
-        background: 'rgba(0, 0, 0, 0.7)',
-        color: 'white',
-        '&:hover': {
-          background: 'rgba(0, 0, 0, 0.9)',
-          transform: 'scale(1.1)',
-        },
-        transition: 'all 0.2s ease-in-out',
-      }}
-    >
-      <X size={24} />
-    </IconButton>
-
-    <Box
-      sx={{
-        flex: 1,
-        width: '100%',
-        height: '100%',
-        p: 0,
-        m: 0,
-        overflow: 'auto', // Enable scrolling
-        background: '#ffffff',
-        display: 'flex',
-        flexDirection: 'column',
-        // Hide scrollbar but keep scrolling functionality
-        '&::-webkit-scrollbar': {
-          display: 'none',
-          width: 0,
-          height: 0,
-          background: 'transparent',
-        },
-        scrollbarWidth: 'none', // Firefox
-        msOverflowStyle: 'none', // IE and Edge
-        '& > div': {
-          margin: 0,
-          padding: 0,
-          width: '100%',
-          height: 'auto', // Allow dynamic height adjustment
-          minHeight: '100%', // Start at full height
-          display: 'block',
-          // Hide scrollbar on child divs
-          '&::-webkit-scrollbar': {
-            display: 'none',
-            width: 0,
-            height: 0,
-          },
-          scrollbarWidth: 'none',
-          msOverflowStyle: 'none',
-        },
-        '& iframe': {
-          width: '100%',
-          height: 'auto', // Allow dynamic height adjustment
-          minHeight: '100%', // Start at full height
-          border: 'none',
-          margin: 0,
-          padding: 0,
-          display: 'block',
-          verticalAlign: 'top',
-          background: '#ffffff',
-          // Hide scrollbar inside iframe (note: can't control iframe content scrollbar due to cross-origin)
-          '&::-webkit-scrollbar': {
-            display: 'none',
-            width: 0,
-            height: 0,
-          },
-        },
-      }}
-    >
-      {selectedTaskFormPerma ? (
-        <Box
-          id={`zf_div_${selectedTaskFormPerma}`}
-          sx={{
-            width: '100%',
-            height: 'auto', // Allow dynamic height adjustment
-            minHeight: '100%', // Start at full height
-            margin: 0,
-            padding: 0,
-            display: 'block',
-          }}
-        />
-      ) : (
-        <iframe
-          src={selectedTaskUrl}
-          title={selectedTaskTitle}
-          allow="geolocation;"
-          scrolling="no"
-          style={{
-            width: '100%',
-            height: '100%',
-            border: 'none',
-            margin: 0,
-            padding: 0,
-            display: 'block',
-            verticalAlign: 'top',
-            overflow: 'hidden',
+        open={showTaskIframe}
+        onClose={() => setShowTaskIframe(false)}
+        maxWidth={false}
+        PaperProps={{
+          sx: {
+            borderRadius: 0,
             background: '#ffffff',
+            boxShadow: '0 20px 60px rgba(0, 0, 0, 0.3)',
+            height: '90vh',
+            width: '35%',
+            maxWidth: '45%',
+            margin: 'auto',
+            marginTop: '4vh',
+            position: 'relative',
+            overflow: 'hidden', // 🔹 Important: remove inner scrolls & gaps
+            padding: 0,
+          }
+        }}
+        BackdropProps={{
+          sx: {
+            backdropFilter: 'blur(10px)',
+            WebkitBackdropFilter: 'blur(10px)',
+            backgroundColor: 'rgba(0, 0, 0, 0.5)',
+          }
+        }}
+        sx={{
+          '& .MuiDialog-container': {
+            alignItems: 'flex-start',
+            justifyContent: 'center',
+
+            paddingTop: 0,
+          }
+        }}
+      >
+        <DialogContent
+          sx={{
+            p: 0,
+            height: '100%',
+            overflow: 'auto', // Enable scrolling
+            position: 'relative',
+            background: '#ffffff',
+            // Hide scrollbar but keep scrolling functionality
+            '&::-webkit-scrollbar': {
+              display: 'none',
+              width: 0,
+              height: 0,
+              background: 'transparent',
+            },
+            scrollbarWidth: 'none', // Firefox
+            msOverflowStyle: 'none', // IE and Edge
           }}
-        />
-      )}
-    </Box>
-  </DialogContent>
-</Dialog>
+        >
+          <IconButton
+            onClick={() => setShowTaskIframe(false)}
+            sx={{
+              position: 'absolute',
+              top: 16,
+              right: 16,
+              zIndex: 1000,
+              background: 'rgba(0, 0, 0, 0.7)',
+              color: 'white',
+              '&:hover': {
+                background: 'rgba(0, 0, 0, 0.9)',
+                transform: 'scale(1.1)',
+              },
+              transition: 'all 0.2s ease-in-out',
+            }}
+          >
+            <X size={24} />
+          </IconButton>
+
+          <Box
+            sx={{
+              flex: 1,
+              width: '100%',
+              height: '100%',
+              p: 0,
+              m: 0,
+              overflow: 'auto', // Enable scrolling
+              background: '#ffffff',
+              display: 'flex',
+              flexDirection: 'column',
+              // Hide scrollbar but keep scrolling functionality
+              '&::-webkit-scrollbar': {
+                display: 'none',
+                width: 0,
+                height: 0,
+                background: 'transparent',
+              },
+              scrollbarWidth: 'none', // Firefox
+              msOverflowStyle: 'none', // IE and Edge
+              '& > div': {
+                margin: 0,
+                padding: 0,
+                width: '100%',
+                height: 'auto', // Allow dynamic height adjustment
+                minHeight: '100%', // Start at full height
+                display: 'block',
+                // Hide scrollbar on child divs
+                '&::-webkit-scrollbar': {
+                  display: 'none',
+                  width: 0,
+                  height: 0,
+                },
+                scrollbarWidth: 'none',
+                msOverflowStyle: 'none',
+              },
+              '& iframe': {
+                width: '100%',
+                height: 'auto', // Allow dynamic height adjustment
+                minHeight: '100%', // Start at full height
+                border: 'none',
+                margin: 0,
+                padding: 0,
+                display: 'block',
+                verticalAlign: 'top',
+                background: '#ffffff',
+                // Hide scrollbar inside iframe (note: can't control iframe content scrollbar due to cross-origin)
+                '&::-webkit-scrollbar': {
+                  display: 'none',
+                  width: 0,
+                  height: 0,
+                },
+              },
+            }}
+          >
+            {selectedTaskFormPerma ? (
+              <Box
+                id={`zf_div_${selectedTaskFormPerma}`}
+                sx={{
+                  width: '100%',
+                  height: 'auto', // Allow dynamic height adjustment
+                  minHeight: '100%', // Start at full height
+                  margin: 0,
+                  padding: 0,
+                  display: 'block',
+                }}
+              />
+            ) : (
+              <iframe
+                src={selectedTaskUrl}
+                title={selectedTaskTitle}
+                allow="geolocation;"
+                scrolling="no"
+                style={{
+                  width: '100%',
+                  height: '100%',
+                  border: 'none',
+                  margin: 0,
+                  padding: 0,
+                  display: 'block',
+                  verticalAlign: 'top',
+                  overflow: 'hidden',
+                  background: '#ffffff',
+                }}
+              />
+            )}
+          </Box>
+        </DialogContent>
+      </Dialog>
 
       {/* Info Dialog */}
       <Dialog
@@ -3688,7 +3688,7 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
           }
         }}
       >
-        <DialogTitle sx={{ 
+        <DialogTitle sx={{
           fontFamily: "Rotunda Regular, sans-serif",
           fontWeight: 600,
           color: theme.palette.primary.main,
@@ -3713,7 +3713,7 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
           </IconButton>
         </DialogTitle>
         <DialogContent>
-          <Typography variant="body1" sx={{ 
+          <Typography variant="body1" sx={{
             color: theme.palette.text.primary,
             lineHeight: 1.6,
             mt: 1
@@ -3722,7 +3722,7 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
           </Typography>
         </DialogContent>
         <DialogActions sx={{ p: 2, pt: 0 }}>
-          <Button 
+          <Button
             onClick={handleInfoClose}
             variant="contained"
             sx={{
@@ -3754,7 +3754,7 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
           }
         }}
       >
-        <DialogTitle sx={{ 
+        <DialogTitle sx={{
           fontFamily: "Rotunda Regular, sans-serif",
           fontWeight: 600,
           color: theme.palette.primary.main,
@@ -3789,19 +3789,19 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
               <CircularProgress size={40} sx={{ color: theme.palette.secondary.main }} />
             </Box>
           ) : recentActivityError ? (
-            <Box sx={{ 
-              textAlign: 'center', 
+            <Box sx={{
+              textAlign: 'center',
               py: 4,
-              color: theme.palette.error.main 
+              color: theme.palette.error.main
             }}>
               <Typography variant="body1">
                 {recentActivityError}
               </Typography>
             </Box>
           ) : (
-            <Box sx={{ 
-              display: 'flex', 
-              flexDirection: 'column', 
+            <Box sx={{
+              display: 'flex',
+              flexDirection: 'column',
               gap: { xs: 1, sm: 1.5 },
               maxHeight: { xs: '50vh', sm: '60vh' },
               overflowY: 'auto',
@@ -3823,10 +3823,10 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
             }}>
               {Array.isArray(recentActivity) && recentActivity.length > 0 ? (
                 recentActivity.map((activity: any) => (
-                  <Box key={activity.id || Math.random()} sx={{ 
-                    display: 'flex', 
-                    gap: { xs: 1, sm: 1.5 }, 
-                    p: { xs: 1, sm: 1.5 }, 
+                  <Box key={activity.id || Math.random()} sx={{
+                    display: 'flex',
+                    gap: { xs: 1, sm: 1.5 },
+                    p: { xs: 1, sm: 1.5 },
                     borderRadius: 1.5,
                     background: '#f8fafc',
                     border: '1px solid #e2e8f0',
@@ -3848,20 +3848,20 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
                       }}
                     />
                     <Box sx={{ flex: 1, minWidth: 0 }}>
-                      <Typography 
-                        variant="body2" 
-                        sx={{ 
-                          fontWeight: 600, 
-                          mb: 0.25, 
+                      <Typography
+                        variant="body2"
+                        sx={{
+                          fontWeight: 600,
+                          mb: 0.25,
                           fontSize: { xs: '0.8rem', sm: '0.875rem' },
                           wordBreak: 'break-word'
                         }}
                       >
                         {activity.action || 'Activity'}
                       </Typography>
-                      <Typography 
-                        variant="caption" 
-                        color="text.secondary" 
+                      <Typography
+                        variant="caption"
+                        color="text.secondary"
                         sx={{ fontSize: { xs: '0.7rem', sm: '0.75rem' } }}
                       >
                         {activity.time || 'Recently'}
@@ -3870,10 +3870,10 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
                   </Box>
                 ))
               ) : (
-                <Box sx={{ 
-                  textAlign: 'center', 
+                <Box sx={{
+                  textAlign: 'center',
                   py: 6,
-                  color: theme.palette.text.secondary 
+                  color: theme.palette.text.secondary
                 }}>
                   <Typography variant="body1">
                     No recent activity to display
@@ -3884,7 +3884,7 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
           )}
         </DialogContent>
         <DialogActions sx={{ p: { xs: 2, sm: 3 }, pt: { xs: 1, sm: 2 } }}>
-          <Button 
+          <Button
             onClick={() => setViewAllActivityOpen(false)}
             variant="contained"
             sx={{
@@ -3920,7 +3920,7 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
           }
         }}
       >
-        <DialogTitle sx={{ 
+        <DialogTitle sx={{
           fontFamily: "Rotunda Regular, sans-serif",
           fontWeight: 700,
           color: theme.palette.primary.main,
@@ -3977,10 +3977,10 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
                       fontSize: { xs: '1.1rem', sm: '1.5rem' }
                     }}
                   >
-                    {aicData.name || 
-                     `${aicData.given_name || ''} ${aicData.family_name || ''}`.trim() || 
-                     aicData.email?.split('@')[0] || 
-                     'Application In-Charge'}
+                    {aicData.name ||
+                      `${aicData.given_name || ''} ${aicData.family_name || ''}`.trim() ||
+                      aicData.email?.split('@')[0] ||
+                      'Application In-Charge'}
                   </Typography>
                   {aicData.email && (
                     <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
@@ -4098,7 +4098,7 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
 const DashboardWithRedux = () => {
   const userInformation = useSelector((state: any) => state.userInformation);
   const applicationState = useSelector((state: any) => state.applicationState);
-  
+
   return <Dashboard userInformation={userInformation} applicationState={applicationState} />;
 };
 
