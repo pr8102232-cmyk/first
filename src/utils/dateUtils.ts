@@ -12,20 +12,20 @@
  */
 export const dateToBSTISO = (date: Date | string): string => {
   let dateObj: Date;
-  
+
   // Handle string input (YYYY-MM-DD format)
   if (typeof date === 'string') {
-    
+
     // Parse the date string and create a Date object
     const [year, month, day] = date.split('-').map(Number);
     dateObj = new Date(year, month - 1, day);
   } else {
     dateObj = new Date(date);
   }
-  
+
   // Get the date in BST timezone using toLocaleString
   // This gives us the date/time as it would be in Europe/London timezone
-  const bstDateString = dateObj.toLocaleString("en-GB", { 
+  const bstDateString = dateObj.toLocaleString("en-GB", {
     timeZone: "Europe/London",
     year: 'numeric',
     month: '2-digit',
@@ -35,31 +35,31 @@ export const dateToBSTISO = (date: Date | string): string => {
     second: '2-digit',
     hour12: false
   });
-  
+
   // Parse the BST date string
   // Format: "DD/MM/YYYY, HH:mm:ss"
   const [datePart, timePart] = bstDateString.split(', ');
   const [day, month, year] = datePart.split('/').map(Number);
   const [hour, minute, second] = timePart.split(':').map(Number);
-  
-// Create a date object representing this exact time in BST
-//   We need to create it in UTC but representing the BST time
-//   The trick: create a date string and let JavaScript handle the conversion
-//   But we need to account for the BST offset
-  
+
+  // Create a date object representing this exact time in BST
+  //   We need to create it in UTC but representing the BST time
+  //   The trick: create a date string and let JavaScript handle the conversion
+  //   But we need to account for the BST offset
+
   // Get the actual BST offset for this specific date
   // Create a test date to determine if we're in BST (UTC+1) or GMT (UTC+0)
   const testDate = new Date(`${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}T12:00:00`);
-  const bstOffset = testDate.toLocaleString("en-GB", { 
+  const bstOffset = testDate.toLocaleString("en-GB", {
     timeZone: "Europe/London",
     timeZoneName: "short"
   }).includes('BST') ? 1 : 0;
-  
+
   // Create UTC date that represents the BST time
   // If it's 12:00 BST and BST is UTC+1, then 12:00 BST = 11:00 UTC
   const utcHour = hour - bstOffset;
   const utcDate = new Date(Date.UTC(year, month - 1, day, utcHour, minute, second, 0));
-  
+
   return utcDate.toISOString();
 };
 
@@ -73,7 +73,7 @@ export const dateToBSTISO = (date: Date | string): string => {
  */
 export const dateToBSTISOAtNoon = (date: Date | string): string => {
   let year: number, month: number, day: number;
-  
+
   // Handle string input (YYYY-MM-DD format)
   if (typeof date === 'string') {
     [year, month, day] = date.split('-').map(Number);
@@ -82,27 +82,27 @@ export const dateToBSTISOAtNoon = (date: Date | string): string => {
     month = date.getMonth() + 1;
     day = date.getDate();
   }
-  
+
   // Format date as YYYY-MM-DD
   const dateString = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-  
+
   // Determine if this date is in BST (last Sunday in March to last Sunday in October)
   // For simplicity, we'll check the offset for this specific date
   const testDate = new Date(`${dateString}T12:00:00`);
-  const bstInfo = testDate.toLocaleString("en-GB", { 
+  const bstInfo = testDate.toLocaleString("en-GB", {
     timeZone: "Europe/London",
     timeZoneName: "short"
   });
-  
+
   // BST is UTC+1, GMT is UTC+0
   const isBST = bstInfo.includes('BST');
   const offset = isBST ? 1 : 0;
-  
+
   // Create UTC date representing 12:00 BST/GMT
   // 12:00 BST = 11:00 UTC, 12:00 GMT = 12:00 UTC
   const utcHour = 12 - offset;
   const utcDate = new Date(Date.UTC(year, month - 1, day, utcHour, 0, 0, 0));
-  
+
   return utcDate.toISOString();
 };
 

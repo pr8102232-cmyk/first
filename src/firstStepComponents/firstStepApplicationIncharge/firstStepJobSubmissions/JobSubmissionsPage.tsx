@@ -32,7 +32,7 @@ import { styled } from '@mui/material/styles';
 import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
 import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns';
-import { 
+import {
   ExternalLink,
   Edit,
   RefreshCw,
@@ -158,14 +158,14 @@ const JobSubmissionsPage: React.FC = () => {
   const fetchRejectedJobs = async () => {
     // Get AIC user ID with all possible fallbacks
     const currentAicUserId = backendUser?.user_id || backendUser?.id || backendUser?.sub;
-    
+
     if (!currentAicUserId) {
       return;
     }
 
     setIsLoading(true);
     try {
-      const dateStr = selectedDate 
+      const dateStr = selectedDate
         ? `${selectedDate.getFullYear()}-${String(selectedDate.getMonth() + 1).padStart(2, '0')}-${String(selectedDate.getDate()).padStart(2, '0')}`
         : undefined;
 
@@ -180,7 +180,7 @@ const JobSubmissionsPage: React.FC = () => {
         // Always set users, even if empty array
         const usersList = Array.isArray(response.users) ? response.users : [];
         const jobsList = Array.isArray(response.rejectedJobs) ? response.rejectedJobs : [];
-        
+
         setRejectedJobs(jobsList);
         setUsers(usersList);
       } else {
@@ -203,14 +203,14 @@ const JobSubmissionsPage: React.FC = () => {
   const fetchAcceptedJobs = async () => {
     // Get AIC user ID with all possible fallbacks
     const currentAicUserId = backendUser?.user_id || backendUser?.id || backendUser?.sub;
-    
+
     if (!currentAicUserId) {
       return;
     }
 
     setIsLoadingAccepted(true);
     try {
-      const dateStr = selectedDate 
+      const dateStr = selectedDate
         ? `${selectedDate.getFullYear()}-${String(selectedDate.getMonth() + 1).padStart(2, '0')}-${String(selectedDate.getDate()).padStart(2, '0')}`
         : undefined;
 
@@ -225,7 +225,7 @@ const JobSubmissionsPage: React.FC = () => {
         // Always set users, even if empty array
         const usersList = Array.isArray(response.users) ? response.users : [];
         const jobsList = Array.isArray(response.acceptedJobs) ? response.acceptedJobs : [];
-        
+
         setAcceptedJobs(jobsList);
         setUsers(usersList);
       } else {
@@ -252,7 +252,10 @@ const JobSubmissionsPage: React.FC = () => {
       companyName: job.attempted_data?.companyName || '',
       jobDescription: '',
       jobCategory: job.attempted_data?.jobCategory || '',
-      date: new Date(job.createdAt),
+      date: (() => {
+        const d = new Date(job.createdAt);
+        return new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
+      })(),
       jobExperience: job.attempted_data?.jobExperience || 0,
     });
     setEditModalOpen(true);
@@ -265,7 +268,10 @@ const JobSubmissionsPage: React.FC = () => {
       companyName: job.companyName || '',
       jobDescription: job.jobDescription || '',
       jobCategory: job.jobCategory || '',
-      date: new Date(job.date || job.createdAt),
+      date: (() => {
+        const d = new Date(job.date || job.createdAt);
+        return new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
+      })(),
       jobExperience: job.jobExperience || 0,
     });
     setEditAcceptedModalOpen(true);
@@ -274,7 +280,7 @@ const JobSubmissionsPage: React.FC = () => {
   const handleActivateJob = async () => {
     // Get AIC user ID with all possible fallbacks
     const currentAicUserId = backendUser?.user_id || backendUser?.id || backendUser?.sub;
-    
+
     if (!selectedJob || !currentAicUserId) {
       setNotification({
         open: true,
@@ -288,7 +294,7 @@ const JobSubmissionsPage: React.FC = () => {
     const trimmedTitle = jobFormData.jobTitle.trim();
     const trimmedCompany = jobFormData.companyName.trim();
     const trimmedDescription = jobFormData.jobDescription.trim();
-    
+
     if (!trimmedTitle || !trimmedCompany || !trimmedDescription || !jobFormData.jobCategory) {
       setNotification({
         open: true,
@@ -339,11 +345,11 @@ const JobSubmissionsPage: React.FC = () => {
 
       // Response is sent directly - check for success
       if (response) {
-        const successMessage = response.message || 
-          (response.job?.action === 'created' ? 'Job created successfully!' : 
-           response.job?.action === 'updated' ? 'Job updated successfully!' : 
-           'Job activated successfully!');
-        
+        const successMessage = response.message ||
+          (response.job?.action === 'created' ? 'Job created successfully!' :
+            response.job?.action === 'updated' ? 'Job updated successfully!' :
+              'Job activated successfully!');
+
         setNotification({
           open: true,
           message: successMessage,
@@ -376,7 +382,7 @@ const JobSubmissionsPage: React.FC = () => {
   const handleUpdateAcceptedJob = async () => {
     // Get AIC user ID with all possible fallbacks
     const currentAicUserId = backendUser?.user_id || backendUser?.id || backendUser?.sub;
-    
+
     if (!selectedAcceptedJob || !currentAicUserId) {
       setNotification({
         open: true,
@@ -390,7 +396,7 @@ const JobSubmissionsPage: React.FC = () => {
     const trimmedTitle = jobFormData.jobTitle.trim();
     const trimmedCompany = jobFormData.companyName.trim();
     const trimmedDescription = jobFormData.jobDescription.trim();
-    
+
     if (!trimmedTitle || !trimmedCompany || !trimmedDescription || !jobFormData.jobCategory) {
       setNotification({
         open: true,
@@ -442,7 +448,7 @@ const JobSubmissionsPage: React.FC = () => {
       // Response is sent directly - check for success
       if (response) {
         const successMessage = response.message || 'Job updated successfully!';
-        
+
         setNotification({
           open: true,
           message: successMessage,
@@ -484,19 +490,26 @@ const JobSubmissionsPage: React.FC = () => {
 
   const formatDate = (dateString: string) => {
     const date = new Date(dateString);
-    return date.toLocaleDateString('en-US', {
+    // FIX: Use UTC dates to prevent timezone conversion issues
+    const utcDate = new Date(Date.UTC(
+      date.getUTCFullYear(),
+      date.getUTCMonth(),
+      date.getUTCDate(),
+      date.getUTCHours(),
+      date.getUTCMinutes()
+    ));
+    return utcDate.toLocaleDateString('en-US', {
       year: 'numeric',
       month: 'short',
       day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
+      timeZone: 'UTC'
     });
   };
 
   // Helper function to get subscription chip styling (same as AIC Dashboard)
   const getSubscriptionChipStyle = (subscription: string) => {
     const lowerSub = (subscription || '').toLowerCase();
-    
+
     if (lowerSub.includes('premium')) {
       return {
         backgroundColor: '#10b981', // Green
@@ -598,7 +611,7 @@ const JobSubmissionsPage: React.FC = () => {
               })()}
               slotProps={{
                 textField: {
-                  sx: { 
+                  sx: {
                     minWidth: 280,
                     '& .MuiInputBase-root': {
                       cursor: 'pointer',
@@ -764,7 +777,7 @@ const JobSubmissionsPage: React.FC = () => {
                         <TableCell sx={{ fontWeight: 600 }}>Category</TableCell>
                         <TableCell sx={{ fontWeight: 600 }}>Job URL</TableCell>
                         <TableCell sx={{ fontWeight: 600 }}>Status</TableCell>
-                        <TableCell sx={{ fontWeight: 600 }}>Date Created</TableCell>
+                        <TableCell sx={{ fontWeight: 600 }}>Job Date</TableCell>
                         <TableCell sx={{ fontWeight: 600 }} align="center">Actions</TableCell>
                       </TableRow>
                     </TableHead>
@@ -812,7 +825,7 @@ const JobSubmissionsPage: React.FC = () => {
                               variant="outlined"
                             />
                           </TableCell>
-                          <TableCell>{formatDate(job.createdAt)}</TableCell>
+                          <TableCell>{formatDate(job.date || job.createdAt)}</TableCell>
                           <TableCell align="center">
                             <Button
                               variant="contained"
@@ -911,16 +924,16 @@ const JobSubmissionsPage: React.FC = () => {
                 helperText="Enter years of experience required (0-15)"
               />
 
-               <TextField
-                 label="Job Description *"
-                 value={jobFormData.jobDescription}
-                 onChange={(e) => setJobFormData({ ...jobFormData, jobDescription: e.target.value })}
-                 fullWidth
-                 required
-                 multiline
-                 rows={6}
-                 placeholder="Enter job description..."
-               />
+              <TextField
+                label="Job Description *"
+                value={jobFormData.jobDescription}
+                onChange={(e) => setJobFormData({ ...jobFormData, jobDescription: e.target.value })}
+                fullWidth
+                required
+                multiline
+                rows={6}
+                placeholder="Enter job description..."
+              />
 
               {selectedJob && (
                 <Box sx={{ mt: 1 }}>
@@ -1031,16 +1044,16 @@ const JobSubmissionsPage: React.FC = () => {
                 helperText="Enter years of experience required (0-15)"
               />
 
-               <TextField
-                 label="Job Description *"
-                 value={jobFormData.jobDescription}
-                 onChange={(e) => setJobFormData({ ...jobFormData, jobDescription: e.target.value })}
-                 fullWidth
-                 required
-                 multiline
-                 rows={6}
-                 placeholder="Enter job description..."
-               />
+              <TextField
+                label="Job Description *"
+                value={jobFormData.jobDescription}
+                onChange={(e) => setJobFormData({ ...jobFormData, jobDescription: e.target.value })}
+                fullWidth
+                required
+                multiline
+                rows={6}
+                placeholder="Enter job description..."
+              />
 
               {selectedAcceptedJob && (
                 <Box sx={{ mt: 1 }}>

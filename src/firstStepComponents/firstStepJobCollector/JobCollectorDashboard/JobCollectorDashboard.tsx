@@ -28,7 +28,7 @@ import {
   Backdrop,
 } from '@mui/material';
 import { styled, keyframes } from '@mui/material/styles';
-import { 
+import {
   Activity,
   Award,
   ExternalLink,
@@ -43,15 +43,15 @@ import {
   RefreshCw
 } from 'lucide-react';
 import { useTheme } from '@mui/material/styles';
-import { connect } from 'react-redux';
+
 import { useSelector, useDispatch } from 'react-redux';
 import { AppDispatch } from '../../../firstStepStore/firstStepStore';
-import { 
-  fetchJobCollectorJobs, 
-  deleteJobCollectorJob, 
-  flagJobCollectorJob, 
-  unflagJobCollectorJob, 
-  updateJobCollectorJobStatus 
+import {
+  fetchJobCollectorJobs,
+  deleteJobCollectorJob,
+  flagJobCollectorJob,
+  unflagJobCollectorJob,
+  updateJobCollectorJobStatus
 } from '../../../firstStepStore/firstStepReducer';
 import { useEffect } from 'react';
 import { FirstStepBannerService, Banner as UserBanner } from '../../../firstStepServices/firstStepBannerService';
@@ -130,15 +130,15 @@ const JobCollectorDashboard: React.FC = () => {
   const jobsLoading = useSelector((state: any) => state.userInformation?.jobsLoading || false);
   const jobsError = useSelector((state: any) => state.userInformation?.jobsError || null);
   const userName = backendUser?.name || backendUser?.given_name || 'Job Collector';
-  
+
   // Scroll state
   const [displayedJobs, setDisplayedJobs] = useState(10); // Show 10 jobs initially
   const [isLoading, setIsLoading] = useState(false);
-  
+
   // Filters
   const [createdByFilter, setCreatedByFilter] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState('');
-  
+
   // Flag dialog state
   const [flagDialog, setFlagDialog] = useState({
     open: false,
@@ -166,19 +166,19 @@ const JobCollectorDashboard: React.FC = () => {
       return;
     }
 
-    dispatch(fetchJobCollectorJobs({ 
+    dispatch(fetchJobCollectorJobs({
       userId: 'all', // Fetch all jobs, not just current user's jobs
-      options: { limit: 100, skip: 0 }
+      options: { limit: 100, skip: 0, status: 'all' }
     }));
   }, [backendUser?.user_id, backendUser?.sub, dispatch]);
 
   // Fetch user banners
   useEffect(() => {
     const fetchBanners = async () => {
-      const userId = backendUser?.user_id || 
-                     backendUser?.id || 
-                     backendUser?.sub;
-      
+      const userId = backendUser?.user_id ||
+        backendUser?.id ||
+        backendUser?.sub;
+
       if (userId) {
         try {
           setBannersLoading(true);
@@ -191,7 +191,7 @@ const JobCollectorDashboard: React.FC = () => {
       } else {
       }
     };
-    
+
     fetchBanners();
   }, [backendUser?.user_id, backendUser?.id, backendUser?.sub]);
 
@@ -203,7 +203,7 @@ const JobCollectorDashboard: React.FC = () => {
     } else {
       document.body.style.overflow = '';
     }
-    
+
     return () => {
       document.body.style.overflow = '';
     };
@@ -293,9 +293,9 @@ const JobCollectorDashboard: React.FC = () => {
   // Load more jobs when scrolling
   const loadMoreJobs = () => {
     if (isLoading) return;
-    
+
     setIsLoading(true);
-    
+
     // Simulate loading delay
     setTimeout(() => {
       setDisplayedJobs(prev => prev + 10); // Load 10 more jobs
@@ -306,7 +306,7 @@ const JobCollectorDashboard: React.FC = () => {
   // Handle scroll to load more
   const handleScroll = (event: React.UIEvent<HTMLDivElement>) => {
     const { scrollTop, scrollHeight, clientHeight } = event.currentTarget;
-    
+
     // Load more when user scrolls to bottom (with 100px threshold)
     if (scrollHeight - scrollTop <= clientHeight + 100) {
       loadMoreJobs();
@@ -318,9 +318,9 @@ const JobCollectorDashboard: React.FC = () => {
 
   const handleDismissBanner = async (bannerId: string) => {
     try {
-      const userId = backendUser?.user_id || 
-                   backendUser?.id || 
-                   backendUser?.sub;
+      const userId = backendUser?.user_id ||
+        backendUser?.id ||
+        backendUser?.sub;
       if (userId) {
         await FirstStepBannerService.dismissBanner(bannerId, userId);
         setDismissedBanners(prev => new Set([...prev, bannerId]));
@@ -338,7 +338,7 @@ const JobCollectorDashboard: React.FC = () => {
       {!bannersLoading && visibleBanners.length > 0 && (
         <Modal
           open={true}
-          onClose={() => {}} // Prevent closing by clicking backdrop unless banner is dismissible
+          onClose={() => { }} // Prevent closing by clicking backdrop unless banner is dismissible
           closeAfterTransition
           slots={{ backdrop: Backdrop }}
           slotProps={{
@@ -428,849 +428,858 @@ const JobCollectorDashboard: React.FC = () => {
         </Modal>
       )}
 
-        {/* Header */}
-        <Box sx={{ mb: { xs: 3, sm: 4 } }}>
-          <Typography variant="h4" sx={{ 
-            fontWeight: 700, 
+      {/* Header */}
+      <Box sx={{ mb: { xs: 3, sm: 4 } }}>
+        <Typography variant="h4" sx={{
+          fontWeight: 700,
+          color: theme.palette.primary.main,
+          mb: 1,
+          fontSize: { xs: '1.5rem', sm: '2rem', md: '2.125rem' }
+        }}>
+          Job Collector Dashboard
+        </Typography>
+        <Typography variant="h6" sx={{
+          color: 'text.secondary',
+          fontWeight: 500,
+          fontSize: { xs: '0.95rem', sm: '1.25rem' }
+        }}>
+          Welcome back, {userName}! Manage job postings and collections.
+        </Typography>
+      </Box>
+
+      {/* User Profile Card */}
+      <StyledCard sx={{ p: { xs: 2, sm: 3, md: 4 }, mb: { xs: 3, sm: 4 }, background: 'white' }}>
+        <Typography
+          variant="h4"
+          sx={{
+            fontFamily: "Rotunda Regular, sans-serif",
             color: theme.palette.primary.main,
-            mb: 1,
-            fontSize: { xs: '1.5rem', sm: '2rem', md: '2.125rem' }
-          }}>
-            Job Collector Dashboard
-          </Typography>
-          <Typography variant="h6" sx={{ 
-            color: 'text.secondary',
-            fontWeight: 500,
-            fontSize: { xs: '0.95rem', sm: '1.25rem' }
-          }}>
-            Welcome back, {userName}! Manage job postings and collections.
-          </Typography>
-        </Box>
-
-        {/* User Profile Card */}
-        <StyledCard sx={{ p: { xs: 2, sm: 3, md: 4 }, mb: { xs: 3, sm: 4 }, background: 'white' }}>
-          <Typography
-            variant="h4"
-            sx={{
-              fontFamily: "Rotunda Regular, sans-serif",
-              color: theme.palette.primary.main,
-              fontWeight: 700,
-              mb: { xs: 2, sm: 3 },
-              fontSize: { xs: '1.25rem', sm: '1.5rem', md: '2.125rem' }
-            }}
-          >
-            Your Profile
-          </Typography>
-          
-          <Box sx={{ 
-            display: 'flex', 
-            flexDirection: { xs: 'column', sm: 'row' },
-            alignItems: { xs: 'center', sm: 'flex-start' },
-            gap: { xs: 2, sm: 3, md: 4 }, 
-            mb: { xs: 3, sm: 4 } 
-          }}>
-            <Avatar
-              sx={{
-                width: { xs: 80, sm: 100 },
-                height: { xs: 80, sm: 100 },
-                border: `4px solid ${theme.palette.secondary.main}`,
-              }}
-              src={backendUser?.picture || backendUser?.avatar}
-              alt={userName}
-            />
-            <Box sx={{ flexGrow: 1, width: { xs: '100%', sm: 'auto' }, textAlign: { xs: 'center', sm: 'left' } }}>
-              <Typography
-                variant="h4"
-                sx={{
-                  fontFamily: "Rotunda Regular, sans-serif",
-                  color: theme.palette.text.primary,
-                  fontWeight: 700,
-                  mb: 1,
-                  fontSize: { xs: '1.25rem', sm: '1.5rem', md: '2.125rem' }
-                }}
-              >
-                {userName}
-              </Typography>
-              <Typography 
-                variant="h6" 
-                color="text.secondary" 
-                sx={{ 
-                  mb: 2,
-                  fontSize: { xs: '0.9rem', sm: '1.25rem' },
-                  wordBreak: 'break-word'
-                }}
-              >
-                {backendUser?.email || 'Job Collector User'}
-              </Typography>
-              <Box sx={{ 
-                display: 'flex', 
-                flexDirection: { xs: 'column', sm: 'row' },
-                gap: { xs: 1.5, sm: 2 }, 
-                alignItems: { xs: 'stretch', sm: 'center' }, 
-                flexWrap: 'wrap',
-                justifyContent: { xs: 'center', sm: 'flex-start' }
-              }}>
-                <Chip 
-                  label="Job Collector" 
-                  sx={{
-                    background: theme.palette.secondary.main,
-                    color: 'white',
-                    fontWeight: 600,
-                    fontSize: { xs: '0.8rem', sm: '0.9rem' },
-                    width: { xs: '100%', sm: 'auto' },
-                    justifyContent: 'center'
-                  }}
-                />
-                <Button 
-                  variant="contained" 
-                  startIcon={<Activity size={16} />}
-                  sx={{
-                    background: theme.palette.secondary.main,
-                    width: { xs: '100%', sm: 'auto' },
-                    fontSize: { xs: '0.875rem', sm: '1rem' },
-                    px: { xs: 2, sm: 3 },
-                    py: { xs: 0.75, sm: 1 },
-                    '&:hover': { background: theme.palette.secondary.dark }
-                  }}
-                >
-                  Update Profile
-                </Button>
-                <Button 
-                  variant="outlined" 
-                  startIcon={<Award size={16} />}
-                  sx={{
-                    borderColor: theme.palette.secondary.main,
-                    color: theme.palette.secondary.main,
-                    width: { xs: '100%', sm: 'auto' },
-                    fontSize: { xs: '0.875rem', sm: '1rem' },
-                    px: { xs: 2, sm: 3 },
-                    py: { xs: 0.75, sm: 1 },
-                    '&:hover': { 
-                      borderColor: theme.palette.secondary.dark,
-                      background: `${theme.palette.secondary.main}10`
-                    }
-                  }}
-                >
-                  View Achievements
-                </Button>
-               
-              </Box>
-            </Box>
-          </Box>
-        </StyledCard>
-
-        {/* Admin-specific sections showing "Not Applicable" */}
-        <StyledCard sx={{ p: { xs: 2, sm: 3, md: 4 }, mb: { xs: 3, sm: 4 }, background: 'white' }}>
-          <Typography
-            variant="h4"
-            sx={{
-              fontFamily: "Rotunda Regular, sans-serif",
-              color: theme.palette.primary.main,
-              fontWeight: 700,
-              mb: { xs: 2, sm: 3 },
-              fontSize: { xs: '1.25rem', sm: '1.5rem', md: '2.125rem' }
-            }}
-          >
-            User Features
-          </Typography>
-          
-          <Box sx={{ 
-            display: 'grid', 
-            gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', md: 'repeat(3, 1fr)' },
-            gap: { xs: 2, sm: 2, md: 3 }
-          }}>
-            {/* Subscription Status */}
-            <Box sx={{
-              p: { xs: 2, sm: 3 },
-              borderRadius: 2,
-              background: 'linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%)',
-              border: `1px solid ${theme.palette.grey[300]}`,
-              textAlign: 'center'
-            }}>
-              <Typography 
-                variant="h6" 
-                sx={{ 
-                  fontWeight: 600, 
-                  color: theme.palette.text.secondary, 
-                  mb: 2,
-                  fontSize: { xs: '1rem', sm: '1.25rem' }
-                }}
-              >
-                📊 Subscription
-              </Typography>
-              <Typography 
-                variant="body2" 
-                color="text.disabled" 
-                sx={{ 
-                  mb: 2,
-                  fontSize: { xs: '0.875rem', sm: '1rem' }
-                }}
-              >
-                Not Applicable
-              </Typography>
-              <Typography 
-                variant="caption" 
-                color="text.disabled"
-                sx={{ fontSize: { xs: '0.75rem', sm: '0.875rem' } }}
-              >
-                Admin users don't have subscriptions
-              </Typography>
-            </Box>
-
-            {/* Payment Status */}
-            <Box sx={{
-              p: { xs: 2, sm: 3 },
-              borderRadius: 2,
-              background: 'linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%)',
-              border: `1px solid ${theme.palette.grey[300]}`,
-              textAlign: 'center'
-            }}>
-              <Typography 
-                variant="h6" 
-                sx={{ 
-                  fontWeight: 600, 
-                  color: theme.palette.text.secondary, 
-                  mb: 2,
-                  fontSize: { xs: '1rem', sm: '1.25rem' }
-                }}
-              >
-                💳 Payment
-              </Typography>
-              <Typography 
-                variant="body2" 
-                color="text.disabled" 
-                sx={{ 
-                  mb: 2,
-                  fontSize: { xs: '0.875rem', sm: '1rem' }
-                }}
-              >
-                Not Applicable
-              </Typography>
-              <Typography 
-                variant="caption" 
-                color="text.disabled"
-                sx={{ fontSize: { xs: '0.75rem', sm: '0.875rem' } }}
-              >
-                Admin users don't make payments
-              </Typography>
-            </Box>
-
-            {/* Assigned Tasks */}
-            <Box sx={{
-              p: { xs: 2, sm: 3 },
-              borderRadius: 2,
-              background: 'linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%)',
-              border: `1px solid ${theme.palette.grey[300]}`,
-              textAlign: 'center',
-              gridColumn: { xs: '1', sm: 'span 2', md: 'auto' }
-            }}>
-              <Typography 
-                variant="h6" 
-                sx={{ 
-                  fontWeight: 600, 
-                  color: theme.palette.text.secondary, 
-                  mb: 2,
-                  fontSize: { xs: '1rem', sm: '1.25rem' }
-                }}
-              >
-                📋 Assigned Tasks
-              </Typography>
-              <Typography 
-                variant="body2" 
-                color="text.disabled" 
-                sx={{ 
-                  mb: 2,
-                  fontSize: { xs: '0.875rem', sm: '1rem' }
-                }}
-              >
-                Not Applicable
-              </Typography>
-              <Typography 
-                variant="caption" 
-                color="text.disabled"
-                sx={{ fontSize: { xs: '0.75rem', sm: '0.875rem' } }}
-              >
-                Admin users manage tasks, not complete them
-              </Typography>
-            </Box>
-          </Box>
-        </StyledCard>
-
-        {/* Added Jobs Section */}
-        <StyledCard sx={{ p: { xs: 2, sm: 3, md: 4 }, mb: { xs: 3, sm: 4 }, background: 'white' }}>
-          <Box sx={{ 
-            display: 'flex', 
-            flexDirection: { xs: 'column', sm: 'row' },
-            justifyContent: 'space-between', 
-            alignItems: { xs: 'flex-start', sm: 'center' }, 
+            fontWeight: 700,
             mb: { xs: 2, sm: 3 },
-            gap: { xs: 2, sm: 0 }
-          }}>
+            fontSize: { xs: '1.25rem', sm: '1.5rem', md: '2.125rem' }
+          }}
+        >
+          Your Profile
+        </Typography>
+
+        <Box sx={{
+          display: 'flex',
+          flexDirection: { xs: 'column', sm: 'row' },
+          alignItems: { xs: 'center', sm: 'flex-start' },
+          gap: { xs: 2, sm: 3, md: 4 },
+          mb: { xs: 3, sm: 4 }
+        }}>
+          <Avatar
+            sx={{
+              width: { xs: 80, sm: 100 },
+              height: { xs: 80, sm: 100 },
+              border: `4px solid ${theme.palette.secondary.main}`,
+            }}
+            src={backendUser?.picture || backendUser?.avatar}
+            alt={userName}
+          />
+          <Box sx={{ flexGrow: 1, width: { xs: '100%', sm: 'auto' }, textAlign: { xs: 'center', sm: 'left' } }}>
             <Typography
               variant="h4"
               sx={{
                 fontFamily: "Rotunda Regular, sans-serif",
-                color: theme.palette.primary.main,
+                color: theme.palette.text.primary,
                 fontWeight: 700,
+                mb: 1,
                 fontSize: { xs: '1.25rem', sm: '1.5rem', md: '2.125rem' }
               }}
             >
-              Added Jobs ({addedJobs.length})
+              {userName}
             </Typography>
-            
-            <Button
-              variant="outlined"
-              startIcon={<RefreshCw size={16} />}
-              onClick={() => {
-                dispatch(fetchJobCollectorJobs({ 
-                  userId: 'all',
-                  options: { limit: 100, skip: 0 }
-                }));
-              }}
-              disabled={jobsLoading}
+            <Typography
+              variant="h6"
+              color="text.secondary"
               sx={{
-                borderColor: theme.palette.primary.main,
-                color: theme.palette.primary.main,
-                width: { xs: '100%', sm: 'auto' },
-                fontSize: { xs: '0.875rem', sm: '1rem' },
-                px: { xs: 2, sm: 3 },
-                py: { xs: 0.75, sm: 1 },
-                '&:hover': {
-                  borderColor: theme.palette.primary.dark,
-                  backgroundColor: theme.palette.primary.main + '10'
-                },
-                '&:disabled': {
-                  borderColor: theme.palette.grey[300],
-                  color: theme.palette.grey[500]
-                }
+                mb: 2,
+                fontSize: { xs: '0.9rem', sm: '1.25rem' },
+                wordBreak: 'break-word'
               }}
             >
-              {jobsLoading ? 'Refreshing...' : 'Refresh Jobs'}
-            </Button>
-          </Box>
-
-          <Typography
-            variant="body1"
-            sx={{
-              color: 'text.secondary',
-              mb: { xs: 2, sm: 3 },
-              fontSize: { xs: '0.9rem', sm: '1.1rem' }
-            }}
-          >
-            View and manage all the jobs you've added to your collection.
-          </Typography>
-
-          {/* Filters */}
-          <Box sx={{ 
-            display: 'flex', 
-            flexDirection: { xs: 'column', sm: 'row' },
-            gap: { xs: 1.5, sm: 2 }, 
-            mb: { xs: 2, sm: 3 }, 
-            flexWrap: 'wrap',
-            alignItems: { xs: 'stretch', sm: 'center' }
-          }}>
-            <TextField
-              size="small"
-              placeholder="Search by job ID, company, title, category..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              InputProps={{
-                startAdornment: <Search size={20} style={{ marginRight: 8, color: theme.palette.grey[500] }} />
-              }}
-              sx={{ 
-                minWidth: { xs: '100%', sm: 200 },
-                flex: { xs: '1 1 100%', sm: '1 1 auto' }
-              }}
-            />
-            
-            <FormControl 
-              size="small" 
-              sx={{ 
-                minWidth: { xs: '100%', sm: 150 },
-                flex: { xs: '1 1 100%', sm: '0 1 auto' }
-              }}
-            >
-              <InputLabel>Created By</InputLabel>
-              <Select
-                value={createdByFilter}
-                label="Created By"
-                onChange={(e) => setCreatedByFilter(e.target.value)}
-              >
-                <MenuItem value="all">All Jobs</MenuItem>
-                <MenuItem value="job_collector">Job Collector</MenuItem>
-                <MenuItem value="user">User</MenuItem>
-              </Select>
-            </FormControl>
-          </Box>
-
-          {/* Loading State */}
-          {jobsLoading ? (
-            <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', py: { xs: 6, sm: 8 } }}>
-              <CircularProgress 
-                size={60} 
-                thickness={4}
-                sx={{ 
-                  color: theme.palette.primary.main,
-                  mb: { xs: 2, sm: 3 }
-                }} 
+              {backendUser?.email || 'Job Collector User'}
+            </Typography>
+            <Box sx={{
+              display: 'flex',
+              flexDirection: { xs: 'column', sm: 'row' },
+              gap: { xs: 1.5, sm: 2 },
+              alignItems: { xs: 'stretch', sm: 'center' },
+              flexWrap: 'wrap',
+              justifyContent: { xs: 'center', sm: 'flex-start' }
+            }}>
+              <Chip
+                label="Job Collector"
+                sx={{
+                  background: theme.palette.secondary.main,
+                  color: 'white',
+                  fontWeight: 600,
+                  fontSize: { xs: '0.8rem', sm: '0.9rem' },
+                  width: { xs: '100%', sm: 'auto' },
+                  justifyContent: 'center'
+                }}
               />
-              <Typography 
-                variant="h6" 
-                sx={{ 
-                  fontWeight: 600, 
-                  color: theme.palette.text.primary, 
-                  mb: 1,
-                  fontSize: { xs: '1rem', sm: '1.25rem' }
-                }}
-              >
-                Loading jobs...
-              </Typography>
-              <Typography 
-                variant="body2" 
-                color="text.secondary"
-                sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}
-              >
-                Fetching your job data from the server
-              </Typography>
-            </Box>
-          ) : jobsError ? (
-            /* Error State */
-            <Box sx={{ textAlign: 'center', py: { xs: 3, sm: 4 } }}>
-              <Typography 
-                variant="h6" 
-                color="error" 
-                sx={{ 
-                  mb: 2,
-                  fontSize: { xs: '1rem', sm: '1.25rem' }
-                }}
-              >
-                Error Loading Jobs
-              </Typography>
-              <Typography 
-                variant="body2" 
-                color="text.secondary" 
-                sx={{ 
-                  mb: { xs: 2, sm: 3 },
-                  fontSize: { xs: '0.875rem', sm: '1rem' },
-                  px: { xs: 2, sm: 0 }
-                }}
-              >
-                {jobsError}
-              </Typography>
               <Button
                 variant="contained"
-                onClick={() => {
-                  if (backendUser?.user_id || backendUser?.sub) {
-                    dispatch(fetchJobCollectorJobs({ 
-                      userId: backendUser.user_id || backendUser.sub,
-                      options: { limit: 100, skip: 0 }
-                    }));
-                  }
-                }}
+                startIcon={<Activity size={16} />}
                 sx={{
-                  background: theme.palette.primary.main,
+                  background: theme.palette.secondary.main,
+                  width: { xs: '100%', sm: 'auto' },
                   fontSize: { xs: '0.875rem', sm: '1rem' },
                   px: { xs: 2, sm: 3 },
                   py: { xs: 0.75, sm: 1 },
-                  '&:hover': { background: theme.palette.primary.dark }
+                  '&:hover': { background: theme.palette.secondary.dark }
                 }}
               >
-                Retry
+                Update Profile
               </Button>
+              <Button
+                variant="outlined"
+                startIcon={<Award size={16} />}
+                sx={{
+                  borderColor: theme.palette.secondary.main,
+                  color: theme.palette.secondary.main,
+                  width: { xs: '100%', sm: 'auto' },
+                  fontSize: { xs: '0.875rem', sm: '1rem' },
+                  px: { xs: 2, sm: 3 },
+                  py: { xs: 0.75, sm: 1 },
+                  '&:hover': {
+                    borderColor: theme.palette.secondary.dark,
+                    background: `${theme.palette.secondary.main}10`
+                  }
+                }}
+              >
+                View Achievements
+              </Button>
+
             </Box>
-          ) : (() => {
-            // Filter jobs based on search and filters
-            let filteredJobs = addedJobs;
-            
-            // Search filter
-            if (searchQuery) {
-              const query = searchQuery.toLowerCase();
+          </Box>
+        </Box>
+      </StyledCard>
 
-              filteredJobs = filteredJobs.filter((job: Job) => {
-                const idMatch = job.id.toLowerCase().includes(query);
-                const companyMatch = job.companyName.toLowerCase().includes(query);
-                const titleMatch = job.jobTitle.toLowerCase().includes(query);
-                const categoryMatch = job.category.toLowerCase().includes(query);
-                const descriptionMatch = job.jobDescription.toLowerCase().includes(query);
-                
-                const matches = idMatch || companyMatch || titleMatch || categoryMatch || descriptionMatch;
-                
-                // Debug specific job ID matching
-                if (query.includes('job') || query.includes('9mmu3oe2')) {
+      {/* Admin-specific sections showing "Not Applicable" */}
+      <StyledCard sx={{ p: { xs: 2, sm: 3, md: 4 }, mb: { xs: 3, sm: 4 }, background: 'white' }}>
+        <Typography
+          variant="h4"
+          sx={{
+            fontFamily: "Rotunda Regular, sans-serif",
+            color: theme.palette.primary.main,
+            fontWeight: 700,
+            mb: { xs: 2, sm: 3 },
+            fontSize: { xs: '1.25rem', sm: '1.5rem', md: '2.125rem' }
+          }}
+        >
+          User Features
+        </Typography>
 
-                }
-                
-                if (idMatch) {
-                }
-                
-                return matches;
-              });
+        <Box sx={{
+          display: 'grid',
+          gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', md: 'repeat(3, 1fr)' },
+          gap: { xs: 2, sm: 2, md: 3 }
+        }}>
+          {/* Subscription Status */}
+          <Box sx={{
+            p: { xs: 2, sm: 3 },
+            borderRadius: 2,
+            background: 'linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%)',
+            border: `1px solid ${theme.palette.grey[300]}`,
+            textAlign: 'center'
+          }}>
+            <Typography
+              variant="h6"
+              sx={{
+                fontWeight: 600,
+                color: theme.palette.text.secondary,
+                mb: 2,
+                fontSize: { xs: '1rem', sm: '1.25rem' }
+              }}
+            >
+              📊 Subscription
+            </Typography>
+            <Typography
+              variant="body2"
+              color="text.disabled"
+              sx={{
+                mb: 2,
+                fontSize: { xs: '0.875rem', sm: '1rem' }
+              }}
+            >
+              Not Applicable
+            </Typography>
+            <Typography
+              variant="caption"
+              color="text.disabled"
+              sx={{ fontSize: { xs: '0.75rem', sm: '0.875rem' } }}
+            >
+              Admin users don't have subscriptions
+            </Typography>
+          </Box>
 
-            }
-            
-            // Created by filter (using job_creation_type)
-            if (createdByFilter !== 'all') {
-              filteredJobs = filteredJobs.filter((job: Job) => 
-                job.job_creation_type === createdByFilter
-              );
-            }
-            
-            return filteredJobs;
-          })().length > 0 ? (
-            <TableContainer 
-              component={Paper} 
-              sx={{ 
-                borderRadius: 2, 
-                boxShadow: 'none', 
-                border: `1px solid ${theme.palette.grey[200]}`,
-                maxHeight: { xs: '400px', sm: '500px', md: '600px' },
-                overflow: 'auto',
-                '& .MuiTable-root': {
-                  minWidth: { xs: '800px', sm: 650 }
+          {/* Payment Status */}
+          <Box sx={{
+            p: { xs: 2, sm: 3 },
+            borderRadius: 2,
+            background: 'linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%)',
+            border: `1px solid ${theme.palette.grey[300]}`,
+            textAlign: 'center'
+          }}>
+            <Typography
+              variant="h6"
+              sx={{
+                fontWeight: 600,
+                color: theme.palette.text.secondary,
+                mb: 2,
+                fontSize: { xs: '1rem', sm: '1.25rem' }
+              }}
+            >
+              💳 Payment
+            </Typography>
+            <Typography
+              variant="body2"
+              color="text.disabled"
+              sx={{
+                mb: 2,
+                fontSize: { xs: '0.875rem', sm: '1rem' }
+              }}
+            >
+              Not Applicable
+            </Typography>
+            <Typography
+              variant="caption"
+              color="text.disabled"
+              sx={{ fontSize: { xs: '0.75rem', sm: '0.875rem' } }}
+            >
+              Admin users don't make payments
+            </Typography>
+          </Box>
+
+          {/* Assigned Tasks */}
+          <Box sx={{
+            p: { xs: 2, sm: 3 },
+            borderRadius: 2,
+            background: 'linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%)',
+            border: `1px solid ${theme.palette.grey[300]}`,
+            textAlign: 'center',
+            gridColumn: { xs: '1', sm: 'span 2', md: 'auto' }
+          }}>
+            <Typography
+              variant="h6"
+              sx={{
+                fontWeight: 600,
+                color: theme.palette.text.secondary,
+                mb: 2,
+                fontSize: { xs: '1rem', sm: '1.25rem' }
+              }}
+            >
+              📋 Assigned Tasks
+            </Typography>
+            <Typography
+              variant="body2"
+              color="text.disabled"
+              sx={{
+                mb: 2,
+                fontSize: { xs: '0.875rem', sm: '1rem' }
+              }}
+            >
+              Not Applicable
+            </Typography>
+            <Typography
+              variant="caption"
+              color="text.disabled"
+              sx={{ fontSize: { xs: '0.75rem', sm: '0.875rem' } }}
+            >
+              Admin users manage tasks, not complete them
+            </Typography>
+          </Box>
+        </Box>
+      </StyledCard>
+
+      {/* Added Jobs Section */}
+      <StyledCard sx={{ p: { xs: 2, sm: 3, md: 4 }, mb: { xs: 3, sm: 4 }, background: 'white' }}>
+        <Box sx={{
+          display: 'flex',
+          flexDirection: { xs: 'column', sm: 'row' },
+          justifyContent: 'space-between',
+          alignItems: { xs: 'flex-start', sm: 'center' },
+          mb: { xs: 2, sm: 3 },
+          gap: { xs: 2, sm: 0 }
+        }}>
+          <Typography
+            variant="h4"
+            sx={{
+              fontFamily: "Rotunda Regular, sans-serif",
+              color: theme.palette.primary.main,
+              fontWeight: 700,
+              fontSize: { xs: '1.25rem', sm: '1.5rem', md: '2.125rem' }
+            }}
+          >
+            Added Jobs ({addedJobs.length})
+          </Typography>
+
+          <Button
+            variant="outlined"
+            startIcon={<RefreshCw size={16} />}
+            onClick={() => {
+              dispatch(fetchJobCollectorJobs({
+                userId: 'all',
+                options: { limit: 100, skip: 0, status: 'all' }
+              }));
+            }}
+            disabled={jobsLoading}
+            sx={{
+              borderColor: theme.palette.primary.main,
+              color: theme.palette.primary.main,
+              width: { xs: '100%', sm: 'auto' },
+              fontSize: { xs: '0.875rem', sm: '1rem' },
+              px: { xs: 2, sm: 3 },
+              py: { xs: 0.75, sm: 1 },
+              '&:hover': {
+                borderColor: theme.palette.primary.dark,
+                backgroundColor: theme.palette.primary.main + '10'
+              },
+              '&:disabled': {
+                borderColor: theme.palette.grey[300],
+                color: theme.palette.grey[500]
+              }
+            }}
+          >
+            {jobsLoading ? 'Refreshing...' : 'Refresh Jobs'}
+          </Button>
+        </Box>
+
+        <Typography
+          variant="body1"
+          sx={{
+            color: 'text.secondary',
+            mb: { xs: 2, sm: 3 },
+            fontSize: { xs: '0.9rem', sm: '1.1rem' }
+          }}
+        >
+          View and manage all the jobs you've added to your collection.
+        </Typography>
+
+        {/* Filters */}
+        <Box sx={{
+          display: 'flex',
+          flexDirection: { xs: 'column', sm: 'row' },
+          gap: { xs: 1.5, sm: 2 },
+          mb: { xs: 2, sm: 3 },
+          flexWrap: 'wrap',
+          alignItems: { xs: 'stretch', sm: 'center' }
+        }}>
+          <TextField
+            size="small"
+            placeholder="Search by job ID, company, title, category..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            InputProps={{
+              startAdornment: <Search size={20} style={{ marginRight: 8, color: theme.palette.grey[500] }} />
+            }}
+            sx={{
+              minWidth: { xs: '100%', sm: 200 },
+              flex: { xs: '1 1 100%', sm: '1 1 auto' }
+            }}
+          />
+
+          <FormControl
+            size="small"
+            sx={{
+              minWidth: { xs: '100%', sm: 150 },
+              flex: { xs: '1 1 100%', sm: '0 1 auto' }
+            }}
+          >
+            <InputLabel>Created By</InputLabel>
+            <Select
+              value={createdByFilter}
+              label="Created By"
+              onChange={(e) => setCreatedByFilter(e.target.value)}
+            >
+              <MenuItem value="all">All Jobs</MenuItem>
+              <MenuItem value="job_collector">Job Collector</MenuItem>
+              <MenuItem value="user">User</MenuItem>
+            </Select>
+          </FormControl>
+        </Box>
+
+        {/* Loading State */}
+        {jobsLoading ? (
+          <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', py: { xs: 6, sm: 8 } }}>
+            <CircularProgress
+              size={60}
+              thickness={4}
+              sx={{
+                color: theme.palette.primary.main,
+                mb: { xs: 2, sm: 3 }
+              }}
+            />
+            <Typography
+              variant="h6"
+              sx={{
+                fontWeight: 600,
+                color: theme.palette.text.primary,
+                mb: 1,
+                fontSize: { xs: '1rem', sm: '1.25rem' }
+              }}
+            >
+              Loading jobs...
+            </Typography>
+            <Typography
+              variant="body2"
+              color="text.secondary"
+              sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}
+            >
+              Fetching your job data from the server
+            </Typography>
+          </Box>
+        ) : jobsError ? (
+          /* Error State */
+          <Box sx={{ textAlign: 'center', py: { xs: 3, sm: 4 } }}>
+            <Typography
+              variant="h6"
+              color="error"
+              sx={{
+                mb: 2,
+                fontSize: { xs: '1rem', sm: '1.25rem' }
+              }}
+            >
+              Error Loading Jobs
+            </Typography>
+            <Typography
+              variant="body2"
+              color="text.secondary"
+              sx={{
+                mb: { xs: 2, sm: 3 },
+                fontSize: { xs: '0.875rem', sm: '1rem' },
+                px: { xs: 2, sm: 0 }
+              }}
+            >
+              {jobsError}
+            </Typography>
+            <Button
+              variant="contained"
+              onClick={() => {
+                if (backendUser?.user_id || backendUser?.sub) {
+                  dispatch(fetchJobCollectorJobs({
+                    userId: backendUser.user_id || backendUser.sub,
+                    options: { limit: 100, skip: 0, status: 'all' }
+                  }));
                 }
               }}
-              onScroll={handleScroll}
+              sx={{
+                background: theme.palette.primary.main,
+                fontSize: { xs: '0.875rem', sm: '1rem' },
+                px: { xs: 2, sm: 3 },
+                py: { xs: 0.75, sm: 1 },
+                '&:hover': { background: theme.palette.primary.dark }
+              }}
             >
-              <Table sx={{ minWidth: { xs: 800, sm: 650 } }}>
-                <TableHead>
-                  <TableRow sx={{ backgroundColor: theme.palette.grey[50] }}>
-                    <TableCell sx={{ fontWeight: 600, fontSize: '1rem', color: theme.palette.text.primary }}>Status</TableCell>
-                    <TableCell sx={{ fontWeight: 600, fontSize: '1rem', color: theme.palette.text.primary }}>Job ID</TableCell>
-                    <TableCell sx={{ fontWeight: 600, fontSize: '1rem', color: theme.palette.text.primary }}>Date</TableCell>
-                    <TableCell sx={{ fontWeight: 600, fontSize: '1rem', color: theme.palette.text.primary }}>YOE</TableCell>
-                    <TableCell sx={{ fontWeight: 600, fontSize: '1rem', color: theme.palette.text.primary }}>Category</TableCell>
-                    <TableCell sx={{ fontWeight: 600, fontSize: '1rem', color: theme.palette.text.primary }}>Company</TableCell>
-                    <TableCell sx={{ fontWeight: 600, fontSize: '1rem', color: theme.palette.text.primary }}>Job Title</TableCell>
-                    <TableCell sx={{ fontWeight: 600, fontSize: '1rem', color: theme.palette.text.primary, pr: 4 }}>Created By</TableCell>
-                    <TableCell sx={{ fontWeight: 600, fontSize: '1rem', color: theme.palette.text.primary, pl: 8 }}>URL</TableCell>
-                    <TableCell sx={{ fontWeight: 600, fontSize: '1rem', color: theme.palette.text.primary }} align="center">Actions</TableCell>
-                  </TableRow>
-                </TableHead>
-                <TableBody>
-                  {(() => {
-                    // Filter jobs based on search and filters
-                    let filteredJobs = addedJobs;
-                    
-                    // Search filter
-                    if (searchQuery) {
-                      const query = searchQuery.toLowerCase();
-                      filteredJobs = filteredJobs.filter((job: Job) => 
-                        job.id.toLowerCase().includes(query) ||
-                        job.companyName.toLowerCase().includes(query) ||
-                        job.jobTitle.toLowerCase().includes(query) ||
-                        job.category.toLowerCase().includes(query) ||
-                        job.jobDescription.toLowerCase().includes(query)
-                      );
+              Retry
+            </Button>
+          </Box>
+        ) : (() => {
+          // Filter jobs based on search and filters
+          let filteredJobs = addedJobs;
+
+          // Search filter
+          if (searchQuery) {
+            const query = searchQuery.toLowerCase();
+
+            filteredJobs = filteredJobs.filter((job: Job) => {
+              const idMatch = job.id.toLowerCase().includes(query);
+              const companyMatch = job.companyName.toLowerCase().includes(query);
+              const titleMatch = job.jobTitle.toLowerCase().includes(query);
+              const categoryMatch = job.category.toLowerCase().includes(query);
+              const descriptionMatch = job.jobDescription.toLowerCase().includes(query);
+
+              const matches = idMatch || companyMatch || titleMatch || categoryMatch || descriptionMatch;
+
+              // Debug specific job ID matching
+              if (query.includes('job') || query.includes('9mmu3oe2')) {
+
+              }
+
+              if (idMatch) {
+              }
+
+              return matches;
+            });
+
+          }
+
+          // Created by filter (using job_creation_type)
+          if (createdByFilter !== 'all') {
+            filteredJobs = filteredJobs.filter((job: Job) =>
+              job.job_creation_type === createdByFilter
+            );
+          }
+
+          return filteredJobs;
+        })().length > 0 ? (
+          <TableContainer
+            component={Paper}
+            sx={{
+              borderRadius: 2,
+              boxShadow: 'none',
+              border: `1px solid ${theme.palette.grey[200]}`,
+              maxHeight: { xs: '400px', sm: '500px', md: '600px' },
+              overflow: 'auto',
+              '& .MuiTable-root': {
+                minWidth: { xs: '800px', sm: 650 }
+              }
+            }}
+            onScroll={handleScroll}
+          >
+            <Table sx={{ minWidth: { xs: 800, sm: 650 } }}>
+              <TableHead>
+                <TableRow sx={{ backgroundColor: theme.palette.grey[50] }}>
+                  <TableCell sx={{ fontWeight: 600, fontSize: '1rem', color: theme.palette.text.primary }}>Status</TableCell>
+                  <TableCell sx={{ fontWeight: 600, fontSize: '1rem', color: theme.palette.text.primary }}>Job ID</TableCell>
+                  <TableCell sx={{ fontWeight: 600, fontSize: '1rem', color: theme.palette.text.primary }}>Date</TableCell>
+                  <TableCell sx={{ fontWeight: 600, fontSize: '1rem', color: theme.palette.text.primary }}>YOE</TableCell>
+                  <TableCell sx={{ fontWeight: 600, fontSize: '1rem', color: theme.palette.text.primary }}>Category</TableCell>
+                  <TableCell sx={{ fontWeight: 600, fontSize: '1rem', color: theme.palette.text.primary }}>Company</TableCell>
+                  <TableCell sx={{ fontWeight: 600, fontSize: '1rem', color: theme.palette.text.primary }}>Job Title</TableCell>
+                  <TableCell sx={{ fontWeight: 600, fontSize: '1rem', color: theme.palette.text.primary, pr: 4 }}>Created By</TableCell>
+                  <TableCell sx={{ fontWeight: 600, fontSize: '1rem', color: theme.palette.text.primary, pl: 8 }}>URL</TableCell>
+                  <TableCell sx={{ fontWeight: 600, fontSize: '1rem', color: theme.palette.text.primary }} align="center">Actions</TableCell>
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                {(() => {
+                  // Filter jobs based on search and filters
+                  let filteredJobs = addedJobs;
+
+                  // Search filter
+                  if (searchQuery) {
+                    const query = searchQuery.toLowerCase();
+                    filteredJobs = filteredJobs.filter((job: Job) =>
+                      job.id.toLowerCase().includes(query) ||
+                      job.companyName.toLowerCase().includes(query) ||
+                      job.jobTitle.toLowerCase().includes(query) ||
+                      job.category.toLowerCase().includes(query) ||
+                      job.jobDescription.toLowerCase().includes(query)
+                    );
+                  }
+
+                  // Created by filter (using job_creation_type)
+                  if (createdByFilter !== 'all') {
+                    filteredJobs = filteredJobs.filter((job: Job) =>
+                      job.job_creation_type === createdByFilter
+                    );
+                  }
+
+                  // Create a copy of the array before sorting (Redux arrays are immutable)
+                  const sortedJobs = [...filteredJobs];
+
+                  // Sort jobs by date (newest first), then by createdAt if date is the same
+                  sortedJobs.sort((a: Job, b: Job) => {
+                    const dateA = new Date(a.date).getTime();
+                    const dateB = new Date(b.date).getTime();
+                    if (dateB !== dateA) {
+                      return dateB - dateA; // Newest first
                     }
-                    
-                    // Created by filter (using job_creation_type)
-                    if (createdByFilter !== 'all') {
-                      filteredJobs = filteredJobs.filter((job: Job) => 
-                        job.job_creation_type === createdByFilter
-                      );
-                    }
-                    
-                    // Create a copy of the array before sorting (Redux arrays are immutable)
-                    const sortedJobs = [...filteredJobs];
-                    
-                    // Sort jobs by date (newest first), then by createdAt if date is the same
-                    sortedJobs.sort((a: Job, b: Job) => {
-                      const dateA = new Date(a.date).getTime();
-                      const dateB = new Date(b.date).getTime();
-                      if (dateB !== dateA) {
-                        return dateB - dateA; // Newest first
-                      }
-                      // If dates are the same, sort by createdAt (newest first)
-                      const createdA = a.lastModified ? new Date(a.lastModified).getTime() : 0;
-                      const createdB = b.lastModified ? new Date(b.lastModified).getTime() : 0;
-                      return createdB - createdA;
-                    });
-                    
-                    return sortedJobs;
-                  })()
-                    .slice(0, displayedJobs) // Show jobs up to displayedJobs count
-                    .map((job: Job) => (
-                      <TableRow key={job.id} hover sx={{ '&:hover': { backgroundColor: theme.palette.grey[50] } }}>
-                        <TableCell sx={{ py: 2 }}>
-                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                            {job.isActive !== false ? (
-                              <Chip 
-                                label="Active" 
-                                size="small" 
-                                color="success"
-                                variant="outlined"
-                                sx={{ 
-                                  fontSize: '0.75rem',
-                                  height: 24,
-                                  fontWeight: 600
-                                }}
-                              />
-                            ) : (
-                              <Chip 
-                                label="Inactive" 
-                                size="small" 
-                                color="default"
-                                variant="outlined"
-                                sx={{ 
-                                  fontSize: '0.75rem',
-                                  height: 24,
-                                  fontWeight: 600
-                                }}
-                              />
-                            )}
-                            <IconButton
-                              onClick={() => handleToggleJobStatus(job.id)}
+                    // If dates are the same, sort by createdAt (newest first)
+                    const createdA = a.lastModified ? new Date(a.lastModified).getTime() : 0;
+                    const createdB = b.lastModified ? new Date(b.lastModified).getTime() : 0;
+                    return createdB - createdA;
+                  });
+
+                  return sortedJobs;
+                })()
+                  .slice(0, displayedJobs) // Show jobs up to displayedJobs count
+                  .map((job: Job) => (
+                    <TableRow key={job.id} hover sx={{ '&:hover': { backgroundColor: theme.palette.grey[50] } }}>
+                      <TableCell sx={{ py: 2 }}>
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                          {job.isActive !== false ? (
+                            <Chip
+                              label="Active"
                               size="small"
-                              sx={{
-                                color: job.isActive !== false ? theme.palette.warning.main : theme.palette.success.main,
-                                '&:hover': {
-                                  backgroundColor: job.isActive !== false ? theme.palette.warning.main + '10' : theme.palette.success.main + '10'
-                                }
-                              }}
-                              title={job.isActive !== false ? 'Deactivate Job' : 'Activate Job'}
-                            >
-                              {job.isActive !== false ? (
-                                <PowerOff size={16} />
-                              ) : (
-                                <Power size={16} />
-                              )}
-                            </IconButton>
-                          </Box>
-                        </TableCell>
-                        <TableCell sx={{ py: 2 }}>
-                          <Chip 
-                            label={job.id} 
-                            size="small" 
-                            variant="outlined"
-                            sx={{ 
-                              fontFamily: 'monospace',
-                              fontSize: '1rem',
-                              height: 32,
-                              fontWeight: 600
-                            }}
-                          />
-                        </TableCell>
-                        <TableCell sx={{ py: 2 }}>
-                          <Typography variant="body1" sx={{ fontWeight: 600, color: theme.palette.text.primary, fontSize: '0.95rem' }}>
-                            {new Date(job.date).toLocaleDateString()}
-                          </Typography>
-                        </TableCell>
-                        <TableCell sx={{ py: 2 }}>
-                          {job.jobExperience !== undefined && job.jobExperience !== null ? (
-                            <Chip 
-                              label={`${job.jobExperience} yrs`} 
-                              size="small" 
-                              color="info"
+                              color="success"
                               variant="outlined"
-                              sx={{ fontSize: '0.875rem', height: 28, fontWeight: 600 }}
+                              sx={{
+                                fontSize: '0.75rem',
+                                height: 24,
+                                fontWeight: 600
+                              }}
                             />
                           ) : (
-                            <Typography variant="body2" color="text.disabled" sx={{ fontSize: '0.875rem' }}>
-                              -
-                            </Typography>
+                            <Chip
+                              label="Inactive"
+                              size="small"
+                              color="default"
+                              variant="outlined"
+                              sx={{
+                                fontSize: '0.75rem',
+                                height: 24,
+                                fontWeight: 600
+                              }}
+                            />
                           )}
-                        </TableCell>
-                        <TableCell sx={{ py: 2 }}>
-                          <Chip 
-                            label={job.category} 
-                            size="small" 
-                            color="primary"
+                          <IconButton
+                            onClick={() => handleToggleJobStatus(job.id)}
+                            size="small"
+                            sx={{
+                              color: job.isActive !== false ? theme.palette.warning.main : theme.palette.success.main,
+                              '&:hover': {
+                                backgroundColor: job.isActive !== false ? theme.palette.warning.main + '10' : theme.palette.success.main + '10'
+                              }
+                            }}
+                            title={job.isActive !== false ? 'Deactivate Job' : 'Activate Job'}
+                          >
+                            {job.isActive !== false ? (
+                              <PowerOff size={16} />
+                            ) : (
+                              <Power size={16} />
+                            )}
+                          </IconButton>
+                        </Box>
+                      </TableCell>
+                      <TableCell sx={{ py: 2 }}>
+                        <Chip
+                          label={job.id}
+                          size="small"
+                          variant="outlined"
+                          sx={{
+                            fontFamily: 'monospace',
+                            fontSize: '1rem',
+                            height: 32,
+                            fontWeight: 600
+                          }}
+                        />
+                      </TableCell>
+                      <TableCell sx={{ py: 2 }}>
+                        <Typography variant="body1" sx={{ fontWeight: 600, color: theme.palette.text.primary, fontSize: '0.95rem' }}>
+                          {(() => {
+                            // FIX: Use UTC dates to prevent timezone conversion issues
+                            const date = new Date(job.date);
+                            const utcDate = new Date(Date.UTC(
+                              date.getUTCFullYear(),
+                              date.getUTCMonth(),
+                              date.getUTCDate()
+                            ));
+                            return utcDate.toLocaleDateString('en-US', { timeZone: 'UTC' });
+                          })()}
+                        </Typography>
+                      </TableCell>
+                      <TableCell sx={{ py: 2 }}>
+                        {job.jobExperience !== undefined && job.jobExperience !== null ? (
+                          <Chip
+                            label={`${job.jobExperience} yrs`}
+                            size="small"
+                            color="info"
                             variant="outlined"
                             sx={{ fontSize: '0.875rem', height: 28, fontWeight: 600 }}
                           />
-                        </TableCell>
-                        <TableCell sx={{ py: 2 }}>
-                          <Typography variant="body1" sx={{ fontWeight: 700, color: theme.palette.text.primary, fontSize: '0.95rem' }}>
-                            {job.companyName}
+                        ) : (
+                          <Typography variant="body2" color="text.disabled" sx={{ fontSize: '0.875rem' }}>
+                            -
                           </Typography>
-                        </TableCell>
-                        <TableCell sx={{ py: 2 }}>
-                          <Typography variant="body1" color="text.secondary" sx={{ fontWeight: 600, fontSize: '0.95rem' }}>
-                            {job.jobTitle}
-                          </Typography>
-                        </TableCell>
-                        <TableCell sx={{ py: 2 }}>
-                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                            {(() => {
-                              // Use job_creation_type to determine the chip display
-                              if (job.job_creation_type === 'job_collector') {
-                                return (
-                                  <Chip
-                                    icon={<Shield size={14} />}
-                                    label="Job Collector"
-                                    size="small"
-                                    color="primary"
-                                    variant="filled"
-                                    sx={{ fontSize: '0.75rem', height: 24, fontWeight: 600 }}
-                                  />
-                                );
-                              } else if (job.job_creation_type === 'user') {
-                                return (
-                                  <Chip
-                                    icon={<User size={14} />}
-                                    label="User"
-                                    size="small"
-                                    color="secondary"
-                                    variant="outlined"
-                                    sx={{ fontSize: '0.75rem', height: 24, fontWeight: 600 }}
-                                  />
-                                );
-                              } else {
-                                // Fallback if job_creation_type is not set
-                                return (
-                                  <Chip
-                                    icon={<User size={14} />}
-                                    label="Unknown"
-                                    size="small"
-                                    color="default"
-                                    variant="outlined"
-                                    sx={{ fontSize: '0.75rem', height: 24, fontWeight: 600 }}
-                                  />
-                                );
-                              }
-                            })()}
-                          </Box>
-                        </TableCell>
-                        <TableCell sx={{ py: 2 }}>
-                          <Button
-                            size="small"
-                            startIcon={<ExternalLink size={16} />}
-                            onClick={() => window.open(job.jobUrl, '_blank')}
-                            sx={{
-                              textTransform: 'none',
-                              fontSize: '0.875rem',
-                              fontWeight: 600,
-                              color: theme.palette.primary.main,
-                              '&:hover': {
-                                backgroundColor: theme.palette.primary.main + '10'
-                              }
-                            }}
-                          >
-                            View Job
-                          </Button>
-                        </TableCell>
-                        <TableCell align="center" sx={{ py: 2 }}>
-                          <Box sx={{ display: 'flex', gap: 1, justifyContent: 'center' }}>
-                            {job.isFlagged ? (
-                              <IconButton
-                                onClick={() => handleOpenViewFlagDialog(job)}
-                                size="small"
-                                sx={{
-                                  color: theme.palette.success.main,
-                                  '&:hover': {
-                                    backgroundColor: theme.palette.success.main + '10'
-                                  }
-                                }}
-                                title="View Flag Reason"
-                              >
-                                <Flag size={20} />
-                              </IconButton>
-                            ) : (
-                              <IconButton
-                                onClick={() => handleOpenFlagDialog(job)}
-                                size="small"
-                                sx={{
-                                  color: theme.palette.warning.main,
-                                  '&:hover': {
-                                    backgroundColor: theme.palette.warning.main + '10'
-                                  }
-                                }}
-                                title="Flag Job"
-                              >
-                                <Flag size={20} />
-                              </IconButton>
-                            )}
+                        )}
+                      </TableCell>
+                      <TableCell sx={{ py: 2 }}>
+                        <Chip
+                          label={job.category}
+                          size="small"
+                          color="primary"
+                          variant="outlined"
+                          sx={{ fontSize: '0.875rem', height: 28, fontWeight: 600 }}
+                        />
+                      </TableCell>
+                      <TableCell sx={{ py: 2 }}>
+                        <Typography variant="body1" sx={{ fontWeight: 700, color: theme.palette.text.primary, fontSize: '0.95rem' }}>
+                          {job.companyName}
+                        </Typography>
+                      </TableCell>
+                      <TableCell sx={{ py: 2 }}>
+                        <Typography variant="body1" color="text.secondary" sx={{ fontWeight: 600, fontSize: '0.95rem' }}>
+                          {job.jobTitle}
+                        </Typography>
+                      </TableCell>
+                      <TableCell sx={{ py: 2 }}>
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                          {(() => {
+                            // Use job_creation_type to determine the chip display
+                            if (job.job_creation_type === 'job_collector') {
+                              return (
+                                <Chip
+                                  icon={<Shield size={14} />}
+                                  label="Job Collector"
+                                  size="small"
+                                  color="primary"
+                                  variant="filled"
+                                  sx={{ fontSize: '0.75rem', height: 24, fontWeight: 600 }}
+                                />
+                              );
+                            } else if (job.job_creation_type === 'user') {
+                              return (
+                                <Chip
+                                  icon={<User size={14} />}
+                                  label="User"
+                                  size="small"
+                                  color="secondary"
+                                  variant="outlined"
+                                  sx={{ fontSize: '0.75rem', height: 24, fontWeight: 600 }}
+                                />
+                              );
+                            } else {
+                              // Fallback if job_creation_type is not set
+                              return (
+                                <Chip
+                                  icon={<User size={14} />}
+                                  label="Unknown"
+                                  size="small"
+                                  color="default"
+                                  variant="outlined"
+                                  sx={{ fontSize: '0.75rem', height: 24, fontWeight: 600 }}
+                                />
+                              );
+                            }
+                          })()}
+                        </Box>
+                      </TableCell>
+                      <TableCell sx={{ py: 2 }}>
+                        <Button
+                          size="small"
+                          startIcon={<ExternalLink size={16} />}
+                          onClick={() => window.open(job.jobUrl, '_blank')}
+                          sx={{
+                            textTransform: 'none',
+                            fontSize: '0.875rem',
+                            fontWeight: 600,
+                            color: theme.palette.primary.main,
+                            '&:hover': {
+                              backgroundColor: theme.palette.primary.main + '10'
+                            }
+                          }}
+                        >
+                          View Job
+                        </Button>
+                      </TableCell>
+                      <TableCell align="center" sx={{ py: 2 }}>
+                        <Box sx={{ display: 'flex', gap: 1, justifyContent: 'center' }}>
+                          {job.isFlagged ? (
                             <IconButton
-                              onClick={() => handleDeleteJob(job.id)}
+                              onClick={() => handleOpenViewFlagDialog(job)}
                               size="small"
                               sx={{
-                                color: theme.palette.error.main,
+                                color: theme.palette.success.main,
                                 '&:hover': {
-                                  backgroundColor: theme.palette.error.main + '10'
+                                  backgroundColor: theme.palette.success.main + '10'
                                 }
                               }}
-                              title="Delete Job"
+                              title="View Flag Reason"
                             >
-                              <Trash2 size={20} />
+                              <Flag size={20} />
                             </IconButton>
-                          </Box>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                </TableBody>
-              </Table>
-            </TableContainer>
-          ) : (
-            <Box sx={{ textAlign: 'center', py: { xs: 3, sm: 4 } }}>
-              <Typography 
-                variant="h6" 
-                color="text.secondary" 
-                sx={{ 
-                  mb: 2,
-                  fontSize: { xs: '1rem', sm: '1.25rem' }
-                }}
-              >
-                No jobs found
-              </Typography>
-              <Typography 
-                variant="body2" 
-                color="text.disabled" 
-                sx={{ 
-                  mb: { xs: 2, sm: 3 },
-                  fontSize: { xs: '0.875rem', sm: '1rem' },
-                  px: { xs: 2, sm: 0 }
-                }}
-              >
-                {addedJobs.length === 0 
-                  ? "You haven't added any jobs yet. Start by adding jobs using the 'Add Jobs' page."
-                  : "No jobs match your current filters. Try adjusting your search or filter criteria."
-                }
-              </Typography>
-            </Box>
-          )}
+                          ) : (
+                            <IconButton
+                              onClick={() => handleOpenFlagDialog(job)}
+                              size="small"
+                              sx={{
+                                color: theme.palette.warning.main,
+                                '&:hover': {
+                                  backgroundColor: theme.palette.warning.main + '10'
+                                }
+                              }}
+                              title="Flag Job"
+                            >
+                              <Flag size={20} />
+                            </IconButton>
+                          )}
+                          <IconButton
+                            onClick={() => handleDeleteJob(job.id)}
+                            size="small"
+                            sx={{
+                              color: theme.palette.error.main,
+                              '&:hover': {
+                                backgroundColor: theme.palette.error.main + '10'
+                              }
+                            }}
+                            title="Delete Job"
+                          >
+                            <Trash2 size={20} />
+                          </IconButton>
+                        </Box>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+              </TableBody>
+            </Table>
+          </TableContainer>
+        ) : (
+          <Box sx={{ textAlign: 'center', py: { xs: 3, sm: 4 } }}>
+            <Typography
+              variant="h6"
+              color="text.secondary"
+              sx={{
+                mb: 2,
+                fontSize: { xs: '1rem', sm: '1.25rem' }
+              }}
+            >
+              No jobs found
+            </Typography>
+            <Typography
+              variant="body2"
+              color="text.disabled"
+              sx={{
+                mb: { xs: 2, sm: 3 },
+                fontSize: { xs: '0.875rem', sm: '1rem' },
+                px: { xs: 2, sm: 0 }
+              }}
+            >
+              {addedJobs.length === 0
+                ? "You haven't added any jobs yet. Start by adding jobs using the 'Add Jobs' page."
+                : "No jobs match your current filters. Try adjusting your search or filter criteria."
+              }
+            </Typography>
+          </Box>
+        )}
 
-          {/* Scroll Loading Indicator */}
-          {(() => {
-            // Filter jobs based on search and filters
-            let filteredJobs = addedJobs;
-            
-            // Search filter
-            if (searchQuery) {
-              const query = searchQuery.toLowerCase();
-              filteredJobs = filteredJobs.filter((job: Job) => 
-                job.id.toLowerCase().includes(query) ||
-                job.companyName.toLowerCase().includes(query) ||
-                job.jobTitle.toLowerCase().includes(query) ||
-                job.category.toLowerCase().includes(query) ||
-                job.jobDescription.toLowerCase().includes(query)
-              );
-            }
-            
-            // Created by filter (using job_creation_type)
-            if (createdByFilter !== 'all') {
-              filteredJobs = filteredJobs.filter((job: Job) => 
-                job.job_creation_type === createdByFilter
-              );
-            }
-            
-            return filteredJobs;
-          })().length > displayedJobs && (
-            <Box sx={{ 
-              display: 'flex', 
-              justifyContent: 'center', 
-              alignItems: 'center', 
+        {/* Scroll Loading Indicator */}
+        {(() => {
+          // Filter jobs based on search and filters
+          let filteredJobs = addedJobs;
+
+          // Search filter
+          if (searchQuery) {
+            const query = searchQuery.toLowerCase();
+            filteredJobs = filteredJobs.filter((job: Job) =>
+              job.id.toLowerCase().includes(query) ||
+              job.companyName.toLowerCase().includes(query) ||
+              job.jobTitle.toLowerCase().includes(query) ||
+              job.category.toLowerCase().includes(query) ||
+              job.jobDescription.toLowerCase().includes(query)
+            );
+          }
+
+          // Created by filter (using job_creation_type)
+          if (createdByFilter !== 'all') {
+            filteredJobs = filteredJobs.filter((job: Job) =>
+              job.job_creation_type === createdByFilter
+            );
+          }
+
+          return filteredJobs;
+        })().length > displayedJobs && (
+            <Box sx={{
+              display: 'flex',
+              justifyContent: 'center',
+              alignItems: 'center',
               py: 3,
               borderTop: `1px solid ${theme.palette.grey[200]}`
             }}>
               {isLoading ? (
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-                  <CircularProgress 
-                    size={20} 
+                  <CircularProgress
+                    size={20}
                     thickness={4}
-                    sx={{ color: theme.palette.primary.main }} 
+                    sx={{ color: theme.palette.primary.main }}
                   />
-                  <Typography 
-                    variant="body2" 
+                  <Typography
+                    variant="body2"
                     color="text.secondary"
                     sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}
                   >
@@ -1298,291 +1307,320 @@ const JobCollectorDashboard: React.FC = () => {
               )}
             </Box>
           )}
-          
-          {/* Jobs Count Display */}
-          {addedJobs.length > 0 && (
-            <Box sx={{ 
-              display: 'flex', 
-              justifyContent: 'space-between', 
-              alignItems: 'center',
-              py: { xs: 1.5, sm: 2 },
+
+        {/* Jobs Count Display */}
+        {addedJobs.length > 0 && (
+          <Box sx={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            py: { xs: 1.5, sm: 2 },
+            px: { xs: 2, sm: 3 },
+            borderTop: `1px solid ${theme.palette.grey[200]}`,
+            backgroundColor: theme.palette.grey[50],
+            flexWrap: 'wrap',
+            gap: 1
+          }}>
+            <Typography
+              variant="body2"
+              color="text.secondary"
+              sx={{ fontSize: { xs: '0.8rem', sm: '0.875rem' } }}
+            >
+              Showing {Math.min(displayedJobs, (() => {
+                let filteredJobs = addedJobs;
+                if (searchQuery) {
+                  const query = searchQuery.toLowerCase();
+                  filteredJobs = filteredJobs.filter((job: Job) =>
+                    job.id.toLowerCase().includes(query) ||
+                    job.companyName.toLowerCase().includes(query) ||
+                    job.jobTitle.toLowerCase().includes(query) ||
+                    job.category.toLowerCase().includes(query) ||
+                    job.jobDescription.toLowerCase().includes(query)
+                  );
+                }
+                if (createdByFilter !== 'all') {
+                  filteredJobs = filteredJobs.filter((job: Job) =>
+                    job.job_creation_type === createdByFilter
+                  );
+                }
+                return filteredJobs.length;
+              })())} of {(() => {
+                let filteredJobs = addedJobs;
+                if (searchQuery) {
+                  const query = searchQuery.toLowerCase();
+                  filteredJobs = filteredJobs.filter((job: Job) =>
+                    job.id.toLowerCase().includes(query) ||
+                    job.companyName.toLowerCase().includes(query) ||
+                    job.jobTitle.toLowerCase().includes(query) ||
+                    job.category.toLowerCase().includes(query) ||
+                    job.jobDescription.toLowerCase().includes(query)
+                  );
+                }
+                if (createdByFilter !== 'all') {
+                  filteredJobs = filteredJobs.filter((job: Job) =>
+                    job.job_creation_type === createdByFilter
+                  );
+                }
+                return filteredJobs.length;
+              })()} jobs
+            </Typography>
+          </Box>
+        )}
+      </StyledCard>
+
+      {/* View Flag Reason Dialog */}
+      <Dialog
+        open={viewFlagDialog.open}
+        onClose={handleCloseViewFlagDialog}
+        maxWidth="sm"
+        fullWidth
+        PaperProps={{
+          sx: {
+            borderRadius: 3,
+            boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)',
+            border: '1px solid rgba(226, 232, 240, 0.8)',
+            m: { xs: 2, sm: 4 },
+            maxHeight: { xs: '90vh', sm: 'auto' }
+          }
+        }}
+      >
+        <DialogTitle sx={{
+          background: `linear-gradient(135deg, ${theme.palette.error.main}, ${theme.palette.error.dark})`,
+          color: 'white',
+          fontWeight: 700,
+          pb: { xs: 2, sm: 3 },
+          pt: { xs: 2, sm: 3 },
+          px: { xs: 2, sm: 3 },
+          fontFamily: "Rotunda Regular, sans-serif",
+          fontSize: { xs: '1.1rem', sm: '1.25rem' }
+        }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+            <Flag size={20} />
+            Flagged Job Details
+          </Box>
+        </DialogTitle>
+        <DialogContent sx={{ pt: { xs: 3, sm: 5 }, pb: { xs: 2, sm: 3 }, px: { xs: 2, sm: 3 } }}>
+          <Typography
+            variant="h6"
+            sx={{
+              mb: { xs: 1.5, sm: 2 },
+              mt: { xs: 1, sm: 3 },
+              fontWeight: 600,
+              color: theme.palette.text.primary,
+              fontFamily: "Rotunda Regular, sans-serif",
+              fontSize: { xs: '1rem', sm: '1.25rem' }
+            }}
+          >
+            Job: <strong style={{ color: theme.palette.primary.main }}>{viewFlagDialog.jobTitle}</strong>
+          </Typography>
+          <Typography
+            variant="body1"
+            color="text.secondary"
+            sx={{
+              mb: { xs: 2, sm: 3 },
+              fontSize: { xs: '0.875rem', sm: '0.95rem' },
+              lineHeight: 1.6
+            }}
+          >
+            This job has been flagged by a job collector.
+          </Typography>
+
+          <Box sx={{
+            p: { xs: 2, sm: 3 },
+            borderRadius: 2,
+            backgroundColor: theme.palette.error.light + '15',
+            border: `2px solid ${theme.palette.error.light}`,
+            mb: { xs: 2, sm: 3 }
+          }}>
+            <Typography
+              variant="subtitle2"
+              sx={{
+                mb: { xs: 1, sm: 1.5 },
+                fontWeight: 700,
+                color: theme.palette.error.dark,
+                fontSize: { xs: '0.85rem', sm: '0.95rem' },
+                textTransform: 'uppercase',
+                letterSpacing: 0.5
+              }}
+            >
+              Flag Reason:
+            </Typography>
+            <Typography
+              variant="body1"
+              sx={{
+                color: theme.palette.text.primary,
+                fontSize: { xs: '0.9rem', sm: '1rem' },
+                fontWeight: 500,
+                lineHeight: 1.6
+              }}
+            >
+              {viewFlagDialog.reason}
+            </Typography>
+          </Box>
+
+          <Typography
+            variant="body2"
+            color="text.secondary"
+            sx={{
+              fontSize: { xs: '0.8rem', sm: '0.875rem' },
+              fontStyle: 'italic'
+            }}
+          >
+            You can unflag this job if the issue has been resolved or if it was flagged by mistake.
+          </Typography>
+        </DialogContent>
+        <DialogActions sx={{
+          p: { xs: 2, sm: 3 },
+          pt: { xs: 1, sm: 1 },
+          gap: { xs: 1, sm: 2 },
+          flexDirection: { xs: 'column', sm: 'row' }
+        }}>
+          <Button
+            onClick={handleCloseViewFlagDialog}
+            variant="outlined"
+            sx={{
+              borderColor: theme.palette.grey[400],
+              color: theme.palette.text.secondary,
               px: { xs: 2, sm: 3 },
-              borderTop: `1px solid ${theme.palette.grey[200]}`,
-              backgroundColor: theme.palette.grey[50],
-              flexWrap: 'wrap',
-              gap: 1
-            }}>
-              <Typography 
-                variant="body2" 
-                color="text.secondary"
-                sx={{ fontSize: { xs: '0.8rem', sm: '0.875rem' } }}
-              >
-                Showing {Math.min(displayedJobs, (() => {
-                  let filteredJobs = addedJobs;
-                  if (searchQuery) {
-                    const query = searchQuery.toLowerCase();
-                    filteredJobs = filteredJobs.filter((job: Job) => 
-                      job.id.toLowerCase().includes(query) ||
-                      job.companyName.toLowerCase().includes(query) ||
-                      job.jobTitle.toLowerCase().includes(query) ||
-                      job.category.toLowerCase().includes(query) ||
-                      job.jobDescription.toLowerCase().includes(query)
-                    );
-                  }
-                  if (createdByFilter !== 'all') {
-                    filteredJobs = filteredJobs.filter((job: Job) => 
-                      job.job_creation_type === createdByFilter
-                    );
-                  }
-                  return filteredJobs.length;
-                })())} of {(() => {
-                  let filteredJobs = addedJobs;
-                  if (searchQuery) {
-                    const query = searchQuery.toLowerCase();
-                    filteredJobs = filteredJobs.filter((job: Job) => 
-                      job.id.toLowerCase().includes(query) ||
-                      job.companyName.toLowerCase().includes(query) ||
-                      job.jobTitle.toLowerCase().includes(query) ||
-                      job.category.toLowerCase().includes(query) ||
-                      job.jobDescription.toLowerCase().includes(query)
-                    );
-                  }
-                  if (createdByFilter !== 'all') {
-                    filteredJobs = filteredJobs.filter((job: Job) => 
-                      job.job_creation_type === createdByFilter
-                    );
-                  }
-                  return filteredJobs.length;
-                })()} jobs
-              </Typography>
-            </Box>
-          )}
-        </StyledCard>
-
-        {/* View Flag Reason Dialog */}
-        <Dialog
-          open={viewFlagDialog.open}
-          onClose={handleCloseViewFlagDialog}
-          maxWidth="sm"
-          fullWidth
-          PaperProps={{
-            sx: {
-              borderRadius: 3,
-              boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)',
-              border: '1px solid rgba(226, 232, 240, 0.8)',
-              m: { xs: 2, sm: 4 },
-              maxHeight: { xs: '90vh', sm: 'auto' }
-            }
-          }}
-        >
-          <DialogTitle sx={{
-            background: `linear-gradient(135deg, ${theme.palette.error.main}, ${theme.palette.error.dark})`,
-            color: 'white',
-            fontWeight: 700,
-            pb: { xs: 2, sm: 3 },
-            pt: { xs: 2, sm: 3 },
-            px: { xs: 2, sm: 3 },
-            fontFamily: "Rotunda Regular, sans-serif",
-            fontSize: { xs: '1.1rem', sm: '1.25rem' }
-          }}>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-              <Flag size={20} />
-              Flagged Job Details
-            </Box>
-          </DialogTitle>
-          <DialogContent sx={{ pt: { xs: 3, sm: 5 }, pb: { xs: 2, sm: 3 }, px: { xs: 2, sm: 3 } }}>
-            <Typography 
-              variant="h6" 
-              sx={{ 
-                mb: { xs: 1.5, sm: 2 }, 
-                mt: { xs: 1, sm: 3 },
-                fontWeight: 600,
-                color: theme.palette.text.primary,
-                fontFamily: "Rotunda Regular, sans-serif",
-                fontSize: { xs: '1rem', sm: '1.25rem' }
-              }}
-            >
-              Job: <strong style={{ color: theme.palette.primary.main }}>{viewFlagDialog.jobTitle}</strong>
-            </Typography>
-            <Typography 
-              variant="body1" 
-              color="text.secondary" 
-              sx={{ 
-                mb: { xs: 2, sm: 3 },
-                fontSize: { xs: '0.875rem', sm: '0.95rem' },
-                lineHeight: 1.6
-              }}
-            >
-              This job has been flagged by a job collector.
-            </Typography>
-            
-            <Box sx={{
-              p: { xs: 2, sm: 3 },
+              py: { xs: 0.75, sm: 1 },
+              fontSize: { xs: '0.875rem', sm: '1rem' },
+              fontWeight: 600,
               borderRadius: 2,
-              backgroundColor: theme.palette.error.light + '15',
-              border: `2px solid ${theme.palette.error.light}`,
-              mb: { xs: 2, sm: 3 }
+              textTransform: 'none',
+              width: { xs: '100%', sm: 'auto' },
+              '&:hover': {
+                borderColor: theme.palette.grey[600],
+                backgroundColor: theme.palette.grey[50]
+              }
+            }}
+          >
+            Close
+          </Button>
+          <Button
+            onClick={handleUnflagFromDialog}
+            variant="contained"
+            sx={{
+              background: `linear-gradient(135deg, ${theme.palette.success.main}, ${theme.palette.success.dark})`,
+              px: { xs: 2, sm: 3 },
+              py: { xs: 0.75, sm: 1 },
+              fontSize: { xs: '0.875rem', sm: '1rem' },
+              fontWeight: 600,
+              borderRadius: 2,
+              textTransform: 'none',
+              width: { xs: '100%', sm: 'auto' },
+              '&:hover': {
+                background: `linear-gradient(135deg, ${theme.palette.success.dark}, ${theme.palette.success.main})`,
+                transform: 'translateY(-1px)',
+                boxShadow: '0 8px 25px rgba(0, 0, 0, 0.15)'
+              }
+            }}
+          >
+            Unflag Job
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      {/* Flag Job Dialog */}
+      <Dialog
+        open={flagDialog.open}
+        onClose={handleCloseFlagDialog}
+        maxWidth="sm"
+        fullWidth
+        PaperProps={{
+          sx: {
+            borderRadius: 3,
+            boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)',
+            border: '1px solid rgba(226, 232, 240, 0.8)',
+            m: { xs: 2, sm: 4 },
+            maxHeight: { xs: '90vh', sm: 'auto' }
+          }
+        }}
+      >
+        <DialogTitle sx={{
+          background: `linear-gradient(135deg, ${theme.palette.primary.main}, ${theme.palette.primary.dark})`,
+          color: 'white',
+          fontWeight: 700,
+          pb: { xs: 2, sm: 3 },
+          pt: { xs: 2, sm: 3 },
+          px: { xs: 2, sm: 3 },
+          fontFamily: "Rotunda Regular, sans-serif",
+          fontSize: { xs: '1.1rem', sm: '1.25rem' }
+        }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+            <AlertTriangle size={20} />
+            Flag Job
+          </Box>
+        </DialogTitle>
+        <DialogContent sx={{ pt: { xs: 3, sm: 5 }, pb: { xs: 2, sm: 3 }, px: { xs: 2, sm: 3 } }}>
+          <Typography
+            variant="h6"
+            sx={{
+              mb: { xs: 2, sm: 3 },
+              mt: { xs: 1, sm: 3 },
+              fontWeight: 600,
+              color: theme.palette.text.primary,
+              fontFamily: "Rotunda Regular, sans-serif",
+              fontSize: { xs: '1rem', sm: '1.25rem' }
+            }}
+          >
+            Flagging job: <strong style={{ color: theme.palette.primary.main }}>{flagDialog.jobTitle}</strong>
+          </Typography>
+          <Typography
+            variant="body1"
+            color="text.secondary"
+            sx={{
+              mb: { xs: 3, sm: 4 },
+              fontSize: { xs: '0.875rem', sm: '1rem' },
+              lineHeight: 1.6
+            }}
+          >
+            Please provide a reason for flagging this job. This will help identify issues with the job posting.
+          </Typography>
+
+          <FormControl fullWidth sx={{ mb: { xs: 2, sm: 3 } }}>
+            <InputLabel sx={{
+              fontSize: { xs: '0.875rem', sm: '1rem' },
+              fontWeight: 600,
+              '&.Mui-focused': {
+                color: theme.palette.primary.main
+              }
             }}>
-              <Typography 
-                variant="subtitle2" 
-                sx={{ 
-                  mb: { xs: 1, sm: 1.5 },
-                  fontWeight: 700,
-                  color: theme.palette.error.dark,
-                  fontSize: { xs: '0.85rem', sm: '0.95rem' },
-                  textTransform: 'uppercase',
-                  letterSpacing: 0.5
-                }}
-              >
-                Flag Reason:
-              </Typography>
-              <Typography 
-                variant="body1" 
-                sx={{ 
-                  color: theme.palette.text.primary,
-                  fontSize: { xs: '0.9rem', sm: '1rem' },
-                  fontWeight: 500,
-                  lineHeight: 1.6
-                }}
-              >
-                {viewFlagDialog.reason}
-              </Typography>
-            </Box>
-
-            <Typography 
-              variant="body2" 
-              color="text.secondary" 
-              sx={{ 
-                fontSize: { xs: '0.8rem', sm: '0.875rem' },
-                fontStyle: 'italic'
-              }}
-            >
-              You can unflag this job if the issue has been resolved or if it was flagged by mistake.
-            </Typography>
-          </DialogContent>
-          <DialogActions sx={{ 
-            p: { xs: 2, sm: 3 }, 
-            pt: { xs: 1, sm: 1 }, 
-            gap: { xs: 1, sm: 2 },
-            flexDirection: { xs: 'column', sm: 'row' }
-          }}>
-            <Button 
-              onClick={handleCloseViewFlagDialog} 
-              variant="outlined"
+              Reason for Flagging
+            </InputLabel>
+            <Select
+              value={flagDialog.reason}
+              onChange={(e) => setFlagDialog(prev => ({ ...prev, reason: e.target.value }))}
+              label="Reason for Flagging"
               sx={{
-                borderColor: theme.palette.grey[400],
-                color: theme.palette.text.secondary,
-                px: { xs: 2, sm: 3 },
-                py: { xs: 0.75, sm: 1 },
-                fontSize: { xs: '0.875rem', sm: '1rem' },
-                fontWeight: 600,
                 borderRadius: 2,
-                textTransform: 'none',
-                width: { xs: '100%', sm: 'auto' },
-                '&:hover': {
-                  borderColor: theme.palette.grey[600],
-                  backgroundColor: theme.palette.grey[50]
+                fontSize: { xs: '0.875rem', sm: '1rem' },
+                '&:hover .MuiOutlinedInput-notchedOutline': {
+                  borderColor: theme.palette.primary.main,
+                },
+                '&.Mui-focused .MuiOutlinedInput-notchedOutline': {
+                  borderColor: theme.palette.primary.main,
+                  borderWidth: 2
                 }
               }}
             >
-              Close
-            </Button>
-            <Button
-              onClick={handleUnflagFromDialog}
-              variant="contained"
-              sx={{
-                background: `linear-gradient(135deg, ${theme.palette.success.main}, ${theme.palette.success.dark})`,
-                px: { xs: 2, sm: 3 },
-                py: { xs: 0.75, sm: 1 },
-                fontSize: { xs: '0.875rem', sm: '1rem' },
-                fontWeight: 600,
-                borderRadius: 2,
-                textTransform: 'none',
-                width: { xs: '100%', sm: 'auto' },
-                '&:hover': {
-                  background: `linear-gradient(135deg, ${theme.palette.success.dark}, ${theme.palette.success.main})`,
-                  transform: 'translateY(-1px)',
-                  boxShadow: '0 8px 25px rgba(0, 0, 0, 0.15)'
-                }
-              }}
-            >
-              Unflag Job
-            </Button>
-          </DialogActions>
-        </Dialog>
+              <MenuItem value="Broken URL" sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>Broken URL</MenuItem>
+              <MenuItem value="Expired Job" sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>Expired Job</MenuItem>
+              <MenuItem value="Incorrect Information" sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>Incorrect Information</MenuItem>
+              <MenuItem value="Duplicate Posting" sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>Duplicate Posting</MenuItem>
+              <MenuItem value="Spam/Fake Job" sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>Spam/Fake Job</MenuItem>
+              <MenuItem value="Other" sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>Other</MenuItem>
+            </Select>
+          </FormControl>
 
-        {/* Flag Job Dialog */}
-        <Dialog
-          open={flagDialog.open}
-          onClose={handleCloseFlagDialog}
-          maxWidth="sm"
-          fullWidth
-          PaperProps={{
-            sx: {
-              borderRadius: 3,
-              boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)',
-              border: '1px solid rgba(226, 232, 240, 0.8)',
-              m: { xs: 2, sm: 4 },
-              maxHeight: { xs: '90vh', sm: 'auto' }
-            }
-          }}
-        >
-          <DialogTitle sx={{
-            background: `linear-gradient(135deg, ${theme.palette.primary.main}, ${theme.palette.primary.dark})`,
-            color: 'white',
-            fontWeight: 700,
-            pb: { xs: 2, sm: 3 },
-            pt: { xs: 2, sm: 3 },
-            px: { xs: 2, sm: 3 },
-            fontFamily: "Rotunda Regular, sans-serif",
-            fontSize: { xs: '1.1rem', sm: '1.25rem' }
-          }}>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-              <AlertTriangle size={20} />
-              Flag Job
-            </Box>
-          </DialogTitle>
-          <DialogContent sx={{ pt: { xs: 3, sm: 5 }, pb: { xs: 2, sm: 3 }, px: { xs: 2, sm: 3 } }}>
-            <Typography 
-              variant="h6" 
-              sx={{ 
-                mb: { xs: 2, sm: 3 }, 
-                mt: { xs: 1, sm: 3 },
-                fontWeight: 600,
-                color: theme.palette.text.primary,
-                fontFamily: "Rotunda Regular, sans-serif",
-                fontSize: { xs: '1rem', sm: '1.25rem' }
-              }}
-            >
-              Flagging job: <strong style={{ color: theme.palette.primary.main }}>{flagDialog.jobTitle}</strong>
-            </Typography>
-            <Typography 
-              variant="body1" 
-              color="text.secondary" 
-              sx={{ 
-                mb: { xs: 3, sm: 4 },
-                fontSize: { xs: '0.875rem', sm: '1rem' },
-                lineHeight: 1.6
-              }}
-            >
-              Please provide a reason for flagging this job. This will help identify issues with the job posting.
-            </Typography>
-            
-            <FormControl fullWidth sx={{ mb: { xs: 2, sm: 3 } }}>
-              <InputLabel sx={{ 
-                fontSize: { xs: '0.875rem', sm: '1rem' },
-                fontWeight: 600,
-                '&.Mui-focused': {
-                  color: theme.palette.primary.main
-                }
-              }}>
-                Reason for Flagging
-              </InputLabel>
-              <Select
-                value={flagDialog.reason}
-                onChange={(e) => setFlagDialog(prev => ({ ...prev, reason: e.target.value }))}
-                label="Reason for Flagging"
-                sx={{
+          {flagDialog.reason === 'Other' && (
+            <TextField
+              label="Custom Reason"
+              multiline
+              rows={3}
+              fullWidth
+              placeholder="Please specify the reason for flagging this job..."
+              sx={{
+                '& .MuiOutlinedInput-root': {
                   borderRadius: 2,
                   fontSize: { xs: '0.875rem', sm: '1rem' },
                   '&:hover .MuiOutlinedInput-notchedOutline': {
@@ -1592,104 +1630,75 @@ const JobCollectorDashboard: React.FC = () => {
                     borderColor: theme.palette.primary.main,
                     borderWidth: 2
                   }
-                }}
-              >
-                <MenuItem value="Broken URL" sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>Broken URL</MenuItem>
-                <MenuItem value="Expired Job" sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>Expired Job</MenuItem>
-                <MenuItem value="Incorrect Information" sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>Incorrect Information</MenuItem>
-                <MenuItem value="Duplicate Posting" sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>Duplicate Posting</MenuItem>
-                <MenuItem value="Spam/Fake Job" sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>Spam/Fake Job</MenuItem>
-                <MenuItem value="Other" sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>Other</MenuItem>
-              </Select>
-            </FormControl>
-
-            {flagDialog.reason === 'Other' && (
-              <TextField
-                label="Custom Reason"
-                multiline
-                rows={3}
-                fullWidth
-                placeholder="Please specify the reason for flagging this job..."
-                sx={{
-                  '& .MuiOutlinedInput-root': {
-                    borderRadius: 2,
-                    fontSize: { xs: '0.875rem', sm: '1rem' },
-                    '&:hover .MuiOutlinedInput-notchedOutline': {
-                      borderColor: theme.palette.primary.main,
-                    },
-                    '&.Mui-focused .MuiOutlinedInput-notchedOutline': {
-                      borderColor: theme.palette.primary.main,
-                      borderWidth: 2
-                    }
-                  },
-                  '& .MuiInputLabel-root': {
-                    fontSize: { xs: '0.875rem', sm: '1rem' },
-                    fontWeight: 600,
-                    '&.Mui-focused': {
-                      color: theme.palette.primary.main
-                    }
-                  }
-                }}
-                onChange={(e) => setFlagDialog(prev => ({ ...prev, reason: e.target.value }))}
-              />
-            )}
-          </DialogContent>
-          <DialogActions sx={{ 
-            p: { xs: 2, sm: 3 }, 
-            pt: { xs: 1, sm: 1 }, 
-            gap: { xs: 1, sm: 2 },
-            flexDirection: { xs: 'column', sm: 'row' }
-          }}>
-            <Button 
-              onClick={handleCloseFlagDialog} 
-              variant="outlined"
-              sx={{
-                borderColor: theme.palette.grey[400],
-                color: theme.palette.text.secondary,
-                px: { xs: 2, sm: 3 },
-                py: { xs: 0.75, sm: 1 },
-                fontSize: { xs: '0.875rem', sm: '1rem' },
-                fontWeight: 600,
-                borderRadius: 2,
-                textTransform: 'none',
-                width: { xs: '100%', sm: 'auto' },
-                '&:hover': {
-                  borderColor: theme.palette.grey[600],
-                  backgroundColor: theme.palette.grey[50]
-                }
-              }}
-            >
-              Cancel
-            </Button>
-            <Button
-              onClick={handleFlagJob}
-              variant="contained"
-              disabled={!flagDialog.reason.trim()}
-              startIcon={<Flag size={20} />}
-              sx={{
-                background: `linear-gradient(135deg, ${theme.palette.primary.main}, ${theme.palette.primary.dark})`,
-                px: { xs: 2, sm: 3 },
-                py: { xs: 0.75, sm: 1 },
-                fontSize: { xs: '0.875rem', sm: '1rem' },
-                fontWeight: 600,
-                borderRadius: 2,
-                textTransform: 'none',
-                width: { xs: '100%', sm: 'auto' },
-                '&:hover': {
-                  background: `linear-gradient(135deg, ${theme.palette.primary.dark}, ${theme.palette.primary.main})`,
-                  transform: 'translateY(-1px)',
-                  boxShadow: '0 8px 25px rgba(0, 0, 0, 0.15)'
                 },
-                '&:disabled': {
-                  background: theme.palette.grey[300],
-                  color: theme.palette.grey[500]
+                '& .MuiInputLabel-root': {
+                  fontSize: { xs: '0.875rem', sm: '1rem' },
+                  fontWeight: 600,
+                  '&.Mui-focused': {
+                    color: theme.palette.primary.main
+                  }
                 }
               }}
-            >
-              Flag Job
-            </Button>
-          </DialogActions>
-        </Dialog>
+              onChange={(e) => setFlagDialog(prev => ({ ...prev, reason: e.target.value }))}
+            />
+          )}
+        </DialogContent>
+        <DialogActions sx={{
+          p: { xs: 2, sm: 3 },
+          pt: { xs: 1, sm: 1 },
+          gap: { xs: 1, sm: 2 },
+          flexDirection: { xs: 'column', sm: 'row' }
+        }}>
+          <Button
+            onClick={handleCloseFlagDialog}
+            variant="outlined"
+            sx={{
+              borderColor: theme.palette.grey[400],
+              color: theme.palette.text.secondary,
+              px: { xs: 2, sm: 3 },
+              py: { xs: 0.75, sm: 1 },
+              fontSize: { xs: '0.875rem', sm: '1rem' },
+              fontWeight: 600,
+              borderRadius: 2,
+              textTransform: 'none',
+              width: { xs: '100%', sm: 'auto' },
+              '&:hover': {
+                borderColor: theme.palette.grey[600],
+                backgroundColor: theme.palette.grey[50]
+              }
+            }}
+          >
+            Cancel
+          </Button>
+          <Button
+            onClick={handleFlagJob}
+            variant="contained"
+            disabled={!flagDialog.reason.trim()}
+            startIcon={<Flag size={20} />}
+            sx={{
+              background: `linear-gradient(135deg, ${theme.palette.primary.main}, ${theme.palette.primary.dark})`,
+              px: { xs: 2, sm: 3 },
+              py: { xs: 0.75, sm: 1 },
+              fontSize: { xs: '0.875rem', sm: '1rem' },
+              fontWeight: 600,
+              borderRadius: 2,
+              textTransform: 'none',
+              width: { xs: '100%', sm: 'auto' },
+              '&:hover': {
+                background: `linear-gradient(135deg, ${theme.palette.primary.dark}, ${theme.palette.primary.main})`,
+                transform: 'translateY(-1px)',
+                boxShadow: '0 8px 25px rgba(0, 0, 0, 0.15)'
+              },
+              '&:disabled': {
+                background: theme.palette.grey[300],
+                color: theme.palette.grey[500]
+              }
+            }}
+          >
+            Flag Job
+          </Button>
+        </DialogActions>
+      </Dialog>
 
     </Box>
   );

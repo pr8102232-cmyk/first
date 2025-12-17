@@ -37,7 +37,7 @@ import 'react-quill/dist/quill.snow.css';
 
 const QuillEditor = ReactQuill as any;
 
-import { 
+import {
   User,
   ExternalLink,
   Flag,
@@ -112,23 +112,23 @@ const ApplyJobsPage: React.FC = () => {
     const day = date.getDate ? String(date.getDate()).padStart(2, '0') : String(date.date()).padStart(2, '0');
     return `${year}-${month}-${day}`;
   };
-  
+
   const theme = useTheme();
   const dispatch = useDispatch<AppDispatch>();
   const [searchParams] = useSearchParams();
   const backendUser = useSelector((state: any) => state.userInformation?.user);
   const preSelectedCandidateId = searchParams.get('userId');
-  
+
   const today = new Date();
   const tomorrow = new Date(today);
   tomorrow.setDate(today.getDate() + 1);
   const sevenDaysAgo = new Date(today);
   sevenDaysAgo.setDate(today.getDate() - 6);
-  
+
   const candidates = useSelector((state: any) => state.userInformation?.applicationIncharge?.users || []);
   const isLoadingCandidates = useSelector((state: any) => state.userInformation?.applicationIncharge?.usersLoading || false);
   const candidatesError = useSelector((state: any) => state.userInformation?.applicationIncharge?.usersError || null);
-  
+
   const [jobs, setJobs] = useState<any[]>([]);
   const [isLoadingJobs, setIsLoadingJobs] = useState(false);
   const [jobsError, setJobsError] = useState<string | null>(null);
@@ -182,7 +182,7 @@ const ApplyJobsPage: React.FC = () => {
   const isLoadingProfiles = useSelector((state: any) => state.userInformation?.applicationIncharge?.profilesLoading || false);
   const [selectedProfileId, setSelectedProfileId] = useState<string>('');
   const [isLoadingProfileData, setIsLoadingProfileData] = useState(false);
-  
+
   // Manual input fields for resume
   const [manualInputs, setManualInputs] = useState({
     name: '',
@@ -218,7 +218,7 @@ const ApplyJobsPage: React.FC = () => {
     job: null as any,
     action: 'add' as 'add' | 'remove'
   });
-  
+
   // Fetch candidates on component mount
   // Wait for backendUser to be loaded so we can get the Application Incharge user ID
   useEffect(() => {
@@ -238,18 +238,18 @@ const ApplyJobsPage: React.FC = () => {
     setJobsError(null);
     try {
       const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
-      
+
       if (!API_BASE_URL) {
         throw new Error('API_BASE_URL is not defined. Please check your environment variables.');
       }
-      
-      const categoryParam = selectedCategory.length > 0 
-        ? `&category=${selectedCategory.join(',')}` 
+
+      const categoryParam = selectedCategory.length > 0
+        ? `&category=${selectedCategory.join(',')}`
         : '';
       const dateParam = selectedDate ? `&date=${formatDateForAPI(selectedDate)}` : '';
       const statusParam = '&status=active'; // Only show active jobs to ApplicationIncharge
       const fullUrl = `${API_BASE_URL}/api/jobs?limit=100&skip=0${categoryParam}${dateParam}${statusParam}`;
-      
+
       const response = await fetch(fullUrl, {
         method: 'GET',
         headers: {
@@ -257,11 +257,11 @@ const ApplyJobsPage: React.FC = () => {
         },
         signal: AbortSignal.timeout(10000)
       });
-      
+
       if (!response.ok) {
         throw new Error(`HTTP error! status: ${response.status} - ${response.statusText}`);
       }
-      
+
       const result = await response.json();
       if (result.success && result.data?.jobs) {
         const transformedJobs = result.data.jobs.map((job: any) => ({
@@ -291,7 +291,7 @@ const ApplyJobsPage: React.FC = () => {
       } else {
         errorMessage = error.message || errorMessage;
       }
-      
+
       setJobsError(errorMessage);
       setJobsWithApplications([]);
     } finally {
@@ -316,14 +316,14 @@ const ApplyJobsPage: React.FC = () => {
       if (!API_BASE_URL) {
         throw new Error('API_BASE_URL is not defined. Please check your environment variables.');
       }
-      
-      const categoryParam = selectedCategory.length > 0 
-        ? `&category=${selectedCategory.join(',')}` 
+
+      const categoryParam = selectedCategory.length > 0
+        ? `&category=${selectedCategory.join(',')}`
         : '';
       const dateParam = selectedDate ? `&date=${formatDateForAPI(selectedDate)}` : '';
       const statusParam = '&status=active'; // Only show active jobs to ApplicationIncharge
       const fullUrl = `${API_BASE_URL}/api/jobs?limit=100&skip=0${categoryParam}${dateParam}${statusParam}`;
-      
+
       const response = await fetch(fullUrl, {
         method: 'GET',
         headers: {
@@ -331,20 +331,20 @@ const ApplyJobsPage: React.FC = () => {
         },
         signal: AbortSignal.timeout(10000),
       });
-      
+
       if (!response.ok) {
         throw new Error(`HTTP error! status: ${response.status}`);
       }
-      
+
       const result = await response.json();
       if (!result.success || !result.data) {
         throw new Error(`Invalid response format: ${JSON.stringify(result)}`);
       }
-      
+
       let allJobs = Array.isArray(result.data) ? result.data : (result.data.jobs || []);
       const userJobIdsResponse = await dispatch(fetchJobIdsForUser(userId)).unwrap();
       const appliedJobs = userJobIdsResponse.appliedJobs || [];
-      
+
       if (allJobs.length === 0 && appliedJobs.length > 0) {
         allJobs = appliedJobs.map((appliedJob: any) => ({
           jobId: appliedJob.jobId,
@@ -371,15 +371,46 @@ const ApplyJobsPage: React.FC = () => {
           updatedAt: appliedJob.appliedAt || new Date().toISOString()
         }));
       }
-      
-      const flaggedJobKeys = appliedJobs.filter((job: any) => job.isFlagged).map((job: any) => `${job.jobId}_${job.appliedAt}`);
-      const savedJobKeys = appliedJobs.filter((job: any) => job.isSaved).map((job: any) => `${job.jobId}_${job.appliedAt}`);
-      const dashboardJobKeys = appliedJobs.filter((job: any) => job.isDashboard === true).map((job: any) => `${job.jobId}_${job.appliedAt}`);
-      
-      setFlaggedJobs(new Set(flaggedJobKeys));
+
+      const flaggedJobKeys = new Set<string>();
+      const savedJobKeys = new Set<string>();
+      const dashboardJobKeys = new Set<string>();
+
+      // Add flagged/saved/dashboard jobs from applied jobs
+      appliedJobs.forEach((job: any) => {
+        if (job.isFlagged) {
+          flaggedJobKeys.add(`${job.jobId}_${job.appliedAt}`);
+        }
+        if (job.isSaved) {
+          savedJobKeys.add(`${job.jobId}_${job.appliedAt}`);
+        }
+        if (job.isDashboard) {
+          dashboardJobKeys.add(`${job.jobId}_${job.appliedAt}`);
+        }
+      });
+
+      // Add flagged/saved/dashboard jobs from allJobs (global flags) that might not be in appliedJobs
+      allJobs.forEach((job: any) => {
+        const isApplied = appliedJobs.some((app: any) => app.jobId === job.jobId);
+
+        if (!isApplied) {
+          const key = `${job.jobId}_${job.appliedAt || null}`;
+          if (job.isFlagged) {
+            flaggedJobKeys.add(key);
+          }
+          if (job.isSaved) {
+            savedJobKeys.add(key);
+          }
+          if (job.isDashboard) {
+            dashboardJobKeys.add(key);
+          }
+        }
+      });
+
+      setFlaggedJobs(flaggedJobKeys);
       setSavedJobs(new Set(savedJobKeys));
       setDashboardJobs(new Set(dashboardJobKeys));
-      
+
       const jobsWithApplicationData = allJobs.map((job: any) => {
         const transformedJob = {
           id: job.jobId,
@@ -399,22 +430,24 @@ const ApplyJobsPage: React.FC = () => {
           updatedAt: job.updatedAt,
           _id: job._id
         };
-        
+
         const userApplication = job.appliedJobs?.find((app: any) => app.user_Id === userId);
         const appliedJob = appliedJobs.find((applied: any) => applied.jobId === job.jobId);
-        
+
         if (userApplication || appliedJob) {
           const primaryData = userApplication || appliedJob;
           const fallbackData = appliedJob || userApplication;
-          
+
           return {
             ...transformedJob,
             appliedAt: primaryData.appliedAt || fallbackData.appliedAt,
-            isFlagged: primaryData.isFlagged || fallbackData.isFlagged || false,
+            // Prioritize global job flag status and reason
+            isFlagged: job.isFlagged || primaryData.isFlagged || fallbackData.isFlagged || false,
+            flagReason: job.flagReason || primaryData.flagReason || fallbackData.flagReason || '',
+            flaggedAt: job.flaggedAt || primaryData.flaggedAt || fallbackData.flaggedAt,
+
             isSaved: primaryData.isSaved || fallbackData.isSaved || false,
             isDashboard: primaryData.isDashboard || fallbackData.isDashboard || false,
-            flagReason: primaryData.flagReason || fallbackData.flagReason || '',
-            flaggedAt: primaryData.flaggedAt || fallbackData.flaggedAt,
             savedAt: primaryData.savedAt || fallbackData.savedAt,
             dashboardAt: primaryData.dashboardAt || fallbackData.dashboardAt
           };
@@ -422,16 +455,19 @@ const ApplyJobsPage: React.FC = () => {
           return {
             ...transformedJob,
             appliedAt: null,
-            isFlagged: false,
+            // Source global flag status and reason even for unapplied jobs
+            isFlagged: job.isFlagged || false,
+            flagReason: job.flagReason || '',
+            flaggedAt: job.flaggedAt || null,
+
             isSaved: false,
             isDashboard: false,
-            flaggedAt: null,
             savedAt: null,
             dashboardAt: null
           };
         }
       });
-      
+
       setJobs(jobsWithApplicationData);
     } catch (error: any) {
       setJobsError(error.message || 'Failed to load jobs for candidate');
@@ -446,23 +482,24 @@ const ApplyJobsPage: React.FC = () => {
       setSelectedCandidateId(preSelectedCandidateId);
     }
   }, [preSelectedCandidateId, candidates]);
-  
+
   const selectedCandidate = candidates.find((candidate: any) => candidate.id === selectedCandidateId);
   const displayJobs = selectedCandidateId ? jobs : jobsWithApplications;
-  
+
   const matchesJobDates = (job1Date: string | null, job2Date: string | null): boolean => {
+    if (job1Date === job2Date) return true;
     if (!job1Date || !job2Date) return false;
     return new Date(job1Date).toISOString() === new Date(job2Date).toISOString();
   };
-  
+
   const filteredJobs = displayJobs.filter(job => {
     const categoryMatch = selectedCategory.length === 0 || selectedCategory.includes(job.category);
-    const searchMatch = !searchQuery || 
+    const searchMatch = !searchQuery ||
       job.id.toLowerCase().includes(searchQuery.toLowerCase()) ||
       job.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
       job.company.toLowerCase().includes(searchQuery.toLowerCase());
     const createdByMatch = createdByFilter === 'all' || job.job_creation_type === createdByFilter;
-    
+
     // Date matching logic
     let dateMatch = true;
     if (selectedDate) {
@@ -470,39 +507,46 @@ const ApplyJobsPage: React.FC = () => {
         // When candidate is selected, check the appliedAt date from their application
         const candidateApplication = job.appliedJobs?.find((app: any) => app.user_Id === selectedCandidateId);
         if (candidateApplication?.appliedAt) {
-          dateMatch = formatDateForAPI(new Date(candidateApplication.appliedAt)) === formatDateForAPI(selectedDate);
+          // FIX: Use UTC dates to prevent timezone conversion issues
+          const appliedDate = new Date(candidateApplication.appliedAt);
+          const appliedDateUTC = `${appliedDate.getUTCFullYear()}-${String(appliedDate.getUTCMonth() + 1).padStart(2, '0')}-${String(appliedDate.getUTCDate()).padStart(2, '0')}`;
+          dateMatch = appliedDateUTC === formatDateForAPI(selectedDate);
         } else {
           // If no application found, check job.date (for job_collector or user-created jobs)
-          dateMatch = formatDateForAPI(new Date(job.date)) === formatDateForAPI(selectedDate);
+          const jobDate = new Date(job.date);
+          const jobDateUTC = `${jobDate.getUTCFullYear()}-${String(jobDate.getUTCMonth() + 1).padStart(2, '0')}-${String(jobDate.getUTCDate()).padStart(2, '0')}`;
+          dateMatch = jobDateUTC === formatDateForAPI(selectedDate);
         }
       } else {
         // When no candidate is selected, check job.date
-        dateMatch = formatDateForAPI(new Date(job.date)) === formatDateForAPI(selectedDate);
+        const jobDate = new Date(job.date);
+        const jobDateUTC = `${jobDate.getUTCFullYear()}-${String(jobDate.getUTCMonth() + 1).padStart(2, '0')}-${String(jobDate.getUTCDate()).padStart(2, '0')}`;
+        dateMatch = jobDateUTC === formatDateForAPI(selectedDate);
       }
     }
-    
+
     if (!selectedCandidateId) {
       return categoryMatch && searchMatch && createdByMatch && dateMatch;
     }
-    
+
     const hasAppliedToJob = job.appliedJobs?.some((app: any) => app.user_Id === selectedCandidateId);
-    const candidateMatch = hasAppliedToJob || 
-      job.job_creation_type === 'job_collector' || 
+    const candidateMatch = hasAppliedToJob ||
+      job.job_creation_type === 'job_collector' ||
       (job.job_creation_type === 'user' && job.createdBy === selectedCandidateId);
-    
+
     // Use the candidate's application date for the jobKey to ensure status filter works correctly
     const candidateApplication = job.appliedJobs?.find((app: any) => app.user_Id === selectedCandidateId);
     const appliedAtForKey = candidateApplication?.appliedAt || job.appliedAt || '';
     const jobKey = `${job.id}_${appliedAtForKey}`;
-    const savedMatch = savedFilter === 'all' || 
+    const savedMatch = savedFilter === 'all' ||
       (savedFilter === 'saved' && savedJobs.has(jobKey)) ||
       (savedFilter === 'unsaved' && !savedJobs.has(jobKey));
-    
+
     return categoryMatch && searchMatch && createdByMatch && savedMatch && dateMatch && candidateMatch;
   });
-  
+
   const paginatedJobs = filteredJobs;
-  
+
   const handleCandidateChange = (candidateId: string | '') => {
     setSelectedCandidateId(candidateId);
     if (candidateId) {
@@ -517,29 +561,29 @@ const ApplyJobsPage: React.FC = () => {
       setSelectedProfileId('');
     }
   };
-  
+
   const handleDateChange = (newDate: any) => {
     setSelectedDate(newDate);
   };
-  
+
   const handleCategoryChange = (categories: string[]) => {
     setSelectedCategory(categories);
   };
-  
+
   const handleSearchChange = (query: string) => {
     setSearchQuery(query);
   };
-  
+
   const handleSavedFilterChange = (filter: string) => {
     setSavedFilter(filter);
   };
-  
+
   const handleCreatedByFilterChange = (filter: string) => {
     setCreatedByFilter(filter);
   };
-  
+
   const updateJobState = (jobId: string, appliedAt: string, updates: any) => {
-    setJobs(prev => prev.map(j => 
+    setJobs(prev => prev.map(j =>
       j.id === jobId && matchesJobDates(j.appliedAt, appliedAt) ? { ...j, ...updates } : j
     ));
   };
@@ -557,7 +601,7 @@ const ApplyJobsPage: React.FC = () => {
       });
       return;
     }
-    
+
     if (!selectedProfileId || selectedProfileId.trim() === '') {
       setErrorModal({
         open: true,
@@ -566,18 +610,18 @@ const ApplyJobsPage: React.FC = () => {
       });
       return;
     }
-    
+
     setIsCopyingPrompt(true);
     setIsPromptCopied(false);
-    
+
     try {
       const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
       if (!API_BASE_URL) {
         throw new Error('API_BASE_URL is not defined');
       }
-      
+
       const selectedProfile = profiles.find((p: any) => p._id === selectedProfileId);
-      
+
       if (!selectedProfile) {
         setIsCopyingPrompt(false);
         setErrorModal({
@@ -587,7 +631,7 @@ const ApplyJobsPage: React.FC = () => {
         });
         return;
       }
-      
+
       // Build the same job description that will be sent to AI
       const jobDescription = `
 Job Title: ${selectedJobForResume.title || 'N/A'}
@@ -595,17 +639,17 @@ Company: ${selectedJobForResume.company || 'N/A'}
 Category: ${selectedJobForResume.category || 'N/A'}
 Description: ${selectedJobForResume.description || 'Please apply for this position'}
       `.trim();
-      
+
       // Build comprehensive candidate experience from manual inputs, profile, and candidate data
       const candidateData = candidates.find((c: any) => c.id === selectedCandidateId);
-      
+
       let candidateExperience = `Profile Type: ${selectedProfile.profileType}\n\n`;
-      
+
       // Add Name if manually entered
       if (manualInputs.name) {
         candidateExperience += `NAME: ${manualInputs.name}\n\n`;
       }
-      
+
       // Contact Information - Prioritize manual inputs, fallback to profile/candidate data
       candidateExperience += `CONTACT INFORMATION:\n`;
       const phone = manualInputs.phone || candidateData?.phone || selectedProfile.phone;
@@ -614,7 +658,7 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
       const linkedin = manualInputs.linkedin || selectedProfile.linkedin;
       const github = manualInputs.github || selectedProfile.github;
       const portfolio = manualInputs.portfolio || selectedProfile.portfolio;
-      
+
       if (phone) candidateExperience += `Phone: ${phone}\n`;
       if (email) candidateExperience += `Email: ${email}\n`;
       if (location) candidateExperience += `Location: ${location}\n`;
@@ -622,34 +666,34 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
       if (github) candidateExperience += `GitHub: ${github}\n`;
       if (portfolio) candidateExperience += `Portfolio: ${portfolio}\n`;
       candidateExperience += `\n`;
-      
+
       // Professional Summary
       candidateExperience += `PROFESSIONAL SUMMARY:\n${selectedProfile.summary || 'Experienced professional'}\n\n`;
-      
+
       // Education
       if (selectedProfile.education) {
         candidateExperience += `EDUCATION:\n${selectedProfile.education}\n\n`;
       }
-      
+
       // Skills
       candidateExperience += `SKILLS:\n${Array.isArray(selectedProfile.skills) ? selectedProfile.skills.join(', ') : selectedProfile.skills || 'Various technical skills'}\n\n`;
-      
+
       // Experience/Internships
       if (selectedProfile.experience) {
         candidateExperience += `PROFESSIONAL EXPERIENCE:\n${selectedProfile.experience}\n\n`;
       }
-      
+
       // Projects - Prioritize manual input, then profile
       const projectsData = manualInputs.projects || selectedProfile.projects;
       if (projectsData) {
         candidateExperience += `PROJECTS:\n${projectsData}\n\n`;
       }
-      
+
       // Achievements
       if (selectedProfile.achievements) {
         candidateExperience += `ACHIEVEMENTS:\n${selectedProfile.achievements}\n\n`;
       }
-      
+
       // Additional Info (Coursework, Problem Solving Stats, etc.)
       if (selectedProfile.coursework) {
         candidateExperience += `COURSEWORK:\n${selectedProfile.coursework}\n\n`;
@@ -657,9 +701,9 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
       if (selectedProfile.problemsSolved) {
         candidateExperience += `PROBLEM SOLVING:\n${selectedProfile.problemsSolved}\n\n`;
       }
-      
+
       candidateExperience = candidateExperience.trim();
-      
+
       // Fetch the actual prompt that will be sent to AI
       const response = await fetch(`${API_BASE_URL}/firstStep/resumeBuilder/build-prompt`, {
         method: 'POST',
@@ -674,13 +718,13 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
           improvementType: 'initial'
         })
       });
-      
+
       if (!response.ok) {
         throw new Error(`Failed to build resume prompt: ${response.status}`);
       }
-      
+
       const data = await response.json();
-      
+
       // Format the prompt for copying
       const promptText = [
         '=== SYSTEM PROMPT (Sent to AI) ===',
@@ -696,7 +740,7 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
         `Additional Keywords & Notes: ${extraKeywords || 'None'}`,
         `Improvement Type: initial`,
       ].join('\n');
-      
+
       await navigator.clipboard.writeText(promptText);
       setIsPromptCopied(true);
       showNotification('Complete AI prompt copied to clipboard!', 'success');
@@ -715,9 +759,9 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
 
   const handleCopyJobDescription = async () => {
     if (!selectedJobForResume) return;
-    
+
     const jobDescription = selectedJobForResume.description || selectedJobForResume.jobDescription || '';
-    
+
     if (!jobDescription.trim()) {
       showNotification('No job description available to copy', 'warning');
       return;
@@ -763,7 +807,7 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
 
     try {
       let copyText = '';
-      
+
       // Extract Professional Summary
       if (generatedResume.output.summary) {
         copyText += 'PROFESSIONAL SUMMARY\n';
@@ -775,7 +819,7 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
       if (generatedResume.output.experience && generatedResume.output.experience.length > 0) {
         copyText += 'PROFESSIONAL EXPERIENCE\n';
         copyText += '───────────────────────\n';
-        
+
         generatedResume.output.experience.forEach((exp: any, index: number) => {
           copyText += `${exp.title || 'Position'}\n`;
           copyText += `${exp.company || 'Company'}`;
@@ -783,13 +827,13 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
           if (exp.type) copyText += ` | ${exp.type}`;
           copyText += '\n';
           if (exp.duration) copyText += `${exp.duration}\n`;
-          
+
           if (exp.achievements && exp.achievements.length > 0) {
             exp.achievements.forEach((achievement: string) => {
               copyText += `• ${achievement}\n`;
             });
           }
-          
+
           if (index < generatedResume.output.experience.length - 1) {
             copyText += '\n';
           }
@@ -850,8 +894,8 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
 
       // Skills
       if (profile.skills) {
-        const skillsText = Array.isArray(profile.skills) 
-          ? profile.skills.join(', ') 
+        const skillsText = Array.isArray(profile.skills)
+          ? profile.skills.join(', ')
           : profile.skills;
         profileText += `SKILLS:\n${skillsText}\n\n`;
       }
@@ -895,14 +939,14 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
     ].join('\n');
 
     const projects = manualInputs.projects || '';
-    
+
     // Combine both sections
     let combinedText = '';
-    
+
     if (personalInfo && !personalInfo.split('\n').every(line => line.includes('N/A'))) {
       combinedText += 'PERSONAL INFORMATION:\n' + personalInfo;
     }
-    
+
     if (projects.trim()) {
       if (combinedText) combinedText += '\n\n';
       combinedText += 'PROJECTS:\n' + projects;
@@ -927,10 +971,10 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
     setSelectedJobForResume(job);
     setExtraKeywords('');
     setGeneratedResume(null);
-    
+
     // Get candidate data as fallback
     const candidateData = candidates.find((c: any) => c.id === selectedCandidateId);
-    
+
     // Initialize with candidate data (email comes from candidate, not profile)
     const initialInputs = {
       name: candidateData?.name || '',
@@ -942,13 +986,13 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
       portfolio: '',
       projects: ''
     };
-    
+
     // Fetch personal profile data from Personal_profile collection
     if (selectedCandidateId) {
       setIsLoadingProfileData(true);
       try {
         const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
-        
+
         const response = await fetch(`${API_BASE_URL}/firstStep/personal-profile/get`, {
           method: 'POST',
           headers: {
@@ -960,7 +1004,7 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
         if (response.ok) {
           const result = await response.json();
           const profile = result.profile;
-          
+
           if (profile) {
             // Map Personal_profile fields to manualInputs
             setManualInputs({
@@ -987,17 +1031,17 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
     } else {
       setManualInputs(initialInputs);
     }
-    
+
     setIsResumeModalOpen(true);
   };
 
   const handleToggleSave = async (job: any) => {
     if (!selectedCandidateId) return;
-    
+
     try {
       const jobKey = `${job.id}_${job.appliedAt}`;
       const isCurrentlySaved = savedJobs.has(jobKey);
-      
+
       if (isCurrentlySaved) {
         await dispatch(unsaveJobForUser({ userId: selectedCandidateId, jobId: job.id, appliedAt: job.appliedAt })).unwrap();
         setSavedJobs(prev => {
@@ -1025,20 +1069,20 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
 
   const handleFlagJob = async () => {
     if (!selectedCandidateId || !flagDialog.reason.trim()) return;
-    
+
     try {
-      await dispatch(flagJobForUser({ 
-        userId: selectedCandidateId, 
-        jobId: flagDialog.jobId, 
+      await dispatch(flagJobForUser({
+        userId: selectedCandidateId,
+        jobId: flagDialog.jobId,
         appliedAt: flagDialog.appliedAt,
-        reason: flagDialog.reason 
+        reason: flagDialog.reason
       })).unwrap();
-      
+
       setFlaggedJobs(prev => new Set(prev).add(`${flagDialog.jobId}_${flagDialog.appliedAt}`));
-      updateJobState(flagDialog.jobId, flagDialog.appliedAt, { 
-        isFlagged: true, 
-        flagReason: flagDialog.reason, 
-        flaggedAt: new Date().toISOString() 
+      updateJobState(flagDialog.jobId, flagDialog.appliedAt, {
+        isFlagged: true,
+        flagReason: flagDialog.reason,
+        flaggedAt: new Date().toISOString()
       });
       handleCloseFlagDialog();
     } catch (error) {
@@ -1046,12 +1090,12 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
   };
 
   const handleOpenViewFlagDialog = (job: any) => {
-    setViewFlagDialog({ 
-      open: true, 
-      jobId: job.id, 
-      jobTitle: job.title, 
-      appliedAt: job.appliedAt, 
-      reason: job.flagReason || 'No reason provided' 
+    setViewFlagDialog({
+      open: true,
+      jobId: job.id,
+      jobTitle: job.title,
+      appliedAt: job.appliedAt,
+      reason: job.flagReason || 'No reason provided'
     });
   };
 
@@ -1063,22 +1107,22 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
     if (!selectedCandidateId) return;
 
     try {
-      await dispatch(unflagJobForUser({ 
-        userId: selectedCandidateId, 
-        jobId: viewFlagDialog.jobId, 
-        appliedAt: viewFlagDialog.appliedAt 
+      await dispatch(unflagJobForUser({
+        userId: selectedCandidateId,
+        jobId: viewFlagDialog.jobId,
+        appliedAt: viewFlagDialog.appliedAt
       })).unwrap();
-      
+
       const jobKey = `${viewFlagDialog.jobId}_${viewFlagDialog.appliedAt}`;
       setFlaggedJobs(prev => {
         const updated = new Set(prev);
         updated.delete(jobKey);
         return updated;
       });
-      updateJobState(viewFlagDialog.jobId, viewFlagDialog.appliedAt, { 
-        isFlagged: false, 
-        flagReason: '', 
-        flaggedAt: null 
+      updateJobState(viewFlagDialog.jobId, viewFlagDialog.appliedAt, {
+        isFlagged: false,
+        flagReason: '',
+        flaggedAt: null
       });
       handleCloseViewFlagDialog();
     } catch (error) {
@@ -1093,7 +1137,7 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
     try {
       const jobKey = `${job.id}_${job.appliedAt}`;
       const isCurrentlyFlagged = flaggedJobs.has(jobKey);
-      
+
       if (isCurrentlyFlagged) {
         handleOpenViewFlagDialog(job);
       } else {
@@ -1111,7 +1155,7 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
     const hasApplied = job.appliedAt !== null;
     const jobKey = `${job.id}_${job.appliedAt}`;
     const isCurrentlyInDashboard = dashboardJobs.has(jobKey);
-    
+
     setDashboardConfirmDialog({
       open: true,
       job: job,
@@ -1138,37 +1182,54 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
     try {
       if (action === 'add') {
         const hasApplied = job.appliedAt !== null;
-        
+
         if (!hasApplied) {
           const today = new Date();
           const appliedDate = formatDateForAPI(today);
-          
+
           try {
             await dispatch(addJobIdsForUser({
               userId: selectedCandidateId,
               jobIds: [job.id],
-              date: appliedDate
+              date: appliedDate,
+              isDashboard: true
             })).unwrap();
           } catch (error: any) {
             if (error.message?.includes('already assigned to this user')) {
-              showNotification(`This job has already been assigned to the user on ${appliedDate}. Please select a different job or date.`, 'warning');
+              // Job is already assigned today, so we can proceed to add it to dashboard
+              console.log('Job already assigned today, proceeding to add to dashboard');
             } else {
               showNotification(`Failed to apply job: ${error.message || 'Unknown error'}`, 'error');
+              handleCloseDashboardConfirm();
+              return;
             }
-            handleCloseDashboardConfirm();
-            return;
           }
-          
-          const newAppliedAt = today.toISOString();
+
+          // Use midnight date to match what backend creates from YYYY-MM-DD
+          const newAppliedAt = new Date(appliedDate).toISOString();
           const newJobKey = `${job.id}_${newAppliedAt}`;
-          await dispatch(addToDashboardForUser({ 
-            userId: selectedCandidateId, 
-            jobId: job.id, 
-            appliedAt: newAppliedAt 
+
+          await dispatch(addToDashboardForUser({
+            userId: selectedCandidateId,
+            jobId: job.id,
+            appliedAt: newAppliedAt
           })).unwrap();
-          
+
           setDashboardJobs(prev => new Set(prev).add(newJobKey));
-          updateJobState(job.id, newAppliedAt, { isDashboard: true, dashboardAt: new Date().toISOString() });
+
+          // Manual state update since updateJobState relies on matching existing dates
+          const updateFn = (prev: any[]) => prev.map(j =>
+            j.id === job.id ? {
+              ...j,
+              appliedAt: newAppliedAt,
+              isDashboard: true,
+              dashboardAt: new Date().toISOString()
+            } : j
+          );
+
+          setJobs(updateFn);
+          setJobsWithApplications(updateFn);
+
           await fetchJobsForUser(selectedCandidateId);
           showNotification(`Job "${job.title}" at ${job.company} has been added to dashboard for ${selectedCandidate?.name}`, 'success');
         } else {
@@ -1192,7 +1253,7 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
         await fetchJobsForUser(selectedCandidateId);
         showNotification(`Job "${job.title}" at ${job.company} has been removed from dashboard for ${selectedCandidate?.name}`, 'success');
       }
-      
+
       handleCloseDashboardConfirm();
     } catch (error: any) {
       showNotification(`Failed to ${action === 'add' ? 'add' : 'remove'} job from dashboard: ${error.message || 'Unknown error'}`, 'error');
@@ -1207,7 +1268,7 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
     if (!selectedCandidateId) {
       return;
     }
-    
+
     setIsAddJobModalOpen(true);
     setNewJob({
       date: formatDateForAPI(today),
@@ -1246,7 +1307,7 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
     }
 
     setIsSavingJobDescription(true);
-    
+
     try {
       const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
       const response = await fetch(`${API_BASE_URL}/api/jobs/updateDescription`, {
@@ -1265,7 +1326,7 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
       }
 
       const result = await response.json();
-      
+
       // Update the local job object
       setSelectedJobForResume((prev: any) => ({
         ...prev,
@@ -1274,8 +1335,8 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
       }));
 
       // Update the job in the jobs list
-      setJobs(prevJobs => 
-        prevJobs.map(job => 
+      setJobs(prevJobs =>
+        prevJobs.map(job =>
           (job.id === selectedJobForResume.id || job.jobId === selectedJobForResume.jobId)
             ? { ...job, description: editedJobDescription.trim(), jobDescription: editedJobDescription.trim() }
             : job
@@ -1283,8 +1344,8 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
       );
 
       // Also update in jobsWithApplications if it exists there
-      setJobsWithApplications(prevJobs => 
-        prevJobs.map(job => 
+      setJobsWithApplications(prevJobs =>
+        prevJobs.map(job =>
           (job.id === selectedJobForResume.id || job.jobId === selectedJobForResume.jobId)
             ? { ...job, description: editedJobDescription.trim(), jobDescription: editedJobDescription.trim() }
             : job
@@ -1293,7 +1354,7 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
 
       setIsEditingJobDescription(false);
       showNotification('Job description updated successfully!', 'success');
-      
+
     } catch (error) {
       showNotification('Failed to update job description', 'error');
     } finally {
@@ -1365,7 +1426,7 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
       if (result.success) {
         if (result.data.insertedJobs && result.data.insertedJobs.length > 0) {
           const createdJob = result.data.insertedJobs[0];
-          
+
           setJobCreationProgress(prev => ({
             ...prev,
             progress: 80,
@@ -1388,7 +1449,7 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
 
             showNotification(`New job "${createdJob.jobTitle}" at ${createdJob.companyName} has been created and assigned to the user.`);
           } catch (error: any) {
-            
+
             setJobCreationProgress(prev => ({
               ...prev,
               progress: 100,
@@ -1405,7 +1466,7 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
 
         } else if (result.data.existingJobs && result.data.existingJobs.length > 0) {
           const existingJob = result.data.existingJobs[0];
-          
+
           setJobCreationProgress(prev => ({
             ...prev,
             progress: 80,
@@ -1428,7 +1489,7 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
 
             showNotification(`Existing job "${existingJob.jobTitle}" at ${existingJob.companyName} has been assigned to the user.`, 'info');
           } catch (error: any) {
-            
+
             setJobCreationProgress(prev => ({
               ...prev,
               progress: 100,
@@ -1446,7 +1507,7 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
         } else if (result.data.contentDuplicateDetails && result.data.contentDuplicateDetails.length > 0) {
           const contentDuplicate = result.data.contentDuplicateDetails[0];
           const existingJob = contentDuplicate.existingJob;
-          
+
           setJobCreationProgress(prev => ({
             ...prev,
             progress: 80,
@@ -1495,7 +1556,7 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
         currentStep: `Error: ${error.message}`,
         status: 'error'
       }));
-      
+
       setTimeout(() => {
         setIsCreatingJob(false);
         setJobCreationProgress({
@@ -1528,30 +1589,30 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
 
   const handleDownloadResume = async () => {
     if (!generatedResume) return;
-    
+
     try {
       // Get the selected profile
       const selectedProfile = profiles.find((p: any) => p._id === selectedProfileId);
-      
+
       // Get candidate name from manual input or profile
       const candidateName = manualInputs.name || selectedProfile?.fullName || 'Professional Resume';
-      
+
       // Generate filename
       const jobTitle = selectedJobForResume?.title?.replace(/[^a-z0-9]/gi, '_') || 'resume';
       const fileName = `${jobTitle}_${candidateName.replace(/\s+/g, '_')}_${new Date().getTime()}.pdf`;
-      
+
       // If edited, parse HTML back to structured data and use React-PDF template
       let resumeData;
       if (generatedResume.output?.isCustom && generatedResume.output?.htmlContent) {
         // Parse the edited HTML back to structured format
         const parsedData = parseHTMLToStructured(generatedResume.output.htmlContent);
-        
+
         // Extract candidate name from HTML if available
         const parser = new DOMParser();
         const doc = parser.parseFromString(generatedResume.output.htmlContent, 'text/html');
         const h1Element = doc.querySelector('h1');
         const extractedName = h1Element?.textContent?.trim() || candidateName;
-        
+
         // Check if parsing found actual content (not just default empty values)
         const hasParsedSummary = parsedData.summary && parsedData.summary.trim().length > 0;
         const hasParsedEducation = parsedData.education && Array.isArray(parsedData.education) && parsedData.education.length > 0;
@@ -1607,10 +1668,10 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
         // Use original structured data with React-PDF template
         resumeData = transformResumeDataForPDF(generatedResume, candidateName);
       }
-      
+
       // Always use React-PDF template for consistent, professional output
       await generateAndDownloadResumePDF(resumeData, fileName);
-      
+
       showNotification('Professional resume downloaded successfully!');
     } catch (error) {
       showNotification('Failed to download resume as PDF. Please try again.', 'error');
@@ -1636,29 +1697,29 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
   // Note: Styles are applied externally via Material-UI sx prop, so HTML is clean and editable
   const generateStyledHTMLForEditor = (output: any): string => {
     const candidateName = manualInputs.name || selectedCandidate?.name || 'Professional Resume';
-    
+
     let html = '';
-    
+
     // Header - Clean HTML with semantic classes for external styling
     html += `<h1>${candidateName}</h1>`;
-    
+
     // Contact Info
     if (output.contactInfo) {
       const contact = output.contactInfo;
       const contactItems = [];
-      
+
       if (contact.email) contactItems.push(contact.email);
       if (contact.phone) contactItems.push(contact.phone);
       if (contact.location) contactItems.push(contact.location);
       if (contact.linkedin) contactItems.push(`<a href="${contact.linkedin}" target="_blank">LinkedIn</a>`);
       if (contact.github) contactItems.push(`<a href="${contact.github}" target="_blank">GitHub</a>`);
       if (contact.portfolio) contactItems.push(`<a href="${contact.portfolio}" target="_blank">Portfolio</a>`);
-      
+
       if (contactItems.length > 0) {
         html += `<div class="contact-info">${contactItems.join(' | ')}</div>`;
       }
     }
-    
+
     // Professional Summary
     if (output.summary) {
       html += `<div class="section">`;
@@ -1666,13 +1727,13 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
       html += `<p>${output.summary}</p>`;
       html += `</div>`;
     }
-    
+
     // Technical Skills
     if (output.technicalSkills && Object.keys(output.technicalSkills).length > 0) {
       html += `<div class="section">`;
       html += `<h2>Technical Skills</h2>`;
       html += `<div class="skills-grid">`;
-      
+
       if (output.technicalSkills.languages?.length > 0) {
         html += `<div class="skill-row"><span class="skill-label">Languages:</span><span class="skill-value">${output.technicalSkills.languages.join(', ')}</span></div>`;
       }
@@ -1691,15 +1752,15 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
       if (output.technicalSkills.concepts?.length > 0) {
         html += `<div class="skill-row"><span class="skill-label">Concepts:</span><span class="skill-value">${output.technicalSkills.concepts.join(', ')}</span></div>`;
       }
-      
+
       html += `</div></div>`;
     }
-    
+
     // Professional Experience - Enhanced Professional Layout
     if (output.experience && output.experience.length > 0) {
       html += `<div class="section">`;
       html += `<h2>Professional Experience</h2>`;
-      
+
       output.experience.forEach((exp: any) => {
         html += `<div class="item">`;
         html += `<div class="header-row">`;
@@ -1712,7 +1773,7 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
         html += `</div>`;
         html += `<div class="duration">${exp.duration || ''}</div>`;
         html += `</div>`;
-        
+
         if (exp.achievements && exp.achievements.length > 0) {
           html += `<ul>`;
           exp.achievements.forEach((achievement: string) => {
@@ -1722,15 +1783,15 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
         }
         html += `</div>`;
       });
-      
+
       html += `</div>`;
     }
-    
+
     // Projects - Enhanced Professional Layout
     if (output.projects && output.projects.length > 0) {
       html += `<div class="section">`;
       html += `<h2>Projects</h2>`;
-      
+
       output.projects.forEach((project: any) => {
         html += `<div class="item">`;
         html += `<div class="header-row">`;
@@ -1740,7 +1801,7 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
         html += `</div>`;
         if (project.duration) html += `<div class="duration">${project.duration}</div>`;
         html += `</div>`;
-        
+
         if (project.description && project.description.length > 0) {
           html += `<ul>`;
           project.description.forEach((desc: string) => {
@@ -1748,7 +1809,7 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
           });
           html += `</ul>`;
         }
-        
+
         if (project.githubUrl || project.liveUrl) {
           html += `<div style="margin: 2px 0 0 15px; font-size: 9pt;">`;
           if (project.githubUrl) html += `<a href="${project.githubUrl}" target="_blank">GitHub Repository</a>`;
@@ -1756,34 +1817,34 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
           if (project.liveUrl) html += `<a href="${project.liveUrl}" target="_blank">Live Demo</a>`;
           html += `</div>`;
         }
-        
+
         html += `</div>`;
       });
-      
+
       html += `</div>`;
     }
-    
+
     // Education - Enhanced Professional Layout
     if (output.education && output.education.length > 0) {
       html += `<div class="section">`;
       html += `<h2>Education</h2>`;
-      
+
       output.education.forEach((edu: any) => {
         html += `<div class="item">`;
         html += `<div><strong>${edu.degree || edu.qualification || 'Degree'}</strong></div>`;
         html += `<div class="company-info">${edu.institution || 'Institution'}`;
         if (edu.location) html += ` | ${edu.location}`;
         html += `</div>`;
-        
+
         const eduDetails = [];
         if (edu.duration) eduDetails.push(edu.duration);
         if (edu.cgpa) eduDetails.push(`CGPA: ${edu.cgpa}`);
         if (edu.gpa) eduDetails.push(`GPA: ${edu.gpa}`);
-        
+
         if (eduDetails.length > 0) {
           html += `<div class="education-details">${eduDetails.join(' | ')}</div>`;
         }
-        
+
         if (edu.achievements && edu.achievements.length > 0) {
           html += `<ul>`;
           edu.achievements.forEach((achievement: string) => {
@@ -1791,18 +1852,18 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
           });
           html += `</ul>`;
         }
-        
+
         html += `</div>`;
       });
-      
+
       html += `</div>`;
     }
-    
+
     // Achievements - Enhanced Professional Layout
     if (output.achievements && output.achievements.length > 0) {
       html += `<div class="section">`;
       html += `<h2>Achievements</h2>`;
-      
+
       output.achievements.forEach((achievement: any) => {
         html += `<div class="achievement-item">`;
         html += `<div class="achievement-title">${achievement.title || 'Achievement'}`;
@@ -1814,15 +1875,15 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
         }
         html += `</div>`;
       });
-      
+
       html += `</div>`;
     }
-    
+
     // Certifications - Enhanced Professional Layout (matching other sections)
     if (output.certifications && output.certifications.length > 0) {
       html += `<div class="section">`;
       html += `<h2>Certifications</h2>`;
-      
+
       output.certifications.forEach((cert: any) => {
         html += `<div class="item">`;
         html += `<div class="header-row">`;
@@ -1838,21 +1899,21 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
         html += `</div>`;
         html += `</div>`;
       });
-      
+
       html += `</div>`;
     }
-    
+
     // Additional Information - Enhanced Professional Layout
     if (output.additionalInfo) {
-      const hasAdditional = output.additionalInfo.problemsSolved || 
-                          (output.additionalInfo.coursework?.length > 0) ||
-                          (output.additionalInfo.languages?.length > 0) ||
-                          (output.additionalInfo.interests?.length > 0);
-      
+      const hasAdditional = output.additionalInfo.problemsSolved ||
+        (output.additionalInfo.coursework?.length > 0) ||
+        (output.additionalInfo.languages?.length > 0) ||
+        (output.additionalInfo.interests?.length > 0);
+
       if (hasAdditional) {
         html += `<div class="section">`;
         html += `<h2>Additional Information</h2>`;
-        
+
         if (output.additionalInfo.problemsSolved) {
           html += `<div class="additional-row">`;
           html += `<span class="additional-label">Coding:</span>`;
@@ -1877,11 +1938,11 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
           html += `<span class="additional-value">${output.additionalInfo.interests.join(', ')}</span>`;
           html += `</div>`;
         }
-        
+
         html += `</div>`;
       }
     }
-    
+
     return html;
   };
 
@@ -1890,7 +1951,7 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
   const parseHTMLToStructured = (htmlContent: string): any => {
     const parser = new DOMParser();
     const doc = parser.parseFromString(htmlContent, 'text/html');
-    
+
     const result: any = {
       contactInfo: {},
       summary: '',
@@ -1902,13 +1963,13 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
       certifications: [],
       additionalInfo: {}
     };
-    
+
     // Extract text content helper (strips HTML tags)
     const getTextContent = (element: Element | null): string => {
       if (!element) return '';
       return element.textContent?.trim() || element.innerHTML?.replace(/<[^>]*>/g, '').trim() || '';
     };
-    
+
     // Extract contact info - try both .contact-info div and first <p> after h1
     let contactDiv = doc.querySelector('.contact-info');
     if (!contactDiv) {
@@ -1918,7 +1979,7 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
         contactDiv = h1.nextElementSibling as Element;
       }
     }
-    
+
     if (contactDiv) {
       // Extract all links first
       const links = contactDiv.querySelectorAll('a');
@@ -1934,7 +1995,7 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
           result.contactInfo.portfolio = href.startsWith('http') ? href : `https://${href.replace(/^https?:\/\//, '')}`;
         }
       });
-      
+
       // Extract text content (excluding links)
       const contactText = getTextContent(contactDiv);
       const contactParts = contactText.split('|').map(p => p.trim()).filter(p => p);
@@ -1944,7 +2005,7 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
         if (lowerPart.includes('linkedin') || lowerPart.includes('github') || lowerPart.includes('portfolio')) {
           return;
         }
-        
+
         if (lowerPart.includes('@')) {
           result.contactInfo.email = part;
         } else if (/\d{3}[-.]?\d{3}[-.]?\d{4}/.test(part) || /\+\d+/.test(part)) {
@@ -1954,22 +2015,22 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
         }
       });
     }
-    
+
     // Parse by h2 headings directly (works for both React Quill and structured HTML)
     const h2s = doc.querySelectorAll('h2');
-    
+
     h2s.forEach((heading, index) => {
       const sectionTitle = getTextContent(heading).toLowerCase();
       const nextH2 = h2s[index + 1];
       let currentElement = heading.nextElementSibling;
-      
+
       // Professional Summary
       if (sectionTitle.includes('summary') || sectionTitle.includes('objective')) {
         if (currentElement && currentElement.tagName === 'P') {
           result.summary = getTextContent(currentElement);
         }
       }
-      
+
       // Technical Skills - React Quill format: <p>Label:value</p>
       else if (sectionTitle.includes('skill') || sectionTitle.includes('technical')) {
         while (currentElement && currentElement !== nextH2) {
@@ -1980,7 +2041,7 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
               const label = text.substring(0, colonIndex).toLowerCase().trim();
               const value = text.substring(colonIndex + 1).trim();
               const skills = value.split(',').map(s => s.trim()).filter(s => s);
-              
+
               if (label.includes('language')) {
                 result.technicalSkills.languages = skills;
               } else if (label.includes('framework')) {
@@ -1999,7 +2060,7 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
           currentElement = currentElement.nextElementSibling;
         }
       }
-      
+
       // Professional Experience - React Quill format
       else if (sectionTitle.includes('experience') || sectionTitle.includes('internship')) {
         let currentExp: any = null;
@@ -2034,7 +2095,7 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
           result.experience.push(currentExp);
         }
       }
-      
+
       // Education - React Quill format
       else if (sectionTitle.includes('education')) {
         let currentEdu: any = null;
@@ -2076,7 +2137,7 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
           result.education.push(currentEdu);
         }
       }
-      
+
       // Additional Information - React Quill format: <p>Label:value</p>
       else if (sectionTitle.includes('additional')) {
         while (currentElement && currentElement !== nextH2) {
@@ -2086,7 +2147,7 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
             if (colonIndex > 0) {
               const label = text.substring(0, colonIndex).toLowerCase().trim();
               const value = text.substring(colonIndex + 1).trim();
-              
+
               if (label.includes('coding') || label.includes('problem')) {
                 result.additionalInfo.problemsSolved = value;
               } else if (label.includes('coursework')) {
@@ -2102,15 +2163,15 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
         }
       }
     });
-    
+
     // Also try structured format if .section divs exist (for backwards compatibility)
     const sections = doc.querySelectorAll('.section');
     sections.forEach(section => {
       const heading = section.querySelector('h2');
       if (!heading) return;
-      
+
       const sectionTitle = getTextContent(heading).toLowerCase();
-      
+
       // Professional Summary
       if (sectionTitle.includes('summary') || sectionTitle.includes('objective')) {
         const p = section.querySelector('p');
@@ -2118,7 +2179,7 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
           result.summary = getTextContent(p);
         }
       }
-      
+
       // Technical Skills - handle both .skill-row structure and React Quill <p> structure
       else if (sectionTitle.includes('skill') || sectionTitle.includes('technical')) {
         // Try structured format first (.skill-row)
@@ -2128,7 +2189,7 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
             const label = row.querySelector('.skill-label')?.textContent?.trim().toLowerCase() || '';
             const value = row.querySelector('.skill-value')?.textContent?.trim() || '';
             const skills = value.split(',').map(s => s.trim()).filter(s => s);
-            
+
             if (label.includes('language')) {
               result.technicalSkills.languages = skills;
             } else if (label.includes('framework')) {
@@ -2153,7 +2214,7 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
               const label = text.substring(0, colonIndex).toLowerCase().trim();
               const value = text.substring(colonIndex + 1).trim();
               const skills = value.split(',').map(s => s.trim()).filter(s => s);
-              
+
               if (label.includes('language')) {
                 result.technicalSkills.languages = skills;
               } else if (label.includes('framework')) {
@@ -2171,7 +2232,7 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
           });
         }
       }
-      
+
       // Professional Experience - handle both .item structure and React Quill structure
       else if (sectionTitle.includes('experience') || sectionTitle.includes('internship')) {
         // Try structured format first (.item)
@@ -2181,13 +2242,13 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
             const exp: any = {
               achievements: []
             };
-            
+
             // Get title from strong tag
             const titleEl = item.querySelector('strong');
             if (titleEl) {
               exp.title = getTextContent(titleEl);
             }
-            
+
             // Get company info
             const companyEl = item.querySelector('.company-info');
             if (companyEl) {
@@ -2197,19 +2258,19 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
               if (parts.length > 1) exp.location = parts[1];
               if (parts.length > 2) exp.type = parts[2];
             }
-            
+
             // Get duration
             const durationEl = item.querySelector('.duration');
             if (durationEl) {
               exp.duration = getTextContent(durationEl);
             }
-            
+
             // Get achievements from ul
             const ul = item.querySelector('ul');
             if (ul) {
               exp.achievements = Array.from(ul.querySelectorAll('li')).map(li => getTextContent(li));
             }
-            
+
             if (exp.title || exp.company) {
               result.experience.push(exp);
             }
@@ -2218,7 +2279,7 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
           // React Quill format: <p><strong>Title</strong></p>, <p>Company | Location | Type</p>, <p>Duration</p>, <ul><li>...</li></ul>
           let currentExp: any = null;
           let currentElement = section.firstElementChild;
-          
+
           while (currentElement) {
             if (currentElement.tagName === 'P') {
               const strong = currentElement.querySelector('strong');
@@ -2249,14 +2310,14 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
             }
             currentElement = currentElement.nextElementSibling;
           }
-          
+
           // Add last experience
           if (currentExp && (currentExp.title || currentExp.company)) {
             result.experience.push(currentExp);
           }
         }
       }
-      
+
       // Projects
       else if (sectionTitle.includes('project')) {
         const items = section.querySelectorAll('.item');
@@ -2264,31 +2325,31 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
           const project: any = {
             description: []
           };
-          
+
           // Get name from strong tag
           const nameEl = item.querySelector('strong');
           if (nameEl) {
             project.name = getTextContent(nameEl);
           }
-          
+
           // Get technologies
           const techEl = item.querySelector('.project-tech');
           if (techEl) {
             project.technologies = getTextContent(techEl);
           }
-          
+
           // Get duration
           const durationEl = item.querySelector('.duration');
           if (durationEl) {
             project.duration = getTextContent(durationEl);
           }
-          
+
           // Get description from ul
           const ul = item.querySelector('ul');
           if (ul) {
             project.description = Array.from(ul.querySelectorAll('li')).map(li => getTextContent(li));
           }
-          
+
           // Get links
           const links = item.querySelectorAll('a');
           links.forEach(link => {
@@ -2300,13 +2361,13 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
               project.liveUrl = href || '';
             }
           });
-          
+
           if (project.name) {
             result.projects.push(project);
           }
         });
       }
-      
+
       // Education - handle both .item structure and React Quill structure
       else if (sectionTitle.includes('education')) {
         // Try structured format first (.item)
@@ -2316,13 +2377,13 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
             const edu: any = {
               achievements: []
             };
-            
+
             // Get degree from strong tag
             const degreeEl = item.querySelector('strong');
             if (degreeEl) {
               edu.degree = getTextContent(degreeEl);
             }
-            
+
             // Get institution from company-info
             const companyEl = item.querySelector('.company-info');
             if (companyEl) {
@@ -2331,7 +2392,7 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
               edu.institution = parts[0] || '';
               if (parts.length > 1) edu.location = parts[1];
             }
-            
+
             // Get education details (duration, CGPA, GPA)
             const detailsEl = item.querySelector('.education-details');
             if (detailsEl) {
@@ -2346,13 +2407,13 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
                 }
               });
             }
-            
+
             // Get achievements from ul
             const ul = item.querySelector('ul');
             if (ul) {
               edu.achievements = Array.from(ul.querySelectorAll('li')).map(li => getTextContent(li));
             }
-            
+
             if (edu.degree || edu.institution) {
               result.education.push(edu);
             }
@@ -2361,7 +2422,7 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
           // React Quill format: <p><strong>Degree</strong></p>, <p>Institution | Location</p>, <p>Duration</p>, <ul><li>...</li></ul>
           let currentEdu: any = null;
           let currentElement = section.firstElementChild;
-          
+
           while (currentElement) {
             if (currentElement.tagName === 'P') {
               const strong = currentElement.querySelector('strong');
@@ -2399,20 +2460,20 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
             }
             currentElement = currentElement.nextElementSibling;
           }
-          
+
           // Add last education
           if (currentEdu && (currentEdu.degree || currentEdu.institution)) {
             result.education.push(currentEdu);
           }
         }
       }
-      
+
       // Achievements
       else if (sectionTitle.includes('achievement')) {
         const items = section.querySelectorAll('.achievement-item');
         items.forEach(item => {
           const achievement: any = {};
-          
+
           const titleEl = item.querySelector('.achievement-title');
           if (titleEl) {
             const titleText = getTextContent(titleEl);
@@ -2420,29 +2481,29 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
             achievement.title = parts[0] || '';
             if (parts.length > 1) achievement.date = parts[1];
           }
-          
+
           const orgEl = item.querySelector('.achievement-org');
           if (orgEl) {
             achievement.organization = getTextContent(orgEl);
           }
-          
+
           const descEl = item.querySelector('.achievement-desc');
           if (descEl) {
             achievement.description = getTextContent(descEl);
           }
-          
+
           if (achievement.title) {
             result.achievements.push(achievement);
           }
         });
       }
-      
+
       // Certifications
       else if (sectionTitle.includes('certification')) {
         const items = section.querySelectorAll('.cert-item');
         items.forEach(item => {
           const cert: any = {};
-          
+
           const nameEl = item.querySelector('.cert-name');
           if (nameEl) {
             const nameText = getTextContent(nameEl);
@@ -2450,18 +2511,18 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
             cert.name = parts[0] || '';
             if (parts.length > 1) cert.date = parts[1];
           }
-          
+
           const issuerEl = item.querySelector('.cert-issuer');
           if (issuerEl) {
             cert.issuer = getTextContent(issuerEl);
           }
-          
+
           if (cert.name) {
             result.certifications.push(cert);
           }
         });
       }
-      
+
       // Additional Information - handle both .additional-row structure and React Quill <p> structure
       else if (sectionTitle.includes('additional')) {
         // Try structured format first (.additional-row)
@@ -2470,7 +2531,7 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
           rows.forEach(row => {
             const label = row.querySelector('.additional-label')?.textContent?.trim().toLowerCase() || '';
             const value = row.querySelector('.additional-value')?.textContent?.trim() || '';
-            
+
             if (label.includes('coding') || label.includes('problem')) {
               result.additionalInfo.problemsSolved = value;
             } else if (label.includes('coursework')) {
@@ -2490,7 +2551,7 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
             if (colonIndex > 0) {
               const label = text.substring(0, colonIndex).toLowerCase().trim();
               const value = text.substring(colonIndex + 1).trim();
-              
+
               if (label.includes('coding') || label.includes('problem')) {
                 result.additionalInfo.problemsSolved = value;
               } else if (label.includes('coursework')) {
@@ -2505,10 +2566,10 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
         }
       }
     });
-    
+
     // Ensure all arrays and objects are properly initialized to match React-PDF template structure
     // This ensures the data structure exactly matches what ProfessionalResumeTemplate expects
-    
+
     // Ensure experience has required fields
     result.experience = result.experience.map((exp: any) => ({
       title: exp.title || '',
@@ -2518,7 +2579,7 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
       type: exp.type || undefined,
       achievements: Array.isArray(exp.achievements) ? exp.achievements.filter((a: string) => a && a.trim()) : []
     })).filter((exp: any) => exp.title || exp.company);
-    
+
     // Ensure projects have required fields
     result.projects = result.projects.map((project: any) => ({
       name: project.name || '',
@@ -2528,7 +2589,7 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
       githubUrl: project.githubUrl || undefined,
       liveUrl: project.liveUrl || undefined
     })).filter((project: any) => project.name);
-    
+
     // Ensure education has required fields
     result.education = result.education.map((edu: any) => ({
       degree: edu.degree || '',
@@ -2539,7 +2600,7 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
       gpa: edu.gpa || undefined,
       achievements: Array.isArray(edu.achievements) ? edu.achievements.filter((a: string) => a && a.trim()) : []
     })).filter((edu: any) => edu.degree || edu.institution);
-    
+
     // Ensure achievements have required fields
     result.achievements = result.achievements.map((achievement: any) => ({
       title: achievement.title || '',
@@ -2548,7 +2609,7 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
       description: achievement.description || '',
       certificateUrl: achievement.certificateUrl || undefined
     })).filter((achievement: any) => achievement.title);
-    
+
     // Ensure certifications have required fields
     result.certifications = result.certifications.map((cert: any) => ({
       name: cert.name || '',
@@ -2556,7 +2617,7 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
       date: cert.date || '',
       credentialUrl: cert.credentialUrl || undefined
     })).filter((cert: any) => cert.name);
-    
+
     // Ensure technicalSkills arrays are properly formatted
     if (result.technicalSkills) {
       Object.keys(result.technicalSkills).forEach(key => {
@@ -2565,7 +2626,7 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
         }
       });
     }
-    
+
     // Ensure additionalInfo arrays are properly formatted
     if (result.additionalInfo) {
       if (result.additionalInfo.coursework && Array.isArray(result.additionalInfo.coursework)) {
@@ -2584,18 +2645,18 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
 
   const generateHTMLFromStructured = (output: any): string => {
     let html = '';
-    
+
     // Name at the top (large heading)
     const candidateName = manualInputs.name || selectedCandidate?.name || 'Candidate Name';
     html += '<div style="text-align: center; margin-bottom: 10px;">';
     html += `<h1 style="font-size: 2rem; font-weight: 700; margin: 0; color: #1a1a1a;">${candidateName}</h1>`;
     html += '</div>';
-    
+
     // Contact Information
     if (output.contactInfo) {
       const contact = output.contactInfo;
       const contactItems = [];
-      
+
       if (contact.phone) contactItems.push(contact.phone);
       if (contact.email) contactItems.push(contact.email);
       if (contact.location) contactItems.push(contact.location);
@@ -2603,7 +2664,7 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
       if (contact.github) contactItems.push(`<a href="https://${contact.github}" target="_blank">${contact.github}</a>`);
       if (contact.portfolio) contactItems.push(`<a href="${contact.portfolio}" target="_blank">Portfolio</a>`);
       if (contact.website) contactItems.push(`<a href="${contact.website}" target="_blank">Website</a>`);
-      
+
       if (contactItems.length > 0) {
         html += '<div style="text-align: center; margin-bottom: 20px; font-size: 0.9rem;">';
         html += contactItems.join(' | ');
@@ -2611,27 +2672,27 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
         html += '<hr style="border: 0; border-top: 1px solid #ddd; margin: 20px 0;" />';
       }
     }
-    
+
     // Professional Summary
     if (output.summary) {
       html += '<h2>Professional Summary</h2>';
       html += `<p>${output.summary}</p>`;
       html += '<p><br></p>';
     }
-    
+
     // Education
     if (output.education && Array.isArray(output.education) && output.education.length > 0) {
       html += '<h2>Education</h2>';
       output.education.forEach((edu: any) => {
         html += `<p><strong>${edu.degree || edu.qualification || 'Degree'}</strong></p>`;
-        
+
         const eduDetails = [];
         if (edu.institution) eduDetails.push(edu.institution);
         if (edu.location) eduDetails.push(edu.location);
         if (eduDetails.length > 0) {
           html += `<p>${eduDetails.join(', ')}</p>`;
         }
-        
+
         const eduInfo = [];
         if (edu.duration) eduInfo.push(edu.duration);
         if (edu.cgpa) eduInfo.push(`CGPA: ${edu.cgpa}`);
@@ -2639,7 +2700,7 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
         if (eduInfo.length > 0) {
           html += `<p><em>${eduInfo.join(' | ')}</em></p>`;
         }
-        
+
         if (edu.achievements && Array.isArray(edu.achievements) && edu.achievements.length > 0) {
           html += '<ul>';
           edu.achievements.forEach((achievement: string) => {
@@ -2650,31 +2711,31 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
         html += '<p><br></p>';
       });
     }
-    
+
     // Professional Experience (Full-time & Internships)
     if (output.experience && Array.isArray(output.experience) && output.experience.length > 0) {
       // Separate internships from full-time experience
-      const internships = output.experience.filter((exp: any) => 
+      const internships = output.experience.filter((exp: any) =>
         exp.type?.toLowerCase().includes('intern') || exp.title?.toLowerCase().includes('intern')
       );
-      const fullTimeExperience = output.experience.filter((exp: any) => 
+      const fullTimeExperience = output.experience.filter((exp: any) =>
         !exp.type?.toLowerCase().includes('intern') && !exp.title?.toLowerCase().includes('intern')
       );
-      
+
       // Render Internships section
       if (internships.length > 0) {
         html += '<h2>Internships</h2>';
         internships.forEach((exp: any) => {
           html += `<p><strong>${exp.company || exp.organization || 'Company'}</strong></p>`;
           html += `<p><em>${exp.title || exp.position || 'Position'}</em></p>`;
-          
+
           const expDetails = [];
           if (exp.duration) expDetails.push(exp.duration);
           if (exp.location) expDetails.push(exp.location);
           if (expDetails.length > 0) {
             html += `<p>${expDetails.join(' | ')}</p>`;
           }
-          
+
           if (exp.achievements && Array.isArray(exp.achievements)) {
             html += '<ul>';
             exp.achievements.forEach((achievement: string) => {
@@ -2687,21 +2748,21 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
           html += '<p><br></p>';
         });
       }
-      
+
       // Render Professional Experience section
       if (fullTimeExperience.length > 0) {
         html += '<h2>Professional Experience</h2>';
         fullTimeExperience.forEach((exp: any) => {
           html += `<p><strong>${exp.company || exp.organization || 'Company'}</strong></p>`;
           html += `<p><em>${exp.title || exp.position || 'Position'}</em></p>`;
-          
+
           const expDetails = [];
           if (exp.duration) expDetails.push(exp.duration);
           if (exp.location) expDetails.push(exp.location);
           if (expDetails.length > 0) {
             html += `<p>${expDetails.join(' | ')}</p>`;
           }
-          
+
           if (exp.achievements && Array.isArray(exp.achievements)) {
             html += '<ul>';
             exp.achievements.forEach((achievement: string) => {
@@ -2715,24 +2776,24 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
         });
       }
     }
-    
+
     // Projects
     if (output.projects && Array.isArray(output.projects) && output.projects.length > 0) {
       html += '<h2>Projects</h2>';
       output.projects.forEach((project: any) => {
         const projectTitle = project.name || 'Project';
         const techStack = project.technologies || project.techStack || '';
-        
+
         if (techStack) {
           html += `<p><strong>${projectTitle}</strong> | <em>${techStack}</em></p>`;
         } else {
           html += `<p><strong>${projectTitle}</strong></p>`;
         }
-        
+
         if (project.duration) {
           html += `<p><em>${project.duration}</em></p>`;
         }
-        
+
         if (project.description && Array.isArray(project.description)) {
           html += '<ul>';
           project.description.forEach((desc: string) => {
@@ -2742,7 +2803,7 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
         } else if (project.description) {
           html += `<p>${project.description}</p>`;
         }
-        
+
         const projectLinks = [];
         if (project.githubUrl) {
           projectLinks.push(`<a href="${project.githubUrl.startsWith('http') ? project.githubUrl : 'https://' + project.githubUrl}" target="_blank">GitHub Repository</a>`);
@@ -2753,16 +2814,16 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
         if (projectLinks.length > 0) {
           html += `<p>${projectLinks.join(' | ')}</p>`;
         }
-        
+
         html += '<p><br></p>';
       });
     }
-    
+
     // Technical Skills (Categorized)
     if (output.technicalSkills) {
       html += '<h2>Technical Skills</h2>';
       const skills = output.technicalSkills;
-      
+
       if (skills.languages && Array.isArray(skills.languages) && skills.languages.length > 0) {
         html += `<p><strong>Languages:</strong> ${skills.languages.join(', ')}</p>`;
       }
@@ -2789,64 +2850,64 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
       html += `<p>${output.skills.join(', ')}</p>`;
       html += '<p><br></p>';
     }
-    
+
     // Achievements
     if (output.achievements && Array.isArray(output.achievements) && output.achievements.length > 0) {
       html += '<h2>Achievements</h2>';
       output.achievements.forEach((achievement: any) => {
         html += `<p><strong>${achievement.title || 'Achievement'}</strong></p>`;
-        
+
         const achDetails = [];
         if (achievement.organization) achDetails.push(achievement.organization);
         if (achievement.date) achDetails.push(achievement.date);
         if (achDetails.length > 0) {
           html += `<p><em>${achDetails.join(' | ')}</em></p>`;
         }
-        
+
         if (achievement.description) {
           html += `<p>${achievement.description}</p>`;
         }
-        
+
         if (achievement.certificateUrl) {
           html += `<p><a href="${achievement.certificateUrl.startsWith('http') ? achievement.certificateUrl : 'https://' + achievement.certificateUrl}" target="_blank">View Certificate</a></p>`;
         }
-        
+
         html += '<p><br></p>';
       });
     }
-    
+
     // Certifications (matching achievements style)
     if (output.certifications && Array.isArray(output.certifications) && output.certifications.length > 0) {
       html += '<h2>Certifications</h2>';
       output.certifications.forEach((cert: any) => {
         html += `<p><strong>${cert.name || 'Certification'}</strong></p>`;
-        
+
         const certDetails = [];
         if (cert.issuer) certDetails.push(cert.issuer);
         if (cert.date) certDetails.push(cert.date);
         if (certDetails.length > 0) {
           html += `<p><em>${certDetails.join(' | ')}</em></p>`;
         }
-        
+
         if (cert.credentialUrl) {
           html += `<p><a href="${cert.credentialUrl.startsWith('http') ? cert.credentialUrl : 'https://' + cert.credentialUrl}" target="_blank">View Credential</a></p>`;
         }
-        
+
         html += '<p><br></p>';
       });
     }
-    
+
     // Additional Information
     if (output.additionalInfo) {
       const addInfo = output.additionalInfo;
-      const hasAnyInfo = addInfo.problemsSolved || 
-                         (addInfo.coursework && Array.isArray(addInfo.coursework) && addInfo.coursework.length > 0) ||
-                         (addInfo.languages && Array.isArray(addInfo.languages) && addInfo.languages.length > 0) ||
-                         (addInfo.interests && Array.isArray(addInfo.interests) && addInfo.interests.length > 0);
-      
+      const hasAnyInfo = addInfo.problemsSolved ||
+        (addInfo.coursework && Array.isArray(addInfo.coursework) && addInfo.coursework.length > 0) ||
+        (addInfo.languages && Array.isArray(addInfo.languages) && addInfo.languages.length > 0) ||
+        (addInfo.interests && Array.isArray(addInfo.interests) && addInfo.interests.length > 0);
+
       if (hasAnyInfo) {
         html += '<h2>Additional Information</h2>';
-        
+
         if (addInfo.problemsSolved) {
           html += `<p><strong>Problem Solving:</strong> ${addInfo.problemsSolved}</p>`;
         }
@@ -2862,7 +2923,7 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
         html += '<p><br></p>';
       }
     }
-    
+
     return html;
   };
 
@@ -2870,7 +2931,7 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
     if (typeof education === 'string') {
       return `<p>${education}</p>`;
     }
-    
+
     if (Array.isArray(education)) {
       return education.map((edu) => {
         let html = '<div style="margin-bottom: 15px;">';
@@ -2880,7 +2941,7 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
         return html;
       }).join('');
     }
-    
+
     return '<p></p>';
   };
 
@@ -2888,13 +2949,13 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
     if (typeof experience === 'string') {
       return experience.replace(/\n/g, '<br/>');
     }
-    
+
     if (Array.isArray(experience)) {
       return experience.map((exp) => {
         let html = '<div style="margin-bottom: 20px;">';
         html += `<h3>${exp.title || exp.position || 'Position'}</h3>`;
         html += `<p><strong>${exp.company || exp.organization || 'Company'}</strong> â€¢ ${exp.duration || exp.period || 'Duration'}</p>`;
-        
+
         if (exp.achievements && Array.isArray(exp.achievements)) {
           html += '<ul>';
           exp.achievements.forEach((achievement: string) => {
@@ -2904,12 +2965,12 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
         } else if (exp.description) {
           html += `<p>${exp.description}</p>`;
         }
-        
+
         html += '</div>';
         return html;
       }).join('');
     }
-    
+
     return '';
   };
 
@@ -2963,16 +3024,16 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
       showNotification('Please select a job and candidate', 'error');
       return;
     }
-    
+
     if (!selectedProfileId) {
       showNotification('Please select a profile for resume generation', 'warning');
       return;
     }
-    
+
     setIsCreatingResume(true);
-    
+
     const selectedProfile = profiles.find((p: any) => p._id === selectedProfileId);
-    
+
     try {
       const jobDescription = `
 Job Title: ${selectedJobForResume.title || 'N/A'}
@@ -2980,17 +3041,17 @@ Company: ${selectedJobForResume.company || 'N/A'}
 Category: ${selectedJobForResume.category || 'N/A'}
 Description: ${selectedJobForResume.description || 'Please apply for this position'}
       `.trim();
-      
+
       // Build comprehensive candidate experience from manual inputs, profile, and candidate data
       const candidateData = candidates.find((c: any) => c.id === selectedCandidateId);
-      
+
       let candidateExperience = `Profile Type: ${selectedProfile.profileType}\n\n`;
-      
+
       // Add Name if manually entered
       if (manualInputs.name) {
         candidateExperience += `NAME: ${manualInputs.name}\n\n`;
       }
-      
+
       // Contact Information - Prioritize manual inputs, fallback to profile/candidate data
       candidateExperience += `CONTACT INFORMATION:\n`;
       const phone = manualInputs.phone || candidateData?.phone || selectedProfile.phone;
@@ -2999,7 +3060,7 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
       const linkedin = manualInputs.linkedin || selectedProfile.linkedin;
       const github = manualInputs.github || selectedProfile.github;
       const portfolio = manualInputs.portfolio || selectedProfile.portfolio;
-      
+
       if (phone) candidateExperience += `Phone: ${phone}\n`;
       if (email) candidateExperience += `Email: ${email}\n`;
       if (location) candidateExperience += `Location: ${location}\n`;
@@ -3007,36 +3068,36 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
       if (github) candidateExperience += `GitHub: ${github}\n`;
       if (portfolio) candidateExperience += `Portfolio: ${portfolio}\n`;
       candidateExperience += `\n`;
-      
+
       // Professional Summary
       candidateExperience += `PROFESSIONAL SUMMARY:\n${selectedProfile.summary || 'Experienced professional'}\n\n`;
-      
+
       // Education
       if (selectedProfile.education) {
         candidateExperience += `EDUCATION:\n${selectedProfile.education}\n\n`;
       }
-      
+
       // Skills
       candidateExperience += `SKILLS:\n${Array.isArray(selectedProfile.skills) ? selectedProfile.skills.join(', ') : selectedProfile.skills || 'Various technical skills'}\n\n`;
-      
+
       // Experience/Internships
       if (selectedProfile.experience) {
         candidateExperience += `PROFESSIONAL EXPERIENCE:\n${selectedProfile.experience}\n\n`;
       }
-      
+
       // Projects - Prioritize manual input, then profile
       const projectsData = manualInputs.projects || selectedProfile.projects;
       if (projectsData) {
         candidateExperience += `PROJECTS:\n${projectsData}\n\n`;
       }
-      
+
       // Achievements
       if (selectedProfile.achievements) {
         candidateExperience += `ACHIEVEMENTS:\n${selectedProfile.achievements}\n\n`;
       }
-      
+
       // Certifications - NOT sent to LLM, will be injected directly into resume output
-      
+
       // Additional Info (Coursework, Problem Solving Stats, etc.)
       if (selectedProfile.coursework) {
         candidateExperience += `COURSEWORK:\n${selectedProfile.coursework}\n\n`;
@@ -3044,9 +3105,9 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
       if (selectedProfile.problemsSolved) {
         candidateExperience += `PROBLEM SOLVING:\n${selectedProfile.problemsSolved}\n\n`;
       }
-      
+
       candidateExperience = candidateExperience.trim();
-      
+
       const result = await generateTailoredResume({
         jobDescription,
         candidateExperience,
@@ -3054,24 +3115,24 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
         techStack: selectedProfile?.techStack || undefined,
         improvementType: 'initial'
       });
-      
+
       if (result.success && result.resume) {
         // Parse certifications from profile and inject directly into output
-        const profileCertifications = selectedProfile.certifications 
+        const profileCertifications = selectedProfile.certifications
           ? parseCertifications(selectedProfile.certifications)
           : [];
 
         // Merge certifications: profile certifications take precedence
         const mergedOutput = {
           ...result.resume.output,
-          certifications: profileCertifications.length > 0 
-            ? profileCertifications 
+          certifications: profileCertifications.length > 0
+            ? profileCertifications
             : ((result.resume.output as any).certifications || [])
         };
 
         // Generate professional LaTeX-quality HTML for preview and editing
         const htmlContent = generateStyledHTMLForEditor(mergedOutput);
-        
+
         setGeneratedResume({
           ...result.resume,
           candidateId: selectedCandidateId,
@@ -3083,7 +3144,7 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
             isCustom: false
           }
         });
-        
+
         setIsCreatingResume(false);
         showNotification(`ATS-friendly resume created successfully using ${selectedProfile?.profileType} profile!`);
       } else {
@@ -3100,16 +3161,16 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
       showNotification('Missing required data for regeneration', 'error');
       return;
     }
-    
+
     if (!selectedProfileId) {
       showNotification('Please select a profile for resume regeneration', 'warning');
       return;
     }
-    
+
     setIsCreatingResume(true);
-    
+
     const selectedProfile = profiles.find((p: any) => p._id === selectedProfileId);
-    
+
     try {
       const jobDescription = `
 Job Title: ${selectedJobForResume.title || 'N/A'}
@@ -3117,17 +3178,17 @@ Company: ${selectedJobForResume.company || 'N/A'}
 Category: ${selectedJobForResume.category || 'N/A'}
 Description: ${selectedJobForResume.description || 'Please apply for this position'}
       `.trim();
-      
+
       // Build comprehensive candidate experience from manual inputs, profile, and candidate data
       const candidateData = candidates.find((c: any) => c.id === selectedCandidateId);
-      
+
       let candidateExperience = `Profile Type: ${selectedProfile.profileType}\n\n`;
-      
+
       // Add Name if manually entered
       if (manualInputs.name) {
         candidateExperience += `NAME: ${manualInputs.name}\n\n`;
       }
-      
+
       // Contact Information - Prioritize manual inputs, fallback to profile/candidate data
       candidateExperience += `CONTACT INFORMATION:\n`;
       const phone = manualInputs.phone || candidateData?.phone || selectedProfile.phone;
@@ -3136,7 +3197,7 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
       const linkedin = manualInputs.linkedin || selectedProfile.linkedin;
       const github = manualInputs.github || selectedProfile.github;
       const portfolio = manualInputs.portfolio || selectedProfile.portfolio;
-      
+
       if (phone) candidateExperience += `Phone: ${phone}\n`;
       if (email) candidateExperience += `Email: ${email}\n`;
       if (location) candidateExperience += `Location: ${location}\n`;
@@ -3144,36 +3205,36 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
       if (github) candidateExperience += `GitHub: ${github}\n`;
       if (portfolio) candidateExperience += `Portfolio: ${portfolio}\n`;
       candidateExperience += `\n`;
-      
+
       // Professional Summary
       candidateExperience += `PROFESSIONAL SUMMARY:\n${selectedProfile.summary || 'Experienced professional'}\n\n`;
-      
+
       // Education
       if (selectedProfile.education) {
         candidateExperience += `EDUCATION:\n${selectedProfile.education}\n\n`;
       }
-      
+
       // Skills
       candidateExperience += `SKILLS:\n${Array.isArray(selectedProfile.skills) ? selectedProfile.skills.join(', ') : selectedProfile.skills || 'Various technical skills'}\n\n`;
-      
+
       // Experience/Internships
       if (selectedProfile.experience) {
         candidateExperience += `PROFESSIONAL EXPERIENCE:\n${selectedProfile.experience}\n\n`;
       }
-      
+
       // Projects - Prioritize manual input, then profile
       const projectsData = manualInputs.projects || selectedProfile.projects;
       if (projectsData) {
         candidateExperience += `PROJECTS:\n${projectsData}\n\n`;
       }
-      
+
       // Achievements
       if (selectedProfile.achievements) {
         candidateExperience += `ACHIEVEMENTS:\n${selectedProfile.achievements}\n\n`;
       }
-      
+
       // Certifications - NOT sent to LLM, will be injected directly into resume output
-      
+
       // Additional Info (Coursework, Problem Solving Stats, etc.)
       if (selectedProfile.coursework) {
         candidateExperience += `COURSEWORK:\n${selectedProfile.coursework}\n\n`;
@@ -3181,11 +3242,11 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
       if (selectedProfile.problemsSolved) {
         candidateExperience += `PROBLEM SOLVING:\n${selectedProfile.problemsSolved}\n\n`;
       }
-      
+
       candidateExperience = candidateExperience.trim();
-      
+
       const existingResumeText = JSON.stringify(generatedResume.output, null, 2);
-      
+
       const result = await generateTailoredResume({
         jobDescription,
         candidateExperience,
@@ -3194,24 +3255,24 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
         customUserPrompts: extraKeywords || undefined,
         techStack: selectedProfile?.techStack || undefined
       });
-      
+
       if (result.success && result.resume) {
         // Parse certifications from profile and inject directly into output
-        const profileCertifications = selectedProfile.certifications 
+        const profileCertifications = selectedProfile.certifications
           ? parseCertifications(selectedProfile.certifications)
           : [];
 
         // Merge certifications: profile certifications take precedence
         const mergedOutput = {
           ...result.resume.output,
-          certifications: profileCertifications.length > 0 
-            ? profileCertifications 
+          certifications: profileCertifications.length > 0
+            ? profileCertifications
             : ((result.resume.output as any).certifications || [])
         };
 
         // Generate professional LaTeX-quality HTML for preview and editing
         const htmlContent = generateStyledHTMLForEditor(mergedOutput);
-        
+
         setGeneratedResume({
           ...result.resume,
           candidateId: selectedCandidateId,
@@ -3223,7 +3284,7 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
             isCustom: false
           }
         });
-        
+
         setIsCreatingResume(false);
         showNotification(`Resume regenerated successfully using ${selectedProfile?.profileType} profile!`);
       } else {
@@ -3239,21 +3300,21 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
     <Box sx={{ p: { xs: 2, sm: 3, md: 4 }, background: '#f8fafc', minHeight: 'calc(100vh - 80px)' }}>
       {/* Header */}
       <Box sx={{ mb: { xs: 3, md: 4 } }}>
-        <Typography 
-          variant="h4" 
-          sx={{ 
+        <Typography
+          variant="h4"
+          sx={{
             fontFamily: "Rotunda Regular, sans-serif",
-            fontWeight: 700, 
-            color: theme.palette.text.primary, 
+            fontWeight: 700,
+            color: theme.palette.text.primary,
             mb: 1,
             fontSize: { xs: '1.5rem', sm: '2rem', md: '2.5rem' }
           }}
         >
           Apply Jobs for Candidates
         </Typography>
-        <Typography 
-          variant="body1" 
-          sx={{ 
+        <Typography
+          variant="body1"
+          sx={{
             color: theme.palette.text.secondary,
             fontSize: { xs: '0.875rem', sm: '1rem' }
           }}
@@ -3264,9 +3325,9 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
 
       {/* Controls Card */}
       <StyledCard sx={{ p: { xs: 2, sm: 3, md: 4 }, mb: { xs: 3, md: 4 }, background: 'white' }}>
-        <Typography 
+        <Typography
           variant="h4"
-          sx={{ 
+          sx={{
             fontFamily: "Rotunda Regular, sans-serif",
             color: theme.palette.primary.main,
             fontWeight: 700,
@@ -3276,89 +3337,89 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
         >
           Filters & Controls
         </Typography>
-          
-          <Box sx={{ 
-            display: 'grid', 
-            gridTemplateColumns: { 
-              xs: '1fr', 
-              sm: selectedCandidateId ? 'repeat(2, 1fr)' : 'repeat(2, 1fr)', 
-              md: selectedCandidateId ? 'repeat(3, 1fr)' : 'repeat(2, 1fr)' 
-            }, 
-            gap: { xs: 2, sm: 2, md: 3 } 
-          }}>
-            {/* Candidate Selection */}
-            <FormControl fullWidth>
-              <InputLabel>Select Candidate</InputLabel>
-              <Select
-                value={selectedCandidateId}
-                label="Select Candidate"
-                onChange={(e) => handleCandidateChange(e.target.value as string)}
-                onOpen={() => {
-                  // Auto-refresh candidates when dropdown opens
-                  dispatch(fetchApplicationInchargeUsers({ limit: 100, skip: 0, roleFilter: 'user' }));
-                }}
-                disabled={isLoadingCandidates}
-                sx={{
-                  '& .MuiOutlinedInput-root': {
-                    borderRadius: 2,
-                  }
-                }}
-                renderValue={(value) => {
-                  if (!value) return '';
-                  const candidate = candidates.find((c: any) => c.id === value);
-                  return candidate ? (
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-                      <Avatar src={candidate.avatar} sx={{ width: 28, height: 28 }} />
-                      <Box>
-                        <Typography variant="body2" sx={{ fontWeight: 600 }}>
-                          {candidate.name}
-                        </Typography>
-                        <Typography variant="caption" color="text.secondary">
-                          {candidate.email}
-                        </Typography>
-                      </Box>
+
+        <Box sx={{
+          display: 'grid',
+          gridTemplateColumns: {
+            xs: '1fr',
+            sm: selectedCandidateId ? 'repeat(2, 1fr)' : 'repeat(2, 1fr)',
+            md: selectedCandidateId ? 'repeat(3, 1fr)' : 'repeat(2, 1fr)'
+          },
+          gap: { xs: 2, sm: 2, md: 3 }
+        }}>
+          {/* Candidate Selection */}
+          <FormControl fullWidth>
+            <InputLabel>Select Candidate</InputLabel>
+            <Select
+              value={selectedCandidateId}
+              label="Select Candidate"
+              onChange={(e) => handleCandidateChange(e.target.value as string)}
+              onOpen={() => {
+                // Auto-refresh candidates when dropdown opens
+                dispatch(fetchApplicationInchargeUsers({ limit: 100, skip: 0, roleFilter: 'user' }));
+              }}
+              disabled={isLoadingCandidates}
+              sx={{
+                '& .MuiOutlinedInput-root': {
+                  borderRadius: 2,
+                }
+              }}
+              renderValue={(value) => {
+                if (!value) return '';
+                const candidate = candidates.find((c: any) => c.id === value);
+                return candidate ? (
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+                    <Avatar src={candidate.avatar} sx={{ width: 28, height: 28 }} />
+                    <Box>
+                      <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                        {candidate.name}
+                      </Typography>
+                      <Typography variant="caption" color="text.secondary">
+                        {candidate.email}
+                      </Typography>
                     </Box>
-                  ) : '';
-                }}
-              >
-                <MenuItem value="">
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, opacity: 0.6, py: 1 }}>
-                    <User size={20} />
-                    <Typography variant="body2" sx={{ fontStyle: 'italic' }}>
-                      {isLoadingCandidates ? 'Loading candidates...' : 'Choose a candidate...'}
+                  </Box>
+                ) : '';
+              }}
+            >
+              <MenuItem value="">
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, opacity: 0.6, py: 1 }}>
+                  <User size={20} />
+                  <Typography variant="body2" sx={{ fontStyle: 'italic' }}>
+                    {isLoadingCandidates ? 'Loading candidates...' : 'Choose a candidate...'}
+                  </Typography>
+                </Box>
+              </MenuItem>
+              {isLoadingCandidates ? (
+                <MenuItem disabled>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, width: '100%' }}>
+                    <CircularProgress
+                      size={20}
+                      thickness={4}
+                      sx={{ color: theme.palette.primary.main }}
+                    />
+                    <Typography variant="body2">Loading candidates...</Typography>
+                  </Box>
+                </MenuItem>
+              ) : candidatesError ? (
+                <MenuItem disabled>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, width: '100%' }}>
+                    <Typography variant="body2" color="error">
+                      Error loading candidates: {candidatesError}
                     </Typography>
                   </Box>
                 </MenuItem>
-                {isLoadingCandidates ? (
-                  <MenuItem disabled>
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, width: '100%' }}>
-                      <CircularProgress 
-                        size={20} 
-                        thickness={4}
-                        sx={{ color: theme.palette.primary.main }} 
-                      />
-                      <Typography variant="body2">Loading candidates...</Typography>
-                    </Box>
-                  </MenuItem>
-                ) : candidatesError ? (
-                  <MenuItem disabled>
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, width: '100%' }}>
-                      <Typography variant="body2" color="error">
-                        Error loading candidates: {candidatesError}
-                      </Typography>
-                    </Box>
-                  </MenuItem>
-                ) : (
-                  candidates.map((candidate: any) => (
+              ) : (
+                candidates.map((candidate: any) => (
                   <MenuItem key={candidate.id} value={candidate.id} sx={{ py: 1.5 }}>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, width: '100%' }}>
-                      <Avatar 
-                        src={candidate.avatar} 
-                        sx={{ 
-                          width: 40, 
+                      <Avatar
+                        src={candidate.avatar}
+                        sx={{
+                          width: 40,
                           height: 40,
                           border: `2px solid ${theme.palette.primary.main}`
-                        }} 
+                        }}
                       />
                       <Box sx={{ flexGrow: 1 }}>
                         <Typography variant="body2" sx={{ fontWeight: 600, fontSize: '0.95rem', mb: 0.5 }}>
@@ -3370,203 +3431,203 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
                       </Box>
                     </Box>
                   </MenuItem>
-                  ))
-                )}
-              </Select>
-            </FormControl>
+                ))
+              )}
+            </Select>
+          </FormControl>
 
-            {/* Date Selection - Always available */}
-              <LocalizationProvider dateAdapter={AdapterDateFns}>
-                <DatePicker
-                label="Filter by Job Date"
-                  value={selectedDate}
-                  onChange={handleDateChange}
-                  minDate={sevenDaysAgo}
-                  maxDate={tomorrow}
-                  slotProps={{
-                    textField: {
-                      fullWidth: true,
-                    placeholder: "Select date to filter (clear to show all)",
-                    helperText: selectedDate ? "Showing jobs applied/created on selected date" : "Showing all jobs",
-                      sx: {
-                        '& .MuiOutlinedInput-root': {
-                          borderRadius: 2,
-                        }
-                      }
-                  },
-                  actionBar: {
-                    actions: ['clear', 'cancel', 'accept']
+          {/* Date Selection - Always available */}
+          <LocalizationProvider dateAdapter={AdapterDateFns}>
+            <DatePicker
+              label="Filter by Job Date"
+              value={selectedDate}
+              onChange={handleDateChange}
+              minDate={sevenDaysAgo}
+              maxDate={tomorrow}
+              slotProps={{
+                textField: {
+                  fullWidth: true,
+                  placeholder: "Select date to filter (clear to show all)",
+                  helperText: selectedDate ? "Showing jobs applied/created on selected date" : "Showing all jobs",
+                  sx: {
+                    '& .MuiOutlinedInput-root': {
+                      borderRadius: 2,
                     }
+                  }
+                },
+                actionBar: {
+                  actions: ['clear', 'cancel', 'accept']
+                }
+              }}
+            />
+          </LocalizationProvider>
+
+          {/* Category Filter - Multi-Select */}
+          <FormControl fullWidth>
+            <InputLabel>Category</InputLabel>
+            <Select
+              multiple
+              value={selectedCategory}
+              label="Category"
+              onChange={(e) => handleCategoryChange(typeof e.target.value === 'string' ? e.target.value.split(',') : e.target.value)}
+              renderValue={(selected) => (selected as string[]).join(', ')}
+              sx={{
+                '& .MuiOutlinedInput-root': {
+                  borderRadius: 2,
+                }
+              }}
+            >
+              <MenuItem value="Technology">Technology</MenuItem>
+              <MenuItem value="Finance">Finance</MenuItem>
+              <MenuItem value="Healthcare">Healthcare</MenuItem>
+              <MenuItem value="Education">Education</MenuItem>
+              <MenuItem value="Marketing">Marketing</MenuItem>
+              <MenuItem value="Sales">Sales</MenuItem>
+              <MenuItem value="Operations">Operations</MenuItem>
+              <MenuItem value="Design">Design</MenuItem>
+              <MenuItem value="Data Analytics">Data Analytics</MenuItem>
+              <MenuItem value="Engineering">Engineering</MenuItem>
+              <MenuItem value="data analyst">Data Analyst</MenuItem>
+              <MenuItem value="data engineer">Data Engineer</MenuItem>
+              <MenuItem value="data scientist">Data Scientist</MenuItem>
+              <MenuItem value="ai/ml">AI/ML</MenuItem>
+              <MenuItem value="software engineer">Software Engineer</MenuItem>
+              <MenuItem value="full stack">Full Stack</MenuItem>
+              <MenuItem value="devops">DevOps</MenuItem>
+              <MenuItem value="cybersecurity">Cybersecurity</MenuItem>
+            </Select>
+          </FormControl>
+
+          {/* Created By Filter */}
+          <FormControl fullWidth>
+            <InputLabel>Created By</InputLabel>
+            <Select
+              value={createdByFilter}
+              label="Created By"
+              onChange={(e) => handleCreatedByFilterChange(e.target.value)}
+              sx={{
+                '& .MuiOutlinedInput-root': {
+                  borderRadius: 2,
+                }
+              }}
+            >
+              <MenuItem value="all">All</MenuItem>
+              <MenuItem value="job_collector">Job Collector</MenuItem>
+              <MenuItem value="user">User</MenuItem>
+            </Select>
+          </FormControl>
+        </Box>
+
+        {/* Selected Candidate Display */}
+        {selectedCandidateId && (
+          <Box sx={{
+            mt: { xs: 2, md: 3 },
+            p: { xs: 2, sm: 3 },
+            borderRadius: 2,
+            background: 'linear-gradient(135deg, #e0f2fe 0%, #f0f9ff 100%)',
+            border: `1px solid ${theme.palette.info.light}`,
+            display: 'flex',
+            flexDirection: { xs: 'column', sm: 'row' },
+            alignItems: { xs: 'center', sm: 'flex-start' },
+            gap: { xs: 2, sm: 3 }
+          }}>
+            <Avatar
+              src={selectedCandidate?.avatar}
+              sx={{
+                width: { xs: 50, sm: 60 },
+                height: { xs: 50, sm: 60 },
+                border: `3px solid ${theme.palette.info.main}`
+              }}
+            />
+            <Box sx={{ flexGrow: 1, textAlign: { xs: 'center', sm: 'left' }, width: '100%' }}>
+              <Typography
+                variant="h6"
+                sx={{
+                  fontWeight: 600,
+                  color: theme.palette.info.dark,
+                  mb: 0.5,
+                  fontSize: { xs: '1rem', sm: '1.25rem' }
+                }}
+              >
+                {selectedCandidate?.name}
+              </Typography>
+              <Typography
+                variant="body2"
+                color="text.secondary"
+                sx={{
+                  mb: 0.5,
+                  fontSize: { xs: '0.8rem', sm: '0.875rem' }
+                }}
+              >
+                {selectedCandidate?.email}
+              </Typography>
+              <Box sx={{ display: 'flex', justifyContent: { xs: 'center', sm: 'flex-start' } }}>
+                <Chip
+                  label="Candidate"
+                  size="small"
+                  sx={{
+                    background: theme.palette.info.main,
+                    color: 'white',
+                    fontWeight: 500,
+                    fontSize: { xs: '0.75rem', sm: '0.875rem' }
                   }}
                 />
-              </LocalizationProvider>
-
-            {/* Category Filter - Multi-Select */}
-            <FormControl fullWidth>
-              <InputLabel>Category</InputLabel>
-              <Select
-                multiple
-                value={selectedCategory}
-                label="Category"
-                onChange={(e) => handleCategoryChange(typeof e.target.value === 'string' ? e.target.value.split(',') : e.target.value)}
-                renderValue={(selected) => (selected as string[]).join(', ')}
-                sx={{
-                  '& .MuiOutlinedInput-root': {
-                    borderRadius: 2,
-                  }
-                }}
-              >
-                <MenuItem value="Technology">Technology</MenuItem>
-                <MenuItem value="Finance">Finance</MenuItem>
-                <MenuItem value="Healthcare">Healthcare</MenuItem>
-                <MenuItem value="Education">Education</MenuItem>
-                <MenuItem value="Marketing">Marketing</MenuItem>
-                <MenuItem value="Sales">Sales</MenuItem>
-                <MenuItem value="Operations">Operations</MenuItem>
-                <MenuItem value="Design">Design</MenuItem>
-                <MenuItem value="Data Analytics">Data Analytics</MenuItem>
-                <MenuItem value="Engineering">Engineering</MenuItem>
-                <MenuItem value="data analyst">Data Analyst</MenuItem>
-                <MenuItem value="data engineer">Data Engineer</MenuItem>
-                <MenuItem value="data scientist">Data Scientist</MenuItem>
-                <MenuItem value="ai/ml">AI/ML</MenuItem>
-                <MenuItem value="software engineer">Software Engineer</MenuItem>
-                <MenuItem value="full stack">Full Stack</MenuItem>
-                <MenuItem value="devops">DevOps</MenuItem>
-                <MenuItem value="cybersecurity">Cybersecurity</MenuItem>
-              </Select>
-            </FormControl>
-
-            {/* Created By Filter */}
-            <FormControl fullWidth>
-              <InputLabel>Created By</InputLabel>
-              <Select
-                value={createdByFilter}
-                label="Created By"
-                onChange={(e) => handleCreatedByFilterChange(e.target.value)}
-                sx={{
-                  '& .MuiOutlinedInput-root': {
-                    borderRadius: 2,
-                  }
-                }}
-              >
-                <MenuItem value="all">All</MenuItem>
-                <MenuItem value="job_collector">Job Collector</MenuItem>
-                <MenuItem value="user">User</MenuItem>
-              </Select>
-            </FormControl>
-          </Box>
-          
-          {/* Selected Candidate Display */}
-          {selectedCandidateId && (
-            <Box sx={{ 
-              mt: { xs: 2, md: 3 }, 
-              p: { xs: 2, sm: 3 }, 
-              borderRadius: 2, 
-              background: 'linear-gradient(135deg, #e0f2fe 0%, #f0f9ff 100%)', 
-              border: `1px solid ${theme.palette.info.light}`,
-              display: 'flex',
-              flexDirection: { xs: 'column', sm: 'row' },
-              alignItems: { xs: 'center', sm: 'flex-start' },
-              gap: { xs: 2, sm: 3 }
-            }}>
-              <Avatar 
-                src={selectedCandidate?.avatar} 
-                sx={{ 
-                  width: { xs: 50, sm: 60 },
-                  height: { xs: 50, sm: 60 },
-                  border: `3px solid ${theme.palette.info.main}`
-                }} 
-              />
-              <Box sx={{ flexGrow: 1, textAlign: { xs: 'center', sm: 'left' }, width: '100%' }}>
-                <Typography 
-                  variant="h6" 
-                  sx={{ 
-                    fontWeight: 600, 
-                    color: theme.palette.info.dark, 
-                    mb: 0.5,
-                    fontSize: { xs: '1rem', sm: '1.25rem' }
-                  }}
-                >
-                  {selectedCandidate?.name}
-                </Typography>
-                <Typography 
-                  variant="body2" 
-                  color="text.secondary" 
-                  sx={{ 
-                    mb: 0.5,
-                    fontSize: { xs: '0.8rem', sm: '0.875rem' }
-                  }}
-                >
-                  {selectedCandidate?.email}
-                </Typography>
-                <Box sx={{ display: 'flex', justifyContent: { xs: 'center', sm: 'flex-start' } }}>
-                  <Chip 
-                    label="Candidate" 
-                    size="small" 
-                    sx={{ 
-                      background: theme.palette.info.main, 
-                      color: 'white',
-                      fontWeight: 500,
-                      fontSize: { xs: '0.75rem', sm: '0.875rem' }
-                    }}
-                  />
-                </Box>
               </Box>
             </Box>
-          )}
+          </Box>
+        )}
 
-           {/* Info Text */}
-           <Typography 
-             variant="body2" 
-             color="text.secondary" 
-             sx={{ 
-               mt: 2, 
-               fontStyle: 'italic',
-               fontSize: { xs: '0.8rem', sm: '0.875rem' }
-             }}
-           >
-             {selectedCandidateId && selectedDate
-              ? `Showing jobs applied/created by candidate on: ${selectedDate.toLocaleDateString('en-US', { 
-                  weekday: 'short', 
-                  month: 'short', 
+        {/* Info Text */}
+        <Typography
+          variant="body2"
+          color="text.secondary"
+          sx={{
+            mt: 2,
+            fontStyle: 'italic',
+            fontSize: { xs: '0.8rem', sm: '0.875rem' }
+          }}
+        >
+          {selectedCandidateId && selectedDate
+            ? `Showing jobs applied/created by candidate on: ${selectedDate.toLocaleDateString('en-US', {
+              weekday: 'short',
+              month: 'short',
+              day: 'numeric',
+              year: 'numeric'
+            })} `
+            : selectedCandidateId
+              ? 'Showing all jobs applied to by candidate and available job_collector jobs (all dates)'
+              : selectedDate
+                ? `Showing jobs posted on: ${selectedDate.toLocaleDateString('en-US', {
+                  weekday: 'short',
+                  month: 'short',
                   day: 'numeric',
                   year: 'numeric'
-                })} `
-              : selectedCandidateId 
-                ? 'Showing all jobs applied to by candidate and available job_collector jobs (all dates)'
-                : selectedDate
-                  ? `Showing jobs posted on: ${selectedDate.toLocaleDateString('en-US', { 
-                      weekday: 'short', 
-                      month: 'short', 
-                      day: 'numeric',
-                      year: 'numeric'
-                    })}`
-                  : 'Showing all jobs from backend'
-             }
-           </Typography>
+                })}`
+                : 'Showing all jobs from backend'
+          }
+        </Typography>
       </StyledCard>
 
       {/* Jobs Table */}
       <StyledCard sx={{ p: { xs: 2, sm: 3, md: 4 }, background: 'white' }}>
-        <Box sx={{ 
-          display: 'flex', 
+        <Box sx={{
+          display: 'flex',
           flexDirection: { xs: 'column', sm: 'row' },
-          justifyContent: 'space-between', 
+          justifyContent: 'space-between',
           alignItems: { xs: 'flex-start', sm: 'center' },
           gap: { xs: 2, sm: 0 },
-          mb: { xs: 2, md: 3 } 
+          mb: { xs: 2, md: 3 }
         }}>
-          <Typography 
+          <Typography
             variant="h4"
-            sx={{ 
+            sx={{
               fontFamily: "Rotunda Regular, sans-serif",
               color: theme.palette.primary.main,
               fontWeight: 700,
               fontSize: { xs: '1.5rem', sm: '2rem', md: '2.5rem' }
             }}
           >
-            {selectedCandidateId 
+            {selectedCandidateId
               ? `Available Jobs (${filteredJobs.length})`
               : `Available Jobs (${filteredJobs.length})`
             }
@@ -3593,47 +3654,47 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
                 <RefreshCw size={18} />
               </IconButton>
             </Tooltip>
-          {selectedCandidateId && (
-            <Tooltip 
-              title="Add a new job for the selected candidate"
-              arrow
-            >
-              <span>
-                <Button
-                  variant="contained"
-                  startIcon={<Plus size={18} />}
-                  onClick={handleOpenAddJobModal}
-                  sx={{
-                    background: theme.palette.success.main,
-                    '&:hover': { 
-                      background: theme.palette.success.dark,
-                      transform: 'translateY(-1px)',
-                      boxShadow: '0 4px 12px rgba(0, 0, 0, 0.15)'
-                    },
-                    px: { xs: 2, sm: 3 },
-                    py: { xs: 0.75, sm: 1 },
-                    fontSize: { xs: '0.8rem', sm: '0.875rem' },
-                    fontWeight: 600,
-                    borderRadius: 2,
-                    transition: 'all 0.2s ease-in-out',
-                    width: { xs: '100%', sm: 'auto' }
-                  }}
-                >
-                  Add Job
-                </Button>
-              </span>
-            </Tooltip>
-          )}
+            {selectedCandidateId && (
+              <Tooltip
+                title="Add a new job for the selected candidate"
+                arrow
+              >
+                <span>
+                  <Button
+                    variant="contained"
+                    startIcon={<Plus size={18} />}
+                    onClick={handleOpenAddJobModal}
+                    sx={{
+                      background: theme.palette.success.main,
+                      '&:hover': {
+                        background: theme.palette.success.dark,
+                        transform: 'translateY(-1px)',
+                        boxShadow: '0 4px 12px rgba(0, 0, 0, 0.15)'
+                      },
+                      px: { xs: 2, sm: 3 },
+                      py: { xs: 0.75, sm: 1 },
+                      fontSize: { xs: '0.8rem', sm: '0.875rem' },
+                      fontWeight: 600,
+                      borderRadius: 2,
+                      transition: 'all 0.2s ease-in-out',
+                      width: { xs: '100%', sm: 'auto' }
+                    }}
+                  >
+                    Add Job
+                  </Button>
+                </span>
+              </Tooltip>
+            )}
           </Box>
         </Box>
 
         {/* Search and Filter Bar */}
-        <Box sx={{ 
-          mb: { xs: 2, md: 3 }, 
-          display: 'flex', 
+        <Box sx={{
+          mb: { xs: 2, md: 3 },
+          display: 'flex',
           flexDirection: { xs: 'column', sm: 'row' },
-          gap: { xs: 2, sm: 2 }, 
-          alignItems: { xs: 'stretch', sm: 'center' } 
+          gap: { xs: 2, sm: 2 },
+          alignItems: { xs: 'stretch', sm: 'center' }
         }}>
           <TextField
             fullWidth
@@ -3692,56 +3753,56 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
               >
                 <MenuItem value="all">
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                    <Box sx={{ 
-                      width: 12, 
-                      height: 12, 
-                      borderRadius: '50%', 
-                      backgroundColor: theme.palette.grey[400] 
+                    <Box sx={{
+                      width: 12,
+                      height: 12,
+                      borderRadius: '50%',
+                      backgroundColor: theme.palette.grey[400]
                     }} />
                     <Typography variant="body2">All Jobs</Typography>
                   </Box>
                 </MenuItem>
                 <MenuItem value="saved">
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                    <Box sx={{ 
-                      width: 12, 
-                      height: 12, 
-                      borderRadius: '50%', 
-                      backgroundColor: theme.palette.success.main 
+                    <Box sx={{
+                      width: 12,
+                      height: 12,
+                      borderRadius: '50%',
+                      backgroundColor: theme.palette.success.main
                     }} />
                     <Typography variant="body2">Saved Jobs</Typography>
-                    <Chip 
-                      label={savedJobs.size} 
-                      size="small" 
-                      sx={{ 
+                    <Chip
+                      label={savedJobs.size}
+                      size="small"
+                      sx={{
                         ml: 'auto',
                         backgroundColor: theme.palette.success.light,
                         color: theme.palette.success.dark,
                         fontSize: '0.75rem',
                         height: 20
-                      }} 
+                      }}
                     />
                   </Box>
                 </MenuItem>
                 <MenuItem value="unsaved">
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                    <Box sx={{ 
-                      width: 12, 
-                      height: 12, 
-                      borderRadius: '50%', 
-                      backgroundColor: theme.palette.warning.main 
+                    <Box sx={{
+                      width: 12,
+                      height: 12,
+                      borderRadius: '50%',
+                      backgroundColor: theme.palette.warning.main
                     }} />
                     <Typography variant="body2">Unsaved Jobs</Typography>
-                    <Chip 
-                      label={jobs.length - savedJobs.size} 
-                      size="small" 
-                      sx={{ 
+                    <Chip
+                      label={jobs.length - savedJobs.size}
+                      size="small"
+                      sx={{
                         ml: 'auto',
                         backgroundColor: theme.palette.warning.light,
                         color: theme.palette.warning.dark,
                         fontSize: '0.75rem',
                         height: 20
-                      }} 
+                      }}
                     />
                   </Box>
                 </MenuItem>
@@ -3749,197 +3810,197 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
             </FormControl>
           )}
         </Box>
-          
-          <TableContainer 
-            component={Paper} 
-            sx={{ 
-              borderRadius: 2, 
-              boxShadow: 'none', 
-              border: `1px solid ${theme.palette.grey[200]}`,
-              maxHeight: { xs: '60vh', sm: '70vh' },
-              overflowX: 'auto',
-              overflowY: 'auto'
-            }}
-          >
-            <Table sx={{ minWidth: { xs: 800, sm: 650 } }}>
-              <TableHead sx={{ position: 'sticky', top: 0, zIndex: 1, backgroundColor: theme.palette.grey[50] }}>
-                <TableRow sx={{ backgroundColor: theme.palette.grey[50] }}>
-                  <TableCell sx={{ 
-                    fontWeight: 600, 
-                    fontSize: { xs: '0.8rem', sm: '0.875rem', md: '1rem' }, 
+
+        <TableContainer
+          component={Paper}
+          sx={{
+            borderRadius: 2,
+            boxShadow: 'none',
+            border: `1px solid ${theme.palette.grey[200]}`,
+            maxHeight: { xs: '60vh', sm: '70vh' },
+            overflowX: 'auto',
+            overflowY: 'auto'
+          }}
+        >
+          <Table sx={{ minWidth: { xs: 800, sm: 650 } }}>
+            <TableHead sx={{ position: 'sticky', top: 0, zIndex: 1, backgroundColor: theme.palette.grey[50] }}>
+              <TableRow sx={{ backgroundColor: theme.palette.grey[50] }}>
+                <TableCell sx={{
+                  fontWeight: 600,
+                  fontSize: { xs: '0.8rem', sm: '0.875rem', md: '1rem' },
+                  color: theme.palette.text.primary,
+                  px: { xs: 1, sm: 2 }
+                }}>Job ID</TableCell>
+                <TableCell sx={{
+                  fontWeight: 600,
+                  fontSize: { xs: '0.8rem', sm: '0.875rem', md: '1rem' },
+                  color: theme.palette.text.primary,
+                  px: { xs: 1, sm: 2 }
+                }}>Title</TableCell>
+                <TableCell sx={{
+                  fontWeight: 600,
+                  fontSize: { xs: '0.8rem', sm: '0.875rem', md: '1rem' },
+                  color: theme.palette.text.primary,
+                  px: { xs: 1, sm: 2 }
+                }}>Company</TableCell>
+                {selectedCandidateId && (
+                  <TableCell sx={{
+                    fontWeight: 600,
+                    fontSize: { xs: '0.8rem', sm: '0.875rem', md: '1rem' },
                     color: theme.palette.text.primary,
                     px: { xs: 1, sm: 2 }
-                  }}>Job ID</TableCell>
-                  <TableCell sx={{ 
-                    fontWeight: 600, 
-                    fontSize: { xs: '0.8rem', sm: '0.875rem', md: '1rem' }, 
+                  }} align="center">YOE</TableCell>
+                )}
+                <TableCell sx={{
+                  fontWeight: 600,
+                  fontSize: { xs: '0.8rem', sm: '0.875rem', md: '1rem' },
+                  color: theme.palette.text.primary,
+                  px: { xs: 1, sm: 2 }
+                }} align="center">Date</TableCell>
+                <TableCell sx={{
+                  fontWeight: 600,
+                  fontSize: { xs: '0.8rem', sm: '0.875rem', md: '1rem' },
+                  color: theme.palette.text.primary,
+                  pr: { xs: 1, sm: 2 },
+                  px: { xs: 1, sm: 2 }
+                }} align="center">Created By</TableCell>
+                {!selectedCandidateId && (
+                  <TableCell sx={{
+                    fontWeight: 600,
+                    fontSize: { xs: '0.8rem', sm: '0.875rem', md: '1rem' },
                     color: theme.palette.text.primary,
                     px: { xs: 1, sm: 2 }
-                  }}>Title</TableCell>
-                  <TableCell sx={{ 
-                    fontWeight: 600, 
-                    fontSize: { xs: '0.8rem', sm: '0.875rem', md: '1rem' }, 
-                    color: theme.palette.text.primary,
-                    px: { xs: 1, sm: 2 }
-                  }}>Company</TableCell>
-                  {selectedCandidateId && (
-                    <TableCell sx={{ 
-                      fontWeight: 600, 
-                      fontSize: { xs: '0.8rem', sm: '0.875rem', md: '1rem' }, 
+                  }} align="center">Applications</TableCell>
+                )}
+                {selectedCandidateId && (
+                  <>
+                    <TableCell sx={{
+                      fontWeight: 600,
+                      fontSize: { xs: '0.8rem', sm: '0.875rem', md: '1rem' },
                       color: theme.palette.text.primary,
                       px: { xs: 1, sm: 2 }
-                    }} align="center">YOE</TableCell>
-                  )}
-                  <TableCell sx={{ 
-                    fontWeight: 600, 
-                    fontSize: { xs: '0.8rem', sm: '0.875rem', md: '1rem' }, 
-                    color: theme.palette.text.primary,
-                    px: { xs: 1, sm: 2 }
-                  }} align="center">Date</TableCell>
-                  <TableCell sx={{ 
-                    fontWeight: 600, 
-                    fontSize: { xs: '0.8rem', sm: '0.875rem', md: '1rem' }, 
-                    color: theme.palette.text.primary, 
-                    pr: { xs: 1, sm: 2 },
-                    px: { xs: 1, sm: 2 }
-                  }} align="center">Created By</TableCell>
-                  {!selectedCandidateId && (
-                    <TableCell sx={{ 
-                      fontWeight: 600, 
-                      fontSize: { xs: '0.8rem', sm: '0.875rem', md: '1rem' }, 
+                    }} align="center">Flag</TableCell>
+                    <TableCell sx={{
+                      fontWeight: 600,
+                      fontSize: { xs: '0.8rem', sm: '0.875rem', md: '1rem' },
                       color: theme.palette.text.primary,
                       px: { xs: 1, sm: 2 }
-                    }} align="center">Applications</TableCell>
-                  )}
-                  {selectedCandidateId && (
-                    <>
-                      <TableCell sx={{ 
-                        fontWeight: 600, 
-                        fontSize: { xs: '0.8rem', sm: '0.875rem', md: '1rem' }, 
-                        color: theme.palette.text.primary,
-                        px: { xs: 1, sm: 2 }
-                      }} align="center">Flag</TableCell>
-                      <TableCell sx={{ 
-                        fontWeight: 600, 
-                        fontSize: { xs: '0.8rem', sm: '0.875rem', md: '1rem' }, 
-                        color: theme.palette.text.primary,
-                        px: { xs: 1, sm: 2 }
-                      }} align="center">Save</TableCell>
-                      <TableCell sx={{ 
-                        fontWeight: 600, 
-                        fontSize: { xs: '0.8rem', sm: '0.875rem', md: '1rem' }, 
-                        color: theme.palette.text.primary,
-                        px: { xs: 1, sm: 2 }
-                      }} align="center">Dashboard</TableCell>
-                      <TableCell sx={{ 
-                        fontWeight: 600, 
-                        fontSize: { xs: '0.8rem', sm: '0.875rem', md: '1rem' }, 
-                        color: theme.palette.text.primary,
-                        px: { xs: 1, sm: 2 }
-                      }} align="center">Resume</TableCell>
-                      <TableCell sx={{ 
-                        fontWeight: 600, 
-                        fontSize: { xs: '0.8rem', sm: '0.875rem', md: '1rem' }, 
-                        color: theme.palette.text.primary,
-                        pl: { xs: 2, sm: 4 },
-                        px: { xs: 1, sm: 2 }
-                      }}>Job URL</TableCell>
-                    </>
-                  )}
+                    }} align="center">Save</TableCell>
+                    <TableCell sx={{
+                      fontWeight: 600,
+                      fontSize: { xs: '0.8rem', sm: '0.875rem', md: '1rem' },
+                      color: theme.palette.text.primary,
+                      px: { xs: 1, sm: 2 }
+                    }} align="center">Dashboard</TableCell>
+                    <TableCell sx={{
+                      fontWeight: 600,
+                      fontSize: { xs: '0.8rem', sm: '0.875rem', md: '1rem' },
+                      color: theme.palette.text.primary,
+                      px: { xs: 1, sm: 2 }
+                    }} align="center">Resume</TableCell>
+                    <TableCell sx={{
+                      fontWeight: 600,
+                      fontSize: { xs: '0.8rem', sm: '0.875rem', md: '1rem' },
+                      color: theme.palette.text.primary,
+                      pl: { xs: 2, sm: 4 },
+                      px: { xs: 1, sm: 2 }
+                    }}>Job URL</TableCell>
+                  </>
+                )}
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {!selectedCandidateId && isLoadingJobsWithApplications ? (
+                <TableRow>
+                  <TableCell colSpan={8} align="center" sx={{ py: 8 }}>
+                    <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 2 }}>
+                      <CircularProgress
+                        size={60}
+                        thickness={4}
+                        sx={{ color: theme.palette.primary.main, mb: 2 }}
+                      />
+                      <Typography variant="h6" sx={{ fontWeight: 600, color: theme.palette.text.primary }}>
+                        Loading all jobs...
+                      </Typography>
+                      <Typography variant="body2" color="text.secondary">
+                        Fetching job applications from the server
+                      </Typography>
+                    </Box>
+                  </TableCell>
                 </TableRow>
-              </TableHead>
-              <TableBody>
-                {!selectedCandidateId && isLoadingJobsWithApplications ? (
-                  <TableRow>
-                    <TableCell colSpan={8} align="center" sx={{ py: 8 }}>
-                      <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 2 }}>
-                        <CircularProgress 
-                          size={60} 
-                          thickness={4}
-                          sx={{ color: theme.palette.primary.main, mb: 2 }} 
-                        />
-                        <Typography variant="h6" sx={{ fontWeight: 600, color: theme.palette.text.primary }}>
-                          Loading all jobs...
-                        </Typography>
-                        <Typography variant="body2" color="text.secondary">
-                          Fetching job applications from the server
-                        </Typography>
-                      </Box>
-                    </TableCell>
-                  </TableRow>
-                ) : !selectedCandidateId && jobsError ? (
-                  <TableRow>
-                    <TableCell colSpan={8} align="center" sx={{ py: 4 }}>
-                      <Typography variant="h6" color="error">
-                        Error loading jobs: {jobsError}
+              ) : !selectedCandidateId && jobsError ? (
+                <TableRow>
+                  <TableCell colSpan={8} align="center" sx={{ py: 4 }}>
+                    <Typography variant="h6" color="error">
+                      Error loading jobs: {jobsError}
+                    </Typography>
+                    <Typography variant="body2" color="text.disabled" sx={{ mt: 1 }}>
+                      Please try again or contact support
+                    </Typography>
+                  </TableCell>
+                </TableRow>
+              ) : !selectedCandidateId && paginatedJobs.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={8} align="center" sx={{ py: 4 }}>
+                    <Typography variant="h6" color="text.secondary">
+                      No jobs found
+                    </Typography>
+                    <Typography variant="body2" color="text.disabled">
+                      No jobs are available in the system
+                    </Typography>
+                  </TableCell>
+                </TableRow>
+              ) : selectedCandidateId && isLoadingJobs ? (
+                <TableRow>
+                  <TableCell colSpan={12} align="center" sx={{ py: 8 }}>
+                    <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 2 }}>
+                      <CircularProgress
+                        size={60}
+                        thickness={4}
+                        sx={{ color: theme.palette.primary.main, mb: 2 }}
+                      />
+                      <Typography variant="h6" sx={{ fontWeight: 600, color: theme.palette.text.primary }}>
+                        Loading jobs for {selectedCandidate?.name}...
                       </Typography>
-                      <Typography variant="body2" color="text.disabled" sx={{ mt: 1 }}>
-                        Please try again or contact support
+                      <Typography variant="body2" color="text.secondary">
+                        Fetching job applications
                       </Typography>
-                    </TableCell>
-                  </TableRow>
-                ) : !selectedCandidateId && paginatedJobs.length === 0 ? (
-                  <TableRow>
-                    <TableCell colSpan={8} align="center" sx={{ py: 4 }}>
-                      <Typography variant="h6" color="text.secondary">
-                        No jobs found
-                      </Typography>
-                      <Typography variant="body2" color="text.disabled">
-                        No jobs are available in the system
-                      </Typography>
-                    </TableCell>
-                  </TableRow>
-                 ) : selectedCandidateId && isLoadingJobs ? (
-                   <TableRow>
-                     <TableCell colSpan={12} align="center" sx={{ py: 8 }}>
-                      <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 2 }}>
-                        <CircularProgress 
-                          size={60} 
-                          thickness={4}
-                          sx={{ color: theme.palette.primary.main, mb: 2 }} 
-                        />
-                        <Typography variant="h6" sx={{ fontWeight: 600, color: theme.palette.text.primary }}>
-                          Loading jobs for {selectedCandidate?.name}...
-                         </Typography>
-                         <Typography variant="body2" color="text.secondary">
-                          Fetching job applications
-                        </Typography>
-                      </Box>
-                    </TableCell>
-                  </TableRow>
-                 ) : selectedCandidateId && jobsError ? (
-                  <TableRow>
-                    <TableCell colSpan={12} align="center" sx={{ py: 4 }}>
-                      <Typography variant="h6" color="error">
-                        Error loading jobs: {jobsError}
-                         </Typography>
-                      <Typography variant="body2" color="text.disabled" sx={{ mt: 1 }}>
-                        Please try selecting the candidate again
-                      </Typography>
-                     </TableCell>
-                   </TableRow>
-                 ) : selectedCandidateId && paginatedJobs.length === 0 ? (
-                  <TableRow>
-                    <TableCell colSpan={12} align="center" sx={{ py: 4 }}>
-                      <Typography variant="h6" color="text.secondary">
-                        No jobs found for {selectedCandidate?.name}
-                      </Typography>
-                      <Typography variant="body2" color="text.disabled">
-                        No job IDs have been assigned to this candidate yet
-                      </Typography>
-                    </TableCell>
-                  </TableRow>
-                ) : (
-                  paginatedJobs.map((job, index) => {
-                    const rowKey = selectedCandidateId ? `${job.id}_${job.appliedAt || 'not_applied'}_${index}` : job.id;
-                    return (
+                    </Box>
+                  </TableCell>
+                </TableRow>
+              ) : selectedCandidateId && jobsError ? (
+                <TableRow>
+                  <TableCell colSpan={12} align="center" sx={{ py: 4 }}>
+                    <Typography variant="h6" color="error">
+                      Error loading jobs: {jobsError}
+                    </Typography>
+                    <Typography variant="body2" color="text.disabled" sx={{ mt: 1 }}>
+                      Please try selecting the candidate again
+                    </Typography>
+                  </TableCell>
+                </TableRow>
+              ) : selectedCandidateId && paginatedJobs.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={12} align="center" sx={{ py: 4 }}>
+                    <Typography variant="h6" color="text.secondary">
+                      No jobs found for {selectedCandidate?.name}
+                    </Typography>
+                    <Typography variant="body2" color="text.disabled">
+                      No job IDs have been assigned to this candidate yet
+                    </Typography>
+                  </TableCell>
+                </TableRow>
+              ) : (
+                paginatedJobs.map((job, index) => {
+                  const rowKey = selectedCandidateId ? `${job.id}_${job.appliedAt || 'not_applied'}_${index}` : job.id;
+                  return (
                     <TableRow key={rowKey} hover sx={{ '&:hover': { backgroundColor: theme.palette.grey[50] } }}>
                       <TableCell sx={{ py: { xs: 1, sm: 2 }, px: { xs: 1, sm: 2 } }}>
-                        <Chip 
-                          label={job.id} 
-                          size="small" 
+                        <Chip
+                          label={job.id}
+                          size="small"
                           variant="outlined"
-                          sx={{ 
+                          sx={{
                             fontFamily: 'monospace',
                             fontSize: { xs: '0.7rem', sm: '0.875rem' },
                             height: { xs: 24, sm: 28 },
@@ -3948,11 +4009,11 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
                         />
                       </TableCell>
                       <TableCell sx={{ py: { xs: 1, sm: 2 }, px: { xs: 1, sm: 2 } }}>
-                        <Typography 
-                          variant="body1" 
-                          sx={{ 
-                            fontWeight: 700, 
-                            color: theme.palette.text.primary, 
+                        <Typography
+                          variant="body1"
+                          sx={{
+                            fontWeight: 700,
+                            color: theme.palette.text.primary,
                             fontSize: { xs: '0.8rem', sm: '0.95rem' },
                             wordBreak: 'break-word'
                           }}
@@ -3961,11 +4022,11 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
                         </Typography>
                       </TableCell>
                       <TableCell sx={{ py: { xs: 1, sm: 2 }, px: { xs: 1, sm: 2 } }}>
-                        <Typography 
-                          variant="body1" 
-                          color="text.secondary" 
-                          sx={{ 
-                            fontWeight: 600, 
+                        <Typography
+                          variant="body1"
+                          color="text.secondary"
+                          sx={{
+                            fontWeight: 600,
                             fontSize: { xs: '0.8rem', sm: '0.95rem' },
                             wordBreak: 'break-word'
                           }}
@@ -3976,9 +4037,9 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
                       {selectedCandidateId && (
                         <TableCell align="center" sx={{ py: { xs: 1, sm: 2 }, px: { xs: 1, sm: 2 } }}>
                           {job.jobExperience !== undefined && job.jobExperience !== null ? (
-                            <Chip 
-                              label={`${job.jobExperience} yrs`} 
-                              size="small" 
+                            <Chip
+                              label={`${job.jobExperience} yrs`}
+                              size="small"
                               color="info"
                               variant="outlined"
                               sx={{ fontSize: { xs: '0.7rem', sm: '0.875rem' }, height: { xs: 24, sm: 28 }, fontWeight: 600 }}
@@ -3991,31 +4052,41 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
                         </TableCell>
                       )}
                       <TableCell align="center" sx={{ py: { xs: 1, sm: 2 }, px: { xs: 1, sm: 2 } }}>
-                        <Typography 
-                          variant="body2" 
-                          color="text.secondary" 
+                        <Typography
+                          variant="body2"
+                          color="text.secondary"
                           sx={{ fontSize: { xs: '0.7rem', sm: '0.875rem' } }}
                         >
-                          {job.date 
-                              ? new Date(job.date).toLocaleDateString('en-US', { 
-                                  month: 'short', 
-                                  day: 'numeric', 
-                                  year: 'numeric' 
-                                })
-                              : 'N/A'
+                          {job.date
+                            ? (() => {
+                              // FIX: Use UTC dates to prevent timezone conversion issues
+                              const date = new Date(job.date);
+                              const utcDate = new Date(Date.UTC(
+                                date.getUTCFullYear(),
+                                date.getUTCMonth(),
+                                date.getUTCDate()
+                              ));
+                              return utcDate.toLocaleDateString('en-US', {
+                                month: 'short',
+                                day: 'numeric',
+                                year: 'numeric',
+                                timeZone: 'UTC'
+                              });
+                            })()
+                            : 'N/A'
                           }
                         </Typography>
                       </TableCell>
                       <TableCell align="center" sx={{ py: { xs: 1, sm: 2 }, px: { xs: 1, sm: 2 } }}>
-                        <Chip 
+                        <Chip
                           label={job.job_creation_type === 'user' ? 'User' : 'Job Collector'}
                           size="small"
                           sx={{
-                            backgroundColor: job.job_creation_type === 'user' 
-                              ? theme.palette.success.light 
+                            backgroundColor: job.job_creation_type === 'user'
+                              ? theme.palette.success.light
                               : theme.palette.primary.light,
-                            color: job.job_creation_type === 'user' 
-                              ? theme.palette.success.dark 
+                            color: job.job_creation_type === 'user'
+                              ? theme.palette.success.dark
                               : theme.palette.primary.dark,
                             fontWeight: 600,
                             fontSize: { xs: '0.7rem', sm: '0.8rem' },
@@ -4026,7 +4097,7 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
                       </TableCell>
                       {!selectedCandidateId && (
                         <TableCell align="center" sx={{ py: { xs: 1, sm: 2 }, px: { xs: 1, sm: 2 } }}>
-                          <Chip 
+                          <Chip
                             label={`${job.applicationCount} ${job.applicationCount === 1 ? 'App' : 'Apps'}`}
                             size="small"
                             sx={{
@@ -4044,7 +4115,7 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
                           <TableCell align="center" sx={{ py: { xs: 1, sm: 2 }, px: { xs: 0.5, sm: 2 } }}>
                             <Button
                               variant={flaggedJobs.has(`${job.id}_${job.appliedAt}`) ? "contained" : "outlined"}
-                              size="small" 
+                              size="small"
                               onClick={() => handleToggleFlag(job)}
                               startIcon={<Flag size={14} />}
                               sx={{
@@ -4075,7 +4146,7 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
                                 background: savedJobs.has(`${job.id}_${job.appliedAt}`) ? theme.palette.success.main : 'transparent',
                                 color: savedJobs.has(`${job.id}_${job.appliedAt}`) ? 'white' : theme.palette.text.primary,
                                 borderColor: savedJobs.has(`${job.id}_${job.appliedAt}`) ? theme.palette.success.main : theme.palette.grey[400],
-                                '&:hover': { 
+                                '&:hover': {
                                   background: savedJobs.has(`${job.id}_${job.appliedAt}`) ? theme.palette.success.dark : theme.palette.grey[100],
                                   borderColor: savedJobs.has(`${job.id}_${job.appliedAt}`) ? theme.palette.success.dark : theme.palette.grey[600],
                                   transform: 'translateY(-1px)',
@@ -4094,13 +4165,13 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
                             </Button>
                           </TableCell>
                           <TableCell align="center" sx={{ py: { xs: 1, sm: 2 }, px: { xs: 0.5, sm: 2 } }}>
-                            <Tooltip 
-                              title={job.appliedAt === null 
-                                ? "Apply job and add to dashboard" 
-                                : dashboardJobs.has(`${job.id}_${job.appliedAt}`) 
-                                  ? "Remove from dashboard" 
+                            <Tooltip
+                              title={job.appliedAt === null
+                                ? "Apply job and add to dashboard"
+                                : dashboardJobs.has(`${job.id}_${job.appliedAt}`)
+                                  ? "Remove from dashboard"
                                   : "Add to dashboard"
-                              } 
+                              }
                               arrow
                             >
                               <IconButton
@@ -4109,7 +4180,7 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
                                 sx={{
                                   background: dashboardJobs.has(`${job.id}_${job.appliedAt}`) ? theme.palette.primary.main : theme.palette.grey[100],
                                   color: dashboardJobs.has(`${job.id}_${job.appliedAt}`) ? 'white' : theme.palette.text.secondary,
-                                  '&:hover': { 
+                                  '&:hover': {
                                     background: dashboardJobs.has(`${job.id}_${job.appliedAt}`) ? theme.palette.primary.dark : theme.palette.primary.main,
                                     color: 'white',
                                     transform: 'translateY(-1px)',
@@ -4135,7 +4206,7 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
                               onClick={() => handleApplyJob(job)}
                               sx={{
                                 background: theme.palette.primary.main,
-                                '&:hover': { 
+                                '&:hover': {
                                   background: theme.palette.primary.dark,
                                   transform: 'translateY(-1px)',
                                   boxShadow: '0 4px 12px rgba(0, 0, 0, 0.15)'
@@ -4158,14 +4229,14 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
                                 size="small"
                                 startIcon={copiedJobUrls.has(job.id) ? <Check size={14} /> : <Copy size={14} />}
                                 onClick={() => handleCopyJobUrl(job.url, job.id)}
-                                sx={{ 
+                                sx={{
                                   textTransform: 'none',
                                   fontSize: { xs: '0.7rem', sm: '0.875rem' },
                                   fontWeight: 600,
                                   px: { xs: 1, sm: 1.5 },
                                   py: { xs: 0.25, sm: 0.5 },
-                                  color: copiedJobUrls.has(job.id) 
-                                    ? theme.palette.success.main 
+                                  color: copiedJobUrls.has(job.id)
+                                    ? theme.palette.success.main
                                     : theme.palette.primary.main,
                                   '&:hover': {
                                     backgroundColor: copiedJobUrls.has(job.id)
@@ -4181,18 +4252,18 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
                         </>
                       )}
                     </TableRow>
-                    );
-                  })
-                )}
-              </TableBody>
-            </Table>
-          </TableContainer>
-          
+                  );
+                })
+              )}
+            </TableBody>
+          </Table>
+        </TableContainer>
+
       </StyledCard>
 
       {/* Add Job Modal */}
-      <Dialog 
-        open={isAddJobModalOpen} 
+      <Dialog
+        open={isAddJobModalOpen}
         onClose={handleCloseAddJobModal}
         maxWidth="sm"
         fullWidth
@@ -4205,7 +4276,7 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
           }
         }}
       >
-        <DialogTitle sx={{ 
+        <DialogTitle sx={{
           fontFamily: "Rotunda Regular, sans-serif",
           fontWeight: 700,
           color: theme.palette.primary.main,
@@ -4220,33 +4291,33 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
           <Box sx={{ mt: { xs: 1, sm: 2 }, display: 'flex', flexDirection: 'column', gap: { xs: 2, sm: 3 } }}>
             {/* Progress Display */}
             {jobCreationProgress.isProcessing && (
-              <Box sx={{ 
-                p: 2, 
-                borderRadius: 2, 
+              <Box sx={{
+                p: 2,
+                borderRadius: 2,
                 backgroundColor: theme.palette.grey[50],
                 border: `1px solid ${theme.palette.grey[200]}`
               }}>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 1 }}>
-                  <CircularProgress 
-                    size={20} 
+                  <CircularProgress
+                    size={20}
                     sx={{ color: theme.palette.primary.main }}
                   />
                   <Typography variant="body2" sx={{ fontWeight: 600 }}>
                     {jobCreationProgress.currentStep}
                   </Typography>
                 </Box>
-                <Box sx={{ 
-                  width: '100%', 
-                  height: 4, 
-                  backgroundColor: theme.palette.grey[200], 
+                <Box sx={{
+                  width: '100%',
+                  height: 4,
+                  backgroundColor: theme.palette.grey[200],
                   borderRadius: 2,
                   overflow: 'hidden'
                 }}>
                   <Box sx={{
                     width: `${jobCreationProgress.progress}%`,
                     height: '100%',
-                    backgroundColor: jobCreationProgress.status === 'error' 
-                      ? theme.palette.error.main 
+                    backgroundColor: jobCreationProgress.status === 'error'
+                      ? theme.palette.error.main
                       : theme.palette.primary.main,
                     transition: 'width 0.3s ease'
                   }} />
@@ -4325,10 +4396,10 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
           </Box>
         </DialogContent>
         <DialogActions sx={{ p: { xs: 2, sm: 3 }, pt: { xs: 1, sm: 1 }, gap: { xs: 1, sm: 2 } }}>
-          <Button 
+          <Button
             onClick={handleCloseAddJobModal}
             disabled={isCreatingJob}
-            sx={{ 
+            sx={{
               color: theme.palette.text.secondary,
               fontWeight: 600,
               borderRadius: 2,
@@ -4339,14 +4410,14 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
           >
             Cancel
           </Button>
-          <Button 
+          <Button
             onClick={handleAddJobSubmit}
             disabled={isCreatingJob}
             variant="contained"
             startIcon={isCreatingJob ? <CircularProgress size={16} color="inherit" /> : <Plus size={16} />}
             sx={{
               background: theme.palette.primary.main,
-              '&:hover': { 
+              '&:hover': {
                 background: theme.palette.primary.dark,
                 transform: isCreatingJob ? 'none' : 'translateY(-1px)',
                 boxShadow: isCreatingJob ? 'none' : '0 4px 12px rgba(0, 0, 0, 0.15)'
@@ -4369,8 +4440,8 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
       </Dialog>
 
       {/* Resume Creation Modal */}
-      <Dialog 
-        open={isResumeModalOpen} 
+      <Dialog
+        open={isResumeModalOpen}
         onClose={handleCloseResumeModal}
         maxWidth="lg"
         fullWidth
@@ -4384,7 +4455,7 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
           }
         }}
       >
-        <DialogTitle sx={{ 
+        <DialogTitle sx={{
           fontFamily: "Rotunda Regular, sans-serif",
           fontWeight: 700,
           color: theme.palette.primary.main,
@@ -4424,15 +4495,15 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
         </DialogTitle>
         <DialogContent sx={{ p: 0 }}>
           {selectedJobForResume && selectedCandidateId && (
-            <Box sx={{ 
-              display: 'flex', 
+            <Box sx={{
+              display: 'flex',
               flexDirection: { xs: 'column', md: 'row' },
-              minHeight: { xs: 'auto', md: '60vh' } 
+              minHeight: { xs: 'auto', md: '60vh' }
             }}>
               {/* Left Side - All Inputs */}
-              <Box sx={{ 
-                flex: 1, 
-                p: { xs: 2, sm: 3 }, 
+              <Box sx={{
+                flex: 1,
+                p: { xs: 2, sm: 3 },
                 borderRight: { xs: 'none', md: `1px solid ${theme.palette.grey[200]}` },
                 borderBottom: { xs: `1px solid ${theme.palette.grey[200]}`, md: 'none' },
                 backgroundColor: theme.palette.grey[50],
@@ -4449,8 +4520,8 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
                   Candidate
                 </Typography>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 3 }}>
-                  <Avatar 
-                    src={selectedCandidate?.avatar} 
+                  <Avatar
+                    src={selectedCandidate?.avatar}
                     sx={{ width: 50, height: 50 }}
                   />
                   <Box>
@@ -4469,7 +4540,7 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
                     <Typography variant="h6" sx={{ fontWeight: 600, mb: 2, color: theme.palette.primary.main }}>
                       Personal Information
                     </Typography>
-                    
+
                     {isLoadingProfileData && (
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2, p: 1.5, backgroundColor: theme.palette.info.light, borderRadius: 1 }}>
                         <CircularProgress size={16} />
@@ -4478,7 +4549,7 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
                         </Typography>
                       </Box>
                     )}
-                    
+
                     <TextField
                       fullWidth
                       label="Full Name"
@@ -4488,7 +4559,7 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
                       placeholder="Enter full name for resume"
                       disabled={isLoadingProfileData}
                     />
-                    
+
                     <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 2, mb: 2 }}>
                       <TextField
                         label="Phone"
@@ -4507,7 +4578,7 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
                         disabled={isLoadingProfileData}
                       />
                     </Box>
-                    
+
                     <TextField
                       fullWidth
                       label="Location"
@@ -4517,7 +4588,7 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
                       placeholder="City, State, Country"
                       disabled={isLoadingProfileData}
                     />
-                    
+
                     <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 1, color: theme.palette.text.primary }}>
                       Social Links
                     </Typography>
@@ -4548,7 +4619,7 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
                       placeholder="https://portfolio.com"
                       disabled={isLoadingProfileData}
                     />
-                    
+
                     <Typography variant="h6" sx={{ fontWeight: 600, mb: 2, color: theme.palette.primary.main }}>
                       Projects
                     </Typography>
@@ -4624,14 +4695,25 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
                             {profile.profileType}
                           </Typography>
                           <Typography variant="caption" color="text.secondary">
-                            Updated: {new Date(profile.updatedAt || profile.createdAt || '').toLocaleDateString()}
+                            Updated: {(() => {
+                              // FIX: Use UTC dates to prevent timezone conversion issues
+                              const dateStr = profile.updatedAt || profile.createdAt || '';
+                              if (!dateStr) return 'N/A';
+                              const date = new Date(dateStr);
+                              const utcDate = new Date(Date.UTC(
+                                date.getUTCFullYear(),
+                                date.getUTCMonth(),
+                                date.getUTCDate()
+                              ));
+                              return utcDate.toLocaleDateString('en-US', { timeZone: 'UTC' });
+                            })()}
                           </Typography>
                         </Box>
                       </MenuItem>
                     ))}
                   </Select>
                 </FormControl>
-                
+
                 {profiles.length === 0 && !isLoadingProfiles && (
                   <Alert severity="warning" sx={{ mb: 3 }}>
                     No profiles found for this candidate. Please create a profile first.
@@ -4644,8 +4726,8 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
                     <Typography variant="h6" sx={{ fontWeight: 600, mb: 2, color: theme.palette.primary.main }}>
                       Profile Summary
                     </Typography>
-                    <Typography variant="body2" sx={{ 
-                      lineHeight: 1.6, 
+                    <Typography variant="body2" sx={{
+                      lineHeight: 1.6,
                       color: theme.palette.text.primary,
                       backgroundColor: 'white',
                       p: 2,
@@ -4696,8 +4778,8 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
                         </IconButton>
                       </Tooltip>
                     </Box>
-                    <Typography variant="body2" sx={{ 
-                      lineHeight: 1.6, 
+                    <Typography variant="body2" sx={{
+                      lineHeight: 1.6,
                       color: theme.palette.text.primary,
                       backgroundColor: 'white',
                       p: 2,
@@ -4713,8 +4795,8 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
                     <Typography variant="h6" sx={{ fontWeight: 600, mb: 2, color: theme.palette.primary.main }}>
                       Professional Experience
                     </Typography>
-                    <Typography variant="body2" sx={{ 
-                      lineHeight: 1.6, 
+                    <Typography variant="body2" sx={{
+                      lineHeight: 1.6,
                       color: theme.palette.text.primary,
                       backgroundColor: 'white',
                       p: 2,
@@ -4732,24 +4814,24 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
                         <Typography variant="h6" sx={{ fontWeight: 600, mb: 2, color: theme.palette.primary.main }}>
                           Tech Stack
                         </Typography>
-                        <Box sx={{ 
+                        <Box sx={{
                           backgroundColor: 'white',
                           p: 2,
                           borderRadius: 2,
                           border: `1px solid ${theme.palette.grey[200]}`,
                           mb: 3,
                         }}>
-                          <Chip 
-                            label={profiles.find((p: any) => p._id === selectedProfileId)?.techStack} 
-                            color="primary" 
+                          <Chip
+                            label={profiles.find((p: any) => p._id === selectedProfileId)?.techStack}
+                            color="primary"
                             variant="outlined"
-                            sx={{ 
+                            sx={{
                               fontWeight: 600,
                               borderWidth: 1.5,
                               fontSize: '0.95rem',
                               px: 1,
                               py: 2.5
-                            }} 
+                            }}
                           />
                         </Box>
                       </>
@@ -4760,8 +4842,8 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
                         <Typography variant="h6" sx={{ fontWeight: 600, mb: 2, color: theme.palette.primary.main }}>
                           Certifications
                         </Typography>
-                        <Typography variant="body2" sx={{ 
-                          lineHeight: 1.6, 
+                        <Typography variant="body2" sx={{
+                          lineHeight: 1.6,
                           color: theme.palette.text.primary,
                           backgroundColor: 'white',
                           p: 2,
@@ -4781,168 +4863,168 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
                 {/* Job Description - Shown after generation in left panel */}
                 {generatedResume && (
                   <>
-                <Typography variant="h6" sx={{ fontWeight: 600, mb: 2, color: theme.palette.primary.main, display: 'flex', alignItems: 'center', gap: 1 }}>
-                  <FileText size={20} />
-                  Job Description
-                </Typography>
-                <Card 
-                  onClick={() => setIsJobDescriptionModalOpen(true)}
-                  sx={{ 
-                    p: 2.5, 
-                    background: 'linear-gradient(135deg, #ffffff 0%, #f8fafc 100%)',
-                    border: `1.5px solid ${theme.palette.grey[200]}`,
-                    borderRadius: 3,
-                    mb: 3,
-                    cursor: 'pointer',
-                    transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
-                    position: 'relative',
-                    overflow: 'hidden',
-                    '&::before': {
-                      content: '""',
-                      position: 'absolute',
-                      top: 0,
-                      left: 0,
-                      right: 0,
-                      height: '3px',
-                      background: `linear-gradient(90deg, ${theme.palette.primary.main}, ${theme.palette.secondary?.main || theme.palette.primary.light})`,
-                      opacity: 0,
-                      transition: 'opacity 0.3s ease',
-                    },
-                    '&:hover': {
-                      borderColor: theme.palette.primary.main,
-                      boxShadow: '0 8px 24px rgba(0, 0, 0, 0.12)',
-                      transform: 'translateY(-4px)',
-                      '&::before': {
-                        opacity: 1,
-                      }
-                    }
-                  }}
-                >
-                  <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.5, mb: 1.5 }}>
-                    <Box sx={{ 
-                      width: 40,
-                      height: 40,
-                      borderRadius: 2,
-                      backgroundColor: `${theme.palette.primary.main}15`,
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      flexShrink: 0
-                    }}>
-                      <FileText size={18} color={theme.palette.primary.main} />
-                    </Box>
-                    <Box sx={{ flex: 1, minWidth: 0 }}>
-                      <Typography variant="subtitle1" sx={{ fontWeight: 700, mb: 0.5, color: theme.palette.text.primary, fontSize: '0.95rem' }}>
-                        {selectedJobForResume.title}
-                      </Typography>
-                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mb: 1 }}>
-                        <Building2 size={12} color={theme.palette.text.secondary} />
-                        <Typography variant="caption" sx={{ color: theme.palette.text.secondary, fontWeight: 500 }}>
-                          {selectedJobForResume.company}
-                        </Typography>
+                    <Typography variant="h6" sx={{ fontWeight: 600, mb: 2, color: theme.palette.primary.main, display: 'flex', alignItems: 'center', gap: 1 }}>
+                      <FileText size={20} />
+                      Job Description
+                    </Typography>
+                    <Card
+                      onClick={() => setIsJobDescriptionModalOpen(true)}
+                      sx={{
+                        p: 2.5,
+                        background: 'linear-gradient(135deg, #ffffff 0%, #f8fafc 100%)',
+                        border: `1.5px solid ${theme.palette.grey[200]}`,
+                        borderRadius: 3,
+                        mb: 3,
+                        cursor: 'pointer',
+                        transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+                        position: 'relative',
+                        overflow: 'hidden',
+                        '&::before': {
+                          content: '""',
+                          position: 'absolute',
+                          top: 0,
+                          left: 0,
+                          right: 0,
+                          height: '3px',
+                          background: `linear-gradient(90deg, ${theme.palette.primary.main}, ${theme.palette.secondary?.main || theme.palette.primary.light})`,
+                          opacity: 0,
+                          transition: 'opacity 0.3s ease',
+                        },
+                        '&:hover': {
+                          borderColor: theme.palette.primary.main,
+                          boxShadow: '0 8px 24px rgba(0, 0, 0, 0.12)',
+                          transform: 'translateY(-4px)',
+                          '&::before': {
+                            opacity: 1,
+                          }
+                        }
+                      }}
+                    >
+                      <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.5, mb: 1.5 }}>
+                        <Box sx={{
+                          width: 40,
+                          height: 40,
+                          borderRadius: 2,
+                          backgroundColor: `${theme.palette.primary.main}15`,
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          flexShrink: 0
+                        }}>
+                          <FileText size={18} color={theme.palette.primary.main} />
+                        </Box>
+                        <Box sx={{ flex: 1, minWidth: 0 }}>
+                          <Typography variant="subtitle1" sx={{ fontWeight: 700, mb: 0.5, color: theme.palette.text.primary, fontSize: '0.95rem' }}>
+                            {selectedJobForResume.title}
+                          </Typography>
+                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mb: 1 }}>
+                            <Building2 size={12} color={theme.palette.text.secondary} />
+                            <Typography variant="caption" sx={{ color: theme.palette.text.secondary, fontWeight: 500 }}>
+                              {selectedJobForResume.company}
+                            </Typography>
+                          </Box>
+                        </Box>
                       </Box>
-                    </Box>
-                  </Box>
-                  <Typography 
-                    variant="body2" 
-                    sx={{ 
-                      fontSize: '0.875rem', 
-                      lineHeight: 1.6, 
-                      color: theme.palette.text.secondary,
-                      display: '-webkit-box',
-                      WebkitLineClamp: 3,
-                      WebkitBoxOrient: 'vertical',
-                      overflow: 'hidden',
-                      textOverflow: 'ellipsis',
-                      mb: 1.5,
-                      pl: 6.5
-                    }}
-                  >
-                    {selectedJobForResume.description || selectedJobForResume.jobDescription || `We are looking for a ${selectedJobForResume.title?.toLowerCase()} to join our team. The ideal candidate will have experience in ${selectedJobForResume.category}.`}
-                  </Typography>
-                  <Box sx={{ mt: 1.5, display: 'flex', gap: 0.75, flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', pl: 6.5 }}>
-                    <Box sx={{ display: 'flex', gap: 0.75, flexWrap: 'wrap' }}>
-                      <Chip 
-                        label={selectedJobForResume.category} 
-                        size="small" 
-                        color="primary" 
-                        variant="outlined" 
-                        sx={{ 
-                          fontSize: '0.7rem', 
-                          height: 22,
-                          fontWeight: 500,
-                          borderWidth: 1.5
-                        }} 
-                      />
-                      <Chip 
-                        label={selectedJobForResume.id} 
-                        size="small" 
-                        variant="outlined" 
-                        sx={{ 
-                          fontSize: '0.7rem', 
-                          height: 22,
-                          fontWeight: 500,
-                          borderWidth: 1.5
-                        }} 
-                      />
-                    </Box>
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, color: theme.palette.primary.main }}>
-                      <Eye size={14} />
-                      <Typography 
-                        variant="caption" 
-                        sx={{ 
-                          fontWeight: 600,
-                          fontSize: '0.75rem'
+                      <Typography
+                        variant="body2"
+                        sx={{
+                          fontSize: '0.875rem',
+                          lineHeight: 1.6,
+                          color: theme.palette.text.secondary,
+                          display: '-webkit-box',
+                          WebkitLineClamp: 3,
+                          WebkitBoxOrient: 'vertical',
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis',
+                          mb: 1.5,
+                          pl: 6.5
                         }}
                       >
-                        View Full
+                        {selectedJobForResume.description || selectedJobForResume.jobDescription || `We are looking for a ${selectedJobForResume.title?.toLowerCase()} to join our team. The ideal candidate will have experience in ${selectedJobForResume.category}.`}
                       </Typography>
-                      <ChevronRight size={14} />
-                    </Box>
-                  </Box>
-                </Card>
+                      <Box sx={{ mt: 1.5, display: 'flex', gap: 0.75, flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', pl: 6.5 }}>
+                        <Box sx={{ display: 'flex', gap: 0.75, flexWrap: 'wrap' }}>
+                          <Chip
+                            label={selectedJobForResume.category}
+                            size="small"
+                            color="primary"
+                            variant="outlined"
+                            sx={{
+                              fontSize: '0.7rem',
+                              height: 22,
+                              fontWeight: 500,
+                              borderWidth: 1.5
+                            }}
+                          />
+                          <Chip
+                            label={selectedJobForResume.id}
+                            size="small"
+                            variant="outlined"
+                            sx={{
+                              fontSize: '0.7rem',
+                              height: 22,
+                              fontWeight: 500,
+                              borderWidth: 1.5
+                            }}
+                          />
+                        </Box>
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, color: theme.palette.primary.main }}>
+                          <Eye size={14} />
+                          <Typography
+                            variant="caption"
+                            sx={{
+                              fontWeight: 600,
+                              fontSize: '0.75rem'
+                            }}
+                          >
+                            View Full
+                          </Typography>
+                          <ChevronRight size={14} />
+                        </Box>
+                      </Box>
+                    </Card>
 
                     {/* Additional Keywords & Notes - Shown after generation in left panel */}
-                <Typography variant="h6" sx={{ fontWeight: 600, mb: 2, color: theme.palette.primary.main }}>
-                  Additional Keywords & Notes
-                </Typography>
-                <TextField
-                  fullWidth
-                  multiline
-                  rows={3}
-                  placeholder="Add any specific keywords, skills, or notes you'd like to emphasize in your resume..."
-                  value={extraKeywords}
-                  onChange={(e) => setExtraKeywords(e.target.value)}
-                  sx={{
-                    '& .MuiOutlinedInput-root': {
-                      borderRadius: 2,
-                      backgroundColor: 'white',
-                      '&:hover': {
-                        backgroundColor: theme.palette.grey[50],
-                      },
-                      '&.Mui-focused': {
-                        backgroundColor: 'white',
-                        boxShadow: `0 0 0 2px ${theme.palette.primary.main}20`,
-                      },
-                    },
-                    '& .MuiInputBase-input': {
-                      fontSize: '0.9rem',
-                      '&::placeholder': {
-                        color: theme.palette.text.secondary,
-                        opacity: 0.8,
-                      },
-                    },
-                  }}
-                />
+                    <Typography variant="h6" sx={{ fontWeight: 600, mb: 2, color: theme.palette.primary.main }}>
+                      Additional Keywords & Notes
+                    </Typography>
+                    <TextField
+                      fullWidth
+                      multiline
+                      rows={3}
+                      placeholder="Add any specific keywords, skills, or notes you'd like to emphasize in your resume..."
+                      value={extraKeywords}
+                      onChange={(e) => setExtraKeywords(e.target.value)}
+                      sx={{
+                        '& .MuiOutlinedInput-root': {
+                          borderRadius: 2,
+                          backgroundColor: 'white',
+                          '&:hover': {
+                            backgroundColor: theme.palette.grey[50],
+                          },
+                          '&.Mui-focused': {
+                            backgroundColor: 'white',
+                            boxShadow: `0 0 0 2px ${theme.palette.primary.main}20`,
+                          },
+                        },
+                        '& .MuiInputBase-input': {
+                          fontSize: '0.9rem',
+                          '&::placeholder': {
+                            color: theme.palette.text.secondary,
+                            opacity: 0.8,
+                          },
+                        },
+                      }}
+                    />
                   </>
                 )}
               </Box>
 
               {/* Right Side - Job Description (before) or Generated Resume (after) */}
-              <Box sx={{ 
-                flex: 1, 
-                p: { xs: 2, sm: 3 }, 
-                maxHeight: { xs: '50vh', md: '70vh' }, 
+              <Box sx={{
+                flex: 1,
+                p: { xs: 2, sm: 3 },
+                maxHeight: { xs: '50vh', md: '70vh' },
                 overflowY: 'auto',
                 '&::-webkit-scrollbar': {
                   display: 'none'
@@ -4976,10 +5058,10 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
                         </IconButton>
                       </Tooltip>
                     </Box>
-                    <Card 
+                    <Card
                       onClick={() => setIsJobDescriptionModalOpen(true)}
-                      sx={{ 
-                        p: 3.5, 
+                      sx={{
+                        p: 3.5,
                         background: 'linear-gradient(135deg, #ffffff 0%, #f8fafc 100%)',
                         border: `1.5px solid ${theme.palette.grey[200]}`,
                         borderRadius: 3,
@@ -5010,7 +5092,7 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
                       }}
                     >
                       <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 2, mb: 2.5 }}>
-                        <Box sx={{ 
+                        <Box sx={{
                           width: 56,
                           height: 56,
                           borderRadius: 2.5,
@@ -5035,10 +5117,10 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
                           </Box>
                         </Box>
                       </Box>
-                      <Typography 
-                        variant="body2" 
-                        sx={{ 
-                          lineHeight: 1.7, 
+                      <Typography
+                        variant="body2"
+                        sx={{
+                          lineHeight: 1.7,
                           color: theme.palette.text.secondary,
                           display: '-webkit-box',
                           WebkitLineClamp: 4,
@@ -5051,44 +5133,44 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
                       >
                         {selectedJobForResume.description || selectedJobForResume.jobDescription || `We are looking for a ${selectedJobForResume.title?.toLowerCase()} to join our team. The ideal candidate will have experience in ${selectedJobForResume.category} and be passionate about delivering high-quality solutions. You will work with cross-functional teams to develop innovative solutions and drive business growth.`}
                       </Typography>
-                      <Box sx={{ 
-                        mt: 2.5, 
+                      <Box sx={{
+                        mt: 2.5,
                         pt: 2.5,
                         borderTop: `1px solid ${theme.palette.grey[200]}`,
-                        display: 'flex', 
-                        gap: 1.5, 
-                        flexWrap: 'wrap', 
-                        justifyContent: 'space-between', 
+                        display: 'flex',
+                        gap: 1.5,
+                        flexWrap: 'wrap',
+                        justifyContent: 'space-between',
                         alignItems: 'center',
                         pl: 9
                       }}>
                         <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
-                          <Chip 
-                            label={selectedJobForResume.category} 
-                            size="small" 
-                            color="primary" 
-                            variant="outlined" 
-                            sx={{ 
+                          <Chip
+                            label={selectedJobForResume.category}
+                            size="small"
+                            color="primary"
+                            variant="outlined"
+                            sx={{
                               fontWeight: 600,
                               borderWidth: 1.5,
                               height: 26
-                            }} 
+                            }}
                           />
-                          <Chip 
-                            label={selectedJobForResume.id} 
-                            size="small" 
-                            variant="outlined" 
-                            sx={{ 
+                          <Chip
+                            label={selectedJobForResume.id}
+                            size="small"
+                            variant="outlined"
+                            sx={{
                               fontWeight: 500,
                               borderWidth: 1.5,
                               height: 26
-                            }} 
+                            }}
                           />
                         </Box>
-                        <Box sx={{ 
-                          display: 'flex', 
-                          alignItems: 'center', 
-                          gap: 0.75, 
+                        <Box sx={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: 0.75,
                           color: theme.palette.primary.main,
                           px: 2,
                           py: 0.75,
@@ -5100,9 +5182,9 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
                           }
                         }}>
                           <Eye size={16} />
-                          <Typography 
-                            variant="body2" 
-                            sx={{ 
+                          <Typography
+                            variant="body2"
+                            sx={{
                               color: theme.palette.primary.main,
                               fontWeight: 600,
                               fontSize: '0.875rem'
@@ -5150,301 +5232,301 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
                   </>
                 ) : (
                   generatedResume && (
-                  <>
-                    <Box sx={{ 
-                      backgroundColor: 'white',
-                      border: `1px solid ${theme.palette.grey[300]}`,
-                      borderRadius: 2,
-                      p: 3,
-                      mb: 3,
-                      position: 'relative'
-                    }}>
-                      {/* Copy Button at Top Right */}
-                      <Tooltip title={isResumeSectionsCopied ? 'Copied!' : 'Copy Professional Summary & Experience'}>
-                        <IconButton
-                          onClick={handleCopyResumeSections}
-                          size="small"
-                          sx={{
-                            position: 'absolute',
-                            top: 16,
-                            right: 16,
-                            zIndex: 10,
-                            backgroundColor: isResumeSectionsCopied ? theme.palette.success.main : 'white',
-                            color: isResumeSectionsCopied ? 'white' : theme.palette.primary.main,
-                            border: `1px solid ${isResumeSectionsCopied ? theme.palette.success.main : theme.palette.grey[300]}`,
-                            boxShadow: '0 2px 8px rgba(0, 0, 0, 0.1)',
-                            '&:hover': {
-                              backgroundColor: isResumeSectionsCopied ? theme.palette.success.dark : theme.palette.primary.light + '20',
-                              borderColor: isResumeSectionsCopied ? theme.palette.success.dark : theme.palette.primary.main,
-                              transform: 'scale(1.05)',
-                            },
-                            transition: 'all 0.2s ease'
-                          }}
-                        >
-                          {isResumeSectionsCopied ? <Check size={18} /> : <Copy size={18} />}
-                        </IconButton>
-                      </Tooltip>
-                {/* UNIVERSAL: Always show HTML content with Professional LaTeX-Quality Typography */}
-                {generatedResume.output.htmlContent ? (
-                  <Box 
-                    className="professional-resume-preview"
-                    sx={{ 
-                      // EXACT styles from ProfessionalResumeTemplate.tsx - Applied externally
-                      fontFamily: "'Helvetica', 'Arial', sans-serif",
-                      lineHeight: 1.4,
-                      color: '#1a1a1a',
-                      backgroundColor: '#ffffff',
-                      fontSize: '10pt',
-                      padding: '43.2pt 43.2pt 36pt 43.2pt', // 0.6in, 0.5in top/bottom
-                      maxWidth: '850px',
-                      margin: '0 auto',
-                      
-                      // Headers
-                      '& h1': { 
-                        textAlign: 'center',
-                        fontSize: '26pt',
-                        fontWeight: 700,
-                        margin: '0 0 6px 0',
-                        color: '#111827',
-                        letterSpacing: '-0.5px',
-                        paddingBottom: '12px'
-                      },
-                      
-                      // Section Titles
-                      '& h2': { 
-                        fontSize: '11.5pt',
-                        fontWeight: 700,
-                        color: '#1f2937',
-                        marginTop: '14px',
-                        marginBottom: '8px',
-                        paddingBottom: '3px',
-                        paddingLeft: '2px',
-                        borderBottom: '2pt solid #3b82f6',
-                        textTransform: 'uppercase',
-                        letterSpacing: '1.2px'
-                      },
-                      
-                      // Paragraphs
-                      '& p': { 
-                        margin: '8px 0',
-                        color: '#374151',
-                        fontSize: '10pt',
-                        lineHeight: 1.5,
-                        letterSpacing: '0.1px'
-                      },
-                      
-                      // Strong/Bold
-                      '& strong, & b': { 
-                        fontWeight: 700,
-                        color: '#111827',
-                        fontSize: '11.5pt',
-                        letterSpacing: '0.1px'
-                      },
-                      
-                      // Emphasis/Italic
-                      '& em, & i': { 
-                        fontStyle: 'italic',
-                        color: '#6b7280',
-                        fontSize: '10pt',
-                        fontWeight: 600
-                      },
-                      
-                      // Lists
-                      '& ul': { 
-                        margin: '5px 0 0 16px',
-                        padding: 0,
-                        listStyleType: 'none'
-                      },
-                      
-                      '& li': { 
-                        margin: '4px 0',
-                        color: '#374151',
-                        lineHeight: 1.45,
-                        fontSize: '9.5pt',
-                        letterSpacing: '0.1px',
-                        paddingLeft: '10px',
-                        position: 'relative',
-                        '&:before': {
-                          content: '"−"',
-                          position: 'absolute',
-                          left: '-10px',
-                          color: '#3b82f6',
-                          fontWeight: 700,
-                          fontSize: '9pt'
-                        }
-                      },
-                      
-                      // Links
-                      '& a': {
-                        color: '#3b82f6',
-                        textDecoration: 'underline',
-                        textDecorationColor: '#93c5fd',
-                        '&:hover': {
-                          color: '#2563eb',
-                          textDecorationColor: '#3b82f6'
-                        }
-                      },
-                      
-                      // Custom classes
-                      '& .contact-info': { 
-                        textAlign: 'center',
-                        fontSize: '9.5pt',
-                        color: '#4b5563',
-                        marginBottom: '18px',
-                        paddingBottom: '12px',
-                        borderBottom: '1.5pt solid #e5e7eb',
-                        lineHeight: 1.4
-                      },
-                      
-                      '& .section': { 
-                        marginBottom: '14px'
-                      },
-                      
-                      '& .item': { 
-                        marginBottom: '11px',
-                        paddingBottom: '8px',
-                        borderBottom: '0.5pt solid #f3f4f6',
-                        '&:last-child': {
-                          borderBottom: 'none'
-                        }
-                      },
-                      
-                      '& .header-row': {
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        alignItems: 'flex-start',
-                        marginBottom: '4px'
-                      },
-                      
-                      '& .duration': {
-                        fontSize: '9.5pt',
-                        color: '#9ca3af',
-                        fontStyle: 'italic',
-                        textAlign: 'right',
-                        minWidth: '120px'
-                      },
-                      
-                      '& .skills-grid': {
-                        background: '#f9fafb',
-                        padding: '10px 12px',
-                        borderRadius: '4px',
-                        marginBottom: '0px'
-                      },
-                      
-                      '& .skill-row': {
-                        margin: '5px 0',
-                        display: 'flex',
-                        alignItems: 'flex-start'
-                      },
-                      
-                      '& .skill-label': {
-                        fontWeight: 700,
-                        color: '#374151',
-                        display: 'inline-block',
-                        minWidth: '110px',
-                        fontSize: '9.5pt',
-                        letterSpacing: '0.3px'
-                      },
-                      
-                      '& .skill-value': {
-                        color: '#4b5563',
-                        fontSize: '9.5pt',
-                        lineHeight: 1.4,
-                        flex: 1
-                      },
-                      
-                      '& .company-info': {
-                        fontSize: '10pt',
-                        color: '#6b7280',
-                        marginTop: '2px',
-                        fontWeight: 600
-                      },
-                      
-                      '& .education-details': {
-                        fontSize: '9.5pt',
-                        color: '#9ca3af',
-                        marginTop: '2px'
-                      },
-                      
-                      '& .achievement-item, & .cert-item': {
-                        marginBottom: '7px',
-                        paddingBottom: '5px'
-                      },
-                      
-                      '& .achievement-title, & .cert-name': {
-                        fontSize: '10pt',
-                        fontWeight: 700,
-                        color: '#111827',
-                        letterSpacing: '0.1px'
-                      },
-                      
-                      '& .achievement-org, & .cert-issuer': {
-                        fontSize: '9pt',
-                        color: '#6b7280',
-                        marginTop: '1px'
-                      },
-                      
-                      '& .achievement-desc': {
-                        fontSize: '9pt',
-                        marginTop: '2px',
-                        lineHeight: 1.4,
-                        color: '#4b5563'
-                      },
-                      
-                      '& .additional-row': {
-                        marginBottom: '4px',
-                        display: 'flex'
-                      },
-                      
-                      '& .additional-label': {
-                        fontSize: '9.5pt',
-                        fontWeight: 700,
-                        minWidth: '100px',
-                        color: '#374151',
-                        letterSpacing: '0.2px'
-                      },
-                      
-                      '& .additional-value': {
-                        fontSize: '9.5pt',
-                        flex: 1,
-                        color: '#4b5563',
-                        lineHeight: 1.4
-                      },
-                      
-                      '& .project-tech': {
-                        fontSize: '9pt',
-                        color: '#6b7280',
-                        fontStyle: 'italic',
-                        marginTop: '1px'
-                      }
-                    }}
-                    dangerouslySetInnerHTML={{ __html: generatedResume.output.htmlContent }}
-                  />
-                ) : (
-                  <Typography variant="body1" color="text.secondary">
-                    No resume content available. Please regenerate the resume.
-                            </Typography>
-                      )}
-                    </Box>
-                  </>
-            )
+                    <>
+                      <Box sx={{
+                        backgroundColor: 'white',
+                        border: `1px solid ${theme.palette.grey[300]}`,
+                        borderRadius: 2,
+                        p: 3,
+                        mb: 3,
+                        position: 'relative'
+                      }}>
+                        {/* Copy Button at Top Right */}
+                        <Tooltip title={isResumeSectionsCopied ? 'Copied!' : 'Copy Professional Summary & Experience'}>
+                          <IconButton
+                            onClick={handleCopyResumeSections}
+                            size="small"
+                            sx={{
+                              position: 'absolute',
+                              top: 16,
+                              right: 16,
+                              zIndex: 10,
+                              backgroundColor: isResumeSectionsCopied ? theme.palette.success.main : 'white',
+                              color: isResumeSectionsCopied ? 'white' : theme.palette.primary.main,
+                              border: `1px solid ${isResumeSectionsCopied ? theme.palette.success.main : theme.palette.grey[300]}`,
+                              boxShadow: '0 2px 8px rgba(0, 0, 0, 0.1)',
+                              '&:hover': {
+                                backgroundColor: isResumeSectionsCopied ? theme.palette.success.dark : theme.palette.primary.light + '20',
+                                borderColor: isResumeSectionsCopied ? theme.palette.success.dark : theme.palette.primary.main,
+                                transform: 'scale(1.05)',
+                              },
+                              transition: 'all 0.2s ease'
+                            }}
+                          >
+                            {isResumeSectionsCopied ? <Check size={18} /> : <Copy size={18} />}
+                          </IconButton>
+                        </Tooltip>
+                        {/* UNIVERSAL: Always show HTML content with Professional LaTeX-Quality Typography */}
+                        {generatedResume.output.htmlContent ? (
+                          <Box
+                            className="professional-resume-preview"
+                            sx={{
+                              // EXACT styles from ProfessionalResumeTemplate.tsx - Applied externally
+                              fontFamily: "'Helvetica', 'Arial', sans-serif",
+                              lineHeight: 1.4,
+                              color: '#1a1a1a',
+                              backgroundColor: '#ffffff',
+                              fontSize: '10pt',
+                              padding: '43.2pt 43.2pt 36pt 43.2pt', // 0.6in, 0.5in top/bottom
+                              maxWidth: '850px',
+                              margin: '0 auto',
+
+                              // Headers
+                              '& h1': {
+                                textAlign: 'center',
+                                fontSize: '26pt',
+                                fontWeight: 700,
+                                margin: '0 0 6px 0',
+                                color: '#111827',
+                                letterSpacing: '-0.5px',
+                                paddingBottom: '12px'
+                              },
+
+                              // Section Titles
+                              '& h2': {
+                                fontSize: '11.5pt',
+                                fontWeight: 700,
+                                color: '#1f2937',
+                                marginTop: '14px',
+                                marginBottom: '8px',
+                                paddingBottom: '3px',
+                                paddingLeft: '2px',
+                                borderBottom: '2pt solid #3b82f6',
+                                textTransform: 'uppercase',
+                                letterSpacing: '1.2px'
+                              },
+
+                              // Paragraphs
+                              '& p': {
+                                margin: '8px 0',
+                                color: '#374151',
+                                fontSize: '10pt',
+                                lineHeight: 1.5,
+                                letterSpacing: '0.1px'
+                              },
+
+                              // Strong/Bold
+                              '& strong, & b': {
+                                fontWeight: 700,
+                                color: '#111827',
+                                fontSize: '11.5pt',
+                                letterSpacing: '0.1px'
+                              },
+
+                              // Emphasis/Italic
+                              '& em, & i': {
+                                fontStyle: 'italic',
+                                color: '#6b7280',
+                                fontSize: '10pt',
+                                fontWeight: 600
+                              },
+
+                              // Lists
+                              '& ul': {
+                                margin: '5px 0 0 16px',
+                                padding: 0,
+                                listStyleType: 'none'
+                              },
+
+                              '& li': {
+                                margin: '4px 0',
+                                color: '#374151',
+                                lineHeight: 1.45,
+                                fontSize: '9.5pt',
+                                letterSpacing: '0.1px',
+                                paddingLeft: '10px',
+                                position: 'relative',
+                                '&:before': {
+                                  content: '"−"',
+                                  position: 'absolute',
+                                  left: '-10px',
+                                  color: '#3b82f6',
+                                  fontWeight: 700,
+                                  fontSize: '9pt'
+                                }
+                              },
+
+                              // Links
+                              '& a': {
+                                color: '#3b82f6',
+                                textDecoration: 'underline',
+                                textDecorationColor: '#93c5fd',
+                                '&:hover': {
+                                  color: '#2563eb',
+                                  textDecorationColor: '#3b82f6'
+                                }
+                              },
+
+                              // Custom classes
+                              '& .contact-info': {
+                                textAlign: 'center',
+                                fontSize: '9.5pt',
+                                color: '#4b5563',
+                                marginBottom: '18px',
+                                paddingBottom: '12px',
+                                borderBottom: '1.5pt solid #e5e7eb',
+                                lineHeight: 1.4
+                              },
+
+                              '& .section': {
+                                marginBottom: '14px'
+                              },
+
+                              '& .item': {
+                                marginBottom: '11px',
+                                paddingBottom: '8px',
+                                borderBottom: '0.5pt solid #f3f4f6',
+                                '&:last-child': {
+                                  borderBottom: 'none'
+                                }
+                              },
+
+                              '& .header-row': {
+                                display: 'flex',
+                                justifyContent: 'space-between',
+                                alignItems: 'flex-start',
+                                marginBottom: '4px'
+                              },
+
+                              '& .duration': {
+                                fontSize: '9.5pt',
+                                color: '#9ca3af',
+                                fontStyle: 'italic',
+                                textAlign: 'right',
+                                minWidth: '120px'
+                              },
+
+                              '& .skills-grid': {
+                                background: '#f9fafb',
+                                padding: '10px 12px',
+                                borderRadius: '4px',
+                                marginBottom: '0px'
+                              },
+
+                              '& .skill-row': {
+                                margin: '5px 0',
+                                display: 'flex',
+                                alignItems: 'flex-start'
+                              },
+
+                              '& .skill-label': {
+                                fontWeight: 700,
+                                color: '#374151',
+                                display: 'inline-block',
+                                minWidth: '110px',
+                                fontSize: '9.5pt',
+                                letterSpacing: '0.3px'
+                              },
+
+                              '& .skill-value': {
+                                color: '#4b5563',
+                                fontSize: '9.5pt',
+                                lineHeight: 1.4,
+                                flex: 1
+                              },
+
+                              '& .company-info': {
+                                fontSize: '10pt',
+                                color: '#6b7280',
+                                marginTop: '2px',
+                                fontWeight: 600
+                              },
+
+                              '& .education-details': {
+                                fontSize: '9.5pt',
+                                color: '#9ca3af',
+                                marginTop: '2px'
+                              },
+
+                              '& .achievement-item, & .cert-item': {
+                                marginBottom: '7px',
+                                paddingBottom: '5px'
+                              },
+
+                              '& .achievement-title, & .cert-name': {
+                                fontSize: '10pt',
+                                fontWeight: 700,
+                                color: '#111827',
+                                letterSpacing: '0.1px'
+                              },
+
+                              '& .achievement-org, & .cert-issuer': {
+                                fontSize: '9pt',
+                                color: '#6b7280',
+                                marginTop: '1px'
+                              },
+
+                              '& .achievement-desc': {
+                                fontSize: '9pt',
+                                marginTop: '2px',
+                                lineHeight: 1.4,
+                                color: '#4b5563'
+                              },
+
+                              '& .additional-row': {
+                                marginBottom: '4px',
+                                display: 'flex'
+                              },
+
+                              '& .additional-label': {
+                                fontSize: '9.5pt',
+                                fontWeight: 700,
+                                minWidth: '100px',
+                                color: '#374151',
+                                letterSpacing: '0.2px'
+                              },
+
+                              '& .additional-value': {
+                                fontSize: '9.5pt',
+                                flex: 1,
+                                color: '#4b5563',
+                                lineHeight: 1.4
+                              },
+
+                              '& .project-tech': {
+                                fontSize: '9pt',
+                                color: '#6b7280',
+                                fontStyle: 'italic',
+                                marginTop: '1px'
+                              }
+                            }}
+                            dangerouslySetInnerHTML={{ __html: generatedResume.output.htmlContent }}
+                          />
+                        ) : (
+                          <Typography variant="body1" color="text.secondary">
+                            No resume content available. Please regenerate the resume.
+                          </Typography>
+                        )}
+                      </Box>
+                    </>
+                  )
                 )}
               </Box>
             </Box>
           )}
         </DialogContent>
-        <DialogActions sx={{ 
-          p: { xs: 2, sm: 3 }, 
-          pt: { xs: 1, sm: 2 }, 
-          borderTop: `1px solid ${theme.palette.grey[200]}`, 
-          display: 'flex', 
+        <DialogActions sx={{
+          p: { xs: 2, sm: 3 },
+          pt: { xs: 1, sm: 2 },
+          borderTop: `1px solid ${theme.palette.grey[200]}`,
+          display: 'flex',
           flexDirection: { xs: 'column', sm: 'row' },
           justifyContent: 'space-between',
           gap: { xs: 2, sm: 0 }
         }}>
-          <Button 
+          <Button
             onClick={handleCloseResumeModal}
-            sx={{ 
+            sx={{
               color: theme.palette.text.secondary,
               fontWeight: 600,
               borderRadius: 2,
@@ -5456,22 +5538,22 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
           >
             Cancel
           </Button>
-          
-          <Box sx={{ 
-            display: 'flex', 
+
+          <Box sx={{
+            display: 'flex',
             flexDirection: { xs: 'column', sm: 'row' },
             gap: { xs: 1, sm: 2 },
             width: { xs: '100%', sm: 'auto' }
           }}>
             {!generatedResume ? (
-              <Button 
+              <Button
                 onClick={handleCreateResume}
                 variant="contained"
                 disabled={isCreatingResume || !selectedProfileId}
                 startIcon={isCreatingResume ? <CircularProgress size={20} color="inherit" /> : null}
                 sx={{
                   background: theme.palette.primary.main,
-                  '&:hover': { 
+                  '&:hover': {
                     background: theme.palette.primary.dark,
                     transform: 'translateY(-1px)',
                     boxShadow: '0 4px 12px rgba(0, 0, 0, 0.15)'
@@ -5493,12 +5575,12 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
               </Button>
             ) : (
               <>
-                <Button 
+                <Button
                   onClick={() => {
                     showNotification('ATS Check feature coming soon!', 'info');
                   }}
                   variant="outlined"
-                  sx={{ 
+                  sx={{
                     borderColor: theme.palette.info.main,
                     color: theme.palette.info.main,
                     fontWeight: 600,
@@ -5515,12 +5597,12 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
                 >
                   Run ATS Check
                 </Button>
-                <Button 
+                <Button
                   onClick={handleRegenerateResume}
                   variant="outlined"
                   disabled={isCreatingResume}
                   startIcon={isCreatingResume ? <CircularProgress size={20} color="inherit" /> : <RefreshCw size={16} />}
-                  sx={{ 
+                  sx={{
                     borderColor: theme.palette.secondary.main,
                     color: theme.palette.secondary.main,
                     fontWeight: 600,
@@ -5541,10 +5623,10 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
                 >
                   {isCreatingResume ? 'Regenerating...' : 'Regenerate Resume'}
                 </Button>
-                <Button 
+                <Button
                   onClick={handleDownloadResume}
                   variant="outlined"
-                  sx={{ 
+                  sx={{
                     borderColor: theme.palette.success.main,
                     color: theme.palette.success.main,
                     fontWeight: 600,
@@ -5561,10 +5643,10 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
                 >
                   Download Resume
                 </Button>
-                <Button 
+                <Button
                   onClick={handleEditResume}
                   variant="contained"
-                  sx={{ 
+                  sx={{
                     background: theme.palette.primary.main,
                     fontWeight: 600,
                     borderRadius: 2,
@@ -5603,7 +5685,7 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
           }
         }}
       >
-        <DialogTitle sx={{ 
+        <DialogTitle sx={{
           fontFamily: "Rotunda Regular, sans-serif",
           fontWeight: 700,
           background: `linear-gradient(135deg, ${theme.palette.primary.main}08 0%, ${theme.palette.primary.main}03 100%)`,
@@ -5617,7 +5699,7 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
           alignItems: 'center',
           gap: 1.5
         }}>
-          <Box sx={{ 
+          <Box sx={{
             width: 48,
             height: 48,
             borderRadius: 2.5,
@@ -5636,8 +5718,8 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
         <DialogContent sx={{ p: { xs: 3, sm: 4 }, pt: 4 }}>
           {selectedJobForResume && (
             <>
-              <Box sx={{ 
-                mb: 4, 
+              <Box sx={{
+                mb: 4,
                 pb: 3,
                 borderBottom: `1.5px solid ${theme.palette.grey[200]}`
               }}>
@@ -5649,12 +5731,12 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
                 </Box>
                 <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap', ml: 4.5 }}>
                   {selectedJobForResume.category && (
-                    <Chip 
-                      label={selectedJobForResume.category} 
-                      size="medium" 
-                      color="primary" 
-                      variant="outlined" 
-                      sx={{ 
+                    <Chip
+                      label={selectedJobForResume.category}
+                      size="medium"
+                      color="primary"
+                      variant="outlined"
+                      sx={{
                         fontWeight: 600,
                         borderWidth: 1.5,
                         height: 32,
@@ -5663,11 +5745,11 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
                     />
                   )}
                   {selectedJobForResume.id && (
-                    <Chip 
-                      label={selectedJobForResume.id} 
-                      size="medium" 
-                      variant="outlined" 
-                      sx={{ 
+                    <Chip
+                      label={selectedJobForResume.id}
+                      size="medium"
+                      variant="outlined"
+                      sx={{
                         fontWeight: 500,
                         borderWidth: 1.5,
                         height: 32,
@@ -5702,10 +5784,10 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
                     }}
                   />
                 ) : (
-                  <Typography 
-                    variant="body1" 
-                    sx={{ 
-                      lineHeight: 1.9, 
+                  <Typography
+                    variant="body1"
+                    sx={{
+                      lineHeight: 1.9,
                       color: theme.palette.text.primary,
                       whiteSpace: 'pre-wrap',
                       wordBreak: 'break-word',
@@ -5719,9 +5801,9 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
             </>
           )}
         </DialogContent>
-        <DialogActions sx={{ 
-          p: { xs: 2.5, sm: 3.5 }, 
-          pt: { xs: 2, sm: 2.5 }, 
+        <DialogActions sx={{
+          p: { xs: 2.5, sm: 3.5 },
+          pt: { xs: 2, sm: 2.5 },
           borderTop: `1.5px solid ${theme.palette.grey[200]}`,
           background: theme.palette.grey[50],
           display: 'flex',
@@ -5730,7 +5812,7 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
         }}>
           {isEditingJobDescription ? (
             <>
-              <Button 
+              <Button
                 onClick={handleCancelEditJobDescription}
                 variant="outlined"
                 startIcon={<X size={18} />}
@@ -5753,7 +5835,7 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
               >
                 Cancel
               </Button>
-              <Button 
+              <Button
                 onClick={handleSaveJobDescription}
                 variant="contained"
                 startIcon={isSavingJobDescription ? <CircularProgress size={18} sx={{ color: 'white' }} /> : <Save size={18} />}
@@ -5784,7 +5866,7 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
             </>
           ) : (
             <>
-              <Button 
+              <Button
                 onClick={handleEditJobDescription}
                 variant="outlined"
                 startIcon={<Edit size={18} />}
@@ -5806,7 +5888,7 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
               >
                 Edit
               </Button>
-              <Button 
+              <Button
                 onClick={() => {
                   setIsJobDescriptionModalOpen(false);
                   setIsEditingJobDescription(false);
@@ -5854,7 +5936,7 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
           }
         }}
       >
-        <DialogTitle sx={{ 
+        <DialogTitle sx={{
           fontFamily: "Rotunda Regular, sans-serif",
           fontWeight: 700,
           color: theme.palette.primary.main,
@@ -5867,32 +5949,32 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
           px: { xs: 2, sm: 3 },
           pt: { xs: 2, sm: 3 }
         }}>
-            <Box>
-            <Typography 
-              variant="h5" 
-              sx={{ 
-                fontWeight: 700, 
+          <Box>
+            <Typography
+              variant="h5"
+              sx={{
+                fontWeight: 700,
                 mb: 0.5,
                 fontSize: { xs: '1.1rem', sm: '1.5rem' }
               }}
             >
               Professional Resume Editor <Book size={20} />
-                </Typography>
-            <Typography 
-              variant="body2" 
-              sx={{ 
-                color: theme.palette.text.secondary, 
+            </Typography>
+            <Typography
+              variant="body2"
+              sx={{
+                color: theme.palette.text.secondary,
                 fontWeight: 400,
                 fontSize: { xs: '0.8rem', sm: '0.875rem' }
               }}
             >
               Full-featured rich text editor with formatting capabilities
-                </Typography>
-              </Box>
+            </Typography>
+          </Box>
         </DialogTitle>
-        <DialogContent sx={{ 
-          p: 0, 
-          height: { xs: 'calc(95vh - 200px)', sm: 'calc(90vh - 180px)' }, 
+        <DialogContent sx={{
+          p: 0,
+          height: { xs: 'calc(95vh - 200px)', sm: 'calc(90vh - 180px)' },
           overflowY: 'auto',
           overflowX: 'hidden',
           '&::-webkit-scrollbar': {
@@ -5909,7 +5991,7 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
             },
           },
         }}>
-          <Box sx={{ 
+          <Box sx={{
             height: '100%',
             '& .ql-container': {
               height: 'auto',
@@ -6001,9 +6083,9 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
                   fontSize: '10pt !important',
                   padding: '43.2pt 43.2pt 36pt 43.2pt !important', // 0.6in, 0.5in top/bottom
                   minHeight: '600px',
-                  
+
                   // Headers
-                  '& h1': { 
+                  '& h1': {
                     textAlign: 'center',
                     fontSize: '26pt !important',
                     fontWeight: '700 !important',
@@ -6012,9 +6094,9 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
                     letterSpacing: '-0.5px',
                     paddingBottom: '12px'
                   },
-                  
+
                   // Section Titles
-                  '& h2': { 
+                  '& h2': {
                     fontSize: '11.5pt !important',
                     fontWeight: '700 !important',
                     color: '#1f2937 !important',
@@ -6026,54 +6108,54 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
                     textTransform: 'uppercase',
                     letterSpacing: '1.2px'
                   },
-                  
+
                   // Paragraphs
-                  '& p': { 
+                  '& p': {
                     margin: '8px 0 !important',
                     color: '#374151 !important',
                     fontSize: '10pt !important',
                     lineHeight: '1.5 !important',
                     letterSpacing: '0.1px'
                   },
-                  
+
                   // Strong/Bold
-                  '& strong, & b': { 
+                  '& strong, & b': {
                     fontWeight: '700 !important',
                     color: '#111827 !important',
                     fontSize: '11.5pt !important',
                     letterSpacing: '0.1px'
                   },
-                  
+
                   // Emphasis/Italic
-                  '& em, & i': { 
+                  '& em, & i': {
                     fontStyle: 'italic !important',
                     color: '#6b7280 !important',
                     fontSize: '10pt !important',
                     fontWeight: '600 !important'
                   },
-                  
+
                   // Lists
-                  '& ul, & ol': { 
+                  '& ul, & ol': {
                     margin: '5px 0 0 16px !important',
                     padding: '0 !important'
                   },
-                  
-                  '& li': { 
+
+                  '& li': {
                     margin: '4px 0 !important',
                     color: '#374151 !important',
                     lineHeight: '1.45 !important',
                     fontSize: '9.5pt !important',
                     letterSpacing: '0.1px'
                   },
-                  
+
                   // Links
                   '& a': {
                     color: '#3b82f6 !important',
                     textDecoration: 'underline'
                   },
-                  
+
                   // Custom classes maintained during editing
-                  '& .contact-info': { 
+                  '& .contact-info': {
                     textAlign: 'center',
                     fontSize: '9.5pt !important',
                     color: '#4b5563 !important',
@@ -6081,36 +6163,36 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
                     paddingBottom: '12px',
                     borderBottom: '1.5pt solid #e5e7eb'
                   },
-                  
+
                   '& .skills-grid': {
                     background: '#f9fafb !important',
                     padding: '10px 12px !important',
                     borderRadius: '4px'
                   },
-                  
+
                   '& .skill-label': {
                     fontWeight: '700 !important',
                     color: '#374151 !important',
                     fontSize: '9.5pt !important'
                   },
-                  
+
                   '& .skill-value': {
                     color: '#4b5563 !important',
                     fontSize: '9.5pt !important'
                   },
-                  
+
                   '& .company-info': {
                     fontSize: '10pt !important',
                     color: '#6b7280 !important',
                     fontWeight: '600 !important'
                   },
-                  
+
                   '& .duration': {
                     fontSize: '9.5pt !important',
                     color: '#9ca3af !important',
                     fontStyle: 'italic !important'
                   },
-                  
+
                   '& .project-tech': {
                     fontSize: '9pt !important',
                     color: '#6b7280 !important',
@@ -6127,8 +6209,8 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
                   toolbar: [
                     [{ 'header': [1, 2, 3, false] }],
                     ['bold', 'italic', 'underline', 'strike'],
-                    [{ 'list': 'ordered'}, { 'list': 'bullet' }],
-                    [{ 'indent': '-1'}, { 'indent': '+1' }],
+                    [{ 'list': 'ordered' }, { 'list': 'bullet' }],
+                    [{ 'indent': '-1' }, { 'indent': '+1' }],
                     [{ 'color': [] }, { 'background': [] }],
                     [{ 'align': [] }],
                     ['link'],
@@ -6146,18 +6228,18 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
                 style={{ height: '100%', border: 'none' }}
               />
             </Box>
-                </Box>
+          </Box>
         </DialogContent>
-        <DialogActions sx={{ 
-          p: { xs: 2, sm: 3 }, 
-          pt: { xs: 1, sm: 2 }, 
-          borderTop: `1px solid ${theme.palette.grey[200]}`, 
+        <DialogActions sx={{
+          p: { xs: 2, sm: 3 },
+          pt: { xs: 1, sm: 2 },
+          borderTop: `1px solid ${theme.palette.grey[200]}`,
           gap: { xs: 1, sm: 2 },
           flexDirection: { xs: 'column', sm: 'row' }
         }}>
-          <Button 
+          <Button
             onClick={() => setIsEditorOpen(false)}
-            sx={{ 
+            sx={{
               color: theme.palette.text.secondary,
               fontWeight: 600,
               borderRadius: 2,
@@ -6169,16 +6251,16 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
           >
             Cancel
           </Button>
-          
-          <Button 
+
+          <Button
             variant="contained"
             onClick={() => {
               if (generatedResume && editorContent) {
                 try {
-                  
+
                   // Keep original structured data and mark as custom with HTML content
                   const originalOutput = generatedResume.output;
-                  
+
                   const updatedResume = {
                     model: generatedResume.model,
                     improvementType: generatedResume.improvementType,
@@ -6193,11 +6275,11 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
                       text: editorContent
                     }
                   };
-                  
+
                   setGeneratedResume(updatedResume);
-                  
-              showNotification('Resume changes saved successfully! Your edits will appear exactly in the PDF.');
-              setIsEditorOpen(false);
+
+                  showNotification('Resume changes saved successfully! Your edits will appear exactly in the PDF.');
+                  setIsEditorOpen(false);
                 } catch (error) {
                   showNotification('Error saving changes. Please try again.', 'error');
                 }
@@ -6259,10 +6341,10 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
           </Box>
         </DialogTitle>
         <DialogContent sx={{ pt: { xs: 3, sm: 5 }, pb: { xs: 2, sm: 3 }, px: { xs: 2, sm: 3 } }}>
-          <Typography 
-            variant="h6" 
-            sx={{ 
-              mb: 2, 
+          <Typography
+            variant="h6"
+            sx={{
+              mb: 2,
               mt: 3,
               fontWeight: 600,
               color: theme.palette.text.primary,
@@ -6271,10 +6353,10 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
           >
             Job: <strong style={{ color: theme.palette.primary.main }}>{viewFlagDialog.jobTitle}</strong>
           </Typography>
-          <Typography 
-            variant="body1" 
-            color="text.secondary" 
-            sx={{ 
+          <Typography
+            variant="body1"
+            color="text.secondary"
+            sx={{
               mb: 3,
               fontSize: '0.95rem',
               lineHeight: 1.6
@@ -6282,7 +6364,7 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
           >
             This job has been flagged by the application incharge.
           </Typography>
-          
+
           <Box sx={{
             p: 3,
             borderRadius: 2,
@@ -6290,9 +6372,9 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
             border: `2px solid ${theme.palette.error.light}`,
             mb: 3
           }}>
-            <Typography 
-              variant="subtitle2" 
-              sx={{ 
+            <Typography
+              variant="subtitle2"
+              sx={{
                 mb: 1.5,
                 fontWeight: 700,
                 color: theme.palette.error.dark,
@@ -6303,9 +6385,9 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
             >
               Flag Reason:
             </Typography>
-            <Typography 
-              variant="body1" 
-              sx={{ 
+            <Typography
+              variant="body1"
+              sx={{
                 color: theme.palette.text.primary,
                 fontSize: '1rem',
                 fontWeight: 500,
@@ -6316,10 +6398,10 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
             </Typography>
           </Box>
 
-          <Typography 
-            variant="body2" 
-            color="text.secondary" 
-            sx={{ 
+          <Typography
+            variant="body2"
+            color="text.secondary"
+            sx={{
               fontSize: '0.875rem',
               fontStyle: 'italic'
             }}
@@ -6327,14 +6409,14 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
             You can unflag this job if the issue has been resolved or if it was flagged by mistake.
           </Typography>
         </DialogContent>
-        <DialogActions sx={{ 
-          p: { xs: 2, sm: 3 }, 
-          pt: { xs: 1, sm: 1 }, 
+        <DialogActions sx={{
+          p: { xs: 2, sm: 3 },
+          pt: { xs: 1, sm: 1 },
           gap: { xs: 1, sm: 2 },
           flexDirection: { xs: 'column', sm: 'row' }
         }}>
-          <Button 
-            onClick={handleCloseViewFlagDialog} 
+          <Button
+            onClick={handleCloseViewFlagDialog}
             variant="outlined"
             sx={{
               borderColor: theme.palette.grey[400],
@@ -6410,10 +6492,10 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
           </Box>
         </DialogTitle>
         <DialogContent sx={{ pt: { xs: 3, sm: 5 }, pb: { xs: 2, sm: 3 }, px: { xs: 2, sm: 3 } }}>
-          <Typography 
-            variant="h6" 
-            sx={{ 
-              mb: 3, 
+          <Typography
+            variant="h6"
+            sx={{
+              mb: 3,
               mt: 3,
               fontWeight: 600,
               color: theme.palette.text.primary,
@@ -6422,10 +6504,10 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
           >
             Flagging job: <strong style={{ color: theme.palette.primary.main }}>{flagDialog.jobTitle}</strong>
           </Typography>
-          <Typography 
-            variant="body1" 
-            color="text.secondary" 
-            sx={{ 
+          <Typography
+            variant="body1"
+            color="text.secondary"
+            sx={{
               mb: 4,
               fontSize: '1rem',
               lineHeight: 1.6
@@ -6433,9 +6515,9 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
           >
             Please provide a reason for flagging this job. This will help identify issues with the job posting.
           </Typography>
-          
+
           <FormControl fullWidth sx={{ mb: 3 }}>
-            <InputLabel sx={{ 
+            <InputLabel sx={{
               fontSize: '1rem',
               fontWeight: 600,
               '&.Mui-focused': {
@@ -6500,14 +6582,14 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
             />
           )}
         </DialogContent>
-        <DialogActions sx={{ 
-          p: { xs: 2, sm: 3 }, 
-          pt: { xs: 1, sm: 1 }, 
+        <DialogActions sx={{
+          p: { xs: 2, sm: 3 },
+          pt: { xs: 1, sm: 1 },
           gap: { xs: 1, sm: 2 },
           flexDirection: { xs: 'column', sm: 'row' }
         }}>
-          <Button 
-            onClick={handleCloseFlagDialog} 
+          <Button
+            onClick={handleCloseFlagDialog}
             variant="outlined"
             sx={{
               borderColor: theme.palette.grey[400],
@@ -6584,7 +6666,7 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
           {errorModal.title}
         </DialogTitle>
         <DialogContent sx={{ mt: 3, mb: 2 }}>
-          <Typography sx={{ 
+          <Typography sx={{
             fontSize: { xs: '0.95rem', sm: '1rem' },
             color: theme.palette.text.primary,
             lineHeight: 1.6
@@ -6632,8 +6714,8 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
           }
         }}
       >
-        <DialogTitle sx={{ 
-          background: dashboardConfirmDialog.action === 'add' 
+        <DialogTitle sx={{
+          background: dashboardConfirmDialog.action === 'add'
             ? `linear-gradient(135deg, ${theme.palette.primary.main}, ${theme.palette.primary.dark})`
             : `linear-gradient(135deg, ${theme.palette.warning.main}, ${theme.palette.warning.dark})`,
           color: 'white',
@@ -6650,27 +6732,27 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
         <DialogContent sx={{ pt: { xs: 3, sm: 4 }, pb: { xs: 2, sm: 3 }, px: { xs: 2, sm: 3 } }}>
           {dashboardConfirmDialog.job && (
             <Box>
-              <Typography sx={{ 
+              <Typography sx={{
                 fontSize: { xs: '1rem', sm: '1.1rem' },
                 fontWeight: 600,
                 color: theme.palette.text.primary,
                 mb: 2,
                 lineHeight: 1.6
               }}>
-                {dashboardConfirmDialog.action === 'add' 
+                {dashboardConfirmDialog.action === 'add'
                   ? `Are you sure you want to add this job to the dashboard?`
                   : `Are you sure you want to remove this job from the dashboard?`
                 }
               </Typography>
-              
-              <Box sx={{ 
+
+              <Box sx={{
                 backgroundColor: theme.palette.grey[50],
                 borderRadius: 2,
                 p: 2.5,
                 border: `1px solid ${theme.palette.grey[200]}`,
                 mb: 2
               }}>
-                <Typography sx={{ 
+                <Typography sx={{
                   fontSize: { xs: '0.85rem', sm: '0.9rem' },
                   fontWeight: 600,
                   color: theme.palette.text.secondary,
@@ -6680,7 +6762,7 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
                 }}>
                   Candidate
                 </Typography>
-                <Typography sx={{ 
+                <Typography sx={{
                   fontSize: { xs: '1rem', sm: '1.1rem' },
                   fontWeight: 700,
                   color: theme.palette.text.primary,
@@ -6689,7 +6771,7 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
                   {selectedCandidate?.name || 'Unknown Candidate'}
                 </Typography>
 
-                <Typography sx={{ 
+                <Typography sx={{
                   fontSize: { xs: '0.85rem', sm: '0.9rem' },
                   fontWeight: 600,
                   color: theme.palette.text.secondary,
@@ -6699,10 +6781,10 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
                 }}>
                   Job Details
                 </Typography>
-                
+
                 <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                   <Box>
-                    <Typography sx={{ 
+                    <Typography sx={{
                       fontSize: { xs: '0.8rem', sm: '0.85rem' },
                       fontWeight: 600,
                       color: theme.palette.text.secondary,
@@ -6710,7 +6792,7 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
                     }}>
                       Job Title
                     </Typography>
-                    <Typography sx={{ 
+                    <Typography sx={{
                       fontSize: { xs: '0.95rem', sm: '1rem' },
                       fontWeight: 700,
                       color: theme.palette.text.primary
@@ -6718,9 +6800,9 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
                       {dashboardConfirmDialog.job.title}
                     </Typography>
                   </Box>
-                  
+
                   <Box>
-                    <Typography sx={{ 
+                    <Typography sx={{
                       fontSize: { xs: '0.8rem', sm: '0.85rem' },
                       fontWeight: 600,
                       color: theme.palette.text.secondary,
@@ -6728,7 +6810,7 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
                     }}>
                       Company
                     </Typography>
-                    <Typography sx={{ 
+                    <Typography sx={{
                       fontSize: { xs: '0.95rem', sm: '1rem' },
                       fontWeight: 600,
                       color: theme.palette.text.primary
@@ -6738,7 +6820,7 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
                   </Box>
 
                   <Box>
-                    <Typography sx={{ 
+                    <Typography sx={{
                       fontSize: { xs: '0.8rem', sm: '0.85rem' },
                       fontWeight: 600,
                       color: theme.palette.text.secondary,
@@ -6746,7 +6828,7 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
                     }}>
                       Job ID
                     </Typography>
-                    <Typography sx={{ 
+                    <Typography sx={{
                       fontSize: { xs: '0.9rem', sm: '0.95rem' },
                       fontFamily: 'monospace',
                       fontWeight: 600,
@@ -6763,13 +6845,13 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
                 </Box>
               </Box>
 
-              <Typography sx={{ 
+              <Typography sx={{
                 fontSize: { xs: '0.85rem', sm: '0.9rem' },
                 color: theme.palette.text.secondary,
                 fontStyle: 'italic',
                 lineHeight: 1.6
               }}>
-                {dashboardConfirmDialog.action === 'add' 
+                {dashboardConfirmDialog.action === 'add'
                   ? `This candidate will see this job "${dashboardConfirmDialog.job.title}" at ${dashboardConfirmDialog.job.company} on their dashboard.`
                   : `This job will be removed from the candidate's dashboard and they will no longer see it.`
                 }
@@ -6777,16 +6859,16 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
             </Box>
           )}
         </DialogContent>
-        <DialogActions sx={{ 
-          p: { xs: 2, sm: 3 }, 
-          pt: { xs: 1, sm: 2 }, 
-          borderTop: `1px solid ${theme.palette.grey[200]}`, 
+        <DialogActions sx={{
+          p: { xs: 2, sm: 3 },
+          pt: { xs: 1, sm: 2 },
+          borderTop: `1px solid ${theme.palette.grey[200]}`,
           gap: { xs: 1, sm: 2 },
           flexDirection: { xs: 'column', sm: 'row' }
         }}>
-          <Button 
+          <Button
             onClick={handleCloseDashboardConfirm}
-            sx={{ 
+            sx={{
               color: theme.palette.text.secondary,
               fontWeight: 600,
               borderRadius: 2,
@@ -6803,8 +6885,8 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
           >
             Cancel
           </Button>
-          
-          <Button 
+
+          <Button
             variant="contained"
             onClick={handleConfirmDashboardAction}
             sx={{

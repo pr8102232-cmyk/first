@@ -23,9 +23,9 @@ import {
   Tab
 } from '@mui/material';
 import { styled } from '@mui/material/styles';
-import { 
-  CheckCircle, 
-  XCircle, 
+import {
+  CheckCircle,
+  XCircle,
   AlertCircle,
   ExternalLink,
   Upload,
@@ -36,7 +36,7 @@ import { useSelector, useDispatch } from 'react-redux';
 import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
 import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns';
 import HistoryTab from './HistoryTab';
-import { 
+import {
   setURLSubmissionFormUrls,
   setURLSubmissionFormCategory,
   setURLSubmissionFormParsedUrls,
@@ -55,7 +55,7 @@ const StyledCard = styled(Card)(() => ({
   border: '1px solid rgba(255, 255, 255, 0.2)',
   backdropFilter: 'blur(10px)',
   transition: 'all 0.3s ease',
-  
+
   '&:hover': {
     transform: 'translateY(-4px)',
     boxShadow: '0 12px 40px rgba(0, 0, 0, 0.15)',
@@ -113,9 +113,9 @@ const URLSubmissionForm: React.FC<URLSubmissionFormProps> = ({ onClose, isModal 
   const getDefaultDate = () => {
     const today = new Date();
     const dayOfWeek = today.getDay();
-    
+
     let targetDate = today;
-    
+
     // If today is Sunday (0), set to next day (Monday)
     if (dayOfWeek === 0) {
       const tomorrow = new Date(today);
@@ -123,7 +123,7 @@ const URLSubmissionForm: React.FC<URLSubmissionFormProps> = ({ onClose, isModal 
 
       targetDate = tomorrow;
     }
-    
+
     // Format date in local timezone (YYYY-MM-DD)
     const year = targetDate.getFullYear();
     const month = String(targetDate.getMonth() + 1).padStart(2, '0');
@@ -195,17 +195,17 @@ const URLSubmissionForm: React.FC<URLSubmissionFormProps> = ({ onClose, isModal 
 
   // Helper function to handle job upload results
   const handleJobUploadResult = (result: any) => {
-    
+
     const newJobs = result.data?.newJobs || result.data?.newUrls || 0;
     const urlDuplicates = result.data?.urlDuplicates || result.data?.duplicateUrls || 0;
     const contentDuplicates = result.data?.contentDuplicates || 0;
     const totalDuplicates = urlDuplicates + contentDuplicates;
-    
+
     const allDuplicates = newJobs === 0 && totalDuplicates > 0;
-    
+
     dispatch(setURLSubmissionFormUploadProgress({
       progress: 100,
-      currentStep: allDuplicates 
+      currentStep: allDuplicates
         ? `All ${uploadProgress.totalUrls} URLs were duplicates!`
         : `Upload completed! ${newJobs} new jobs created, ${totalDuplicates} duplicates found`,
       processedUrls: uploadProgress.totalUrls,
@@ -228,7 +228,7 @@ const URLSubmissionForm: React.FC<URLSubmissionFormProps> = ({ onClose, isModal 
           message += `, ${totalDuplicates} duplicates found`;
         }
         message += ' to the server';
-        
+
         setNotification({
           open: true,
           message: message,
@@ -296,7 +296,7 @@ const URLSubmissionForm: React.FC<URLSubmissionFormProps> = ({ onClose, isModal 
       }));
 
       const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
-      
+
       const response = await fetch(`${API_BASE_URL}/api/jobs`, {
         method: 'POST',
         headers: {
@@ -314,21 +314,21 @@ const URLSubmissionForm: React.FC<URLSubmissionFormProps> = ({ onClose, isModal 
       if (response.headers.get('content-type')?.includes('text/event-stream')) {
         const reader = response.body?.getReader();
         const decoder = new TextDecoder();
-        
+
         if (reader) {
           try {
             while (true) {
               const { done, value } = await reader.read();
               if (done) break;
-              
+
               const chunk = decoder.decode(value);
               const lines = chunk.split('\n');
-              
+
               for (const line of lines) {
                 if (line.startsWith('data: ')) {
                   try {
                     const progressData = JSON.parse(line.slice(6));
-                    
+
                     if (progressData.progress !== undefined) {
                       dispatch(setURLSubmissionFormUploadProgress({
                         progress: progressData.progress,
@@ -338,7 +338,7 @@ const URLSubmissionForm: React.FC<URLSubmissionFormProps> = ({ onClose, isModal 
                         currentUrl: progressData.currentUrl || uploadProgress.currentUrl
                       }));
                     }
-                    
+
                     if (progressData.success !== undefined) {
                       handleJobUploadResult(progressData);
                       return;
@@ -358,7 +358,7 @@ const URLSubmissionForm: React.FC<URLSubmissionFormProps> = ({ onClose, isModal 
       }
 
     } catch (error) {
-      
+
       dispatch(setURLSubmissionFormUploadProgress({
         progress: 0,
         currentStep: 'Upload failed',
@@ -376,7 +376,7 @@ const URLSubmissionForm: React.FC<URLSubmissionFormProps> = ({ onClose, isModal 
   // Handle reset
   const handleReset = () => {
     dispatch(resetURLSubmissionForm());
-    
+
     if (isModal && onClose) {
       setTimeout(() => {
         onClose();
@@ -409,7 +409,7 @@ const URLSubmissionForm: React.FC<URLSubmissionFormProps> = ({ onClose, isModal 
           color="text.secondary"
           sx={{ maxWidth: { xs: '100%', sm: 500 }, mx: 'auto', fontSize: { xs: '0.875rem', sm: '1rem' } }}
         >
-          Enter job URLs with category and date. 
+          Enter job URLs with category and date.
         </Typography>
       </Box>
 
@@ -436,25 +436,25 @@ const URLSubmissionForm: React.FC<URLSubmissionFormProps> = ({ onClose, isModal 
           <MenuItem value="Design" sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>Design</MenuItem>
           <MenuItem value="Data Analytics" sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>Data Analytics</MenuItem>
           <MenuItem value="Engineering" sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>Engineering</MenuItem>
-          <MenuItem value="data analyst" sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>Data Analytics</MenuItem>
-          <MenuItem value="data engineer" sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>Data Engineer</MenuItem>
-          <MenuItem value="ai/ml" sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>AI/ML</MenuItem>
-          <MenuItem value="full stack" sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>Full Stack</MenuItem>
-          <MenuItem value="data scientist" sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>Data Scientist</MenuItem>
-          <MenuItem value="software engineer" sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>Software Engineer</MenuItem>
-          <MenuItem value="devops" sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>DevOps</MenuItem>
-          <MenuItem value="cybersecurity" sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>Cybersecurity</MenuItem>
+          <MenuItem value="Data Analyst" sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>Data Analyst</MenuItem>
+          <MenuItem value="Data Engineer" sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>Data Engineer</MenuItem>
+          <MenuItem value="Data Scientist" sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>Data Scientist</MenuItem>
+          <MenuItem value="AI/ML" sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>AI/ML</MenuItem>
+          <MenuItem value="Software Engineer" sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>Software Engineer</MenuItem>
+          <MenuItem value="Full Stack" sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>Full Stack</MenuItem>
+          <MenuItem value="DevOps" sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>DevOps</MenuItem>
+          <MenuItem value="Cybersecurity" sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>Cybersecurity</MenuItem>
         </Select>
       </FormControl>
-      
+
       {/* Date Info Display */}
       <Alert severity="info" sx={{ mb: { xs: 2, md: 3 }, borderRadius: 2 }}>
         <Typography variant="body2" sx={{ fontSize: { xs: '0.75rem', sm: '0.875rem' } }}>
-          <strong>Submission Date:</strong> {new Date(date).toLocaleDateString('en-US', { 
-            weekday: 'short', 
-            year: 'numeric', 
-            month: 'short', 
-            day: 'numeric' 
+          <strong>Submission Date:</strong> {new Date(date).toLocaleDateString('en-US', {
+            weekday: 'short',
+            year: 'numeric',
+            month: 'short',
+            day: 'numeric'
           })}
         </Typography>
       </Alert>
@@ -483,7 +483,7 @@ const URLSubmissionForm: React.FC<URLSubmissionFormProps> = ({ onClose, isModal 
           <Typography variant="h6" sx={{ mb: 2, fontWeight: 600, fontSize: { xs: '1rem', sm: '1.25rem' } }}>
             URL Preview
           </Typography>
-          
+
           {/* Valid URLs */}
           {validUrls.length > 0 && (
             <Box sx={{ mb: 2 }}>
@@ -500,7 +500,7 @@ const URLSubmissionForm: React.FC<URLSubmissionFormProps> = ({ onClose, isModal 
                     color="success"
                     variant="outlined"
                     icon={<ExternalLink size={12} />}
-                    sx={{ 
+                    sx={{
                       maxWidth: { xs: '100%', sm: 300 },
                       fontSize: { xs: '0.7rem', sm: '0.75rem' },
                       '& .MuiChip-label': {
@@ -531,7 +531,7 @@ const URLSubmissionForm: React.FC<URLSubmissionFormProps> = ({ onClose, isModal 
                     color="error"
                     variant="outlined"
                     icon={<AlertCircle size={12} />}
-                    sx={{ 
+                    sx={{
                       maxWidth: { xs: '100%', sm: 300 },
                       fontSize: { xs: '0.7rem', sm: '0.75rem' },
                       '& .MuiChip-label': {
@@ -554,7 +554,7 @@ const URLSubmissionForm: React.FC<URLSubmissionFormProps> = ({ onClose, isModal 
           <Typography variant="h6" sx={{ mb: 2, fontWeight: 600, color: theme.palette.primary.main, fontSize: { xs: '1rem', sm: '1.25rem' } }}>
             Upload Progress
           </Typography>
-          
+
           {/* Progress Bar */}
           <Box sx={{ mb: 2 }}>
             <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 1 }}>
@@ -565,8 +565,8 @@ const URLSubmissionForm: React.FC<URLSubmissionFormProps> = ({ onClose, isModal 
                 {Math.round(uploadProgress.progress)}%
               </Typography>
             </Box>
-            <LinearProgress 
-              variant="determinate" 
+            <LinearProgress
+              variant="determinate"
               value={uploadProgress.progress}
               sx={{
                 height: 8,
@@ -574,8 +574,8 @@ const URLSubmissionForm: React.FC<URLSubmissionFormProps> = ({ onClose, isModal 
                 backgroundColor: theme.palette.grey[200],
                 '& .MuiLinearProgress-bar': {
                   borderRadius: 4,
-                  backgroundColor: uploadProgress.status === 'error' 
-                    ? theme.palette.error.main 
+                  backgroundColor: uploadProgress.status === 'error'
+                    ? theme.palette.error.main
                     : theme.palette.primary.main
                 }
               }}
@@ -592,20 +592,20 @@ const URLSubmissionForm: React.FC<URLSubmissionFormProps> = ({ onClose, isModal 
                 {uploadProgress.totalUrls}
               </Typography>
             </Box>
-            
+
             <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
               <Typography variant="body2" color="text.secondary">
                 Status:
               </Typography>
-              <Typography 
-                variant="body2" 
+              <Typography
+                variant="body2"
                 fontWeight={600}
-                sx={{ 
-                  color: uploadProgress.status === 'error' 
-                    ? theme.palette.error.main 
+                sx={{
+                  color: uploadProgress.status === 'error'
+                    ? theme.palette.error.main
                     : uploadProgress.status === 'completed'
-                    ? theme.palette.success.main
-                    : theme.palette.primary.main
+                      ? theme.palette.success.main
+                      : theme.palette.primary.main
                 }}
               >
                 {uploadProgress.status.charAt(0).toUpperCase() + uploadProgress.status.slice(1)}
@@ -617,11 +617,11 @@ const URLSubmissionForm: React.FC<URLSubmissionFormProps> = ({ onClose, isModal 
                 <Typography variant="body2" color="text.secondary">
                   Current URL:
                 </Typography>
-                <Typography 
-                  variant="body2" 
-                  sx={{ 
-                    maxWidth: '60%', 
-                    overflow: 'hidden', 
+                <Typography
+                  variant="body2"
+                  sx={{
+                    maxWidth: '60%',
+                    overflow: 'hidden',
                     textOverflow: 'ellipsis',
                     whiteSpace: 'nowrap'
                   }}
@@ -635,15 +635,15 @@ const URLSubmissionForm: React.FC<URLSubmissionFormProps> = ({ onClose, isModal 
           {/* Status Icon */}
           <Box sx={{ display: 'flex', justifyContent: 'center', mt: { xs: 1.5, sm: 2 } }}>
             {uploadProgress.status === 'completed' && (
-              <Box sx={{ 
-                display: 'flex', 
-                alignItems: 'center', 
+              <Box sx={{
+                display: 'flex',
+                alignItems: 'center',
                 gap: { xs: 0.5, sm: 1 },
                 color: theme.palette.success.main,
                 fontWeight: 600
               }}>
                 <CheckCircle size={20} />
-                <Typography 
+                <Typography
                   variant="body2"
                   sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}
                 >
@@ -652,15 +652,15 @@ const URLSubmissionForm: React.FC<URLSubmissionFormProps> = ({ onClose, isModal 
               </Box>
             )}
             {uploadProgress.status === 'error' && (
-              <Box sx={{ 
-                display: 'flex', 
-                alignItems: 'center', 
+              <Box sx={{
+                display: 'flex',
+                alignItems: 'center',
                 gap: { xs: 0.5, sm: 1 },
                 color: theme.palette.error.main,
                 fontWeight: 600
               }}>
                 <AlertCircle size={20} />
-                <Typography 
+                <Typography
                   variant="body2"
                   sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}
                 >
@@ -669,15 +669,15 @@ const URLSubmissionForm: React.FC<URLSubmissionFormProps> = ({ onClose, isModal 
               </Box>
             )}
             {uploadProgress.status === 'uploading' && (
-              <Box sx={{ 
-                display: 'flex', 
-                alignItems: 'center', 
+              <Box sx={{
+                display: 'flex',
+                alignItems: 'center',
                 gap: { xs: 0.5, sm: 1 },
                 color: theme.palette.primary.main,
                 fontWeight: 600
               }}>
                 <Upload size={20} />
-                <Typography 
+                <Typography
                   variant="body2"
                   sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}
                 >
@@ -686,15 +686,15 @@ const URLSubmissionForm: React.FC<URLSubmissionFormProps> = ({ onClose, isModal 
               </Box>
             )}
             {uploadProgress.status === 'processing' && (
-              <Box sx={{ 
-                display: 'flex', 
-                alignItems: 'center', 
+              <Box sx={{
+                display: 'flex',
+                alignItems: 'center',
                 gap: { xs: 0.5, sm: 1 },
                 color: theme.palette.primary.main,
                 fontWeight: 600
               }}>
                 <Loader size={20} />
-                <Typography 
+                <Typography
                   variant="body2"
                   sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}
                 >
@@ -713,7 +713,7 @@ const URLSubmissionForm: React.FC<URLSubmissionFormProps> = ({ onClose, isModal 
           onClick={handleSubmit}
           disabled={uploadProgress.isUploading || validUrls.length === 0 || !category || !date}
           startIcon={uploadProgress.isUploading ? <CircularProgress size={18} color="inherit" /> : <Upload size={18} />}
-          sx={{ 
+          sx={{
             width: { xs: '100%', sm: 'auto' },
             minWidth: { xs: '100%', sm: 200 },
             fontSize: { xs: '0.875rem', sm: '1rem' },
@@ -729,13 +729,13 @@ const URLSubmissionForm: React.FC<URLSubmissionFormProps> = ({ onClose, isModal 
 
   if (isModal) {
     return (
-      <Dialog 
-        open={true} 
+      <Dialog
+        open={true}
         onClose={onClose}
         maxWidth="md"
         fullWidth
         PaperProps={{
-          sx: { 
+          sx: {
             borderRadius: 3,
             m: { xs: 1, sm: 2 },
             maxHeight: { xs: '95vh', sm: '90vh' }
@@ -750,16 +750,16 @@ const URLSubmissionForm: React.FC<URLSubmissionFormProps> = ({ onClose, isModal 
         <DialogContent sx={{ p: 0, overflowY: 'auto' }}>
           {formContent}
         </DialogContent>
-        <DialogActions sx={{ 
-          p: { xs: 2, sm: 3 }, 
+        <DialogActions sx={{
+          p: { xs: 2, sm: 3 },
           pt: 0,
           gap: { xs: 1, sm: 2 },
           flexDirection: { xs: 'column', sm: 'row' }
         }}>
-          <Button 
-            onClick={onClose} 
-            variant="outlined" 
-            sx={{ 
+          <Button
+            onClick={onClose}
+            variant="outlined"
+            sx={{
               width: { xs: '100%', sm: 'auto' },
               fontSize: { xs: '0.875rem', sm: '1rem' },
               px: { xs: 2, sm: 3 },
@@ -799,7 +799,7 @@ const URLSubmissionForm: React.FC<URLSubmissionFormProps> = ({ onClose, isModal 
         <Alert
           onClose={handleNotificationClose}
           severity={notification.severity}
-          sx={{ 
+          sx={{
             width: '100%',
             fontSize: { xs: '0.875rem', sm: '1rem' }
           }}
@@ -844,8 +844,8 @@ const AddJobPage: React.FC = () => {
 
         {/* Tabs */}
         <Box sx={{ borderBottom: 1, borderColor: 'divider', mb: { xs: 2, md: 3 }, overflowX: 'auto' }}>
-          <Tabs 
-            value={activeTab} 
+          <Tabs
+            value={activeTab}
             onChange={handleTabChange}
             variant="scrollable"
             scrollButtons="auto"
