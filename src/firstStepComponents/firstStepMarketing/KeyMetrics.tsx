@@ -92,8 +92,8 @@ const KeyMetrics: React.FC = () => {
           >
             <div className="flex flex-col space-y-3 sm:space-y-4">
               <h2 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-bold tracking-tighter text-primary-dark flex flex-col gap-2 sm:gap-3">
-                <span className="whitespace-nowrap">Not just Promises,</span>
-                <span className="whitespace-nowrap">Real Results</span>
+                <span className="whitespace-nowrap">Stay in Control of</span>
+                <span className="whitespace-nowrap">Your Job Search</span>
               </h2>
               <p className="text-sm sm:text-base md:text-lg lg:text-xl text-primary-dark/60">
                 Our approach has delivered tangible results for job seekers across industries.

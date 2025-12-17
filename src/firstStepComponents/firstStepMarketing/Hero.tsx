@@ -1,289 +1,499 @@
-import React, { useState, useEffect } from 'react';
-import emailjs from '@emailjs/browser';
+import React, { useEffect, useState, useRef } from 'react';
 import { useScrollAnimation } from './hooks/useScrollAnimation';
 
 const Hero: React.FC = () => {
-  const [isExpanded, setIsExpanded] = useState(false);
-  const [formState, setFormState] = useState({
-    name: '',
-    email: '',
-    phone: '',
-    comments: '',
-  });
-  const [errors, setErrors] = useState({
-    email: '',
-    phone: '',
-  });
-  const [submissionStatus, setSubmissionStatus] = useState<'idle' | 'submitting' | 'success' | 'error'>('idle');
-  const [dashboardState, setDashboardState] = useState(0);
   const { elementRef: heroRef, isVisible: heroVisible } = useScrollAnimation({ threshold: 0.2, triggerOnce: true });
-  const { elementRef: formRef, isVisible: formVisible } = useScrollAnimation({ threshold: 0.3, triggerOnce: true, delay: 200 });
-  
-  // Dashboard animation states
-  useEffect(() => {
-    if (!heroVisible) return;
-    
-    const interval = setInterval(() => {
-      setDashboardState((prev) => (prev + 1) % 4);
-    }, 2000);
-    
-    return () => clearInterval(interval);
-  }, [heroVisible]);
+  const { elementRef: dashboardRef, isVisible: dashboardVisible } = useScrollAnimation({ threshold: 0.3, triggerOnce: true, delay: 200 });
+  const [activeCardIndex, setActiveCardIndex] = useState(0);
+  const [isTransitioning, setIsTransitioning] = useState(true);
+  const carouselRef = useRef<HTMLDivElement>(null);
 
-  const validateEmail = (email: string) => {
-    if (!email) return 'Email is required.';
-    if (!/\S+@\S+\.\S+/.test(email)) return 'Email is invalid.';
-    return '';
-  };
-
-  const validatePhone = (phone: string) => {
-    if (!phone) return 'Phone number is required.';
-    if (!/^\d{10}$/.test(phone)) return 'Phone number must be 10 digits.';
-    return '';
-  };
-
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-    const { id, value } = e.target;
-    setFormState((prevState) => ({ ...prevState, [id]: value }));
-  };
-
-  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-
-    const emailError = validateEmail(formState.email);
-    const phoneError = validatePhone(formState.phone);
-    if (emailError || phoneError) {
-      setErrors({ email: emailError, phone: phoneError });
-      return;
+  const handleExploreDashboard = () => {
+    // Scroll to pricing section or navigate to sign up
+    const pricingSection = document.getElementById('pricing');
+    if (pricingSection) {
+      pricingSection.scrollIntoView({ behavior: 'smooth' });
     }
+  };
 
-    setErrors({ email: '', phone: '' });
-    setSubmissionStatus('submitting');
+  // Sliding carousel effect - infinite loop
+  useEffect(() => {
+    if (!dashboardVisible) return;
 
-    const serviceID = 'service_mp251wh';
-    const templateID = 'template_kfw7nki';
-    const publicId = 'sTJkhFmcZ56LyRXVp';
+    const interval = setInterval(() => {
+      setActiveCardIndex((prevIndex) => {
+        const nextIndex = prevIndex + 1;
+        // Continue to index 4 (duplicate card) for seamless loop
+        if (nextIndex > 4) {
+          return 0; // This shouldn't happen, but safety check
+        }
+        return nextIndex;
+      });
+    }, 3000); // Change card every 3 seconds
 
-    const templateParams = {
-      name: formState.name,
-      email: formState.email,
-      phone: formState.phone,
-      message: formState.comments,
-      time: new Date(),
+    return () => {
+      clearInterval(interval);
+    };
+  }, [dashboardVisible]);
+
+  // Handle transition end to reset position seamlessly when reaching duplicate card
+  useEffect(() => {
+    const carousel = carouselRef.current;
+    if (!carousel || !isTransitioning) return;
+
+    const handleTransitionEnd = () => {
+      // When we finish sliding to the duplicate card (index 4), reset to 0 without animation
+      if (activeCardIndex === 4) {
+        setIsTransitioning(false);
+        // Reset to first card immediately (no transition)
+        setActiveCardIndex(0);
+        // Re-enable transitions after a brief delay
+        setTimeout(() => {
+          setIsTransitioning(true);
+        }, 50);
+      }
     };
 
-    try {
-      const emailResponse = await emailjs.send(serviceID, templateID, templateParams, publicId);
-      if (emailResponse.status === 200) {
-        setSubmissionStatus('success');
-      } else {
-        setSubmissionStatus('error');
-      }
-    } catch (error) {
-      setSubmissionStatus('error');
-    }
-  };
+    carousel.addEventListener('transitionend', handleTransitionEnd);
+    return () => {
+      carousel.removeEventListener('transitionend', handleTransitionEnd);
+    };
+  }, [activeCardIndex, isTransitioning]);
 
   return (
-    <section className="w-full -mt-16 sm:-mt-20 md:-mt-24 lg:-mt-28 pt-16 sm:pt-20 md:pt-24 lg:pt-28 pb-8 sm:pb-12 md:pb-16 lg:pb-20 bg-gradient-to-b from-white to-primary/5">
-      <div className="container mx-auto px-4 sm:px-6 md:px-6">
-        <div className="flex flex-col md:flex-row items-center justify-between gap-8 sm:gap-12">
+    <section className="w-full flex items-center justify-center py-16 lg:py-24 px-4 sm:px-6 lg:px-8 bg-[#f8fafb] min-h-[80vh]">
+      <div className="w-full max-w-7xl mx-auto">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-24 items-center">
+          {/* Left Column - Text Content */}
           <div 
             ref={heroRef as React.RefObject<HTMLDivElement>}
-            className={`w-full md:w-1/2 text-center md:text-left transition-all duration-1000 ${
+            className={`space-y-4 order-2 lg:order-1 transition-all duration-1000 ${
               heroVisible 
                 ? 'opacity-100 translate-y-0' 
                 : 'opacity-0 translate-y-10'
             }`}
           >
-            <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold text-primary-dark leading-tight">
-              Your JobSearch Wingman
+            <h1 className="text-3xl lg:text-5xl font-bold text-[#1e4a5f] leading-tight font-display">
+              Personalized Dashboard
             </h1>
-            <h2 className="text-2xl sm:text-3xl md:text-3xl lg:text-4xl font-medium text-primary-dark mt-2 leading-tight">
-              from resume to results
+            <h2 className="text-xl lg:text-2xl font-semibold text-[#1e4a5f] leading-tight font-display">
+              All your job search activity in one place
             </h2>
-            <p className="text-base sm:text-lg md:text-xl text-primary-dark/60 mt-4 px-4 sm:px-0">
-              say goodbye to auto rejections and ghosted applications
+            <p className="text-lg lg:text-xl text-[#64748b] leading-relaxed font-body">
+              View all jobs applied on your behalf, the tailored resume used for each role, verified application submission proofs, and any responses received from companies or recruiters—clearly organized, easy to track, and accessible anytime on desktop or mobile.
             </p>
-            
-            {/* Animated Dashboard Preview */}
-            <div className="mt-8 hidden md:block">
-              <div className="relative bg-white rounded-2xl shadow-xl p-6 border border-primary/20 overflow-hidden">
-                <div className="flex items-center gap-2 mb-4">
-                  <div className="w-3 h-3 rounded-full bg-red-500"></div>
-                  <div className="w-3 h-3 rounded-full bg-yellow-500"></div>
-                  <div className="w-3 h-3 rounded-full bg-green-500"></div>
-                  <span className="ml-4 text-sm text-primary-dark/60 font-medium">Dashboard</span>
-                </div>
-                
-                <div className="space-y-3 relative min-h-[120px]">
-                  <div 
-                    key={dashboardState}
-                    className="absolute inset-0 animate-fadeIn"
-                  >
-                    {dashboardState === 0 && (
-                      <div className="bg-primary/10 rounded-lg p-4">
-                        <div className="flex items-center justify-between">
-                          <div>
-                            <p className="text-xs text-primary-dark/60">Applications Today</p>
-                            <p className="text-lg font-semibold text-primary-dark">45 Applications Submitted</p>
-                            <p className="text-xs text-primary-dark/60 mt-1">All human-applied, no bots</p>
-                          </div>
-                          <div className="w-12 h-12 bg-primary/20 rounded-lg flex items-center justify-center">
-                            <span className="text-2xl">📋</span>
-                          </div>
-                        </div>
-                      </div>
-                    )}
-                    
-                    {dashboardState === 1 && (
-                      <div className="bg-green-50 rounded-lg p-4 border border-green-200">
-                        <div className="flex items-center justify-between">
-                          <div>
-                            <p className="text-xs text-green-600">Interview Scheduled</p>
-                            <p className="text-lg font-semibold text-primary-dark">Interview with Amazon</p>
-                            <p className="text-xs text-primary-dark/60 mt-1">Tomorrow at 2:00 PM</p>
-                          </div>
-                          <div className="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center">
-                            <span className="text-2xl">✅</span>
-                          </div>
-                        </div>
-                      </div>
-                    )}
-                    
-                    {dashboardState === 2 && (
-                      <div className="bg-blue-50 rounded-lg p-4 border border-blue-200">
-                        <div className="flex items-center justify-between">
-                          <div>
-                            <p className="text-xs text-blue-600">Resume Optimized</p>
-                            <p className="text-lg font-semibold text-primary-dark">ATS Score: 95%</p>
-                            <p className="text-xs text-primary-dark/60 mt-1">Custom resume for each role</p>
-                          </div>
-                          <div className="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center">
-                            <span className="text-2xl">📄</span>
-                          </div>
-                        </div>
-                      </div>
-                    )}
-                    
-                    {dashboardState === 3 && (
-                      <div className="bg-purple-50 rounded-lg p-4 border border-purple-200">
-                        <div className="flex items-center justify-between">
-                          <div>
-                            <p className="text-xs text-purple-600">Mock Interview Completed</p>
-                            <p className="text-lg font-semibold text-primary-dark">Feedback Ready</p>
-                            <p className="text-xs text-primary-dark/60 mt-1">Professional feedback available</p>
-                          </div>
-                          <div className="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center">
-                            <span className="text-2xl">💬</span>
-                          </div>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              </div>
+            <p className="text-sm lg:text-base text-[#64748b] font-medium font-body">
+              One login. One dashboard.
+            </p>
+            <div className="pt-2 flex flex-col sm:flex-row gap-4">
+              <button
+                onClick={handleExploreDashboard}
+                className="inline-flex items-center justify-center px-8 py-4 text-base font-semibold rounded-2xl text-white bg-[#4fb3a9] hover:bg-[#357a7a] transition-all shadow-md hover:shadow-lg transform hover:-translate-y-0.5 font-body"
+              >
+                Explore Dashboard
+              </button>
             </div>
           </div>
+
+          {/* Right Column - Dashboard Preview */}
           <div 
-            ref={formRef as React.RefObject<HTMLDivElement>}
-            className={`w-full md:w-1/2 flex justify-center px-4 sm:px-0 transition-all duration-1000 delay-200 ${
-              formVisible 
+            ref={dashboardRef as React.RefObject<HTMLDivElement>}
+            className={`relative group order-1 lg:order-2 transition-all duration-1000 delay-200 ${
+              dashboardVisible 
                 ? 'opacity-100 translate-y-0 scale-100' 
                 : 'opacity-0 translate-y-10 scale-95'
             }`}
           >
-            <div id="consultation-form-card" className="w-full max-w-md bg-primary/90 p-6 sm:p-8 md:p-8 rounded-2xl sm:rounded-[2rem] shadow-xl hover:shadow-2xl transition-shadow duration-300">
-              <div
-                className="p-4 sm:p-8 md:p-0 cursor-pointer md:cursor-auto text-center"
-                onClick={() => setIsExpanded(!isExpanded)}
-              >
-                <h3 className="text-lg sm:text-xl md:text-2xl font-bold text-center text-white md:mb-6">
-                  Need a Free Career Consultation?
-                </h3>
-                <p className="text-xs sm:text-sm underline text-white md:hidden mt-2">
-                  {isExpanded ? 'click here to collapse' : 'click here to book a Call'}
-                </p>
-              </div>
-              <div className={`${isExpanded ? 'px-4 sm:px-8 pb-6 sm:pb-8' : 'hidden'} md:block md:p-0`}>
-                {submissionStatus === 'success' ? (
-                  <div className="p-8 text-center text-white">
-                    <h3 className="text-2xl font-bold mb-4">Thank You!</h3>
-                    <p>Your details have been submitted. We will contact you shortly.</p>
+            {/* Gradient Background Glow */}
+            <div className="absolute -inset-4 bg-gradient-to-r from-blue-100 to-teal-50 rounded-full blur-3xl opacity-60 group-hover:opacity-80 transition-opacity duration-500"></div>
+            
+            {/* Dashboard Card */}
+            <div className="relative transform transition-transform duration-500 hover:scale-[1.01]">
+              <div className="bg-white rounded-xl shadow-2xl overflow-hidden border border-gray-100">
+                {/* Dashboard Content - Sliding Carousel */}
+                <div className="relative bg-[#f0f4f8] h-[500px] overflow-hidden" style={{ fontFamily: "'Inter', sans-serif" }}>
+                  {/* Cards Container - Horizontal sliding with infinite loop */}
+                  <div 
+                    ref={carouselRef}
+                    className={`flex h-full ${isTransitioning ? 'transition-transform duration-[2000ms] ease-in-out' : ''}`}
+                    style={{ transform: `translateX(-${activeCardIndex * 100}%)` }}
+                  >
+                    {/* Applied Jobs Card - Index 0 */}
+                    <section className="w-full h-full flex-shrink-0 relative overflow-hidden flex flex-col" style={{ 
+                      background: 'linear-gradient(135deg, #ffffff 0%, #f8fafc 100%)',
+                      border: '1px solid rgba(226, 232, 240, 0.8)',
+                      borderRadius: '6px',
+                      boxShadow: '0 4px 20px rgba(0, 0, 0, 0.08)',
+                      transition: 'all 0.4s cubic-bezier(0.4, 0, 0.2, 1)'
+                    }}>
+                      {/* Top Gradient Border */}
+                      <div className="absolute top-0 left-0 right-0 h-1" style={{ 
+                        background: 'linear-gradient(90deg, #1e4a5f, #4fb3a9)',
+                        borderRadius: '6px 6px 0 0'
+                      }}></div>
+                      <div className="p-6 flex flex-col h-full">
+                        <h2 className="text-lg font-bold text-[#1e4a5f] mb-4 font-display">Applied Jobs <span className="text-[#64748b] font-medium text-sm">(12)</span></h2>
+                        <ul className="space-y-3 flex-1">
+                              <li className="flex justify-between items-start border-b border-gray-200 pb-3 last:border-b-0">
+                                <div className="flex-1 min-w-0">
+                                  <p className="font-semibold text-[#1e4a5f] text-sm mb-1.5 font-body">Senior UI/UX Designer - Acme Corp</p>
+                                  <span className="inline-block text-xs font-medium px-2.5 py-1 rounded-full bg-yellow-100 text-yellow-800 border border-yellow-200">Pending</span>
+                                </div>
+                                <div className="flex items-center text-xs text-[#64748b] ml-3 flex-shrink-0">
+                                  <span>Oct 26</span>
+                                  <svg className="h-3.5 w-3.5 ml-1.5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path d="M9 5l7 7-7 7" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2"></path>
+                                  </svg>
+                                </div>
+                              </li>
+                              <li className="flex justify-between items-start border-b border-gray-200 pb-3 last:border-b-0">
+                                <div className="flex-1 min-w-0">
+                                  <p className="font-semibold text-[#1e4a5f] text-sm mb-1.5 font-body">Product Manager - TechSolutions</p>
+                                  <span className="inline-block text-xs font-medium px-2.5 py-1 rounded-full bg-blue-100 text-blue-800 border border-blue-200">Under Review</span>
+                                </div>
+                                <div className="flex items-center text-xs text-[#64748b] ml-3 flex-shrink-0">
+                                  <span>Oct 24</span>
+                                  <svg className="h-3.5 w-3.5 ml-1.5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path d="M9 5l7 7-7 7" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2"></path>
+                                  </svg>
+                                </div>
+                              </li>
+                              <li className="flex justify-between items-start">
+                                <div className="flex-1 min-w-0">
+                                  <p className="font-semibold text-[#1e4a5f] text-sm mb-1.5 font-body">Frontend Developer - InnovateX</p>
+                                  <span className="inline-block text-xs font-medium px-2.5 py-1 rounded-full bg-yellow-100 text-yellow-800 border border-yellow-200">Pending</span>
+                                </div>
+                                <div className="flex items-center text-xs text-[#64748b] ml-3 flex-shrink-0">
+                                  <span>Oct 22</span>
+                                  <svg className="h-3.5 w-3.5 ml-1.5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path d="M9 5l7 7-7 7" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2"></path>
+                                  </svg>
+                                </div>
+                              </li>
+                        </ul>
+                      </div>
+                    </section>
+
+                    {/* Submission Proofs Card - Index 1 */}
+                    <section className="w-full h-full flex-shrink-0 relative overflow-hidden flex flex-col" style={{ 
+                      background: 'linear-gradient(135deg, #ffffff 0%, #f8fafc 100%)',
+                      border: '1px solid rgba(226, 232, 240, 0.8)',
+                      borderRadius: '6px',
+                      boxShadow: '0 4px 20px rgba(0, 0, 0, 0.08)',
+                      transition: 'all 0.4s cubic-bezier(0.4, 0, 0.2, 1)'
+                    }}>
+                      {/* Top Gradient Border */}
+                      <div className="absolute top-0 left-0 right-0 h-1" style={{ 
+                        background: 'linear-gradient(90deg, #1e4a5f, #4fb3a9)',
+                        borderRadius: '6px 6px 0 0'
+                      }}></div>
+                      <div className="p-6 flex flex-col h-full">
+                        <h2 className="text-lg font-bold text-[#1e4a5f] mb-4 font-display">Submission Proofs <span className="text-[#64748b] font-medium text-sm">(12)</span></h2>
+                        <ul className="space-y-3 flex-1">
+                              <li className="flex justify-between items-center border-b border-gray-200 pb-3 last:border-b-0">
+                                <div className="flex items-center flex-1 min-w-0">
+                                  <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[#4fb3a9] to-[#357a7a] flex items-center justify-center mr-3 flex-shrink-0 shadow-sm">
+                                    <svg className="h-5 w-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                    </svg>
+                                  </div>
+                                  <div className="flex-1 min-w-0">
+                                    <p className="font-semibold text-[#1e4a5f] text-sm mb-0.5 font-body">Acme Corp - Verified</p>
+                                    <p className="text-xs text-[#64748b]">Oct 26, 10:15 AM</p>
+                                  </div>
+                                </div>
+                                <a className="text-[#4fb3a9] font-semibold text-xs hover:text-[#357a7a] transition-colors ml-3 flex-shrink-0 font-body" href="#" style={{ textDecoration: 'none' }}>View</a>
+                              </li>
+                              <li className="flex justify-between items-center border-b border-gray-200 pb-3 last:border-b-0">
+                                <div className="flex items-center flex-1 min-w-0">
+                                  <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[#4fb3a9] to-[#357a7a] flex items-center justify-center mr-3 flex-shrink-0 shadow-sm">
+                                    <svg className="h-5 w-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                    </svg>
+                                  </div>
+                                  <div className="flex-1 min-w-0">
+                                    <p className="font-semibold text-[#1e4a5f] text-sm mb-0.5 font-body">TechSolutions - Verified</p>
+                                    <p className="text-xs text-[#64748b]">Oct 24, 02:30 PM</p>
+                                  </div>
+                                </div>
+                                <a className="text-[#4fb3a9] font-semibold text-xs hover:text-[#357a7a] transition-colors ml-3 flex-shrink-0 font-body" href="#" style={{ textDecoration: 'none' }}>View</a>
+                              </li>
+                              <li className="flex justify-between items-center">
+                                <div className="flex items-center flex-1 min-w-0">
+                                  <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[#4fb3a9] to-[#357a7a] flex items-center justify-center mr-3 flex-shrink-0 shadow-sm">
+                                    <svg className="h-5 w-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                    </svg>
+                                  </div>
+                                  <div className="flex-1 min-w-0">
+                                    <p className="font-semibold text-[#1e4a5f] text-sm mb-0.5 font-body">InnovateX - Verified</p>
+                                    <p className="text-xs text-[#64748b]">Oct 22, 11:45 AM</p>
+                                  </div>
+                                </div>
+                                <a className="text-[#4fb3a9] font-semibold text-xs hover:text-[#357a7a] transition-colors ml-3 flex-shrink-0 font-body" href="#" style={{ textDecoration: 'none' }}>View</a>
+                              </li>
+                        </ul>
+                      </div>
+                    </section>
+
+                    {/* Tailored Resumes Card - Index 2 */}
+                    <section className="w-full h-full flex-shrink-0 relative overflow-hidden flex flex-col" style={{ 
+                      background: 'linear-gradient(135deg, #ffffff 0%, #f8fafc 100%)',
+                      border: '1px solid rgba(226, 232, 240, 0.8)',
+                      borderRadius: '6px',
+                      boxShadow: '0 4px 20px rgba(0, 0, 0, 0.08)',
+                      transition: 'all 0.4s cubic-bezier(0.4, 0, 0.2, 1)'
+                    }}>
+                      {/* Top Gradient Border */}
+                      <div className="absolute top-0 left-0 right-0 h-1" style={{ 
+                        background: 'linear-gradient(90deg, #1e4a5f, #4fb3a9)',
+                        borderRadius: '6px 6px 0 0'
+                      }}></div>
+                      <div className="p-6 flex flex-col h-full">
+                        <h2 className="text-lg font-bold text-[#1e4a5f] mb-4 font-display">Tailored Resumes <span className="text-[#64748b] font-medium text-sm">(5)</span></h2>
+                        <ul className="space-y-3 mb-4">
+                              <li className="flex justify-between items-center border-b border-gray-200 pb-3 last:border-b-0">
+                                <div className="flex items-center flex-1 min-w-0">
+                                  <div className="w-10 h-10 rounded-lg bg-red-50 flex items-center justify-center mr-3 flex-shrink-0 border border-red-100">
+                                    <svg className="h-5 w-5 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                                    </svg>
+                                  </div>
+                                  <p className="font-semibold text-[#1e4a5f] text-sm font-body truncate">UX_Designer_Acme.pdf</p>
+                                </div>
+                                <button className="text-[#64748b] hover:text-[#4fb3a9] transition-colors ml-3 flex-shrink-0 p-1.5 rounded-md hover:bg-gray-50">
+                                  <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+                                  </svg>
+                                </button>
+                              </li>
+                              <li className="flex justify-between items-center">
+                                <div className="flex items-center flex-1 min-w-0">
+                                  <div className="w-10 h-10 rounded-lg bg-red-50 flex items-center justify-center mr-3 flex-shrink-0 border border-red-100">
+                                    <svg className="h-5 w-5 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                                    </svg>
+                                  </div>
+                                  <p className="font-semibold text-[#1e4a5f] text-sm font-body truncate">Product_Mgr_Tech.pdf</p>
+                                </div>
+                                <button className="text-[#64748b] hover:text-[#4fb3a9] transition-colors ml-3 flex-shrink-0 p-1.5 rounded-md hover:bg-gray-50">
+                                  <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+                                  </svg>
+                                </button>
+                              </li>
+                        </ul>
+                        {/* Resume Preview Images */}
+                        <div className="mt-auto pt-4 border-t border-gray-200">
+                          <p className="text-xs text-[#64748b] font-medium mb-2.5 font-body">Resume Previews</p>
+                          <div className="flex gap-3 flex-wrap">
+                            <div className="w-32 h-40 rounded border border-gray-200 bg-white shadow-sm overflow-hidden hover:shadow-md transition-all hover:scale-105 cursor-pointer relative">
+                              <div className="w-full h-full bg-gradient-to-b from-blue-50 to-white p-2.5 flex flex-col" style={{ fontFamily: "'Inter', sans-serif" }}>
+                                <div className="h-2.5 bg-blue-200 rounded mb-2"></div>
+                                <div className="text-[9px] font-semibold text-[#1e4a5f] mb-1 leading-tight">John Smith</div>
+                                <div className="text-[8px] text-[#64748b] mb-1.5 leading-tight">UI/UX Designer</div>
+                                <div className="h-0.5 bg-gray-100 rounded mb-1.5 mt-0.5"></div>
+                                <div className="text-[8px] text-[#1e4a5f] mb-1 leading-tight font-medium">Experience</div>
+                                <div className="text-[8px] text-[#64748b] mb-0.5 leading-tight">• 5+ years design</div>
+                                <div className="text-[8px] text-[#64748b] mb-0.5 leading-tight">• Figma, Sketch</div>
+                                <div className="text-[8px] text-[#64748b] mb-0.5 leading-tight">• Portfolio ready</div>
+                                <div className="text-[8px] text-[#64748b] leading-tight">• Award winner</div>
+                              </div>
+                            </div>
+                            <div className="w-32 h-40 rounded border border-gray-200 bg-white shadow-sm overflow-hidden hover:shadow-md transition-all hover:scale-105 cursor-pointer relative">
+                              <div className="w-full h-full bg-gradient-to-b from-green-50 to-white p-2.5 flex flex-col" style={{ fontFamily: "'Inter', sans-serif" }}>
+                                <div className="h-2.5 bg-green-200 rounded mb-2"></div>
+                                <div className="text-[9px] font-semibold text-[#1e4a5f] mb-1 leading-tight">Sarah Johnson</div>
+                                <div className="text-[8px] text-[#64748b] mb-1.5 leading-tight">Product Manager</div>
+                                <div className="h-0.5 bg-gray-100 rounded mb-1.5 mt-0.5"></div>
+                                <div className="text-[8px] text-[#1e4a5f] mb-1 leading-tight font-medium">Skills</div>
+                                <div className="text-[8px] text-[#64748b] mb-0.5 leading-tight">• Agile, Scrum</div>
+                                <div className="text-[8px] text-[#64748b] mb-0.5 leading-tight">• Data analysis</div>
+                                <div className="text-[8px] text-[#64748b] mb-0.5 leading-tight">• Team leadership</div>
+                                <div className="text-[8px] text-[#64748b] leading-tight">• 7+ years PM</div>
+                              </div>
+                            </div>
+                            <div className="w-32 h-40 rounded border border-gray-200 bg-white shadow-sm overflow-hidden hover:shadow-md transition-all hover:scale-105 cursor-pointer relative">
+                              <div className="w-full h-full bg-gradient-to-b from-purple-50 to-white p-2.5 flex flex-col" style={{ fontFamily: "'Inter', sans-serif" }}>
+                                <div className="h-2.5 bg-purple-200 rounded mb-2"></div>
+                                <div className="text-[9px] font-semibold text-[#1e4a5f] mb-1 leading-tight">Michael Chen</div>
+                                <div className="text-[8px] text-[#64748b] mb-1.5 leading-tight">Frontend Dev</div>
+                                <div className="h-0.5 bg-gray-100 rounded mb-1.5 mt-0.5"></div>
+                                <div className="text-[8px] text-[#1e4a5f] mb-1 leading-tight font-medium">Tech Stack</div>
+                                <div className="text-[8px] text-[#64748b] mb-0.5 leading-tight">• React, TypeScript</div>
+                                <div className="text-[8px] text-[#64748b] mb-0.5 leading-tight">• Next.js, Node.js</div>
+                                <div className="text-[8px] text-[#64748b] mb-0.5 leading-tight">• 8+ years exp</div>
+                                <div className="text-[8px] text-[#64748b] leading-tight">• Open source</div>
+                              </div>
+                            </div>
+                            <div className="w-32 h-40 rounded border border-gray-200 bg-white shadow-sm overflow-hidden hover:shadow-md transition-all hover:scale-105 cursor-pointer relative">
+                              <div className="w-full h-full bg-gradient-to-b from-orange-50 to-white p-2.5 flex flex-col" style={{ fontFamily: "'Inter', sans-serif" }}>
+                                <div className="h-2.5 bg-orange-200 rounded mb-2"></div>
+                                <div className="text-[9px] font-semibold text-[#1e4a5f] mb-1 leading-tight">Emily Davis</div>
+                                <div className="text-[8px] text-[#64748b] mb-1.5 leading-tight">Data Scientist</div>
+                                <div className="h-0.5 bg-gray-100 rounded mb-1.5 mt-0.5"></div>
+                                <div className="text-[8px] text-[#1e4a5f] mb-1 leading-tight font-medium">Expertise</div>
+                                <div className="text-[8px] text-[#64748b] mb-0.5 leading-tight">• Python, SQL</div>
+                                <div className="text-[8px] text-[#64748b] mb-0.5 leading-tight">• ML, Analytics</div>
+                                <div className="text-[8px] text-[#64748b] mb-0.5 leading-tight">• PhD in CS</div>
+                                <div className="text-[8px] text-[#64748b] leading-tight">• Published papers</div>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </section>
+
+                    {/* Company Responses Card - Index 3 */}
+                    <section className="w-full h-full flex-shrink-0 relative overflow-hidden flex flex-col" style={{ 
+                      background: 'linear-gradient(135deg, #ffffff 0%, #f8fafc 100%)',
+                      border: '1px solid rgba(226, 232, 240, 0.8)',
+                      borderRadius: '6px',
+                      boxShadow: '0 4px 20px rgba(0, 0, 0, 0.08)',
+                      transition: 'all 0.4s cubic-bezier(0.4, 0, 0.2, 1)'
+                    }}>
+                      {/* Top Gradient Border */}
+                      <div className="absolute top-0 left-0 right-0 h-1" style={{ 
+                        background: 'linear-gradient(90deg, #1e4a5f, #4fb3a9)',
+                        borderRadius: '6px 6px 0 0'
+                      }}></div>
+                      <div className="p-6 flex flex-col h-full">
+                        <div className="flex justify-between mb-4 items-center">
+                          <h2 className="text-lg font-bold text-[#1e4a5f] font-display">Company Responses <span className="text-[#64748b] font-medium text-sm">(3)</span></h2>
+                          <div className="w-8 h-8 rounded-lg bg-gray-50 flex items-center justify-center border border-gray-200">
+                            <svg className="h-4 w-4 text-[#64748b]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path>
+                            </svg>
+                          </div>
+                        </div>
+                        <ul className="space-y-3 flex-1">
+                              <li className="flex justify-between border-b border-gray-200 pb-3 last:border-b-0 items-center">
+                                <div className="flex items-center flex-1 min-w-0">
+                                  <div className="w-10 h-10 rounded-lg bg-white flex items-center justify-center mr-3 flex-shrink-0 border border-gray-200 shadow-sm overflow-hidden">
+                                    <img 
+                                      src="https://logo.clearbit.com/amazon.com" 
+                                      alt="Amazon" 
+                                      className="w-full h-full object-contain p-1"
+                                      onError={(e) => {
+                                        const target = e.target as HTMLImageElement;
+                                        target.src = 'https://upload.wikimedia.org/wikipedia/commons/a/a9/Amazon_logo.svg';
+                                      }}
+                                    />
+                                  </div>
+                                  <div className="flex-1 min-w-0">
+                                    <p className="font-semibold text-[#1e4a5f] leading-tight text-sm truncate font-body">Amazon</p>
+                                    <div className="flex items-center gap-2 mt-1">
+                                      <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-green-100 text-green-800 border border-green-200">Interview</span>
+                                      <span className="text-xs text-[#64748b]">Oct 27</span>
+                                    </div>
+                                  </div>
+                                </div>
+                              </li>
+                              <li className="flex justify-between border-b border-gray-200 pb-3 last:border-b-0 items-center">
+                                <div className="flex items-center flex-1 min-w-0">
+                                  <div className="w-10 h-10 rounded-lg bg-white flex items-center justify-center mr-3 flex-shrink-0 border border-gray-200 shadow-sm overflow-hidden">
+                                    <img 
+                                      src="https://logo.clearbit.com/google.com" 
+                                      alt="Google" 
+                                      className="w-full h-full object-contain p-1"
+                                      onError={(e) => {
+                                        const target = e.target as HTMLImageElement;
+                                        target.src = 'https://upload.wikimedia.org/wikipedia/commons/2/2f/Google_2015_logo.svg';
+                                      }}
+                                    />
+                                  </div>
+                                  <div className="flex-1 min-w-0">
+                                    <p className="font-semibold text-[#1e4a5f] leading-tight text-sm truncate font-body">Google</p>
+                                    <div className="flex items-center gap-2 mt-1">
+                                      <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-blue-100 text-blue-800 border border-blue-200">Phone Screening</span>
+                                      <span className="text-xs text-[#64748b]">Oct 25</span>
+                                    </div>
+                                  </div>
+                                </div>
+                              </li>
+                              <li className="flex justify-between items-center">
+                                <div className="flex items-center flex-1 min-w-0">
+                                  <div className="w-10 h-10 rounded-lg bg-white flex items-center justify-center mr-3 flex-shrink-0 border border-gray-200 shadow-sm overflow-hidden">
+                                    <img 
+                                      src="https://logo.clearbit.com/microsoft.com" 
+                                      alt="Microsoft" 
+                                      className="w-full h-full object-contain p-1"
+                                      onError={(e) => {
+                                        const target = e.target as HTMLImageElement;
+                                        target.src = 'https://upload.wikimedia.org/wikipedia/commons/4/44/Microsoft_logo.svg';
+                                      }}
+                                    />
+                                  </div>
+                                  <div className="flex-1 min-w-0">
+                                    <p className="font-semibold text-[#1e4a5f] leading-tight text-sm truncate font-body">Microsoft</p>
+                                    <div className="flex items-center gap-2 mt-1">
+                                      <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-yellow-100 text-yellow-800 border border-yellow-200">Assessment</span>
+                                      <span className="text-xs text-[#64748b]">Oct 22</span>
+                                    </div>
+                                  </div>
+                                </div>
+                              </li>
+                        </ul>
+                      </div>
+                    </section>
+
+                    {/* Duplicate of First Card - Index 4 (for seamless loop) */}
+                    <section className="w-full h-full flex-shrink-0 relative overflow-hidden flex flex-col" style={{ 
+                      background: 'linear-gradient(135deg, #ffffff 0%, #f8fafc 100%)',
+                      border: '1px solid rgba(226, 232, 240, 0.8)',
+                      borderRadius: '6px',
+                      boxShadow: '0 4px 20px rgba(0, 0, 0, 0.08)',
+                      transition: 'all 0.4s cubic-bezier(0.4, 0, 0.2, 1)'
+                    }}>
+                      {/* Top Gradient Border */}
+                      <div className="absolute top-0 left-0 right-0 h-1" style={{ 
+                        background: 'linear-gradient(90deg, #1e4a5f, #4fb3a9)',
+                        borderRadius: '6px 6px 0 0'
+                      }}></div>
+                      <div className="p-6 flex flex-col h-full">
+                        <h2 className="text-lg font-bold text-[#1e4a5f] mb-4 font-display">Applied Jobs <span className="text-[#64748b] font-medium text-sm">(12)</span></h2>
+                        <ul className="space-y-3 flex-1">
+                              <li className="flex justify-between items-start border-b border-gray-200 pb-3 last:border-b-0">
+                                <div className="flex-1 min-w-0">
+                                  <p className="font-semibold text-[#1e4a5f] text-sm mb-1.5 font-body">Senior UI/UX Designer - Acme Corp</p>
+                                  <span className="inline-block text-xs font-medium px-2.5 py-1 rounded-full bg-yellow-100 text-yellow-800 border border-yellow-200">Pending</span>
+                                </div>
+                                <div className="flex items-center text-xs text-[#64748b] ml-3 flex-shrink-0">
+                                  <span>Oct 26</span>
+                                  <svg className="h-3.5 w-3.5 ml-1.5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path d="M9 5l7 7-7 7" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2"></path>
+                                  </svg>
+                                </div>
+                              </li>
+                              <li className="flex justify-between items-start border-b border-gray-200 pb-3 last:border-b-0">
+                                <div className="flex-1 min-w-0">
+                                  <p className="font-semibold text-[#1e4a5f] text-sm mb-1.5 font-body">Product Manager - TechSolutions</p>
+                                  <span className="inline-block text-xs font-medium px-2.5 py-1 rounded-full bg-blue-100 text-blue-800 border border-blue-200">Under Review</span>
+                                </div>
+                                <div className="flex items-center text-xs text-[#64748b] ml-3 flex-shrink-0">
+                                  <span>Oct 24</span>
+                                  <svg className="h-3.5 w-3.5 ml-1.5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path d="M9 5l7 7-7 7" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2"></path>
+                                  </svg>
+                                </div>
+                              </li>
+                              <li className="flex justify-between items-start">
+                                <div className="flex-1 min-w-0">
+                                  <p className="font-semibold text-[#1e4a5f] text-sm mb-1.5 font-body">Frontend Developer - InnovateX</p>
+                                  <span className="inline-block text-xs font-medium px-2.5 py-1 rounded-full bg-yellow-100 text-yellow-800 border border-yellow-200">Pending</span>
+                                </div>
+                                <div className="flex items-center text-xs text-[#64748b] ml-3 flex-shrink-0">
+                                  <span>Oct 22</span>
+                                  <svg className="h-3.5 w-3.5 ml-1.5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path d="M9 5l7 7-7 7" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2"></path>
+                                  </svg>
+                                </div>
+                              </li>
+                        </ul>
+                      </div>
+                    </section>
                   </div>
-                ) : (
-                  <form onSubmit={handleSubmit} className="flex flex-col gap-4 sm:gap-6">
-                    <div>
-                      <label htmlFor="name" className="sr-only">
-                        Name
-                      </label>
-                      <input
-                        id="name"
-                        type="text"
-                        placeholder="Your Name"
-                        value={formState.name}
-                        onChange={handleChange}
-                        required
-                        className="w-full rounded-xl sm:rounded-2xl bg-[#f5f9fa] border-2 border-transparent focus:border-primary-dark focus:outline-none px-3 sm:px-4 py-2 sm:py-3 text-sm sm:text-base placeholder:text-black/60"
-                      />
-                    </div>
-                    <div>
-                      <label htmlFor="email" className="sr-only">
-                        Email
-                      </label>
-                      <input
-                        id="email"
-                        type="email"
-                        placeholder="Your Email"
-                        value={formState.email}
-                        onChange={handleChange}
-                        required
-                        className="w-full rounded-xl sm:rounded-2xl bg-[#f5f9fa] border-2 border-transparent focus:border-primary-dark focus:outline-none px-3 sm:px-4 py-2 sm:py-3 text-sm sm:text-base placeholder:text-black/60"
-                      />
-                      {errors.email && <p className="text-red-500 text-xs sm:text-sm mt-1">{errors.email}</p>}
-                    </div>
-                    <div className="relative">
-                      <span className="absolute inset-y-0 left-0 flex items-center pl-3 text-primary-dark text-sm sm:text-base">
-                        +1
-                      </span>
-                      <input
-                        id="phone"
-                        type="tel"
-                        placeholder="Phone number"
-                        className="w-full rounded-xl sm:rounded-2xl bg-[#f5f9fa] border-2 border-transparent focus:border-primary-dark focus:outline-none pl-8 pr-3 sm:pr-4 py-2 sm:py-3 text-sm sm:text-base placeholder:text-black/60"
-                        value={formState.phone}
-                        onChange={handleChange}
-                        required
-                      />
-                      {errors.phone && <p className="text-red-500 text-xs sm:text-sm mt-1">{errors.phone}</p>}
-                    </div>
-                    <div>
-                      <label htmlFor="comments" className="sr-only">
-                        Comments
-                      </label>
-                      <textarea
-                        id="comments"
-                        placeholder="Any questions for the career coach?"
-                        value={formState.comments}
-                        onChange={handleChange}
-                        rows={4}
-                        className="w-full rounded-xl sm:rounded-2xl bg-[#f5f9fa] border-2 border-transparent focus:border-primary-dark focus:outline-none px-3 sm:px-4 py-2 sm:py-3 text-sm sm:text-base placeholder:text-black/60 min-h-[80px] sm:min-h-[100px] resize-none"
-                      />
-                    </div>
-                    <button
-                      type="submit"
-                      className="w-full bg-white text-primary rounded-xl sm:rounded-2xl py-2 sm:py-3 px-4 sm:px-6 text-sm sm:text-base font-normal tracking-tight border border-transparent hover:bg-primary-dark hover:text-white hover:scale-[1.02] active:scale-[0.98] transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
-                      disabled={submissionStatus === 'submitting'}
-                    >
-                      {submissionStatus === 'submitting' ? 'Submitting...' : 'Submit'}
-                    </button>
-                    {submissionStatus === 'error' && (
-                      <p className="text-red-500 text-center text-xs sm:text-sm">
-                        There was an error submitting the form. Please try again.
-                      </p>
-                    )}
-                  </form>
-                )}
+                </div>
               </div>
             </div>
           </div>

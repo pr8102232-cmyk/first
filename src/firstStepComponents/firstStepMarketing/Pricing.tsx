@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
-import { Check } from 'lucide-react';
-import { useMediaQuery } from 'react-responsive';
+import { Check, Star } from 'lucide-react';
+import { useScrollAnimation } from './hooks/useScrollAnimation';
 
-const pricingPlans = [
+// Updated Order: Essentials (Left), Elite (Center), Premium (Right)
+const pricingPlansData = [
   {
     plan: 'Essentials',
     priceUSD: '$159',
@@ -34,8 +35,8 @@ const pricingPlans = [
       'ATS score for Resume',
       'Round the clock support',
     ],
-    isFeatured: false,
-    isPopular: false,
+    isFeatured: true, // Center Card - Highlighted
+    isPopular: true,
   },
   {
     plan: 'Premium',
@@ -57,159 +58,289 @@ const pricingPlans = [
       'Targeted Location Job Search',
       'Recruiter Outreach *',
     ],
-    isFeatured: true,
-    isPopular: true,
+    isFeatured: false,
+    isPopular: false,
   },
 ];
 
-const PricingCard = ({
-  plan,
-  priceUSD,
-  priceINR,
-  perDayPriceUSD,
-  perDayPriceINR,
-  userType,
-  features,
-  isFeatured,
-  isPopular,
-  isExpanded,
-  onToggle,
-  currency,
+const PhoneMockup = ({
+  children,
+  index,
 }: {
-  plan: string;
-  priceUSD: string;
-  priceINR: string;
-  perDayPriceUSD: string;
-  perDayPriceINR: string;
-  userType: string;
-  features: string[];
-  isFeatured?: boolean;
-  isPopular?: boolean;
-  isExpanded: boolean;
-  onToggle: () => void;
-  currency: 'USD' | 'INR';
+  children: React.ReactNode;
+  isHighlighted: boolean;
+  index: number;
 }) => {
-  const displayedFeatures = isExpanded ? features : features.slice(0, 2);
-  const currentPrice = currency === 'USD' ? priceUSD : priceINR;
-  const currentPerDayPrice = currency === 'USD' ? perDayPriceUSD : perDayPriceINR;
+  const { elementRef, isVisible } = useScrollAnimation({
+    threshold: 0.2,
+    triggerOnce: false,
+    delay: index * 100,
+  });
+
+  // Check if this is the Premium card (index 2)
+  const isPremium = index === 2;
+
+  // Calculate Z-Index Class
+  const getZIndexClass = () => {
+    if (!isVisible) {
+      return index === 1 ? 'z-20' : 'z-10';
+    }
+    if (index === 1) return 'z-40';
+    return 'z-30';
+  };
+
+  const getTransformStyle = () => {
+    const isMobile = typeof window !== 'undefined' && window.innerWidth < 1024;
+
+    if (isMobile) {
+      if (!isVisible) return 'translateY(40px) scale(0.95)';
+      return 'translateY(0px) scale(1)';
+    }
+
+    // Desktop
+    if (!isVisible) {
+      // Stacked Position
+      if (index === 1) {
+        return 'translateX(0px) translateY(0px) rotate(0deg) scale(1)';
+      }
+      const xOffset = index === 0 ? -6 : 6;
+      return `translateX(${xOffset}px) translateY(0px) rotate(0deg) scale(0.95)`;
+    } else {
+      // Fanned Position 
+      // Left: Standard
+      if (index === 0) {
+        return 'translateX(-400px) translateY(10px) rotate(-2deg) scale(1)';
+      }
+      // Center: Standard
+      if (index === 1) {
+        return 'translateX(0px) translateY(0px) rotate(0deg) scale(1.05)';
+      }
+      // Right (Premium): Pushed further right to accommodate wider width (450px)
+      return 'translateX(480px) translateY(10px) rotate(2deg) scale(1)';
+    }
+  };
 
   return (
     <div
-      className={`relative p-6 sm:p-8 rounded-lg flex flex-col h-full ${
-        isFeatured ? 'bg-primary text-white' : 'bg-white shadow-lg text-primary-dark'
-      }`}
+      ref={elementRef as React.RefObject<HTMLDivElement>}
+      // Apply different max-width for Premium card (450px) vs others (350px)
+      className={`lg:absolute w-full ${isPremium ? 'max-w-[450px]' : 'max-w-[350px]'} mx-auto transition-all duration-700 ease-out will-change-transform ${getZIndexClass()}`}
+      style={{
+        transform: getTransformStyle(),
+        opacity: isVisible || (index === 1 && !isVisible) ? 1 : 0.7,
+      }}
     >
-      {(isPopular || isFeatured) && (
-        <div className="absolute top-0 -translate-y-1/2 left-1/2 -translate-x-1/2 flex gap-2">
-          {isPopular && (
-            <div className="bg-yellow-400 text-gray-900 px-2 sm:px-3 py-1 text-xs sm:text-sm font-semibold rounded-full shadow-md whitespace-nowrap">
-              Popular 🔥
+      <div className="relative bg-gray-900 rounded-[2.5rem] p-3 shadow-2xl h-auto select-none transition-all duration-500 ease-in-out">
+        <div className="bg-white rounded-[2rem] overflow-hidden flex flex-col border-[5px] border-gray-900 transition-all duration-500 ease-in-out">
+          {/* Status Bar */}
+          <div className="bg-gray-900 h-8 flex items-center justify-center relative shrink-0">
+            <div className="absolute top-2 left-1/2 -translate-x-1/2 w-36 h-5 bg-gray-900 rounded-b-3xl"></div>
+            <div className="absolute top-1 left-5 text-white text-[10px] font-semibold">9:41</div>
+            <div className="absolute top-1 right-5 flex gap-1.5">
+              <div className="w-1.5 h-1.5 bg-white rounded-full"></div>
+              <div className="w-1.5 h-1.5 bg-white rounded-full"></div>
+              <div className="w-1.5 h-1.5 bg-white rounded-full"></div>
             </div>
-          )}
-          {isFeatured && (
-            <div className="bg-yellow-400 text-gray-900 px-2 sm:px-3 py-1 text-xs sm:text-sm font-semibold rounded-full shadow-md whitespace-nowrap">
-              Grad Offer 🎓
-            </div>
-          )}
+          </div>
+          <div className="bg-gray-50 flex-grow">
+            {children}
+          </div>
         </div>
-      )}
-      <h3 className="text-xl sm:text-2xl font-bold">{plan}</h3>
-      <div className="flex items-baseline mt-4 flex-wrap">
-        <p className={`text-3xl sm:text-4xl font-bold ${isFeatured ? 'text-white' : 'text-primary-dark'}`}>{currentPrice}</p>
-        <p className={`ml-2 text-xs sm:text-sm ${isFeatured ? 'text-white/80' : 'text-primary-dark/60'}`}>for 100 days</p>
       </div>
-      <p className={`text-xs sm:text-sm ${isFeatured ? 'text-white/80' : 'text-primary-dark/60'}`}>{currentPerDayPrice}</p>
-      <p className={`mt-4 text-xs sm:text-sm ${isFeatured ? 'text-white/80' : 'text-primary-dark/60'}`}>{userType}</p>
+    </div>
+  );
+};
 
-      <ul className="mt-4 sm:mt-6 space-y-3 sm:space-y-4 flex-grow">
-        {displayedFeatures.map((feature, index) => (
-          <li key={index} className="flex items-start">
-            <Check className={`w-5 h-5 sm:w-6 sm:h-6 mr-2 shrink-0 mt-0.5 ${isFeatured ? 'text-white' : 'text-primary'}`} />
-            <span className="text-sm sm:text-base">{feature}</span>
-          </li>
-        ))}
-      </ul>
+const PricingCard = ({
+  plan,
+  badge,
+  price,
+  secondaryPrice,
+  description,
+  features,
+  isHighlighted,
+  currency,
+  isExpanded,
+  onToggleExpand,
+}: {
+  plan: string;
+  badge: React.ReactNode | null;
+  price: string;
+  secondaryPrice: string;
+  description: string;
+  features: string[];
+  isHighlighted: boolean;
+  currency: 'USD' | 'INR';
+  isExpanded: boolean;
+  onToggleExpand: () => void;
+}) => {
+  const displayedFeatures = isExpanded ? features : features.slice(0, 2);
 
-      <button
-        onClick={onToggle}
-        className={`w-full mt-4 sm:mt-6 rounded-xl sm:rounded-2xl py-2 sm:py-3 px-4 sm:px-6 text-sm sm:text-base font-light tracking-tight border border-transparent transition-colors ${
-          isFeatured
-            ? 'bg-white text-primary hover:bg-primary-dark hover:text-white'
-            : 'bg-primary text-white hover:bg-primary/90'
-        }`}
-      >
-        {isExpanded ? 'Show Less' : 'Learn More'}
-      </button>
+  return (
+    <div className="flex flex-col h-auto transition-all duration-500 ease-in-out">
+      <div className="p-4 pb-6 flex-grow flex flex-col">
+        <div className={`flex-grow relative rounded-3xl p-5 shadow-sm border flex flex-col transition-colors duration-300
+          ${isHighlighted
+            ? 'bg-gradient-to-b from-primary to-primary-dark text-white border-transparent shadow-xl'
+            : 'bg-white text-gray-800 border-gray-200'
+          }`}
+        >
+          <div className="flex items-center justify-between mb-4">
+            <div className="flex items-center gap-2">
+              <h3 className={`text-2xl font-bold ${isHighlighted ? 'text-white' : 'text-gray-800'}`}>{plan}</h3>
+              {badge && (
+                <div className="px-3 py-0.5 rounded-full text-xs font-bold bg-yellow-400 text-gray-900 shadow-sm flex items-center gap-1">
+                  {badge}
+                </div>
+              )}
+            </div>
+            {isHighlighted && <div className="w-2.5 h-2.5 bg-yellow-400 rounded-full animate-pulse"></div>}
+          </div>
+
+          <div className="mb-4">
+            <div className="flex items-baseline gap-2 mb-1">
+              <span className="text-4xl font-bold">{price}</span>
+              <span className={`text-sm font-medium ${isHighlighted ? 'text-white/80' : 'text-gray-500'}`}>/ 100 days</span>
+            </div>
+            <p className={`text-sm font-medium ${isHighlighted ? 'text-white/90' : 'text-gray-600'}`}>{secondaryPrice}</p>
+          </div>
+
+          <p className={`text-sm mb-6 leading-relaxed font-medium ${isHighlighted ? 'text-white/90' : 'text-gray-600'}`}>
+            {description}
+          </p>
+
+          <div className={`h-px w-full mb-5 ${isHighlighted ? 'bg-white/20' : 'bg-gray-100'}`}></div>
+
+          <ul className="space-y-3 mb-6 transition-all duration-500 ease-in-out">
+            {displayedFeatures.map((feature, index) => (
+              <li key={index} className="flex items-start gap-2.5">
+                <div className={`mt-0.5 p-0.5 rounded-full shrink-0 ${isHighlighted ? 'bg-white/20' : 'bg-green-100'}`}>
+                  <Check className={`w-4 h-4 ${isHighlighted ? 'text-white' : 'text-green-600'}`} />
+                </div>
+                <span className={`text-sm font-medium leading-tight ${isHighlighted ? 'text-white/90' : 'text-gray-700'}`}>
+                  {feature}
+                </span>
+              </li>
+            ))}
+            {!isExpanded && features.length > 2 && (
+              <li className={`text-sm italic pl-7 opacity-70 ${isHighlighted ? 'text-white' : 'text-gray-500'}`}>
+                + {features.length - 2} more features
+              </li>
+            )}
+          </ul>
+
+          <div className="mt-auto pt-4">
+            <button
+              onClick={onToggleExpand}
+              className={`w-full py-3 rounded-xl font-semibold text-base transition-all duration-200 active:scale-95 ${isHighlighted
+                  ? 'bg-white text-primary hover:bg-gray-50 shadow-lg'
+                  : 'bg-primary text-white hover:bg-primary-dark shadow-md'
+                }`}
+            >
+              {isExpanded ? 'Show Less' : 'Learn More'}
+            </button>
+          </div>
+        </div>
+      </div>
     </div>
   );
 };
 
 const Pricing: React.FC = () => {
-  const [expandedStates, setExpandedStates] = useState(pricingPlans.map(() => false));
-  const isDesktop = useMediaQuery({ query: '(min-width: 768px)' });
   const [currency, setCurrency] = useState<'USD' | 'INR'>('USD');
+  const [areCardsExpanded, setAreCardsExpanded] = useState(false);
+  const { elementRef: sectionRef } = useScrollAnimation({
+    threshold: 0.1,
+    triggerOnce: true,
+  });
 
-  const handleToggle = (index: number) => {
-    if (isDesktop) {
-      const isAnyCardExpanded = expandedStates.some((state) => state);
-      setExpandedStates(pricingPlans.map(() => !isAnyCardExpanded));
-    } else {
-      const newExpandedStates = [...expandedStates];
-      newExpandedStates[index] = !newExpandedStates[index];
-      setExpandedStates(newExpandedStates);
-    }
+  const handleCurrencyChange = () => {
+    setCurrency((prev) => (prev === 'USD' ? 'INR' : 'USD'));
   };
 
-  const handleCurrencyChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    setCurrency(event.target.checked ? 'INR' : 'USD');
-  };
+  const handleToggleExpand = () => {
+    setAreCardsExpanded((prev) => !prev);
+  }
 
   return (
-    <section id="pricing" className="w-full py-8 sm:py-12 md:py-24 lg:py-32">
-      <div className="container mx-auto px-4 sm:px-6 md:px-6">
-        <div className="flex flex-col items-center justify-center space-y-4 text-center mb-8 sm:mb-12">
-          <h2 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-bold tracking-tighter text-primary-dark px-4 sm:px-0">Plans & Pricing</h2>
-          <p className="max-w-[900px] text-sm sm:text-base md:text-xl text-primary-dark/60 px-4 sm:px-0">
+    <section
+      ref={sectionRef as React.RefObject<HTMLElement>}
+      id="pricing"
+      className="w-full py-12 sm:py-16 md:py-24 bg-gray-50 overflow-hidden"
+    >
+      <div className="container mx-auto px-4">
+        <div className="flex flex-col items-center justify-center space-y-4 text-center mb-12">
+          <h2 className="text-3xl sm:text-headers md:text-5xl font-bold tracking-tight text-gray-900">
+            Plans & Pricing
+          </h2>
+          <p className="max-w-[600px] text-gray-500 md:text-lg">
             Simple, transparent pricing. Choose the plan that's right for you.
           </p>
 
-          {/* Currency Toggle Switch */}
-          <div className="flex items-center space-x-3 mt-2 sm:mt-4">
-            <span className={`text-xs sm:text-sm font-medium ${currency === 'USD' ? 'text-primary-dark' : 'text-primary-dark/60'}`}>
+          <div
+            onClick={handleCurrencyChange}
+            className="flex items-center p-1 bg-white border border-gray-200 rounded-full shadow-sm cursor-pointer select-none transition-all hover:border-gray-300"
+          >
+            <div className={`px-4 py-1.5 rounded-full text-sm font-medium transition-all duration-300 ${currency === 'USD' ? 'bg-gray-900 text-white shadow-md' : 'text-gray-500 hover:text-gray-900'
+              }`}>
               USD
-            </span>
-            <label className="relative inline-flex items-center cursor-pointer">
-              <input
-                type="checkbox"
-                className="sr-only peer"
-                checked={currency === 'INR'}
-                onChange={handleCurrencyChange}
-              />
-              <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-primary/20 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
-            </label>
-            <span className={`text-xs sm:text-sm font-medium ${currency === 'INR' ? 'text-primary-dark' : 'text-primary-dark/60'}`}>
+            </div>
+            <div className={`px-4 py-1.5 rounded-full text-sm font-medium transition-all duration-300 ${currency === 'INR' ? 'bg-gray-900 text-white shadow-md' : 'text-gray-500 hover:text-gray-900'
+              }`}>
               INR
-            </span>
+            </div>
           </div>
         </div>
-        <div className="mx-auto grid max-w-5xl items-start gap-6 sm:gap-8 md:gap-12 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 text-left">
-          {pricingPlans.map((p, index) => (
-            <PricingCard
-              key={p.plan}
-              plan={p.plan}
-              priceUSD={p.priceUSD}
-              priceINR={p.priceINR}
-              perDayPriceUSD={p.perDayPriceUSD}
-              perDayPriceINR={p.perDayPriceINR}
-              userType={p.userType}
-              features={p.features}
-              isFeatured={p.isFeatured}
-              isPopular={p.isPopular}
-              isExpanded={expandedStates[index]}
-              onToggle={() => handleToggle(index)}
-              currency={currency}
-            />
-          ))}
+
+        {/* Stack/Fan Layout Container with Adjusted Height */}
+        <div className="relative mx-auto max-w-[1400px] flex flex-col gap-8 lg:block lg:h-[850px] lg:flex-none">
+          {/* Center Anchor for Desktop */}
+          <div className="hidden lg:flex items-center justify-center h-full w-full relative">
+            {pricingPlansData.map((plan, index) => {
+              let badge = null;
+              if (plan.isPopular) badge = <><span className="mr-1">🔥</span> Popular</>;
+              return (
+                <PhoneMockup key={plan.plan} isHighlighted={plan.isFeatured} index={index}>
+                  <PricingCard
+                    plan={plan.plan}
+                    badge={badge}
+                    price={currency === 'USD' ? plan.priceUSD : plan.priceINR}
+                    secondaryPrice={currency === 'USD' ? plan.perDayPriceUSD : plan.perDayPriceINR}
+                    description={plan.userType}
+                    features={plan.features}
+                    isHighlighted={plan.isFeatured}
+                    currency={currency}
+                    isExpanded={areCardsExpanded}
+                    onToggleExpand={handleToggleExpand}
+                  />
+                </PhoneMockup>
+              );
+            })}
+          </div>
+
+          {/* Mobile View (Simple Stack) */}
+          <div className="flex flex-col gap-8 lg:hidden">
+            {pricingPlansData.map((plan, index) => {
+              let badge = null;
+              if (plan.isPopular) badge = <><span className="mr-1">🔥</span> Popular</>;
+              return (
+                <PhoneMockup key={plan.plan} isHighlighted={plan.isFeatured} index={index}>
+                  <PricingCard
+                    plan={plan.plan}
+                    badge={badge}
+                    price={currency === 'USD' ? plan.priceUSD : plan.priceINR}
+                    secondaryPrice={currency === 'USD' ? plan.perDayPriceUSD : plan.perDayPriceINR}
+                    description={plan.userType}
+                    features={plan.features}
+                    isHighlighted={plan.isFeatured}
+                    currency={currency}
+                    isExpanded={areCardsExpanded}
+                    onToggleExpand={handleToggleExpand}
+                  />
+                </PhoneMockup>
+              );
+            })}
+          </div>
         </div>
       </div>
     </section>

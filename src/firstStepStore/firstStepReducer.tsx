@@ -12,22 +12,22 @@ const fetchSubscriptionData = async (userId: string) => {
     try {
         // console.log('🔄 FirstStepReducer: Fetching subscription data for user:', userId);
         // console.log('🔄 FirstStepReducer: Calling FirstStepSubscriptionDetailService...');
-        
+
         const response = await FirstStepSubscriptionDetailService.getSubscriptionByUserId(userId);
         // console.log('🔄 FirstStepReducer: Raw response from service:', response);
-        
+
         if (response && response.subscription_details && response.subscription_details !== null) {
             const subscription = response.subscription_details;
             // console.log('✅ FirstStepReducer: Subscription data received:', subscription);
-            
+
             // Map backend subscription data to premiumSubscription format
             const mappedData = {
                 type: subscription.subscription_type,
                 startDate: subscription.start_date,
                 endDate: subscription.end_date,
                 isActive: subscription.is_active,
-                features: subscription.is_active ? 
-                    ['Resume Access', 'Priority Support', 'Advanced Analytics', 'Mock Interviews'] : 
+                features: subscription.is_active ?
+                    ['Resume Access', 'Priority Support', 'Advanced Analytics', 'Mock Interviews'] :
                     ['Basic Access'],
                 // Additional backend data
                 user_id: subscription.user_id,
@@ -35,7 +35,7 @@ const fetchSubscriptionData = async (userId: string) => {
                 user_role: subscription.user_role,
                 subscription_status: subscription.subscription_status
             };
-            
+
             // console.log('✅ FirstStepReducer: Mapped subscription data:', mappedData);
             return mappedData;
         } else {
@@ -65,14 +65,14 @@ export const fetchSubscriptionDataAsync = createAsyncThunk(
 export const fetchApplicationInchargeUsers = createAsyncThunk(
     'userInformation/fetchApplicationInchargeUsers',
     async (
-        { 
-            limit = 100, 
-            skip = 0, 
-            roleFilter, 
-            applicationRepresentativeUserId 
-        }: { 
-            limit?: number; 
-            skip?: number; 
+        {
+            limit = 100,
+            skip = 0,
+            roleFilter,
+            applicationRepresentativeUserId
+        }: {
+            limit?: number;
+            skip?: number;
             roleFilter?: string | undefined;
             applicationRepresentativeUserId?: string | undefined;
         },
@@ -81,7 +81,7 @@ export const fetchApplicationInchargeUsers = createAsyncThunk(
         try {
             // Get current user from state if applicationRepresentativeUserId not provided and roleFilter is 'user'
             let currentUserId = applicationRepresentativeUserId;
-            
+
             // ALWAYS get user ID when filtering for 'user' role (Application Incharge mode)
             // This ensures we only show candidates assigned to the current Application Incharge
             if (roleFilter === 'user') {
@@ -89,7 +89,7 @@ export const fetchApplicationInchargeUsers = createAsyncThunk(
                 if (!currentUserId) {
                     const state: any = getState();
                     const currentUser = state?.userInformation?.user;
-                    
+
                     // Try multiple possible locations for the user ID
                     // Check in priority order: user_id (primary), id, sub (Auth0), nested structures
                     // Must check for non-empty strings (not just truthy) since empty strings might be set
@@ -99,19 +99,19 @@ export const fetchApplicationInchargeUsers = createAsyncThunk(
                         }
                         return undefined;
                     };
-                    
-                    currentUserId = 
+
+                    currentUserId =
                         tryGetId(currentUser?.user_id) ||
                         tryGetId(currentUser?.id) ||
                         tryGetId(currentUser?.sub) ||
                         tryGetId(currentUser?.auth0_data?.user_id) ||
                         tryGetId(currentUser?.auth0_data?.sub) ||
                         tryGetId(currentUser?.db_user?.user_id);
-                    
+
                     if (currentUserId) {
                     }
                 }
-                
+
                 if (currentUserId) {
                 } else {
                     // If user ID still not found, log warning but still proceed
@@ -120,11 +120,11 @@ export const fetchApplicationInchargeUsers = createAsyncThunk(
                     const currentUser = state?.userInformation?.user;
                 }
             }
-            
+
             // Fetch users with optional role filter and applicationRepresentativeUserId from backend
             const response = await UserInfoService.getAllUsers(limit, skip, roleFilter, currentUserId);
             const allUsers = UserInfoService.transformUsersData(response.users || []);
-            
+
             // Fetch subscription data for each user
             const usersWithSubscriptions = await Promise.all(
                 allUsers.map(async (user) => {
@@ -142,12 +142,12 @@ export const fetchApplicationInchargeUsers = createAsyncThunk(
                     }
                 })
             );
-            
+
             // If no roleFilter specified (undefined), return ALL users (for Super Admin)
             if (roleFilter === undefined) {
                 return usersWithSubscriptions;
             }
-            
+
             // If roleFilter is 'user', filter to only regular users
             if (roleFilter === 'user') {
                 // Additional client-side filtering to ensure only "user" role
@@ -157,13 +157,13 @@ export const fetchApplicationInchargeUsers = createAsyncThunk(
                     const userRole = (user.role || '').toLowerCase().trim();
                     const isAdminRole = adminRoles.includes(userRole);
                     const isRegularUser = userRole === 'user' || userRole === '';
-                    
+
                     return isRegularUser;
                 });
-                
+
                 return candidateUsers;
             }
-            
+
             // For any other roleFilter, return all users
             return usersWithSubscriptions;
         } catch (error: any) {
@@ -295,9 +295,9 @@ export const fetchAppliedJobsWithDetails = createAsyncThunk(
     async ({ userId, appliedAt }: { userId: string; appliedAt: string }) => {
         try {
             const response = await FirstStepUserDashboardService.getAppliedJobsWithDetails(userId, appliedAt);
-            
+
             const jobs = response.jobs || [];
-            
+
             // Transform jobs to match the expected format
             const transformedJobs = jobs.map((job: any) => ({
                 id: job.id || job.jobId,
@@ -312,7 +312,7 @@ export const fetchAppliedJobsWithDetails = createAsyncThunk(
                 category: job.category || job.jobCategory,
                 ...job
             }));
-            
+
             return transformedJobs;
         } catch (error: any) {
             throw new Error(error.message || 'Failed to fetch applied jobs');
@@ -326,9 +326,9 @@ export const fetchAllAppliedJobsWithDetails = createAsyncThunk(
     async ({ userId }: { userId: string }) => {
         try {
             const response = await FirstStepUserDashboardService.getAllAppliedJobsWithDetails(userId);
-            
+
             const jobs = response.jobs || [];
-            
+
             // Transform jobs to match the expected format
             const transformedJobs = jobs.map((job: any) => ({
                 id: job.id || job.jobId,
@@ -343,7 +343,7 @@ export const fetchAllAppliedJobsWithDetails = createAsyncThunk(
                 category: job.category || job.jobCategory,
                 ...job
             }));
-            
+
             return transformedJobs;
         } catch (error: any) {
             throw new Error(error.message || 'Failed to fetch all applied jobs');
@@ -354,13 +354,13 @@ export const fetchAllAppliedJobsWithDetails = createAsyncThunk(
 // Async thunks for Job Collector operations
 export const fetchJobCollectorJobs = createAsyncThunk(
     'userInformation/fetchJobCollectorJobs',
-    async ({ userId, options = { limit: 100, skip: 0 } }: { userId: string; options?: { limit?: number; skip?: number } }) => {
+    async ({ userId, options = { limit: 100, skip: 0 } }: { userId: string; options?: { limit?: number; skip?: number; status?: string } }) => {
         try {
             // If userId is 'all', fetch all jobs, otherwise fetch jobs by user
-            const response = userId === 'all' 
+            const response = userId === 'all'
                 ? await firstStepJobService.getJobs(options)
                 : await firstStepJobService.getJobsByUser(userId, options);
-            
+
             if (response.success && response.data.jobs) {
                 // Transform backend job data to match frontend format
                 const transformedJobs = response.data.jobs.map((job: any) => ({
@@ -377,14 +377,15 @@ export const fetchJobCollectorJobs = createAsyncThunk(
                     isFromURL: false,
                     trustWeight: 0.8,
                     isActive: job.status === 'active',
+                    status: job.status,
                     isFlagged: job.isFlagged || false,
                     flagReason: job.flagReason || '',
                     flaggedAt: job.flaggedAt || null,
                     jobExperience: job.jobExperience,
                     lastModified: job.updatedAt
                 }));
-                
-                return transformedJobs;
+
+                return transformedJobs.filter((job: any) => job.isActive || job.status !== 'pending');
             } else {
                 return [];
             }
@@ -550,7 +551,7 @@ const applicationState = createSlice({
     },
     reducers: {
         setInitialState: (_state: any, action: any) => {
-            if(action.payload) {
+            if (action.payload) {
                 return action.payload
             }
         },
@@ -662,52 +663,52 @@ const userInformation = createSlice({
     },
     reducers: {
         setUserInformation: (_state: any, action: any) => {
-            if(action.payload) {
+            if (action.payload) {
                 return action.payload
             }
         },
         setUser: (state: any, action: any) => {
-            if(action.payload) {
+            if (action.payload) {
                 state.user = action.payload;
             }
         },
         updateUserProfile: (state: any, action: any) => {
-            if(action.payload) {
+            if (action.payload) {
                 state.user = { ...state.user, ...action.payload };
             }
         },
         setStats: (state: any, action: any) => {
-            if(action.payload) {
+            if (action.payload) {
                 state.stats = action.payload;
             }
         },
         setResumes: (state: any, action: any) => {
-            if(action.payload) {
+            if (action.payload) {
                 state.resumes = action.payload;
             }
         },
         addResume: (state: any, action: any) => {
-            if(action.payload) {
+            if (action.payload) {
                 state.resumes = [action.payload, ...state.resumes];
             }
         },
         setRecentActivity: (state: any, action: any) => {
-            if(action.payload) {
+            if (action.payload) {
                 state.recentActivity = action.payload;
             }
         },
         addActivity: (state: any, action: any) => {
-            if(action.payload) {
+            if (action.payload) {
                 state.recentActivity = [action.payload, ...state.recentActivity.slice(0, 4)];
             }
         },
         setApplicationManager: (state: any, action: any) => {
-            if(action.payload) {
+            if (action.payload) {
                 state.applicationManager = action.payload;
             }
         },
         updatePremiumSubscription: (state: any, action: { payload: any }) => {
-            if(action.payload) {
+            if (action.payload) {
                 state.premiumSubscription = action.payload;
             }
         },
@@ -715,7 +716,7 @@ const userInformation = createSlice({
             state.isSubscriptionLoading = action.payload;
         },
         setUserFromBackend: (state: any, action: { payload: any }) => {
-            if(action.payload) {
+            if (action.payload) {
                 state.user = {
                     ...state.user,
                     ...action.payload,
@@ -734,10 +735,10 @@ const userInformation = createSlice({
                     created_at: action.payload.created_at || null,
                     updated_at: action.payload.updated_at || null,
                     // Preserve application_representative_user_id from backend
-                    application_representative_user_id: action.payload.application_representative_user_id || 
-                                                       action.payload.db_user?.application_representative_user_id ||
-                                                       state.user?.application_representative_user_id || 
-                                                       undefined
+                    application_representative_user_id: action.payload.application_representative_user_id ||
+                        action.payload.db_user?.application_representative_user_id ||
+                        state.user?.application_representative_user_id ||
+                        undefined
                 };
             }
         },
@@ -749,7 +750,7 @@ const userInformation = createSlice({
             state.isAdmin = action.payload === 'Application_Incharge' || action.payload === 'Job_Collector' || action.payload === 'Super_Admin';
         },
         addJob: (state: any, action: { payload: any }) => {
-            if(action.payload) {
+            if (action.payload) {
                 // Ensure date is stored as string, not Date object
                 const jobWithStringDate = {
                     ...action.payload,
@@ -760,14 +761,14 @@ const userInformation = createSlice({
             }
         },
         deleteJob: (state: any, action: { payload: string }) => {
-            if(action.payload) {
+            if (action.payload) {
                 state.jobs = state.jobs.filter((job: any) => job.id !== action.payload);
             }
         },
         flagJob: (state: any, action: { payload: { jobId: string, reason: string } }) => {
-            if(action.payload) {
+            if (action.payload) {
                 const jobIndex = state.jobs.findIndex((job: any) => job.id === action.payload.jobId);
-                if(jobIndex !== -1) {
+                if (jobIndex !== -1) {
                     state.jobs[jobIndex].isFlagged = true;
                     state.jobs[jobIndex].flagReason = action.payload.reason;
                     state.jobs[jobIndex].flaggedAt = new Date().toISOString();
@@ -775,9 +776,9 @@ const userInformation = createSlice({
             }
         },
         unflagJob: (state: any, action: { payload: string }) => {
-            if(action.payload) {
+            if (action.payload) {
                 const jobIndex = state.jobs.findIndex((job: any) => job.id === action.payload);
-                if(jobIndex !== -1) {
+                if (jobIndex !== -1) {
                     state.jobs[jobIndex].isFlagged = false;
                     state.jobs[jobIndex].flagReason = '';
                     state.jobs[jobIndex].flaggedAt = null;
@@ -785,9 +786,9 @@ const userInformation = createSlice({
             }
         },
         toggleJobStatus: (state: any, action: { payload: string }) => {
-            if(action.payload) {
+            if (action.payload) {
                 const jobIndex = state.jobs.findIndex((job: any) => job.id === action.payload);
-                if(jobIndex !== -1) {
+                if (jobIndex !== -1) {
                     // Toggle between active and inactive
                     state.jobs[jobIndex].isActive = !state.jobs[jobIndex].isActive;
                     // Update the last modified timestamp
@@ -796,7 +797,7 @@ const userInformation = createSlice({
             }
         },
         setJobs: (state: any, action: { payload: any[] }) => {
-            if(action.payload) {
+            if (action.payload) {
                 // Ensure all dates are stored as strings, not Date objects
                 const jobsWithStringDates = action.payload.map(job => ({
                     ...job,
@@ -818,7 +819,7 @@ const userInformation = createSlice({
         },
         // URL Submission actions
         submitURLs: (state: any, action: { payload: any }) => {
-            if(action.payload) {
+            if (action.payload) {
                 const newSubmission = {
                     ...action.payload,
                     id: `URL-${Math.random().toString(36).substr(2, 8)}`,
@@ -832,22 +833,22 @@ const userInformation = createSlice({
             }
         },
         updateURLSubmissionStatus: (state: any, action: { payload: { id: string, status: string, processedBy?: string, jobIds?: string[] } }) => {
-            if(action.payload) {
+            if (action.payload) {
                 const submissionIndex = state.urlSubmissions.findIndex((submission: any) => submission.id === action.payload.id);
-                if(submissionIndex !== -1) {
+                if (submissionIndex !== -1) {
                     state.urlSubmissions[submissionIndex].status = action.payload.status;
-                    if(action.payload.processedBy) {
+                    if (action.payload.processedBy) {
                         state.urlSubmissions[submissionIndex].processedBy = action.payload.processedBy;
                         state.urlSubmissions[submissionIndex].processedAt = new Date().toISOString();
                     }
-                    if(action.payload.jobIds) {
+                    if (action.payload.jobIds) {
                         state.urlSubmissions[submissionIndex].jobIds = action.payload.jobIds;
                     }
                 }
             }
         },
         setURLSubmissions: (state: any, action: { payload: any[] }) => {
-            if(action.payload) {
+            if (action.payload) {
                 state.urlSubmissions = action.payload;
             }
         },
@@ -890,7 +891,7 @@ const userInformation = createSlice({
         },
         // Application Incharge actions
         setApplicationInchargeUsers: (state: any, action: { payload: any[] }) => {
-            if(action.payload) {
+            if (action.payload) {
                 state.applicationIncharge.users = action.payload;
             }
         },
@@ -910,12 +911,12 @@ const userInformation = createSlice({
             state.applicationIncharge.jobIdsError = action.payload;
         },
         setAppliedJobsForUser: (state: any, action: { payload: any[] }) => {
-            if(action.payload) {
+            if (action.payload) {
                 state.applicationIncharge.appliedJobs = action.payload;
             }
         },
         setJobsByIds: (state: any, action: { payload: any[] }) => {
-            if(action.payload) {
+            if (action.payload) {
                 state.applicationIncharge.jobsByIds = action.payload;
             }
         },
@@ -926,7 +927,7 @@ const userInformation = createSlice({
             state.applicationIncharge.jobsByIdsError = action.payload;
         },
         setUserDashboardAppliedJobs: (state: any, action: { payload: any[] }) => {
-            if(action.payload) {
+            if (action.payload) {
                 state.userDashboard.appliedJobs = action.payload;
             }
         },
@@ -1523,20 +1524,20 @@ const userManagement = createSlice({
     },
     reducers: {
         setUsers: (state: any, action: { payload: any[] }) => {
-            if(action.payload && Array.isArray(action.payload)) {
+            if (action.payload && Array.isArray(action.payload)) {
                 state.users = action.payload;
             }
         },
         updateUser: (state: any, action: { payload: any }) => {
-            if(action.payload) {
+            if (action.payload) {
                 const userIndex = state.users.findIndex((user: any) => user.id === action.payload.id);
-                if(userIndex !== -1) {
+                if (userIndex !== -1) {
                     state.users[userIndex] = { ...state.users[userIndex], ...action.payload };
                 }
             }
         },
         addUser: (state: any, action: { payload: any }) => {
-            if(action.payload) {
+            if (action.payload) {
                 const newUser = {
                     ...action.payload,
                     id: Math.max(...state.users.map((u: any) => u.id)) + 1
@@ -1545,7 +1546,7 @@ const userManagement = createSlice({
             }
         },
         deleteUser: (state: any, action: { payload: any }) => {
-            if(action.payload) {
+            if (action.payload) {
                 state.users = state.users.filter((user: any) => user.id !== action.payload);
             }
         },
@@ -1556,7 +1557,7 @@ const userManagement = createSlice({
             state.searchTerm = '';
         },
         setFilters: (state: any, action: { payload: any }) => {
-            if(action.payload) {
+            if (action.payload) {
                 state.filters = { ...state.filters, ...action.payload };
             }
         },
@@ -1579,8 +1580,8 @@ const userManagement = createSlice({
         addPaymentToUser: (state: any, action: { payload: any }) => {
             const { userId, payment } = action.payload;
             const userIndex = state.users.findIndex((user: any) => user.id === userId);
-            if(userIndex !== -1) {
-                if(!state.users[userIndex].payments) {
+            if (userIndex !== -1) {
+                if (!state.users[userIndex].payments) {
                     state.users[userIndex].payments = [];
                 }
                 state.users[userIndex].payments.push(payment);
@@ -1589,28 +1590,28 @@ const userManagement = createSlice({
         removePaymentFromUser: (state: any, action: { payload: any }) => {
             const { userId, paymentId } = action.payload;
             const userIndex = state.users.findIndex((user: any) => user.id === userId);
-            if(userIndex !== -1 && state.users[userIndex].payments) {
+            if (userIndex !== -1 && state.users[userIndex].payments) {
                 state.users[userIndex].payments = state.users[userIndex].payments.filter((p: any) => p.id !== paymentId);
             }
         },
         updateTaskAssignment: (state: any, action: { payload: any }) => {
             const { userId, taskAssignment } = action.payload;
             const userIndex = state.users.findIndex((user: any) => user.id === userId);
-            if(userIndex !== -1) {
+            if (userIndex !== -1) {
                 state.users[userIndex].taskAssignment = { ...state.users[userIndex].taskAssignment, ...taskAssignment };
             }
         },
         addAttachmentToUser: (state: any, action: { payload: any }) => {
             const { userId, attachment } = action.payload;
             const userIndex = state.users.findIndex((user: any) => user.id === userId);
-            if(userIndex !== -1) {
-                if(!state.users[userIndex].attachments) {
+            if (userIndex !== -1) {
+                if (!state.users[userIndex].attachments) {
                     state.users[userIndex].attachments = {
                         defaultAttachments: [],
                         additionalDocuments: []
                     };
                 }
-                if(attachment.isRequired) {
+                if (attachment.isRequired) {
                     state.users[userIndex].attachments.defaultAttachments.push(attachment);
                 } else {
                     state.users[userIndex].attachments.additionalDocuments.push(attachment);
@@ -1620,12 +1621,12 @@ const userManagement = createSlice({
         removeAttachmentFromUser: (state: any, action: { payload: any }) => {
             const { userId, attachmentId, isRequired } = action.payload;
             const userIndex = state.users.findIndex((user: any) => user.id === userId);
-            if(userIndex !== -1 && state.users[userIndex].attachments) {
-                if(isRequired) {
-                    state.users[userIndex].attachments.defaultAttachments = 
+            if (userIndex !== -1 && state.users[userIndex].attachments) {
+                if (isRequired) {
+                    state.users[userIndex].attachments.defaultAttachments =
                         state.users[userIndex].attachments.defaultAttachments.filter((a: any) => a.id !== attachmentId);
                 } else {
-                    state.users[userIndex].attachments.additionalDocuments = 
+                    state.users[userIndex].attachments.additionalDocuments =
                         state.users[userIndex].attachments.additionalDocuments.filter((a: any) => a.id !== attachmentId);
                 }
             }
@@ -1633,12 +1634,12 @@ const userManagement = createSlice({
         updateAttachmentStatus: (state: any, action: { payload: any }) => {
             const { userId, attachmentId, isRequired, isUploaded } = action.payload;
             const userIndex = state.users.findIndex((user: any) => user.id === userId);
-            if(userIndex !== -1 && state.users[userIndex].attachments) {
-                const attachments = isRequired ? 
-                    state.users[userIndex].attachments.defaultAttachments : 
+            if (userIndex !== -1 && state.users[userIndex].attachments) {
+                const attachments = isRequired ?
+                    state.users[userIndex].attachments.defaultAttachments :
                     state.users[userIndex].attachments.additionalDocuments;
                 const attachmentIndex = attachments.findIndex((a: any) => a.id === attachmentId);
-                if(attachmentIndex !== -1) {
+                if (attachmentIndex !== -1) {
                     attachments[attachmentIndex].isUploaded = isUploaded;
                 }
             }
