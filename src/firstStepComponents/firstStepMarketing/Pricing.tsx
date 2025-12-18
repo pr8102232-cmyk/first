@@ -125,7 +125,6 @@ const customResumePlans = [
 const USD_TO_INR_RATE = 84;
 
 const Pricing: React.FC = () => {
-  const [isDarkMode, setIsDarkMode] = useState(false);
   const [resumeType, setResumeType] = useState<'custom' | 'no-custom'>('no-custom');
   const [currency, setCurrency] = useState<'USD' | 'INR'>('USD');
   const [selectedPlan, setSelectedPlan] = useState<{ plan: typeof customResumePlans[0] | typeof noCustomResumePlans[0]; resumeType: 'custom' | 'no-custom' } | null>(null);
@@ -161,14 +160,24 @@ const Pricing: React.FC = () => {
   };
 
   useEffect(() => {
-    // Check for dark mode preference
+    // Force light mode - remove dark class if browser theme adds it
     const htmlElement = document.documentElement;
-    if (isDarkMode) {
-      htmlElement.classList.add('dark');
-    } else {
-      htmlElement.classList.remove('dark');
-    }
-  }, [isDarkMode]);
+    htmlElement.classList.remove('dark');
+    
+    // Monitor for changes and remove dark class if added
+    const observer = new MutationObserver(() => {
+      if (htmlElement.classList.contains('dark')) {
+        htmlElement.classList.remove('dark');
+      }
+    });
+    
+    observer.observe(htmlElement, {
+      attributes: true,
+      attributeFilter: ['class']
+    });
+    
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     // Close modal when resume type changes
@@ -179,26 +188,26 @@ const Pricing: React.FC = () => {
   return (
     <section
       id="pricing"
-      className="bg-background-light dark:bg-background-dark text-slate-800 dark:text-slate-200 font-sans transition-colors duration-300 min-h-screen flex flex-col items-center py-12 px-4"
+      className="bg-white text-slate-800 font-sans transition-colors duration-300 min-h-screen flex flex-col items-center py-12 px-4"
     >
       <div className="text-center max-w-3xl mx-auto mb-10">
-        <h1 className="text-4xl md:text-5xl font-display font-bold text-slate-900 dark:text-white mb-4">
+        <h1 className="text-4xl md:text-5xl font-display font-bold text-slate-900 mb-4">
           Plans & Pricing
         </h1>
-        <p className="text-lg text-slate-600 dark:text-slate-400">
+        <p className="text-lg text-slate-600">
           Simple, transparent pricing. Choose the plan that's right for your career journey.
         </p>
       </div>
 
       {/* Currency Toggle */}
       <div className="flex justify-center mb-6">
-        <div className="flex items-center gap-3 bg-white dark:bg-card-dark rounded-full px-4 py-2 shadow-sm border border-slate-200 dark:border-slate-700">
+        <div className="flex items-center gap-3 bg-white rounded-full px-4 py-2 shadow-sm border border-slate-200">
           <span className={`text-sm font-medium transition-colors ${currency === 'USD' ? 'text-primary' : 'text-slate-400'}`}>
             USD ($)
           </span>
           <button
             onClick={() => setCurrency(currency === 'USD' ? 'INR' : 'USD')}
-            className="relative w-14 h-7 bg-slate-200 dark:bg-slate-600 rounded-full transition-colors duration-300 focus:outline-none"
+            className="relative w-14 h-7 bg-slate-200 rounded-full transition-colors duration-300 focus:outline-none"
           >
             <span
               className={`absolute top-0.5 w-6 h-6 bg-primary rounded-full shadow-md transition-transform duration-300 flex items-center justify-center text-white text-xs font-bold ${
@@ -216,13 +225,13 @@ const Pricing: React.FC = () => {
 
       {/* Resume Type Toggle */}
       <div className="flex justify-center mb-12">
-        <div className="bg-white dark:bg-card-dark rounded-full p-1 flex shadow-sm border border-slate-200 dark:border-slate-700">
+        <div className="bg-white rounded-full p-1 flex shadow-sm border border-slate-200">
           <button
             onClick={() => setResumeType('no-custom')}
             className={`px-6 py-2 rounded-full transition-colors font-medium text-sm ${
               resumeType === 'no-custom'
                 ? 'bg-primary text-white shadow-md'
-                : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                : 'text-slate-500 hover:text-slate-800'
             }`}
           >
             No Custom Resume
@@ -232,7 +241,7 @@ const Pricing: React.FC = () => {
             className={`px-6 py-2 rounded-full transition-colors font-medium text-sm ${
               resumeType === 'custom'
                 ? 'bg-primary text-white shadow-md'
-                : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                : 'text-slate-500 hover:text-slate-800'
             }`}
           >
             Custom Resume
@@ -240,7 +249,7 @@ const Pricing: React.FC = () => {
         </div>
       </div>
 
-      <div className="w-full max-w-7xl bg-surface-light dark:bg-surface-dark border border-primary/20 dark:border-primary/10 rounded-2xl p-6 md:p-12 relative">
+      <div className="w-full max-w-7xl bg-white border border-primary/20 rounded-2xl p-6 md:p-12 relative">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 justify-items-center">
           {pricingPlansData.map((plan) => {
             const isHighlighted = plan.isPopular;
@@ -255,7 +264,7 @@ const Pricing: React.FC = () => {
                 } ${
                   isHighlighted
                     ? 'bg-primary transform md:-translate-y-3 md:scale-[1.03] relative border-primary-dark shadow-xl'
-                    : 'bg-card-light dark:bg-card-dark border-slate-100 dark:border-slate-700 hover:shadow-card'
+                    : 'bg-white border-slate-100 hover:shadow-card'
                 }`}
               >
                 {/* Split Reveal Overlay - Left Side */}
@@ -300,23 +309,23 @@ const Pricing: React.FC = () => {
                   {/* Default/Collapsed View */}
                   <div className="flex flex-col">
                       <div className={`mb-2 ${isHighlighted ? 'text-white' : ''}`}>
-                        <h3 className={`text-xl font-bold mb-1 ${isHighlighted ? 'text-white' : 'text-slate-900 dark:text-white'}`}>
+                        <h3 className={`text-xl font-bold mb-1 ${isHighlighted ? 'text-white' : 'text-slate-900'}`}>
                           {plan.plan}
                         </h3>
                         <div className="flex items-baseline">
-                          <span className={`text-3xl font-bold ${isHighlighted ? 'text-white' : 'text-slate-900 dark:text-white'}`}>
+                          <span className={`text-3xl font-bold ${isHighlighted ? 'text-white' : 'text-slate-900'}`}>
                             {convertPrice(plan.price)}
                           </span>
                           <span
                             className={`ml-1 text-xs font-medium ${
-                              isHighlighted ? 'text-white/80' : 'text-slate-500 dark:text-slate-400'
+                              isHighlighted ? 'text-white/80' : 'text-slate-500'
                             }`}
                           >
                             / 100 days
                           </span>
                         </div>
                         {plan.perDay && (
-                          <p className={`text-xs mt-0.5 ${isHighlighted ? 'text-white/80' : 'text-slate-400 dark:text-slate-500'}`}>
+                          <p className={`text-xs mt-0.5 ${isHighlighted ? 'text-white/80' : 'text-slate-400'}`}>
                             {convertPerDay(plan.perDay)}
                           </p>
                         )}
@@ -324,7 +333,7 @@ const Pricing: React.FC = () => {
 
                       <p
                         className={`text-sm mb-3 leading-snug ${
-                          isHighlighted ? 'text-white/90' : 'text-slate-600 dark:text-slate-300'
+                          isHighlighted ? 'text-white/90' : 'text-slate-600'
                         }`}
                       >
                         {plan.description}
@@ -335,7 +344,7 @@ const Pricing: React.FC = () => {
                           <li
                             key={featureIndex}
                             className={`flex items-start text-sm leading-snug ${
-                              isHighlighted ? 'text-white' : 'text-slate-700 dark:text-slate-300'
+                              isHighlighted ? 'text-white' : 'text-slate-700'
                             }`}
                           >
                             <CheckCircle
@@ -358,7 +367,7 @@ const Pricing: React.FC = () => {
                           className={`text-center text-sm font-medium transition-all cursor-pointer mb-1 ${
                             isHighlighted
                               ? 'text-white/90 hover:text-white border-b border-transparent hover:border-white/50'
-                              : 'text-slate-600 dark:text-slate-400 hover:text-primary dark:hover:text-primary border-b border-transparent hover:border-primary'
+                              : 'text-slate-600 hover:text-primary border-b border-transparent hover:border-primary'
                           }`}
                         >
                           See All Features
@@ -383,7 +392,7 @@ const Pricing: React.FC = () => {
 
       {/* Full Page Features Modal */}
       {selectedPlan && (
-        <div className="fixed inset-0 z-[9999] bg-white dark:bg-slate-900">
+        <div className="fixed inset-0 z-[9999] bg-white">
           {/* Modal Content - Full Screen with Left/Right Split */}
           <div className="h-screen w-full flex flex-col md:flex-row overflow-hidden">
             {/* Left Section - Plan Info */}
@@ -449,24 +458,24 @@ const Pricing: React.FC = () => {
             <div className="w-px hidden md:block bg-white/30" />
 
             {/* Right Section - Features */}
-            <div className="relative flex-1 overflow-y-auto p-8 md:p-12 bg-white dark:bg-card-dark h-full">
+            <div className="relative flex-1 overflow-y-auto p-8 md:p-12 bg-white h-full">
               {/* Close Button - Positioned at top right */}
               <button
                 onClick={closeFeaturesModal}
-                className="absolute top-6 right-6 p-2 rounded-full transition-colors z-20 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300"
+                className="absolute top-6 right-6 p-2 rounded-full transition-colors z-20 hover:bg-slate-100 text-slate-600"
                 aria-label="Close modal"
               >
                 <X className="w-6 h-6" />
               </button>
               
-              <h3 className={`text-2xl font-semibold mb-6 text-slate-900 dark:text-white`}>
+              <h3 className={`text-2xl font-semibold mb-6 text-slate-900`}>
                 All Features Included:
               </h3>
               <ul className="space-y-3">
                 {selectedPlan.plan.features.map((feature, index) => (
                   <li
                     key={index}
-                    className="flex items-start text-base text-slate-700 dark:text-slate-300"
+                    className="flex items-start text-base text-slate-700"
                   >
                     <CheckCircle
                       className={`mr-3 mt-0.5 shrink-0 w-5 h-5 text-primary`}

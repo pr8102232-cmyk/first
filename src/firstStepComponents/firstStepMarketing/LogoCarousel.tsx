@@ -101,12 +101,9 @@ const LogoCarousel: React.FC<LogoCarouselProps> = ({ className, folder }) => {
     return (
       <div
         ref={sectionRef as React.RefObject<HTMLDivElement>}
-        className={`relative pt-4 sm:pt-6 md:pt-8 lg:pt-10 xl:pt-12 pb-4 sm:pb-6 md:pb-8 lg:pb-10 xl:pb-12 overflow-hidden ${className || ''} transition-all duration-1000 ${
+        className={`relative pt-4 sm:pt-6 md:pt-8 lg:pt-10 xl:pt-12 pb-4 sm:pb-6 md:pb-8 lg:pb-10 xl:pb-12 overflow-hidden bg-white ${className || ''} transition-all duration-1000 ${
           isVisible ? 'opacity-100' : 'opacity-0'
         }`}
-        style={{
-          background: 'linear-gradient(135deg, #f8fafc 0%, #ffffff 25%, #f0fdfa 50%, #ffffff 75%, #f8fafc 100%)'
-        }}
       >
         {/* Decorative background elements */}
         <div className="absolute inset-0 overflow-hidden pointer-events-none">

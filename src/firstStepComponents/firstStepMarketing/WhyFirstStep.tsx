@@ -775,11 +775,11 @@ const MockInterviewsCard = ({ index }: { index: number }) => {
                     {/* Container for floating cards with perspective */}
                     <div className="relative w-full h-full p-3 lg:p-6 flex items-center justify-center lg:justify-end" style={{ perspective: '1000px' }}>
                         {/* Learning Path Card - Main Card */}
-                        <div className="absolute w-[85%] h-[240px] bg-white dark:bg-[#1a1a1a] border border-gray-200 dark:border-white/5 rounded-lg shadow-2xl p-3 z-10 origin-center opacity-90 lg:right-0" style={{
+                        <div className="absolute w-[85%] h-[240px] bg-white border border-gray-200 rounded-lg shadow-2xl p-3 z-10 origin-center opacity-90 lg:right-0" style={{
                             animation: 'float 6s ease-in-out infinite',
                             transform: 'rotateY(-12deg) rotateX(5deg)'
                         }}>
-                            <div className="flex items-center justify-between mb-3 border-b border-gray-200 dark:border-white/5 pb-1.5">
+                            <div className="flex items-center justify-between mb-3 border-b border-gray-200 pb-1.5">
                                 <div className="flex gap-1.5">
                                     <div className="w-2.5 h-2.5 rounded-full bg-red-400"></div>
                                     <div className="w-2.5 h-2.5 rounded-full bg-yellow-400"></div>
@@ -788,9 +788,9 @@ const MockInterviewsCard = ({ index }: { index: number }) => {
                                 <div className="text-[9px] text-gray-400 uppercase tracking-widest font-mono">Learning Path: Full Stack</div>
                             </div>
                             <div className="grid grid-cols-3 gap-3 h-full">
-                                <div className="col-span-1 bg-white dark:bg-black/20 rounded-lg p-1.5 h-24">
-                                    <div className="w-full h-1.5 bg-gray-200 dark:bg-white/10 rounded mb-1.5"></div>
-                                    <div className="w-2/3 h-1.5 bg-gray-200 dark:bg-white/10 rounded mb-3"></div>
+                                <div className="col-span-1 bg-white rounded-lg p-1.5 h-24">
+                                    <div className="w-full h-1.5 bg-gray-200 rounded mb-1.5"></div>
+                                    <div className="w-2/3 h-1.5 bg-gray-200 rounded mb-3"></div>
                                     <div className="w-6 h-6 rounded-full flex items-center justify-center" style={{ backgroundColor: `${cardColor}20` }}>
                                         <svg className="w-3 h-3" style={{ color: cardColor }} fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" />
@@ -800,19 +800,19 @@ const MockInterviewsCard = ({ index }: { index: number }) => {
                                 <div className="col-span-2 space-y-2">
                                     <div className="flex items-center gap-1.5">
                                         <div className="w-6 h-6 rounded bg-blue-500/20 flex items-center justify-center text-blue-500 text-[10px] font-bold">R</div>
-                                        <div className="flex-1 h-1.5 bg-gray-200 dark:bg-white/10 rounded overflow-hidden">
+                                        <div className="flex-1 h-1.5 bg-gray-200 rounded overflow-hidden">
                                             <div className="w-3/4 h-full bg-blue-500"></div>
                                         </div>
                                     </div>
                                     <div className="flex items-center gap-1.5">
                                         <div className="w-6 h-6 rounded bg-purple-500/20 flex items-center justify-center text-purple-500 text-[10px] font-bold">JS</div>
-                                        <div className="flex-1 h-1.5 bg-gray-200 dark:bg-white/10 rounded overflow-hidden">
+                                        <div className="flex-1 h-1.5 bg-gray-200 rounded overflow-hidden">
                                             <div className="w-1/2 h-full bg-purple-500"></div>
                                         </div>
                                     </div>
                                     <div className="flex items-center gap-1.5">
                                         <div className="w-6 h-6 rounded bg-green-500/20 flex items-center justify-center text-green-500 text-[10px] font-bold">N</div>
-                                        <div className="flex-1 h-1.5 bg-gray-200 dark:bg-white/10 rounded overflow-hidden">
+                                        <div className="flex-1 h-1.5 bg-gray-200 rounded overflow-hidden">
                                             <div className="w-1/4 h-full bg-green-500"></div>
                                         </div>
                                     </div>
@@ -821,13 +821,13 @@ const MockInterviewsCard = ({ index }: { index: number }) => {
                         </div>
 
                         {/* Live Interview Card - Top Left */}
-                        <div className="absolute top-6 left-0 lg:-left-3 w-[180px] bg-white dark:bg-[#222] border border-gray-200 dark:border-white/5 rounded-lg shadow-xl p-2.5 z-20 backdrop-blur-sm bg-opacity-90 dark:bg-opacity-90" style={{
+                        <div className="absolute top-6 left-0 lg:-left-3 w-[180px] bg-white border border-gray-200 rounded-lg shadow-xl p-2.5 z-20 backdrop-blur-sm bg-opacity-90" style={{
                             animation: 'float 6s ease-in-out 3s infinite',
                             transform: 'rotateY(-12deg) rotateX(5deg)'
                         }}>
                             <div className="flex items-center gap-2 mb-2">
                                 <div className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse"></div>
-                                <span className="text-[10px] font-medium text-gray-500 dark:text-gray-400">Live Interview</span>
+                                <span className="text-[10px] font-medium text-gray-500">Live Interview</span>
                             </div>
                             <div className="w-full h-20 bg-gray-800 rounded-lg mb-1.5 relative overflow-hidden flex items-center justify-center">
                                 <svg className="w-8 h-8 text-white/20" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -836,14 +836,14 @@ const MockInterviewsCard = ({ index }: { index: number }) => {
                                 <div className="absolute bottom-1.5 right-1.5 w-5 h-6 bg-gray-700 rounded border border-white/10"></div>
                             </div>
                             <div className="flex justify-between items-center px-0.5">
-                                <div className="w-12 h-1.5 bg-gray-200 dark:bg-white/10 rounded"></div>
+                                <div className="w-12 h-1.5 bg-gray-200 rounded"></div>
                                 <div className="flex gap-0.5">
                                     <div className="w-3.5 h-3.5 rounded-full bg-red-500/20 text-red-500 flex items-center justify-center text-[7px]">
                                         <svg className="w-2.5 h-2.5" fill="currentColor" viewBox="0 0 24 24">
                                             <path d="M19 11h-1.7c0 .74-.16 1.43-.43 2.05l1.23 1.23c.56-.98.9-2.09.9-3.28zm-1.68 3.84l1.23 1.23c.82-1.22 1.32-2.64 1.45-4.17h-1.68c-.13.99-.42 1.93-.9 2.79l-.1.15zM9 12c0 .93.21 1.78.58 2.56l1.23-1.23c-.24-.5-.38-1.06-.38-1.65 0-.59.14-1.15.38-1.65L9.58 9.44C9.21 10.22 9 11.07 9 12zm2.07-3.17l-1.23 1.23c.5.24 1.06.38 1.65.38.59 0 1.15-.14 1.65-.38l-1.23-1.23c-.78.37-1.63.58-2.56.58-.93 0-1.78-.21-2.56-.58l-1.23 1.23c.5.24 1.06.38 1.65.38.59 0 1.15-.14 1.65-.38L6.34 9.34C5.56 9.71 5 10.56 5 11.5v1c0 .94.56 1.79 1.34 2.16l1.23-1.23c-.24-.5-.38-1.06-.38-1.65 0-.59.14-1.15.38-1.65l1.23-1.23c.78.37 1.63.58 2.56.58.93 0 1.78-.21 2.56-.58zM19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2z" />
                                         </svg>
                                     </div>
-                                    <div className="w-3.5 h-3.5 rounded-full bg-gray-200 dark:bg-white/10 text-gray-500 flex items-center justify-center text-[7px]">
+                                    <div className="w-3.5 h-3.5 rounded-full bg-gray-200 text-gray-500 flex items-center justify-center text-[7px]">
                                         <svg className="w-2.5 h-2.5" fill="currentColor" viewBox="0 0 24 24">
                                             <path d="M17 10.5V7a1 1 0 00-1-1H4a1 1 0 00-1 1v10a1 1 0 001 1h12a1 1 0 001-1v-3.5l4 4v-11l-4 4z" />
                                         </svg>
@@ -853,17 +853,17 @@ const MockInterviewsCard = ({ index }: { index: number }) => {
                         </div>
 
                         {/* Portfolio Card - Bottom Right */}
-                        <div className="absolute bottom-3 right-3 lg:right-8 w-[170px] bg-white dark:bg-[#151515] border border-gray-200 dark:border-white/5 rounded-lg shadow-2xl p-2.5 z-30" style={{
+                        <div className="absolute bottom-3 right-3 lg:right-8 w-[170px] bg-white border border-gray-200 rounded-lg shadow-2xl p-2.5 z-30" style={{
                             animation: 'float 6s ease-in-out infinite',
                             transform: 'translateY(4px)'
                         }}>
-                            <div className="flex items-center gap-2 border-b border-gray-200 dark:border-white/5 pb-1.5 mb-1.5">
-                                <div className="w-6 h-6 rounded-full bg-gray-200 dark:bg-gray-800 overflow-hidden">
+                            <div className="flex items-center gap-2 border-b border-gray-200 pb-1.5 mb-1.5">
+                                <div className="w-6 h-6 rounded-full bg-gray-200 overflow-hidden">
                                     <img alt="Avatar" className="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBd6ivLIbSszfzbGPp6Pr8JvnxxP2F4v_WUCIfIn3VQZ0bxezNbp0eR_g6ibu2odZVrL_lbN61c8c-NFJlzCJNmAWKBk-dRbdFYMSI6Q7F43HQZeSaPvdN5lYy_KPN87_SIBx3rgRrbeohE5fVKz8rFFjuwbi2NXhYbh5Tuyw6f85dJ771r_14RQV69tHPKFLdYSNc1FGqA0z4RdGmBgRdq38CAuhxLbgulULqlNQ7CAH5_63NGmjUDV60SpNqQgMWAyi6SJlHtPM8" />
                                 </div>
                                 <div>
-                                    <div className="w-16 h-1.5 bg-gray-200 dark:bg-white/20 rounded mb-0.5"></div>
-                                    <div className="w-10 h-1 bg-gray-100 dark:bg-white/10 rounded"></div>
+                                    <div className="w-16 h-1.5 bg-gray-200 rounded mb-0.5"></div>
+                                    <div className="w-10 h-1 bg-gray-100 rounded"></div>
                                 </div>
                             </div>
                             <div className="grid grid-cols-2 gap-1.5">
@@ -872,7 +872,7 @@ const MockInterviewsCard = ({ index }: { index: number }) => {
                                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z" />
                                     </svg>
                                 </div>
-                                <div className="h-10 bg-gray-50 dark:bg-white/5 rounded-lg flex items-center justify-center border border-gray-200 dark:border-white/5">
+                                <div className="h-10 bg-gray-50 rounded-lg flex items-center justify-center border border-gray-200">
                                     <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                                     </svg>

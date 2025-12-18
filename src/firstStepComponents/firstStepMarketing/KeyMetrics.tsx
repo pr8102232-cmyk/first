@@ -713,7 +713,7 @@ const KeyMetrics: React.FC = () => {
   return (
     <section
       ref={sectionRef as React.RefObject<HTMLElement>}
-      className="w-full pt-4 sm:pt-6 md:pt-8 lg:pt-10 xl:pt-12 pb-4 sm:pb-6 md:pb-8 lg:pb-10 xl:pb-12 bg-gradient-to-b from-white via-primary/5 to-white"
+      className="w-full pt-4 sm:pt-6 md:pt-8 lg:pt-10 xl:pt-12 pb-4 sm:pb-6 md:pb-8 lg:pb-10 xl:pb-12 bg-white"
     >
       <div className="container mx-auto px-4 sm:px-6 md:px-6">
         <div className="w-full flex flex-col lg:flex-row gap-8 sm:gap-10 md:gap-12 lg:gap-20">
