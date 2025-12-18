@@ -43,7 +43,7 @@ const PlanDropdown = () => {
       <div className="relative" ref={dropdownRef} style={{ zIndex: 9999 }}>
         <button
           onClick={() => setIsOpen(!isOpen)}
-          className="flex items-center gap-2 px-4 py-2 bg-white dark:bg-slate-800 border-2 border-primary text-primary font-semibold rounded-lg transition-all shadow-md min-w-[180px] justify-between"
+          className="flex items-center gap-2 px-4 py-2 bg-white border-2 border-primary text-primary font-semibold rounded-lg transition-all shadow-md min-w-[180px] justify-between"
         >
           <span className="truncate">{selectedPlan ? selectedPlan.name : 'Select Plan'}</span>
           <ChevronDown className={`w-5 h-5 transition-transform flex-shrink-0 ${isOpen ? 'rotate-180' : ''}`} />
@@ -51,7 +51,7 @@ const PlanDropdown = () => {
         
         {isOpen && (
           <div 
-            className="absolute top-full mt-2 left-1/2 -translate-x-1/2 w-64 bg-white dark:bg-slate-800 rounded-xl shadow-2xl border border-slate-200 dark:border-slate-700 z-[9999]"
+            className="absolute top-full mt-2 left-1/2 -translate-x-1/2 w-64 bg-white rounded-xl shadow-2xl border border-slate-200 z-[9999]"
           >
             <div className="py-2 max-h-96 overflow-y-auto">
               <div className="px-4 py-2 text-xs font-semibold text-slate-400 uppercase tracking-wider">
@@ -61,22 +61,22 @@ const PlanDropdown = () => {
                 <button
                   key={plan.name}
                   onClick={() => handleSelectPlan(plan)}
-                  className={`w-full px-4 py-2.5 text-left hover:bg-primary/10 dark:hover:bg-primary/20 transition-colors flex justify-between items-center ${selectedPlan?.name === plan.name ? 'bg-primary/10' : ''}`}
+                  className={`w-full px-4 py-2.5 text-left hover:bg-primary/10 transition-colors flex justify-between items-center ${selectedPlan?.name === plan.name ? 'bg-primary/10' : ''}`}
                 >
-                  <span className="font-medium text-slate-700 dark:text-slate-200">{plan.name}</span>
+                  <span className="font-medium text-slate-700">{plan.name}</span>
                   <span className="text-sm text-primary font-semibold">{plan.price}</span>
                 </button>
               ))}
-              <div className="px-4 py-2 text-xs font-semibold text-slate-400 uppercase tracking-wider border-t border-slate-100 dark:border-slate-700 mt-1">
+              <div className="px-4 py-2 text-xs font-semibold text-slate-400 uppercase tracking-wider border-t border-slate-100 mt-1">
                 Custom Resume
               </div>
               {plans.filter(p => p.category === 'Custom Resume').map((plan) => (
                 <button
                   key={plan.name}
                   onClick={() => handleSelectPlan(plan)}
-                  className={`w-full px-4 py-2.5 text-left hover:bg-primary/10 dark:hover:bg-primary/20 transition-colors flex justify-between items-center ${selectedPlan?.name === plan.name ? 'bg-primary/10' : ''}`}
+                  className={`w-full px-4 py-2.5 text-left hover:bg-primary/10 transition-colors flex justify-between items-center ${selectedPlan?.name === plan.name ? 'bg-primary/10' : ''}`}
                 >
-                  <span className="font-medium text-slate-700 dark:text-slate-200">{plan.name}</span>
+                  <span className="font-medium text-slate-700">{plan.name}</span>
                   <span className="text-sm text-primary font-semibold">{plan.price}</span>
                 </button>
               ))}
@@ -186,7 +186,7 @@ const HowItWorks: React.FC = () => {
     <section
       id="howitworks"
       ref={sectionRef as React.RefObject<HTMLElement>}
-      className="w-full pt-4 sm:pt-6 md:pt-8 lg:pt-10 xl:pt-12 pb-12 sm:pb-16 md:pb-20 lg:pb-24 xl:pb-32 bg-[#f8fafc] overflow-hidden relative"
+      className="w-full pt-4 sm:pt-6 md:pt-8 lg:pt-10 xl:pt-12 pb-12 sm:pb-16 md:pb-20 lg:pb-24 xl:pb-32 bg-white overflow-hidden relative"
     >
       {/* Enhanced Background Decorative Elements */}
       <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-primary/5 rounded-full translate-x-1/2 -translate-y-1/2 blur-[120px] pointer-events-none animate-pulse" />
@@ -253,8 +253,8 @@ const HowItWorks: React.FC = () => {
 
         {/* Bottom CTA or Note */}
         <div className="mt-8 sm:mt-10 md:mt-12 text-center mb-64">
-          <div className="inline-flex flex-wrap items-center justify-center gap-2 px-6 sm:px-8 py-4 bg-white/30 dark:bg-white/10 backdrop-blur-md rounded-xl border border-white/40 dark:border-white/20 shadow-lg overflow-visible">
-            <span className="text-primary dark:text-primary-light font-bold text-lg sm:text-xl md:text-2xl">
+          <div className="inline-flex flex-wrap items-center justify-center gap-2 px-6 sm:px-8 py-4 bg-white/30 backdrop-blur-md rounded-xl border border-white/40 shadow-lg overflow-visible">
+            <span className="text-primary font-bold text-lg sm:text-xl md:text-2xl">
               For more detailed process please select plan to read
             </span>
             <PlanDropdown />
