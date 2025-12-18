@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Box, Typography, Button, useTheme, Tooltip, Dialog, DialogContent, IconButton, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Paper, CircularProgress, Alert, DialogTitle, useMediaQuery } from '@mui/material';
-import {
+import { 
   FileText,
   Briefcase,
   Calendar,
@@ -33,17 +33,17 @@ const QuickActions: React.FC = (props: any) => {
   const navigate = useNavigate();
   const { userInformation } = props;
   const { premiumSubscription } = userInformation;
-
+  
   // Check if user has premium subscription
   const isPremiumUser = ['Premium Plan', 'Elite', 'Essentials', 'Premium'].includes(premiumSubscription?.type);
-
+  
   // Default plan for non-authenticated users
   const currentPlan = premiumSubscription?.type || 'Normal Plan';
-
+  
   // State for upgrade modal
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
   const [lockedFeature, setLockedFeature] = useState('');
-
+  
   // State for Zoho form modal
   const [showZohoForm, setShowZohoForm] = useState(false);
   const [contactFormUrl, setContactFormUrl] = useState<string>(
@@ -51,7 +51,7 @@ const QuickActions: React.FC = (props: any) => {
   );
   const contactFormBackupUrl = 'https://zfrmz.in/gQR8a8WvzvuoIZq6C46K';
   const contactFormIframeRef = useRef<HTMLIFrameElement>(null);
-
+  
   // State for Mock Interview & LinkedIn Workshop form modal
   const [showMockInterviewLinkedInForm, setShowMockInterviewLinkedInForm] = useState(false);
   const [mockInterviewFormUrl, setMockInterviewFormUrl] = useState<string>(
@@ -59,7 +59,7 @@ const QuickActions: React.FC = (props: any) => {
   );
   const mockInterviewFormBackupUrl = 'https://zfrmz.in/uKZAURfZuXZRs9cEAXHu';
   const iframeRef = useRef<HTMLIFrameElement>(null);
-
+  
   // State for Referral form modal
   const [showReferralForm, setShowReferralForm] = useState(false);
   const [referralFormUrl, setReferralFormUrl] = useState<string>(
@@ -67,10 +67,10 @@ const QuickActions: React.FC = (props: any) => {
   );
   const referralFormBackupUrl = 'https://zfrmz.in/wFmLc5jlXij0rPnDJyTa';
   const referralFormIframeRef = useRef<HTMLIFrameElement>(null);
-
+  
   // State for Responses modal
   const [showResponsesModal, setShowResponsesModal] = useState(false);
-
+  
   // State for Submissions modal
   const [showSubmissionsModal, setShowSubmissionsModal] = useState(false);
   const [submissions, setSubmissions] = useState<SubmissionRecord[]>([]);
@@ -79,7 +79,7 @@ const QuickActions: React.FC = (props: any) => {
   const [selectedSubmission, setSelectedSubmission] = useState<SubmissionRecord | null>(null);
   const [submissionViewerOpen, setSubmissionViewerOpen] = useState(false);
   const [aicName, setAicName] = useState<string>('AIC');
-
+  
   const { user: auth0User } = useAuth0();
 
   const handleAccessResume = () => {
@@ -172,7 +172,7 @@ const QuickActions: React.FC = (props: any) => {
   useEffect(() => {
     const handleMessage = (event: MessageEvent) => {
       if (!showMockInterviewLinkedInForm) return;
-
+      
       const evntData = event.data;
       if (evntData && typeof evntData === 'string') {
         const zf_ifrm_data = evntData.split('|');
@@ -180,19 +180,19 @@ const QuickActions: React.FC = (props: any) => {
           const zf_perma = zf_ifrm_data[0];
           const expectedPerma = MOCK_INTERVIEW_FORM.formPerma;
           const iframe = iframeRef.current;
-
+          
           if (iframe && zf_perma === expectedPerma && iframe.src.indexOf('formperma') > 0 && iframe.src.indexOf(zf_perma) > 0) {
             const newHeight = parseInt(zf_ifrm_data[1], 10);
             if (!isNaN(newHeight)) {
               const zf_ifrm_ht_nw = (newHeight + 15) + 'px';
               const prevIframeHeight = iframe.style.height;
               let zf_tout = false;
-
+              
               if (zf_ifrm_data.length === 3) {
                 iframe.scrollIntoView({ behavior: 'smooth', block: 'start' });
                 zf_tout = true;
               }
-
+              
               if (prevIframeHeight !== zf_ifrm_ht_nw) {
                 if (zf_tout) {
                   setTimeout(() => {
@@ -215,7 +215,7 @@ const QuickActions: React.FC = (props: any) => {
     if (showMockInterviewLinkedInForm) {
       window.addEventListener('message', handleMessage, false);
     }
-
+    
     return () => {
       window.removeEventListener('message', handleMessage);
     };
@@ -370,7 +370,7 @@ const QuickActions: React.FC = (props: any) => {
           }
         }}
       >
-        <DialogContent sx={{
+        <DialogContent sx={{ 
           p: 0,
           height: '100%',
           overflowY: 'auto',
@@ -404,26 +404,26 @@ const QuickActions: React.FC = (props: any) => {
           {/* Close Button */}
           <IconButton
             onClick={() => setShowZohoForm(false)}
-            size="small"
-            sx={{
-              position: 'absolute',
-              top: { xs: 8, sm: 16 },
-              right: { xs: 8, sm: 16 },
-              zIndex: 1000,
-              background: 'rgba(0, 0, 0, 0.05)',
-              '&:hover': {
-                background: 'rgba(0, 0, 0, 0.1)',
-                transform: 'scale(1.1)',
-              },
-              transition: 'all 0.2s ease-in-out',
-            }}
-          >
-            <X size={20} />
+          size="small"
+          sx={{
+            position: 'absolute',
+            top: { xs: 8, sm: 16 },
+            right: { xs: 8, sm: 16 },
+            zIndex: 1000,
+            background: 'rgba(0, 0, 0, 0.05)',
+            '&:hover': { 
+              background: 'rgba(0, 0, 0, 0.1)',
+              transform: 'scale(1.1)',
+            },
+            transition: 'all 0.2s ease-in-out',
+          }}
+        >
+          <X size={20} />
           </IconButton>
 
           {/* Iframe */}
-          <Box
-            sx={{
+          <Box 
+            sx={{ 
               flex: 1,
               width: '100%',
               height: '100%',
@@ -548,7 +548,7 @@ const QuickActions: React.FC = (props: any) => {
           }
         }}
       >
-        <DialogContent sx={{
+        <DialogContent sx={{ 
           p: 0,
           height: '100%',
           overflowY: 'auto',
@@ -589,7 +589,7 @@ const QuickActions: React.FC = (props: any) => {
               right: { xs: 8, sm: 16 },
               zIndex: 1000,
               background: 'rgba(0, 0, 0, 0.05)',
-              '&:hover': {
+              '&:hover': { 
                 background: 'rgba(0, 0, 0, 0.1)',
                 transform: 'scale(1.1)',
               },
@@ -600,8 +600,8 @@ const QuickActions: React.FC = (props: any) => {
           </IconButton>
 
           {/* Iframe Container */}
-          <Box
-            sx={{
+          <Box 
+            sx={{ 
               flex: 1,
               width: '100%',
               height: '100%',
@@ -724,7 +724,7 @@ const QuickActions: React.FC = (props: any) => {
           }
         }}
       >
-        <DialogContent sx={{
+        <DialogContent sx={{ 
           p: 0,
           height: '100%',
           overflowY: 'auto',
@@ -765,7 +765,7 @@ const QuickActions: React.FC = (props: any) => {
               right: { xs: 8, sm: 16 },
               zIndex: 1000,
               background: 'rgba(0, 0, 0, 0.05)',
-              '&:hover': {
+              '&:hover': { 
                 background: 'rgba(0, 0, 0, 0.1)',
                 transform: 'scale(1.1)',
               },
@@ -776,8 +776,8 @@ const QuickActions: React.FC = (props: any) => {
           </IconButton>
 
           {/* Iframe */}
-          <Box
-            sx={{
+          <Box 
+            sx={{ 
               flex: 1,
               width: '100%',
               height: '100%',
@@ -875,9 +875,9 @@ const QuickActions: React.FC = (props: any) => {
       </Dialog>
 
       {/* Responses Modal */}
-      <Responses
-        open={showResponsesModal}
-        onClose={() => setShowResponsesModal(false)}
+      <Responses 
+        open={showResponsesModal} 
+        onClose={() => setShowResponsesModal(false)} 
       />
 
       {/* Submissions Modal */}
@@ -895,7 +895,7 @@ const QuickActions: React.FC = (props: any) => {
           }
         }}
       >
-        <DialogTitle sx={{
+        <DialogTitle sx={{ 
           fontFamily: "Rotunda Regular, sans-serif",
           fontWeight: 700,
           color: theme.palette.primary.main,
@@ -1203,7 +1203,7 @@ const QuickActions: React.FC = (props: any) => {
       </Dialog>
 
       {/* Quick Actions Section - Full Width Like Footer */}
-      <Box sx={{
+      <Box sx={{ 
         width: ' 99.7732426vw',
         position: 'relative',
         left: '50%',
@@ -1211,43 +1211,43 @@ const QuickActions: React.FC = (props: any) => {
         marginLeft: '-50vw',
         marginRight: '-50vw',
         mt: { xs: 4, sm: 6, md: 8 },
-        mb: { sm: -1, md: -2 },
+        mb: {  sm: -1, md: -2 },
         pt: { xs: 4, md: 6 },
         pb: { xs: 12, md: 16 },
         px: { xs: 2, sm: 3, md: 6 },
         background: `linear-gradient(135deg, ${theme.palette.primary.main} 0%, ${theme.palette.primary.dark} 100%)`,
         color: 'white'
       }}>
-        <Box sx={{ maxWidth: '1200px', mx: 'auto', px: { xs: 2, sm: 3 } }}>
-          <Typography
-            variant="h4"
-            sx={{
-              fontFamily: "Rotunda Regular, sans-serif",
-              fontWeight: 700,
-              mb: { xs: 3, md: 2 },
-              textAlign: 'center',
-              fontSize: { xs: '1.5rem', sm: '2rem', md: '2.125rem' }
-            }}
-          >
-            Quick Actions
-          </Typography>
-
-          <Box sx={{
-            display: 'flex',
-            flexDirection: 'column',
-            gap: { xs: 1.5, sm: 4 },
-            maxWidth: '1200px',
-            mx: 'auto'
+      <Box sx={{ maxWidth: '1200px', mx: 'auto', px: { xs: 2, sm: 3 } }}>
+        <Typography
+          variant="h4"
+          sx={{
+            fontFamily: "Rotunda Regular, sans-serif",
+            fontWeight: 700,
+            mb: { xs: 3, md: 2 },
+            textAlign: 'center',
+            fontSize: { xs: '1.5rem', sm: '2rem', md: '2.125rem' }
+          }}
+        >
+          Quick Actions
+        </Typography>
+        
+        <Box sx={{ 
+          display: 'flex',
+          flexDirection: 'column',
+          gap: { xs: 1.5, sm: 4 },
+          maxWidth: '1200px',
+          mx: 'auto'
+        }}>
+          {/* View Actions Row */}
+          <Box sx={{ 
+            display: 'grid', 
+            gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', md: 'repeat(4, 1fr)' },
+            gap: { xs: 1.5, sm: 2 }
           }}>
-            {/* View Actions Row */}
-            <Box sx={{
-              display: 'grid',
-              gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', md: 'repeat(4, 1fr)' },
-              gap: { xs: 1.5, sm: 2 }
-            }}>
-              <Tooltip
-                title="View the complete list of jobs applied on your behalf"
-                arrow
+              <Tooltip 
+                title="View the complete list of jobs applied on your behalf" 
+                arrow 
                 placement="top"
                 slotProps={{
                   tooltip: {
@@ -1265,7 +1265,7 @@ const QuickActions: React.FC = (props: any) => {
                   startIcon={<Briefcase size={18} style={{ width: '18px', height: '18px' }} />}
                   onClick={() => handlePremiumFeatureClick('appliedJobs', 'View Applied Jobs')}
                   sx={{
-                    py: { xs: 3, sm: 4 },
+                    py: { xs: 2, sm: 3 },
                     px: { xs: 1.5, sm: 2 },
                     borderRadius: 2,
                     background: 'rgba(255, 255, 255, 0.12)',
@@ -1276,7 +1276,7 @@ const QuickActions: React.FC = (props: any) => {
                     fontSize: { xs: '0.75rem', sm: '0.85rem' },
                     textTransform: 'none',
                     justifyContent: 'center',
-                    minHeight: { xs: '80px', sm: '100px' },
+                    minHeight: { xs: '56px', sm: '64px' },
                     transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
                     boxShadow: '0 4px 15px rgba(0, 0, 0, 0.1)',
                     '&:hover': {
@@ -1293,10 +1293,10 @@ const QuickActions: React.FC = (props: any) => {
                   View Applied Jobs
                 </Button>
               </Tooltip>
-
-              <Tooltip
-                title="View and download the resumes we use to apply for jobs on your behalf."
-                arrow
+              
+              <Tooltip 
+                title="View and download the resumes we use to apply for jobs on your behalf." 
+                arrow 
                 placement="top"
                 slotProps={{
                   tooltip: {
@@ -1314,7 +1314,7 @@ const QuickActions: React.FC = (props: any) => {
                   startIcon={<FileText size={18} style={{ width: '18px', height: '18px' }} />}
                   onClick={() => handlePremiumFeatureClick('resume', 'View Resumes')}
                   sx={{
-                    py: { xs: 3, sm: 4 },
+                    py: { xs: 2, sm: 3 },
                     px: { xs: 1.5, sm: 2 },
                     borderRadius: 2,
                     background: 'rgba(255, 255, 255, 0.12)',
@@ -1325,7 +1325,7 @@ const QuickActions: React.FC = (props: any) => {
                     fontSize: { xs: '0.75rem', sm: '0.85rem' },
                     textTransform: 'none',
                     justifyContent: 'center',
-                    minHeight: { xs: '80px', sm: '100px' },
+                    minHeight: { xs: '56px', sm: '64px' },
                     transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
                     boxShadow: '0 4px 15px rgba(0, 0, 0, 0.1)',
                     '&:hover': {
@@ -1342,10 +1342,10 @@ const QuickActions: React.FC = (props: any) => {
                   View Resumes
                 </Button>
               </Tooltip>
-
-              <Tooltip
-                title="View uploaded screenshots and submission proofs"
-                arrow
+              
+              <Tooltip 
+                title="View uploaded screenshots and submission proofs" 
+                arrow 
                 placement="top"
                 slotProps={{
                   tooltip: {
@@ -1363,7 +1363,7 @@ const QuickActions: React.FC = (props: any) => {
                   startIcon={<Image size={18} style={{ width: '18px', height: '18px' }} />}
                   onClick={() => handlePremiumFeatureClick('submissions', 'View Submissions')}
                   sx={{
-                    py: { xs: 3, sm: 4 },
+                    py: { xs: 2, sm: 3 },
                     px: { xs: 1.5, sm: 2 },
                     borderRadius: 2,
                     background: 'rgba(255, 255, 255, 0.12)',
@@ -1374,7 +1374,7 @@ const QuickActions: React.FC = (props: any) => {
                     fontSize: { xs: '0.75rem', sm: '0.85rem' },
                     textTransform: 'none',
                     justifyContent: 'center',
-                    minHeight: { xs: '80px', sm: '100px' },
+                    minHeight: { xs: '56px', sm: '64px' },
                     transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
                     boxShadow: '0 4px 15px rgba(0, 0, 0, 0.1)',
                     '&:hover': {
@@ -1391,10 +1391,10 @@ const QuickActions: React.FC = (props: any) => {
                   View Submissions
                 </Button>
               </Tooltip>
-
-              <Tooltip
-                title="View responses from companies including interviews, phone calls, and other communications"
-                arrow
+              
+              <Tooltip 
+                title="View responses from companies including interviews, phone calls, and other communications" 
+                arrow 
                 placement="top"
                 slotProps={{
                   tooltip: {
@@ -1412,7 +1412,7 @@ const QuickActions: React.FC = (props: any) => {
                   startIcon={<MessageCircle size={18} style={{ width: '18px', height: '18px' }} />}
                   onClick={handleAccessResponses}
                   sx={{
-                    py: { xs: 3, sm: 4 },
+                    py: { xs: 2, sm: 3 },
                     px: { xs: 1.5, sm: 2 },
                     borderRadius: 2,
                     background: 'rgba(255, 255, 255, 0.12)',
@@ -1423,7 +1423,7 @@ const QuickActions: React.FC = (props: any) => {
                     fontSize: { xs: '0.75rem', sm: '0.85rem' },
                     textTransform: 'none',
                     justifyContent: 'center',
-                    minHeight: { xs: '80px', sm: '100px' },
+                    minHeight: { xs: '56px', sm: '64px' },
                     transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
                     boxShadow: '0 4px 15px rgba(0, 0, 0, 0.1)',
                     '&:hover': {
@@ -1440,17 +1440,17 @@ const QuickActions: React.FC = (props: any) => {
                   View Responses
                 </Button>
               </Tooltip>
-            </Box>
+          </Box>
 
-            {/* Functional Actions Row */}
-            <Box sx={{
-              display: 'grid',
-              gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', md: 'repeat(4, 1fr)' },
-              gap: { xs: 1.5, sm: 2 }
-            }}>
-              <Tooltip
-                title="Book workshops and mock interviews"
-                arrow
+          {/* Functional Actions Row */}
+          <Box sx={{ 
+            display: 'grid', 
+            gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', md: 'repeat(4, 1fr)' },
+            gap: { xs: 1.5, sm: 2 }
+          }}>
+              <Tooltip 
+                title="Book workshops and mock interviews" 
+                arrow 
                 placement="top"
                 slotProps={{
                   tooltip: {
@@ -1468,7 +1468,7 @@ const QuickActions: React.FC = (props: any) => {
                   startIcon={<Calendar size={18} style={{ width: '18px', height: '18px' }} />}
                   onClick={() => handlePremiumFeatureClick('workshop', 'Workshop / Mock Interview')}
                   sx={{
-                    py: { xs: 3, sm: 4 },
+                    py: { xs: 2, sm: 3 },
                     px: { xs: 1.5, sm: 2 },
                     borderRadius: 2,
                     background: 'rgba(255, 255, 255, 0.12)',
@@ -1479,7 +1479,7 @@ const QuickActions: React.FC = (props: any) => {
                     fontSize: { xs: '0.75rem', sm: '0.85rem' },
                     textTransform: 'none',
                     justifyContent: 'center',
-                    minHeight: { xs: '80px', sm: '100px' },
+                    minHeight: { xs: '56px', sm: '64px' },
                     transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
                     boxShadow: '0 4px 15px rgba(0, 0, 0, 0.1)',
                     '&:hover': {
@@ -1496,10 +1496,10 @@ const QuickActions: React.FC = (props: any) => {
                   Workshop / Mock Interview
                 </Button>
               </Tooltip>
-
-              <Tooltip
-                title="Refer friends & get a $15 gift card."
-                arrow
+              
+              <Tooltip 
+                title="Refer friends & get a $15 gift card." 
+                arrow 
                 placement="top"
                 slotProps={{
                   tooltip: {
@@ -1517,7 +1517,7 @@ const QuickActions: React.FC = (props: any) => {
                   startIcon={<Share2 size={18} style={{ width: '18px', height: '18px' }} />}
                   onClick={handleReferralForm}
                   sx={{
-                    py: { xs: 3, sm: 4 },
+                    py: { xs: 2, sm: 3 },
                     px: { xs: 1.5, sm: 2 },
                     borderRadius: 2,
                     background: 'rgba(255, 255, 255, 0.12)',
@@ -1528,7 +1528,7 @@ const QuickActions: React.FC = (props: any) => {
                     fontSize: { xs: '0.75rem', sm: '0.85rem' },
                     textTransform: 'none',
                     justifyContent: 'center',
-                    minHeight: { xs: '80px', sm: '100px' },
+                    minHeight: { xs: '56px', sm: '64px' },
                     transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
                     boxShadow: '0 4px 15px rgba(0, 0, 0, 0.1)',
                     '&:hover': {
@@ -1545,10 +1545,10 @@ const QuickActions: React.FC = (props: any) => {
                   Refer a Friend
                 </Button>
               </Tooltip>
-
-              <Tooltip
-                title="Contact Support"
-                arrow
+              
+              <Tooltip 
+                title="Contact Support" 
+                arrow 
                 placement="top"
                 slotProps={{
                   tooltip: {
@@ -1566,7 +1566,7 @@ const QuickActions: React.FC = (props: any) => {
                   startIcon={<MessageCircle size={18} style={{ width: '18px', height: '18px' }} />}
                   onClick={handleScheduleAppointment}
                   sx={{
-                    py: { xs: 3, sm: 4 },
+                    py: { xs: 2, sm: 3 },
                     px: { xs: 1.5, sm: 2 },
                     borderRadius: 2,
                     background: 'rgba(255, 255, 255, 0.12)',
@@ -1577,7 +1577,7 @@ const QuickActions: React.FC = (props: any) => {
                     fontSize: { xs: '0.75rem', sm: '0.85rem' },
                     textTransform: 'none',
                     justifyContent: 'center',
-                    minHeight: { xs: '80px', sm: '100px' },
+                    minHeight: { xs: '56px', sm: '64px' },
                     transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
                     boxShadow: '0 4px 15px rgba(0, 0, 0, 0.1)',
                     '&:hover': {
@@ -1594,10 +1594,10 @@ const QuickActions: React.FC = (props: any) => {
                   Contact Support
                 </Button>
               </Tooltip>
-
-              <Tooltip
-                title="Upgrade Plan"
-                arrow
+              
+              <Tooltip 
+                title="Upgrade Plan" 
+                arrow 
                 placement="top"
                 slotProps={{
                   tooltip: {
@@ -1624,11 +1624,11 @@ const QuickActions: React.FC = (props: any) => {
                     }
                   }}
                   sx={{
-                    py: { xs: 3, sm: 4 },
+                    py: { xs: 2, sm: 3 },
                     px: { xs: 1.5, sm: 2 },
                     borderRadius: 2,
-                    background: currentPlan === 'Premium Plan'
-                      ? 'rgba(255, 255, 255, 0.3)'
+                    background: currentPlan === 'Premium Plan' 
+                      ? 'rgba(255, 255, 255, 0.3)' 
                       : 'rgba(255, 255, 255, 0.2)',
                     backdropFilter: 'blur(20px)',
                     border: '2px solid rgba(255, 255, 255, 0.4)',
@@ -1637,12 +1637,12 @@ const QuickActions: React.FC = (props: any) => {
                     fontSize: { xs: '0.75rem', sm: '0.85rem' },
                     textTransform: 'none',
                     justifyContent: 'center',
-                    minHeight: { xs: '80px', sm: '100px' },
+                    minHeight: { xs: '56px', sm: '64px' },
                     transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
                     boxShadow: '0 4px 15px rgba(0, 0, 0, 0.15)',
                     '&:hover': {
-                      background: currentPlan === 'Premium Plan'
-                        ? 'rgba(255, 255, 255, 0.4)'
+                      background: currentPlan === 'Premium Plan' 
+                        ? 'rgba(255, 255, 255, 0.4)' 
                         : 'rgba(255, 255, 255, 0.3)',
                       transform: 'translateY(-3px)',
                       boxShadow: '0 8px 25px rgba(0, 0, 0, 0.25)',
@@ -1656,9 +1656,9 @@ const QuickActions: React.FC = (props: any) => {
                   Upgrade Plan
                 </Button>
               </Tooltip>
-            </Box>
           </Box>
         </Box>
+      </Box>
       </Box>
     </>
   );

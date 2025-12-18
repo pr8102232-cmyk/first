@@ -1,348 +1,484 @@
-import React, { useState } from 'react';
-import { Check, Star } from 'lucide-react';
-import { useScrollAnimation } from './hooks/useScrollAnimation';
+import React, { useState, useEffect } from 'react';
+import { CheckCircle, X } from 'lucide-react';
 
-// Updated Order: Essentials (Left), Elite (Center), Premium (Right)
-const pricingPlansData = [
+const noCustomResumePlans = [
   {
     plan: 'Essentials',
-    priceUSD: '$159',
-    priceINR: '₹13,399',
-    perDayPriceUSD: '~$1.5 per day',
-    perDayPriceINR: '~₹133 per day',
-    userType: 'Perfect for getting started with your job search.',
+    price: '$159',
+    perDay: '~$1.6 per day',
+    description: 'Perfect for getting started with your job search journey.',
     features: [
-      '25+ Applications a Day',
+      '25+ Applications a day',
+      "FirstStep's Personalised Dashboard.",
       '1 Job Title or Category',
       'Dedicated Human Application Expert',
-      'On Demand Job Application',
+      'On Demand Job application',
+      'Interview Prep & Learning center (Limited Access)',
     ],
-    isFeatured: false,
     isPopular: false,
   },
   {
     plan: 'Elite',
-    priceUSD: '$210',
-    priceINR: '₹18,399',
-    perDayPriceUSD: '~$2 per day',
-    perDayPriceINR: '~₹183 per day',
-    userType: 'Ideal for those who are actively applying and wanna level up.',
+    price: '$249',
+    perDay: '~$2.5 per day',
+    description: 'Ideal for those who are actively applying and want to level up.',
     features: [
-      '45+ Applications a Day',
-      '3 Job Titles or Categories',
+      '45+ Applications a day',
+      "FirstStep's Personalised Dashboard.",
+      '3 Job Title or Category',
       'Dedicated Human Application Expert',
-      'On Demand Job Application',
-      'ATS score for Resume',
-      'Round the clock support',
+      'On Demand Job application',
+      'ATS score for resume',
+      'Interview Prep & Learning center (Limited Access)',
     ],
-    isFeatured: true, // Center Card - Highlighted
     isPopular: true,
   },
   {
-    plan: 'Premium',
-    priceUSD: '$410',
-    priceINR: '₹35,999',
-    perDayPriceUSD: '~$4 per day',
-    perDayPriceINR: '~₹359 per day',
-    userType: 'The ultimate package for a comprehensive job search strategy.',
+    plan: 'Falcon Lite',
+    price: '$199',
+    perDay: '~$2 per day',
+    description: 'Great value with 999 jobs for 100 days of comprehensive support.',
     features: [
-      'Resume Editing for each Application',
-      '30+ Tailored Applications a Day (US Timings)',
-      'No Limit on Job Titles or Categories',
-      'Human Application Expert and a Career Coach',
-      'On Demand Job Application',
-      'ATS score for each Resume',
-      'Round the clock support',
-      '45min mock Interview',
-      'LinkedIn Optimization Workshop',
-      'Targeted Location Job Search',
-      'Recruiter Outreach *',
+      '999 jobs for 100 days',
+      "FirstStep's Personalised Dashboard.",
+      '3 Job Title or Category',
+      'Dedicated Human Application Expert',
+      'On Demand Job application',
+      'ATS score for resume',
+      'Interview Prep & Learning center (Limited Access)',
     ],
-    isFeatured: false,
     isPopular: false,
   },
 ];
 
-const PhoneMockup = ({
-  children,
-  index,
-}: {
-  children: React.ReactNode;
-  isHighlighted: boolean;
-  index: number;
-}) => {
-  const { elementRef, isVisible } = useScrollAnimation({
-    threshold: 0.2,
-    triggerOnce: false,
-    delay: index * 100,
-  });
+const customResumePlans = [
+  {
+    plan: 'Falcon',
+    price: '$349',
+    perDay: '~$3.5 per day',
+    description: 'Comprehensive job search with resume editing for each application.',
+    features: [
+      '999 jobs for 100 days',
+      'Resume Editing for Each Application',
+      "FirstStep's Personalised Dashboard.",
+      'No Limit on Job titles or Categories',
+      'Dedicated Human Application Expert',
+      'On Demand Job application',
+      '45 min Mock Interview with industry professional',
+      'LinkedIn Optimization Workshop',
+      'Location targeted Job search (Only for US & Canada Clients)',
+      'Whatsapp/Slack Channel',
+      'Interview Prep & Learning center',
+    ],
+    isPopular: false,
+  },
+  {
+    plan: 'Premium',
+    price: '$449',
+    perDay: '~$4.5 per day',
+    description: 'The ultimate package for a comprehensive job search strategy with dedicated support.',
+    features: [
+      '30+ Applications a day',
+      'Resume Editing for Each Application',
+      'No Limit on Job titles or Categories',
+      'Dedicated Human Application Expert',
+      'On Demand Job application',
+      '45 min Mock Interview with industry professional',
+      'LinkedIn Optimization Workshop',
+      'Location targeted Job search (Only for US & Canada Clients)',
+      'Whatsapp/Slack Channel',
+      'Interview Prep & Learning center',
+      'Recruiter Contact Support (Limited 5 per week) (Only for US Clients)',
+      'Early Access to beta features (Only for US Clients)',
+    ],
+    isPopular: true,
+  },
+  {
+    plan: 'Premium Plus',
+    price: '$599',
+    perDay: '~$6 per day',
+    description: 'All-inclusive service with unlimited revisions and dedicated concierge.',
+    features: [
+      '30+ Applications a day',
+      'Resume Editing for Each Application',
+      'No Limit on Job titles or Categories',
+      'Dedicated Human Application Expert',
+      'On Demand Job application',
+      '45 min Mock Interview with industry professional',
+      'LinkedIn Optimization Workshop',
+      'Location targeted Job search (Only for US Clients)',
+      'Whatsapp/Slack Channel',
+      'Interview Prep & Learning center',
+      'Personalized website',
+      'Access to 2k+ FirstStep Recruiter Database',
+      'Project collaboration with peers',
+      'Recruiter & Hiring Manager Outreach',
+      'Career Strategy Session (Monthly)',
+      'Unlimited Recruiter Contact Support (Only for US Clients)',
+      'Early Access to beta features (Only for US Clients)',
+    ],
+    isPopular: false,
+  },
+];
 
-  // Check if this is the Premium card (index 2)
-  const isPremium = index === 2;
-
-  // Calculate Z-Index Class
-  const getZIndexClass = () => {
-    if (!isVisible) {
-      return index === 1 ? 'z-20' : 'z-10';
-    }
-    if (index === 1) return 'z-40';
-    return 'z-30';
-  };
-
-  const getTransformStyle = () => {
-    const isMobile = typeof window !== 'undefined' && window.innerWidth < 1024;
-
-    if (isMobile) {
-      if (!isVisible) return 'translateY(40px) scale(0.95)';
-      return 'translateY(0px) scale(1)';
-    }
-
-    // Desktop
-    if (!isVisible) {
-      // Stacked Position
-      if (index === 1) {
-        return 'translateX(0px) translateY(0px) rotate(0deg) scale(1)';
-      }
-      const xOffset = index === 0 ? -6 : 6;
-      return `translateX(${xOffset}px) translateY(0px) rotate(0deg) scale(0.95)`;
-    } else {
-      // Fanned Position 
-      // Left: Standard
-      if (index === 0) {
-        return 'translateX(-400px) translateY(10px) rotate(-2deg) scale(1)';
-      }
-      // Center: Standard
-      if (index === 1) {
-        return 'translateX(0px) translateY(0px) rotate(0deg) scale(1.05)';
-      }
-      // Right (Premium): Pushed further right to accommodate wider width (450px)
-      return 'translateX(480px) translateY(10px) rotate(2deg) scale(1)';
-    }
-  };
-
-  return (
-    <div
-      ref={elementRef as React.RefObject<HTMLDivElement>}
-      // Apply different max-width for Premium card (450px) vs others (350px)
-      className={`lg:absolute w-full ${isPremium ? 'max-w-[450px]' : 'max-w-[350px]'} mx-auto transition-all duration-700 ease-out will-change-transform ${getZIndexClass()}`}
-      style={{
-        transform: getTransformStyle(),
-        opacity: isVisible || (index === 1 && !isVisible) ? 1 : 0.7,
-      }}
-    >
-      <div className="relative bg-gray-900 rounded-[2.5rem] p-3 shadow-2xl h-auto select-none transition-all duration-500 ease-in-out">
-        <div className="bg-white rounded-[2rem] overflow-hidden flex flex-col border-[5px] border-gray-900 transition-all duration-500 ease-in-out">
-          {/* Status Bar */}
-          <div className="bg-gray-900 h-8 flex items-center justify-center relative shrink-0">
-            <div className="absolute top-2 left-1/2 -translate-x-1/2 w-36 h-5 bg-gray-900 rounded-b-3xl"></div>
-            <div className="absolute top-1 left-5 text-white text-[10px] font-semibold">9:41</div>
-            <div className="absolute top-1 right-5 flex gap-1.5">
-              <div className="w-1.5 h-1.5 bg-white rounded-full"></div>
-              <div className="w-1.5 h-1.5 bg-white rounded-full"></div>
-              <div className="w-1.5 h-1.5 bg-white rounded-full"></div>
-            </div>
-          </div>
-          <div className="bg-gray-50 flex-grow">
-            {children}
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-};
-
-const PricingCard = ({
-  plan,
-  badge,
-  price,
-  secondaryPrice,
-  description,
-  features,
-  isHighlighted,
-  currency,
-  isExpanded,
-  onToggleExpand,
-}: {
-  plan: string;
-  badge: React.ReactNode | null;
-  price: string;
-  secondaryPrice: string;
-  description: string;
-  features: string[];
-  isHighlighted: boolean;
-  currency: 'USD' | 'INR';
-  isExpanded: boolean;
-  onToggleExpand: () => void;
-}) => {
-  const displayedFeatures = isExpanded ? features : features.slice(0, 2);
-
-  return (
-    <div className="flex flex-col h-auto transition-all duration-500 ease-in-out">
-      <div className="p-4 pb-6 flex-grow flex flex-col">
-        <div className={`flex-grow relative rounded-3xl p-5 shadow-sm border flex flex-col transition-colors duration-300
-          ${isHighlighted
-            ? 'bg-gradient-to-b from-primary to-primary-dark text-white border-transparent shadow-xl'
-            : 'bg-white text-gray-800 border-gray-200'
-          }`}
-        >
-          <div className="flex items-center justify-between mb-4">
-            <div className="flex items-center gap-2">
-              <h3 className={`text-2xl font-bold ${isHighlighted ? 'text-white' : 'text-gray-800'}`}>{plan}</h3>
-              {badge && (
-                <div className="px-3 py-0.5 rounded-full text-xs font-bold bg-yellow-400 text-gray-900 shadow-sm flex items-center gap-1">
-                  {badge}
-                </div>
-              )}
-            </div>
-            {isHighlighted && <div className="w-2.5 h-2.5 bg-yellow-400 rounded-full animate-pulse"></div>}
-          </div>
-
-          <div className="mb-4">
-            <div className="flex items-baseline gap-2 mb-1">
-              <span className="text-4xl font-bold">{price}</span>
-              <span className={`text-sm font-medium ${isHighlighted ? 'text-white/80' : 'text-gray-500'}`}>/ 100 days</span>
-            </div>
-            <p className={`text-sm font-medium ${isHighlighted ? 'text-white/90' : 'text-gray-600'}`}>{secondaryPrice}</p>
-          </div>
-
-          <p className={`text-sm mb-6 leading-relaxed font-medium ${isHighlighted ? 'text-white/90' : 'text-gray-600'}`}>
-            {description}
-          </p>
-
-          <div className={`h-px w-full mb-5 ${isHighlighted ? 'bg-white/20' : 'bg-gray-100'}`}></div>
-
-          <ul className="space-y-3 mb-6 transition-all duration-500 ease-in-out">
-            {displayedFeatures.map((feature, index) => (
-              <li key={index} className="flex items-start gap-2.5">
-                <div className={`mt-0.5 p-0.5 rounded-full shrink-0 ${isHighlighted ? 'bg-white/20' : 'bg-green-100'}`}>
-                  <Check className={`w-4 h-4 ${isHighlighted ? 'text-white' : 'text-green-600'}`} />
-                </div>
-                <span className={`text-sm font-medium leading-tight ${isHighlighted ? 'text-white/90' : 'text-gray-700'}`}>
-                  {feature}
-                </span>
-              </li>
-            ))}
-            {!isExpanded && features.length > 2 && (
-              <li className={`text-sm italic pl-7 opacity-70 ${isHighlighted ? 'text-white' : 'text-gray-500'}`}>
-                + {features.length - 2} more features
-              </li>
-            )}
-          </ul>
-
-          <div className="mt-auto pt-4">
-            <button
-              onClick={onToggleExpand}
-              className={`w-full py-3 rounded-xl font-semibold text-base transition-all duration-200 active:scale-95 ${isHighlighted
-                  ? 'bg-white text-primary hover:bg-gray-50 shadow-lg'
-                  : 'bg-primary text-white hover:bg-primary-dark shadow-md'
-                }`}
-            >
-              {isExpanded ? 'Show Less' : 'Learn More'}
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-};
+// USD to INR conversion rate (approximate)
+const USD_TO_INR_RATE = 84;
 
 const Pricing: React.FC = () => {
+  const [isDarkMode, setIsDarkMode] = useState(false);
+  const [resumeType, setResumeType] = useState<'custom' | 'no-custom'>('no-custom');
   const [currency, setCurrency] = useState<'USD' | 'INR'>('USD');
-  const [areCardsExpanded, setAreCardsExpanded] = useState(false);
-  const { elementRef: sectionRef } = useScrollAnimation({
-    threshold: 0.1,
-    triggerOnce: true,
-  });
+  const [selectedPlan, setSelectedPlan] = useState<{ plan: typeof customResumePlans[0] | typeof noCustomResumePlans[0]; resumeType: 'custom' | 'no-custom' } | null>(null);
 
-  const handleCurrencyChange = () => {
-    setCurrency((prev) => (prev === 'USD' ? 'INR' : 'USD'));
+  const pricingPlansData = resumeType === 'custom' ? customResumePlans : noCustomResumePlans;
+
+  // Convert price based on currency
+  const convertPrice = (usdPrice: string): string => {
+    if (currency === 'USD') return usdPrice;
+    const numericPrice = parseInt(usdPrice.replace('$', ''));
+    const inrPrice = Math.round(numericPrice * USD_TO_INR_RATE);
+    return `₹${inrPrice.toLocaleString('en-IN')}`;
   };
 
-  const handleToggleExpand = () => {
-    setAreCardsExpanded((prev) => !prev);
-  }
+  // Convert per day price based on currency
+  const convertPerDay = (perDay: string): string => {
+    if (currency === 'USD') return perDay;
+    const match = perDay.match(/~\$(\d+\.?\d*)/);
+    if (match) {
+      const usdAmount = parseFloat(match[1]);
+      const inrAmount = Math.round(usdAmount * USD_TO_INR_RATE);
+      return `~₹${inrAmount} per day`;
+    }
+    return perDay;
+  };
+
+  const openFeaturesModal = (plan: typeof customResumePlans[0] | typeof noCustomResumePlans[0]) => {
+    setSelectedPlan({ plan, resumeType });
+  };
+
+  const closeFeaturesModal = () => {
+    setSelectedPlan(null);
+  };
+
+  useEffect(() => {
+    // Check for dark mode preference
+    const htmlElement = document.documentElement;
+    if (isDarkMode) {
+      htmlElement.classList.add('dark');
+    } else {
+      htmlElement.classList.remove('dark');
+    }
+  }, [isDarkMode]);
+
+  useEffect(() => {
+    // Close modal when resume type changes
+    setSelectedPlan(null);
+  }, [resumeType]);
+
 
   return (
     <section
-      ref={sectionRef as React.RefObject<HTMLElement>}
       id="pricing"
-      className="w-full py-12 sm:py-16 md:py-24 bg-gray-50 overflow-hidden"
+      className="bg-background-light dark:bg-background-dark text-slate-800 dark:text-slate-200 font-sans transition-colors duration-300 min-h-screen flex flex-col items-center py-12 px-4"
     >
-      <div className="container mx-auto px-4">
-        <div className="flex flex-col items-center justify-center space-y-4 text-center mb-12">
-          <h2 className="text-3xl sm:text-headers md:text-5xl font-bold tracking-tight text-gray-900">
-            Plans & Pricing
-          </h2>
-          <p className="max-w-[600px] text-gray-500 md:text-lg">
-            Simple, transparent pricing. Choose the plan that's right for you.
-          </p>
+      <div className="text-center max-w-3xl mx-auto mb-10">
+        <h1 className="text-4xl md:text-5xl font-display font-bold text-slate-900 dark:text-white mb-4">
+          Plans & Pricing
+        </h1>
+        <p className="text-lg text-slate-600 dark:text-slate-400">
+          Simple, transparent pricing. Choose the plan that's right for your career journey.
+        </p>
+      </div>
 
-          <div
-            onClick={handleCurrencyChange}
-            className="flex items-center p-1 bg-white border border-gray-200 rounded-full shadow-sm cursor-pointer select-none transition-all hover:border-gray-300"
+      {/* Currency Toggle */}
+      <div className="flex justify-center mb-6">
+        <div className="flex items-center gap-3 bg-white dark:bg-card-dark rounded-full px-4 py-2 shadow-sm border border-slate-200 dark:border-slate-700">
+          <span className={`text-sm font-medium transition-colors ${currency === 'USD' ? 'text-primary' : 'text-slate-400'}`}>
+            USD ($)
+          </span>
+          <button
+            onClick={() => setCurrency(currency === 'USD' ? 'INR' : 'USD')}
+            className="relative w-14 h-7 bg-slate-200 dark:bg-slate-600 rounded-full transition-colors duration-300 focus:outline-none"
           >
-            <div className={`px-4 py-1.5 rounded-full text-sm font-medium transition-all duration-300 ${currency === 'USD' ? 'bg-gray-900 text-white shadow-md' : 'text-gray-500 hover:text-gray-900'
-              }`}>
-              USD
-            </div>
-            <div className={`px-4 py-1.5 rounded-full text-sm font-medium transition-all duration-300 ${currency === 'INR' ? 'bg-gray-900 text-white shadow-md' : 'text-gray-500 hover:text-gray-900'
-              }`}>
-              INR
-            </div>
-          </div>
-        </div>
-
-        {/* Stack/Fan Layout Container with Adjusted Height */}
-        <div className="relative mx-auto max-w-[1400px] flex flex-col gap-8 lg:block lg:h-[850px] lg:flex-none">
-          {/* Center Anchor for Desktop */}
-          <div className="hidden lg:flex items-center justify-center h-full w-full relative">
-            {pricingPlansData.map((plan, index) => {
-              let badge = null;
-              if (plan.isPopular) badge = <><span className="mr-1">🔥</span> Popular</>;
-              return (
-                <PhoneMockup key={plan.plan} isHighlighted={plan.isFeatured} index={index}>
-                  <PricingCard
-                    plan={plan.plan}
-                    badge={badge}
-                    price={currency === 'USD' ? plan.priceUSD : plan.priceINR}
-                    secondaryPrice={currency === 'USD' ? plan.perDayPriceUSD : plan.perDayPriceINR}
-                    description={plan.userType}
-                    features={plan.features}
-                    isHighlighted={plan.isFeatured}
-                    currency={currency}
-                    isExpanded={areCardsExpanded}
-                    onToggleExpand={handleToggleExpand}
-                  />
-                </PhoneMockup>
-              );
-            })}
-          </div>
-
-          {/* Mobile View (Simple Stack) */}
-          <div className="flex flex-col gap-8 lg:hidden">
-            {pricingPlansData.map((plan, index) => {
-              let badge = null;
-              if (plan.isPopular) badge = <><span className="mr-1">🔥</span> Popular</>;
-              return (
-                <PhoneMockup key={plan.plan} isHighlighted={plan.isFeatured} index={index}>
-                  <PricingCard
-                    plan={plan.plan}
-                    badge={badge}
-                    price={currency === 'USD' ? plan.priceUSD : plan.priceINR}
-                    secondaryPrice={currency === 'USD' ? plan.perDayPriceUSD : plan.perDayPriceINR}
-                    description={plan.userType}
-                    features={plan.features}
-                    isHighlighted={plan.isFeatured}
-                    currency={currency}
-                    isExpanded={areCardsExpanded}
-                    onToggleExpand={handleToggleExpand}
-                  />
-                </PhoneMockup>
-              );
-            })}
-          </div>
+            <span
+              className={`absolute top-0.5 w-6 h-6 bg-primary rounded-full shadow-md transition-transform duration-300 flex items-center justify-center text-white text-xs font-bold ${
+                currency === 'INR' ? 'translate-x-7' : 'translate-x-0.5'
+              }`}
+            >
+              {currency === 'USD' ? '$' : '₹'}
+            </span>
+          </button>
+          <span className={`text-sm font-medium transition-colors ${currency === 'INR' ? 'text-primary' : 'text-slate-400'}`}>
+            INR (₹)
+          </span>
         </div>
       </div>
+
+      {/* Resume Type Toggle */}
+      <div className="flex justify-center mb-12">
+        <div className="bg-white dark:bg-card-dark rounded-full p-1 flex shadow-sm border border-slate-200 dark:border-slate-700">
+          <button
+            onClick={() => setResumeType('no-custom')}
+            className={`px-6 py-2 rounded-full transition-colors font-medium text-sm ${
+              resumeType === 'no-custom'
+                ? 'bg-primary text-white shadow-md'
+                : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+            }`}
+          >
+            No Custom Resume
+          </button>
+          <button
+            onClick={() => setResumeType('custom')}
+            className={`px-6 py-2 rounded-full transition-colors font-medium text-sm ${
+              resumeType === 'custom'
+                ? 'bg-primary text-white shadow-md'
+                : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+            }`}
+          >
+            Custom Resume
+          </button>
+        </div>
+      </div>
+
+      <div className="w-full max-w-7xl bg-surface-light dark:bg-surface-dark border border-primary/20 dark:border-primary/10 rounded-2xl p-6 md:p-12 relative">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 justify-items-center">
+          {pricingPlansData.map((plan) => {
+            const isHighlighted = plan.isPopular;
+            const displayedFeatures = plan.features.slice(0, 4);
+            const hasBadge = plan.plan === 'Premium' || plan.plan === 'Elite' || plan.plan === 'Premium Plus';
+            
+            return (
+              <div
+                key={`${resumeType}-${plan.plan}`}
+                className={`group rounded-xl p-6 shadow-soft flex flex-col border transition-all duration-300 w-full max-w-[340px] relative ${
+                  hasBadge ? 'overflow-visible mt-4' : 'overflow-hidden'
+                } ${
+                  isHighlighted
+                    ? 'bg-primary transform md:-translate-y-3 md:scale-[1.03] relative border-primary-dark shadow-xl'
+                    : 'bg-card-light dark:bg-card-dark border-slate-100 dark:border-slate-700 hover:shadow-card'
+                }`}
+              >
+                {/* Split Reveal Overlay - Left Side */}
+                <div
+                  className={`absolute top-0 left-0 bottom-0 w-0 transition-all duration-700 ease-out origin-left ${
+                    isHighlighted
+                      ? 'bg-gradient-to-r from-white/20 via-white/10 to-transparent'
+                      : 'bg-gradient-to-r from-primary/20 via-primary/10 to-transparent'
+                  } group-hover:w-1/2`}
+                />
+                {/* Split Reveal Overlay - Right Side */}
+                <div
+                  className={`absolute top-0 right-0 bottom-0 w-0 transition-all duration-700 ease-out delay-200 origin-right ${
+                    isHighlighted
+                      ? 'bg-gradient-to-l from-white/20 via-white/10 to-transparent'
+                      : 'bg-gradient-to-l from-primary/20 via-primary/10 to-transparent'
+                  } group-hover:w-1/2`}
+                />
+                {/* Badge positioned outside the card at the top */}
+                {(() => {
+                  const isPopular = plan.plan === 'Premium' || plan.plan === 'Elite';
+                  const isGradOffer = plan.plan === 'Premium Plus' || plan.plan === 'Premium';
+                  if (!isPopular && !isGradOffer) return null;
+                  return (
+                    <div className="absolute -top-4 left-1/2 transform -translate-x-1/2 z-20 flex gap-2">
+                      {isPopular && (
+                        <span className="bg-yellow-400 text-gray-900 text-xs font-bold px-3 py-1.5 rounded-full shadow-lg whitespace-nowrap">
+                          Popular 🔥
+                        </span>
+                      )}
+                      {isGradOffer && (
+                        <span className="bg-yellow-400 text-gray-900 text-xs font-bold px-3 py-1.5 rounded-full shadow-lg whitespace-nowrap">
+                          Grad Offer 🎓
+                        </span>
+                      )}
+                    </div>
+                  );
+                })()}
+                
+                <div className="relative z-10 flex flex-col h-full">
+
+                  {/* Default/Collapsed View */}
+                  <div className="flex flex-col">
+                      <div className={`mb-2 ${isHighlighted ? 'text-white' : ''}`}>
+                        <h3 className={`text-xl font-bold mb-1 ${isHighlighted ? 'text-white' : 'text-slate-900 dark:text-white'}`}>
+                          {plan.plan}
+                        </h3>
+                        <div className="flex items-baseline">
+                          <span className={`text-3xl font-bold ${isHighlighted ? 'text-white' : 'text-slate-900 dark:text-white'}`}>
+                            {convertPrice(plan.price)}
+                          </span>
+                          <span
+                            className={`ml-1 text-xs font-medium ${
+                              isHighlighted ? 'text-white/80' : 'text-slate-500 dark:text-slate-400'
+                            }`}
+                          >
+                            / 100 days
+                          </span>
+                        </div>
+                        {plan.perDay && (
+                          <p className={`text-xs mt-0.5 ${isHighlighted ? 'text-white/80' : 'text-slate-400 dark:text-slate-500'}`}>
+                            {convertPerDay(plan.perDay)}
+                          </p>
+                        )}
+                      </div>
+
+                      <p
+                        className={`text-sm mb-3 leading-snug ${
+                          isHighlighted ? 'text-white/90' : 'text-slate-600 dark:text-slate-300'
+                        }`}
+                      >
+                        {plan.description}
+                      </p>
+
+                      <ul className="pr-2 space-y-2 mb-0">
+                        {displayedFeatures.map((feature, featureIndex) => (
+                          <li
+                            key={featureIndex}
+                            className={`flex items-start text-sm leading-snug ${
+                              isHighlighted ? 'text-white' : 'text-slate-700 dark:text-slate-300'
+                            }`}
+                          >
+                            <CheckCircle
+                              className={`mr-1.5 mt-0.5 shrink-0 w-4 h-4 ${
+                                isHighlighted ? 'text-white/80' : 'text-primary'
+                              }`}
+                            />
+                            <span>{feature}</span>
+                          </li>
+                        ))}
+                      </ul>
+
+                      <div className="flex flex-col mt-4">
+                        <a
+                          href="#"
+                          onClick={(e) => {
+                            e.preventDefault();
+                            openFeaturesModal(plan);
+                          }}
+                          className={`text-center text-sm font-medium transition-all cursor-pointer mb-1 ${
+                            isHighlighted
+                              ? 'text-white/90 hover:text-white border-b border-transparent hover:border-white/50'
+                              : 'text-slate-600 dark:text-slate-400 hover:text-primary dark:hover:text-primary border-b border-transparent hover:border-primary'
+                          }`}
+                        >
+                          See All Features
+                        </a>
+                        <button
+                          className={`w-full font-medium py-2 rounded-lg transition-colors shadow-md text-sm ${
+                            isHighlighted
+                              ? 'bg-white text-primary hover:bg-gray-50 font-bold'
+                              : 'bg-primary hover:bg-primary-dark text-white'
+                          }`}
+                        >
+                          Get Started
+                        </button>
+                      </div>
+                    </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Full Page Features Modal */}
+      {selectedPlan && (
+        <div className="fixed inset-0 z-[9999] bg-white dark:bg-slate-900">
+          {/* Modal Content - Full Screen with Left/Right Split */}
+          <div className="h-screen w-full flex flex-col md:flex-row overflow-hidden">
+            {/* Left Section - Plan Info */}
+            <div className="relative flex flex-col justify-between p-8 md:p-12 w-full md:w-[45%] h-full bg-primary text-white">
+              {/* Plan Info Content */}
+              <div className="flex-1 flex flex-col pt-4">
+                <div className="mb-6">
+                  <div className="flex items-center gap-3 mb-3 flex-wrap">
+                    <h2 className="text-4xl md:text-5xl font-bold text-white">
+                      {selectedPlan.plan.plan}
+                    </h2>
+                    {/* Badge Component - Beside plan name */}
+                    {(() => {
+                      const isPopular = selectedPlan.plan.plan === 'Premium' || selectedPlan.plan.plan === 'Falcon';
+                      const isFeatured = selectedPlan.plan.plan === 'Premium Plus' || selectedPlan.plan.plan === 'Premium';
+                      return (isPopular || isFeatured) && (
+                        <div className="flex gap-2">
+                          {isPopular && (
+                            <div className="bg-yellow-400 text-gray-900 px-4 sm:px-5 py-2 text-sm sm:text-base font-semibold rounded-full shadow-md whitespace-nowrap">
+                              Popular 🔥
+                            </div>
+                          )}
+                          {isFeatured && (
+                            <div className="bg-yellow-400 text-gray-900 px-4 sm:px-5 py-2 text-sm sm:text-base font-semibold rounded-full shadow-md whitespace-nowrap">
+                              Grad Offer 🎓
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })()}
+                  </div>
+                  <div className="flex items-baseline mb-2">
+                    <span className="text-4xl md:text-5xl font-bold text-white">
+                      {convertPrice(selectedPlan.plan.price)}
+                    </span>
+                    <span className="ml-2 text-sm font-medium text-white/80">
+                      / 100 days
+                    </span>
+                  </div>
+                  {selectedPlan.plan.perDay && (
+                    <p className="text-sm text-white/80">
+                      {convertPerDay(selectedPlan.plan.perDay)}
+                    </p>
+                  )}
+                </div>
+
+                <p className="text-base md:text-lg leading-relaxed mb-8 text-white/90">
+                  {selectedPlan.plan.description}
+                </p>
+              </div>
+
+              {/* Get Started Button */}
+              <div className="mt-auto pt-4">
+                <button
+                  className="w-full font-medium py-3 rounded-lg transition-colors shadow-md text-base bg-white text-primary hover:bg-gray-50 font-bold"
+                >
+                  Get Started
+                </button>
+              </div>
+            </div>
+
+            {/* Divider */}
+            <div className="w-px hidden md:block bg-white/30" />
+
+            {/* Right Section - Features */}
+            <div className="relative flex-1 overflow-y-auto p-8 md:p-12 bg-white dark:bg-card-dark h-full">
+              {/* Close Button - Positioned at top right */}
+              <button
+                onClick={closeFeaturesModal}
+                className="absolute top-6 right-6 p-2 rounded-full transition-colors z-20 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300"
+                aria-label="Close modal"
+              >
+                <X className="w-6 h-6" />
+              </button>
+              
+              <h3 className={`text-2xl font-semibold mb-6 text-slate-900 dark:text-white`}>
+                All Features Included:
+              </h3>
+              <ul className="space-y-3">
+                {selectedPlan.plan.features.map((feature, index) => (
+                  <li
+                    key={index}
+                    className="flex items-start text-base text-slate-700 dark:text-slate-300"
+                  >
+                    <CheckCircle
+                      className={`mr-3 mt-0.5 shrink-0 w-5 h-5 text-primary`}
+                    />
+                    <span>{feature}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   );
 };

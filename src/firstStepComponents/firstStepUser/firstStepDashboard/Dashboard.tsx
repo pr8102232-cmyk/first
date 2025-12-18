@@ -44,6 +44,7 @@ import FirstStepOverduePaymentsService, { UserOverdueStatusResponse } from '../.
 import Hero from '../../firstStepMarketing/Hero';
 import WhyFirstStep from '../../firstStepMarketing/WhyFirstStep';
 import KeyMetrics from '../../firstStepMarketing/KeyMetrics';
+import KMetrics from '../../firstStepMarketing/KMetrics';
 import LogoCarousel from '../../firstStepMarketing/LogoCarousel';
 import HowItWorks from '../../firstStepMarketing/HowItWorks';
 import Pricing from '../../firstStepMarketing/Pricing';
@@ -1603,6 +1604,7 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
         <Hero />
         <WhyFirstStep />
         <KeyMetrics />
+        <KMetrics />
         <LogoCarousel folder="University logos" title="Trusted by students from" />
         <LogoCarousel folder="Company Logos" title="Placed at companies like" />
         <HowItWorks />

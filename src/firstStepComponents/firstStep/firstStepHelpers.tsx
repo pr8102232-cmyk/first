@@ -44,6 +44,8 @@ import Profile from "../firstStepUser/firstStepProfile/Profile";
 // Marketing Pages
 import PrivacyPolicyPage from "../firstStepMarketing/PrivacyPolicyPage";
 import FAQPage from "../firstStepMarketing/FAQPage";
+import AboutPage from "../firstStepMarketing/AboutPage";
+import CareersPage from "../firstStepMarketing/CareersPage";
 
 import SchoolIcon from "@mui/icons-material/School";
 import PersonIcon from "@mui/icons-material/Person";
@@ -217,6 +219,14 @@ export const FIRSTSTEP_NAVIGATION: Navigation = [
           {
             path: "faq",
             Component: FAQPage,
+          },
+          {
+            path: "about",
+            Component: AboutPage,
+          },
+          {
+            path: "careers",
+            Component: CareersPage,
           },
         ],
       },
