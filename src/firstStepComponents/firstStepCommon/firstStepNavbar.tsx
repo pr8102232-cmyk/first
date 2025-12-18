@@ -46,6 +46,7 @@ import {
   ExternalLink,
   ClipboardList,
   Star,
+  Receipt,
 } from 'lucide-react';
 import { useSelector } from 'react-redux';
 import { useNavigate, useLocation } from 'react-router-dom';
@@ -345,6 +346,9 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
       case 'payment-details':
         // Add navigation logic here
         break;
+      case 'orders':
+        navigate('/orders');
+        break;
       case 'welcome-letter':
         try {
           await downloadUserAttachment(userId, 'Welcome Letter');
@@ -575,6 +579,50 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
                   </ListItemButton>
                 </ListItem>
               )}
+
+              {/* Orders - Available to All Authenticated Users */}
+              <ListItem disablePadding sx={{ mb: 1, backgroundColor: 'transparent' }}>
+                <ListItemButton
+                  selected={false}
+                  onClick={() => {
+                    handleMoreMenuItemClick('orders');
+                    handleDrawerToggle();
+                  }}
+                  sx={{
+                    borderRadius: 2,
+                    backgroundColor: 'transparent !important',
+                    color: theme.palette.text.primary,
+                    '&:hover': {
+                      backgroundColor: `${theme.palette.action.hover} !important`,
+                    },
+                    '&.Mui-selected': {
+                      backgroundColor: 'transparent !important',
+                    },
+                    '&.Mui-focusVisible': {
+                      backgroundColor: 'transparent !important',
+                    },
+                    '&:focus': {
+                      backgroundColor: 'transparent !important',
+                    },
+                    px: 2,
+                    py: 1.5,
+                    width: '100%',
+                  }}
+                >
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, width: '100%' }}>
+                    <Receipt size={20} />
+                    <ListItemText
+                      primary="Orders"
+                      primaryTypographyProps={{
+                        style: {
+                          textTransform: 'none',
+                          fontWeight: 500
+                        }
+                      }}
+                    />
+                  </Box>
+                </ListItemButton>
+              </ListItem>
 
               <Divider sx={{ my: 2 }} />
 
@@ -1554,6 +1602,24 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
                   </Typography>
                 </MenuItem>
               )}
+
+              {/* Orders - Available to All Authenticated Users */}
+              <MenuItem
+                onClick={() => handleMoreMenuItemClick('orders')}
+                sx={{
+                  px: { xs: 2, sm: 3 },
+                  py: { xs: 1.5, sm: 2 },
+                  gap: { xs: 1.5, sm: 2 },
+                  '&:hover': {
+                    backgroundColor: 'rgba(2, 51, 69, 0.08)',
+                  },
+                }}
+              >
+                <Receipt size={20} color={theme.palette.text.secondary} />
+                <Typography variant="body1" sx={{ fontWeight: 500, fontSize: { xs: '0.9rem', sm: '1rem' } }}>
+                  Orders
+                </Typography>
+              </MenuItem>
 
               <Divider />
 

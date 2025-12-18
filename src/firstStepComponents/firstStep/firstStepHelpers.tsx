@@ -41,6 +41,12 @@ import LearningCenter from "../firstStepUser/firstStepLearningCenter/LearningCen
 // Profile Component
 import Profile from "../firstStepUser/firstStepProfile/Profile";
 
+// Upgrade & Payment Components
+import UpgradePricing from "../firstStepUser/firstStepUpgrade/UpgradePricing";
+import Checkout from "../firstStepUser/firstStepUpgrade/Checkout";
+import PaymentSuccess from "../firstStepUser/firstStepUpgrade/PaymentSuccess";
+import Orders from "../firstStepUser/firstStepUpgrade/Orders";
+
 // Marketing Pages
 import PrivacyPolicyPage from "../firstStepMarketing/PrivacyPolicyPage";
 import FAQPage from "../firstStepMarketing/FAQPage";
@@ -207,6 +213,26 @@ export const FIRSTSTEP_NAVIGATION: Navigation = [
           {
             path: "applied-jobs",
             Component: () => <FirstStepAuthGuard Component={AppliedJobs} />,
+          },
+          {
+            path: "upgrade",
+            Component: () => <FirstStepAuthGuard Component={UpgradePricing} />,
+            errorElement: <div>Error loading upgrade page</div>,
+          },
+          {
+            path: "checkout",
+            Component: () => <FirstStepAuthGuard Component={Checkout} />,
+            errorElement: <div>Error loading checkout page</div>,
+          },
+          {
+            path: "payment-success",
+            Component: () => <FirstStepAuthGuard Component={PaymentSuccess} />,
+            errorElement: <div>Error loading payment success page</div>,
+          },
+          {
+            path: "orders",
+            Component: () => <FirstStepAuthGuard Component={Orders} />,
+            errorElement: <div>Error loading orders page</div>,
           },
           {
             path: "more",
