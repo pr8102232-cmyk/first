@@ -840,19 +840,25 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
               </Button>
               <Button
                 onClick={handleUnauthenticatedMoreMenuClick}
-                endIcon={<MoreHorizontal size={16} />}
+                endIcon={<MoreHorizontal size={16} style={{ 
+                  transform: unauthenticatedMoreMenuOpen ? 'rotate(90deg)' : 'rotate(0deg)',
+                  transition: 'transform 0.2s ease'
+                }} />}
                 sx={{
-                  color: '#023345',
-                  fontWeight: 300,
+                  color: unauthenticatedMoreMenuOpen ? 'white' : '#023345',
+                  fontWeight: unauthenticatedMoreMenuOpen ? 500 : 300,
                   fontSize: { md: '0.8rem', lg: '0.85rem' },
                   textTransform: 'none',
                   letterSpacing: '-0.025em',
-                  px: 0,
+                  px: unauthenticatedMoreMenuOpen ? 2 : 0,
                   py: 0.5,
                   fontFamily: "'Geologica', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif",
+                  backgroundColor: unauthenticatedMoreMenuOpen ? '#023345' : 'transparent',
+                  borderRadius: 2,
+                  transition: 'all 0.2s ease',
                   '&:hover': {
-                    textDecoration: 'underline',
-                    backgroundColor: 'transparent',
+                    textDecoration: unauthenticatedMoreMenuOpen ? 'none' : 'underline',
+                    backgroundColor: unauthenticatedMoreMenuOpen ? '#034a63' : 'transparent',
                   },
                 }}
               >
@@ -1576,171 +1582,225 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
               open={unauthenticatedMoreMenuOpen}
               onClose={handleUnauthenticatedMoreMenuClose}
               PaperProps={{
-                elevation: 8,
+                elevation: 12,
                 sx: {
                   borderRadius: 3,
-                  minWidth: { xs: 260, sm: 280 },
-                  mt: 1,
-                  border: '1px solid #e2e8f0',
-                  maxWidth: { xs: '90vw', sm: 'none' }
+                  minWidth: { xs: 280, sm: 320 },
+                  mt: 1.5,
+                  border: '1px solid rgba(2, 51, 69, 0.1)',
+                  maxWidth: { xs: '90vw', sm: 'none' },
+                  background: 'linear-gradient(135deg, #ffffff 0%, #f8fafc 100%)',
+                  boxShadow: '0 10px 40px rgba(2, 51, 69, 0.15)',
+                  overflow: 'hidden',
                 },
               }}
             >
-              <Box sx={{ px: { xs: 2, sm: 2 }, py: { xs: 1.25, sm: 1.5 }, borderBottom: '1px solid #e2e8f0' }}>
-                <Typography 
-                  variant="h6" 
-                  sx={{ 
-                    fontWeight: 600, 
-                    color: theme.palette.primary.main,
-                    fontSize: { xs: '1rem', sm: '1.25rem' }
+              
+              
+              <Box sx={{ py: 1 }}>
+                <MenuItem
+                  onClick={() => {
+                    navigate('/community');
+                    handleUnauthenticatedMoreMenuClose();
+                  }}
+                  sx={{
+                    px: 3,
+                    py: 1.5,
+                    gap: 2,
+                    transition: 'all 0.2s ease',
+                    '&:hover': {
+                      backgroundColor: 'rgba(2, 51, 69, 0.06)',
+                      transform: 'translateX(4px)',
+                    },
                   }}
                 >
-                  More
-                </Typography>
+                  <Users size={18} color="#023345" />
+                  <Typography sx={{ 
+                    fontFamily: "'Geologica', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif",
+                    fontWeight: 400, 
+                    fontSize: '0.9rem',
+                    color: '#023345',
+                    letterSpacing: '-0.025em',
+                  }}>
+                    Community
+                  </Typography>
+                </MenuItem>
+
+                <MenuItem
+                  onClick={() => {
+                    navigate('/interview-prep');
+                    handleUnauthenticatedMoreMenuClose();
+                  }}
+                  sx={{
+                    px: 3,
+                    py: 1.5,
+                    gap: 2,
+                    transition: 'all 0.2s ease',
+                    '&:hover': {
+                      backgroundColor: 'rgba(2, 51, 69, 0.06)',
+                      transform: 'translateX(4px)',
+                    },
+                  }}
+                >
+                  <MessageSquare size={18} color="#023345" />
+                  <Typography sx={{ 
+                    fontFamily: "'Geologica', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif",
+                    fontWeight: 400, 
+                    fontSize: '0.9rem',
+                    color: '#023345',
+                    letterSpacing: '-0.025em',
+                  }}>
+                    Interview Prep
+                  </Typography>
+                </MenuItem>
+
+                <MenuItem
+                  onClick={() => {
+                    navigate('/learning-center');
+                    handleUnauthenticatedMoreMenuClose();
+                  }}
+                  sx={{
+                    px: 3,
+                    py: 1.5,
+                    gap: 2,
+                    transition: 'all 0.2s ease',
+                    '&:hover': {
+                      backgroundColor: 'rgba(2, 51, 69, 0.06)',
+                      transform: 'translateX(4px)',
+                    },
+                  }}
+                >
+                  <GraduationCap size={18} color="#023345" />
+                  <Typography sx={{ 
+                    fontFamily: "'Geologica', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif",
+                    fontWeight: 400, 
+                    fontSize: '0.9rem',
+                    color: '#023345',
+                    letterSpacing: '-0.025em',
+                  }}>
+                    Learning Center
+                  </Typography>
+                </MenuItem>
+
+                <Divider sx={{ my: 1, mx: 2, borderColor: 'rgba(2, 51, 69, 0.08)' }} />
+
+                <MenuItem
+                  onClick={() => {
+                    const element = document.getElementById('testimonials');
+                    if (element) {
+                      element.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    }
+                    handleUnauthenticatedMoreMenuClose();
+                  }}
+                  sx={{
+                    px: 3,
+                    py: 1.5,
+                    gap: 2,
+                    transition: 'all 0.2s ease',
+                    '&:hover': {
+                      backgroundColor: 'rgba(2, 51, 69, 0.06)',
+                      transform: 'translateX(4px)',
+                    },
+                  }}
+                >
+                  <Star size={18} color="#023345" />
+                  <Typography sx={{ 
+                    fontFamily: "'Geologica', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif",
+                    fontWeight: 400, 
+                    fontSize: '0.9rem',
+                    color: '#023345',
+                    letterSpacing: '-0.025em',
+                  }}>
+                    Testimonials
+                  </Typography>
+                </MenuItem>
+
+                <MenuItem
+                  onClick={() => {
+                    navigate('/faq');
+                    handleUnauthenticatedMoreMenuClose();
+                  }}
+                  sx={{
+                    px: 3,
+                    py: 1.5,
+                    gap: 2,
+                    transition: 'all 0.2s ease',
+                    '&:hover': {
+                      backgroundColor: 'rgba(2, 51, 69, 0.06)',
+                      transform: 'translateX(4px)',
+                    },
+                  }}
+                >
+                  <FileText size={18} color="#023345" />
+                  <Typography sx={{ 
+                    fontFamily: "'Geologica', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif",
+                    fontWeight: 400, 
+                    fontSize: '0.9rem',
+                    color: '#023345',
+                    letterSpacing: '-0.025em',
+                  }}>
+                    FAQs
+                  </Typography>
+                </MenuItem>
+
+                <Divider sx={{ my: 1, mx: 2, borderColor: 'rgba(2, 51, 69, 0.08)' }} />
+
+                <MenuItem
+                  onClick={() => {
+                    navigate('/about');
+                    handleUnauthenticatedMoreMenuClose();
+                  }}
+                  sx={{
+                    px: 3,
+                    py: 1.5,
+                    gap: 2,
+                    transition: 'all 0.2s ease',
+                    '&:hover': {
+                      backgroundColor: 'rgba(2, 51, 69, 0.06)',
+                      transform: 'translateX(4px)',
+                    },
+                  }}
+                >
+                  <User size={18} color="#023345" />
+                  <Typography sx={{ 
+                    fontFamily: "'Geologica', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif",
+                    fontWeight: 400, 
+                    fontSize: '0.9rem',
+                    color: '#023345',
+                    letterSpacing: '-0.025em',
+                  }}>
+                    About
+                  </Typography>
+                </MenuItem>
+
+                <MenuItem
+                  onClick={() => {
+                    navigate('/careers');
+                    handleUnauthenticatedMoreMenuClose();
+                  }}
+                  sx={{
+                    px: 3,
+                    py: 1.5,
+                    gap: 2,
+                    transition: 'all 0.2s ease',
+                    '&:hover': {
+                      backgroundColor: 'rgba(2, 51, 69, 0.06)',
+                      transform: 'translateX(4px)',
+                    },
+                  }}
+                >
+                  <FileText size={18} color="#023345" />
+                  <Typography sx={{ 
+                    fontFamily: "'Geologica', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif",
+                    fontWeight: 400, 
+                    fontSize: '0.9rem',
+                    color: '#023345',
+                    letterSpacing: '-0.025em',
+                  }}>
+                    Careers
+                  </Typography>
+                </MenuItem>
               </Box>
-              
-              <MenuItem
-                onClick={() => {
-                  navigate('/community');
-                  handleUnauthenticatedMoreMenuClose();
-                }}
-                sx={{
-                  px: { xs: 2, sm: 3 },
-                  py: { xs: 1.5, sm: 2 },
-                  gap: { xs: 1.5, sm: 2 },
-                  '&:hover': {
-                    backgroundColor: 'rgba(2, 51, 69, 0.08)',
-                  },
-                }}
-              >
-                <Users size={20} color={theme.palette.text.secondary} />
-                <Typography variant="body1" sx={{ fontWeight: 500, fontSize: { xs: '0.9rem', sm: '1rem' } }}>
-                  Community
-                </Typography>
-              </MenuItem>
-
-              <MenuItem
-                onClick={() => {
-                  navigate('/interview-prep');
-                  handleUnauthenticatedMoreMenuClose();
-                }}
-                sx={{
-                  px: { xs: 2, sm: 3 },
-                  py: { xs: 1.5, sm: 2 },
-                  gap: { xs: 1.5, sm: 2 },
-                  '&:hover': {
-                    backgroundColor: 'rgba(2, 51, 69, 0.08)',
-                  },
-                }}
-              >
-                <MessageSquare size={20} color={theme.palette.text.secondary} />
-                <Typography variant="body1" sx={{ fontWeight: 500, fontSize: { xs: '0.9rem', sm: '1rem' } }}>
-                  Interview Prep
-                </Typography>
-              </MenuItem>
-
-              <MenuItem
-                onClick={() => {
-                  navigate('/learning-center');
-                  handleUnauthenticatedMoreMenuClose();
-                }}
-                sx={{
-                  px: { xs: 2, sm: 3 },
-                  py: { xs: 1.5, sm: 2 },
-                  gap: { xs: 1.5, sm: 2 },
-                  '&:hover': {
-                    backgroundColor: 'rgba(2, 51, 69, 0.08)',
-                  },
-                }}
-              >
-                <GraduationCap size={20} color={theme.palette.text.secondary} />
-                <Typography variant="body1" sx={{ fontWeight: 500, fontSize: { xs: '0.9rem', sm: '1rem' } }}>
-                  Learning Center
-                </Typography>
-              </MenuItem>
-
-              <MenuItem
-                onClick={() => {
-                  const element = document.getElementById('testimonials');
-                  if (element) {
-                    element.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                  }
-                  handleUnauthenticatedMoreMenuClose();
-                }}
-                sx={{
-                  px: { xs: 2, sm: 3 },
-                  py: { xs: 1.5, sm: 2 },
-                  gap: { xs: 1.5, sm: 2 },
-                  '&:hover': {
-                    backgroundColor: 'rgba(2, 51, 69, 0.08)',
-                  },
-                }}
-              >
-                <Star size={20} color={theme.palette.text.secondary} />
-                <Typography variant="body1" sx={{ fontWeight: 500, fontSize: { xs: '0.9rem', sm: '1rem' } }}>
-                  Testimonials
-                </Typography>
-              </MenuItem>
-
-              <MenuItem
-                onClick={() => {
-                  navigate('/faq');
-                  handleUnauthenticatedMoreMenuClose();
-                }}
-                sx={{
-                  px: { xs: 2, sm: 3 },
-                  py: { xs: 1.5, sm: 2 },
-                  gap: { xs: 1.5, sm: 2 },
-                  '&:hover': {
-                    backgroundColor: 'rgba(2, 51, 69, 0.08)',
-                  },
-                }}
-              >
-                <FileText size={20} color={theme.palette.text.secondary} />
-                <Typography variant="body1" sx={{ fontWeight: 500, fontSize: { xs: '0.9rem', sm: '1rem' } }}>
-                  FAQs
-                </Typography>
-              </MenuItem>
-
-              <MenuItem
-                onClick={() => {
-                  navigate('/about');
-                  handleUnauthenticatedMoreMenuClose();
-                }}
-                sx={{
-                  px: { xs: 2, sm: 3 },
-                  py: { xs: 1.5, sm: 2 },
-                  gap: { xs: 1.5, sm: 2 },
-                  '&:hover': {
-                    backgroundColor: 'rgba(2, 51, 69, 0.08)',
-                  },
-                }}
-              >
-                <User size={20} color={theme.palette.text.secondary} />
-                <Typography variant="body1" sx={{ fontWeight: 500, fontSize: { xs: '0.9rem', sm: '1rem' } }}>
-                  About
-                </Typography>
-              </MenuItem>
-
-              <MenuItem
-                onClick={() => {
-                  navigate('/careers');
-                  handleUnauthenticatedMoreMenuClose();
-                }}
-                sx={{
-                  px: { xs: 2, sm: 3 },
-                  py: { xs: 1.5, sm: 2 },
-                  gap: { xs: 1.5, sm: 2 },
-                  '&:hover': {
-                    backgroundColor: 'rgba(2, 51, 69, 0.08)',
-                  },
-                }}
-              >
-                <FileText size={20} color={theme.palette.text.secondary} />
-                <Typography variant="body1" sx={{ fontWeight: 500, fontSize: { xs: '0.9rem', sm: '1rem' } }}>
-                  Careers
-                </Typography>
-              </MenuItem>
             </Menu>
 
             {/* Notifications Menu */}

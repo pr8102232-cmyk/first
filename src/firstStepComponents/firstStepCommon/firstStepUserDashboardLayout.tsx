@@ -1175,7 +1175,7 @@ const FirstStepUnifiedLayout: React.FC<PageLayoutProps> = ({
           flex: 1,
           margin: 0,
           padding: 0,
-          mt: { xs: '64px', md: '96px' },
+          mt: isAuthenticated ? { xs: '64px', md: '96px' } : 0,
         }}>
           {/* Page Layout Content */}
           <Box sx={{

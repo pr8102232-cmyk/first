@@ -65,16 +65,30 @@ body,
 
 /* Logo Carousel Styles */
 @keyframes scroll-left {
-  from {
-    transform: translateX(0);
-  }
-  to {
-    transform: translateX(-100%);
-  }
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
 }
 
-.logo-carousel-track {
+@keyframes scroll-right {
+  from { transform: translateX(-50%); }
+  to { transform: translateX(0); }
+}
+
+.logo-carousel-track-left {
+  display: flex;
+  width: fit-content;
   animation: scroll-left 40s linear infinite;
+}
+
+.logo-carousel-track-right {
+  display: flex;
+  width: fit-content;
+  animation: scroll-right 40s linear infinite;
+}
+
+.logo-carousel-track-left:hover,
+.logo-carousel-track-right:hover {
+  animation-play-state: paused;
 }
 
 /* Fade In Animation */
