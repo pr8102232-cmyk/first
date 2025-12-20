@@ -11,8 +11,14 @@ import {
   CircularProgress,
   Alert,
   Divider,
+  TextField,
+  Chip,
 } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
+import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
+import { DatePicker } from '@mui/x-date-pickers/DatePicker';
+import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
+import dayjs, { Dayjs } from 'dayjs';
 import { createPaymentOrder, initializeCashfreeCheckout } from '../../../firstStepServices/firstStepPaymentService';
 
 // Plan definitions (same as UpgradePricing)
@@ -64,6 +70,9 @@ const Checkout: React.FC = () => {
   
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [phoneNumber, setPhoneNumber] = useState('');
+  const [preferredStartDate, setPreferredStartDate] = useState<Dayjs | null>(dayjs().add(1, 'day')); // Default to tomorrow
+  const [logoError, setLogoError] = useState(false);
 
   const planId = searchParams.get('plan');
   const currency = (searchParams.get('currency') as 'USD' | 'INR') || 'USD';
@@ -94,24 +103,53 @@ const Checkout: React.FC = () => {
   const userId = user?.sub || userInformation?.user?.user_id || userInformation?.user?.sub || '';
 
   const handlePayNow = async () => {
+    // Clear previous errors
+    setError(null);
+
+    // Validate user information
     if (!userEmail || !userId) {
       setError('User information is missing. Please try again.');
       return;
     }
 
+    // Validate phone number
+    if (!phoneNumber.trim()) {
+      setError('Please enter your phone number.');
+      return;
+    }
+
+    // Validate phone number format (basic validation)
+    const phoneRegex = /^[\d\s\-\+\(\)]+$/;
+    if (!phoneRegex.test(phoneNumber.trim()) || phoneNumber.trim().length < 10) {
+      setError('Please enter a valid phone number.');
+      return;
+    }
+
+    // Validate preferred start date
+    if (!preferredStartDate) {
+      setError('Please select a preferred start date.');
+      return;
+    }
+
+    // All validations passed, proceed with payment
     setLoading(true);
     setError(null);
 
     try {
+      // Format start date for order notes (clone to avoid mutating original)
+      const startDateFormatted = preferredStartDate.format('YYYY-MM-DD');
+      
       // Create payment order
       const orderResponse = await createPaymentOrder({
         amount: amount,
         customerId: userId,
         customerEmail: userEmail,
-        customerPhone: '', // You may want to collect this
+        customerPhone: phoneNumber.trim(),
         customerName: userName,
         currency: currency,
         planId: planId,
+        preferredStartDate: startDateFormatted,
+        billingPeriod: '100 days',
       });
 
       if (orderResponse.success && orderResponse.data) {
@@ -143,102 +181,397 @@ const Checkout: React.FC = () => {
       sx={{
         minHeight: '100vh',
         backgroundColor: theme.palette.background.default,
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
         py: 4,
         px: 2,
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        justifyContent: 'flex-start',
       }}
     >
-      <Card sx={{ maxWidth: 600, width: '100%' }}>
-        <CardContent sx={{ p: 4 }}>
-          <Typography variant="h4" component="h1" sx={{ fontWeight: 700, mb: 4, textAlign: 'center' }}>
-            Checkout
-          </Typography>
+      <Box sx={{ maxWidth: 1200, width: '100%' }}>
+        <Typography variant="h4" component="h1" sx={{ fontWeight: 700, mb: 4, textAlign: 'center' }}>
+          Checkout
+        </Typography>
 
-          {error && (
-            <Alert severity="error" sx={{ mb: 3 }}>
-              {error}
-            </Alert>
-          )}
+        {error && (
+          <Alert severity="error" sx={{ mb: 3, mx: 'auto' }}>
+            {error}
+          </Alert>
+        )}
 
-          <Box sx={{ mb: 3 }}>
-            <Typography variant="h6" sx={{ mb: 2, fontWeight: 600 }}>
-              Order Summary
-            </Typography>
-            
-            <Box sx={{ mb: 2 }}>
-              <Typography variant="body1" color="text.secondary">
-                Plan:
+        <Box sx={{ 
+          display: 'flex', 
+          gap: 4, 
+          flexDirection: { xs: 'column', lg: 'row' }, 
+          justifyContent: 'center',
+          alignItems: { xs: 'stretch', lg: 'flex-start' },
+        }}>
+          {/* Left Column - Information Collection */}
+          <Card sx={{ 
+            flex: { xs: '1 1 auto', lg: '0 0 480px' },
+            maxWidth: { xs: '100%', lg: '480px' },
+            width: { xs: '100%', lg: '480px' },
+          }}>
+            <CardContent sx={{ p: 4 }}>
+              <Typography variant="h6" sx={{ mb: 3, fontWeight: 600 }}>
+                Billing Information
               </Typography>
-              <Typography variant="h6" sx={{ fontWeight: 600 }}>
-                {selectedPlan.name}
-              </Typography>
-            </Box>
 
-            <Box sx={{ mb: 2 }}>
-              <Typography variant="body1" color="text.secondary">
-                Billing Period:
-              </Typography>
-              <Typography variant="body1">
-                100 days
-              </Typography>
-            </Box>
+              {/* Phone Number Field */}
+              <Box sx={{ mb: 3 }}>
+                <TextField
+                  fullWidth
+                  label="Phone Number"
+                  type="tel"
+                  value={phoneNumber}
+                  onChange={(e) => setPhoneNumber(e.target.value)}
+                  required
+                  placeholder="Enter your phone number"
+                  helperText="Required for payment processing"
+                />
+              </Box>
 
-            <Box sx={{ mb: 2 }}>
-              <Typography variant="body1" color="text.secondary">
-                Currency:
-              </Typography>
-              <Typography variant="body1">
-                {currency}
-              </Typography>
-            </Box>
+              {/* Preferred Start Date Picker */}
+              <Box sx={{ mb: 3 }}>
+                <LocalizationProvider dateAdapter={AdapterDayjs}>
+                  <DatePicker
+                    label="Preferred Start Date"
+                    value={preferredStartDate}
+                    onChange={(newValue) => {
+                      if (newValue && dayjs.isDayjs(newValue)) {
+                        setPreferredStartDate(newValue);
+                      } else {
+                        setPreferredStartDate(null);
+                      }
+                    }}
+                    minDate={dayjs()}
+                    slotProps={{
+                      textField: {
+                        fullWidth: true,
+                        required: true,
+                        helperText: preferredStartDate 
+                          ? `Billing period ends: ${preferredStartDate.clone().add(100, 'day').format('MMM DD, YYYY')} (100 days)`
+                          : 'Select your preferred start date'
+                      }
+                    }}
+                  />
+                </LocalizationProvider>
+              </Box>
 
-            <Divider sx={{ my: 2 }} />
+              <Divider sx={{ my: 3 }} />
 
-            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
-              <Typography variant="h6" sx={{ fontWeight: 600 }}>
-                Total Amount:
-              </Typography>
-              <Typography variant="h5" sx={{ fontWeight: 700, color: theme.palette.primary.main }}>
-                {currency === 'USD' ? '$' : '₹'}{amount.toLocaleString(currency === 'INR' ? 'en-IN' : 'en-US')}
-              </Typography>
-            </Box>
-          </Box>
+              {/* Order Summary */}
+              <Box>
+                <Typography variant="h6" sx={{ mb: 2, fontWeight: 600 }}>
+                  Order Summary
+                </Typography>
+                
+                <Box sx={{ mb: 2 }}>
+                  <Typography variant="body2" color="text.secondary">
+                    Plan:
+                  </Typography>
+                  <Typography variant="body1" sx={{ fontWeight: 600 }}>
+                    {selectedPlan.name}
+                  </Typography>
+                </Box>
 
+                <Box sx={{ mb: 2 }}>
+                  <Typography variant="body2" color="text.secondary">
+                    Currency:
+                  </Typography>
+                  <Typography variant="body1">
+                    {currency}
+                  </Typography>
+                </Box>
+
+                <Box sx={{ mb: 2 }}>
+                  <Typography variant="body2" color="text.secondary">
+                    Preferred Billing Period:
+                  </Typography>
+                  <Typography variant="body1" sx={{ fontWeight: 500 }}>
+                    {preferredStartDate 
+                      ? `${preferredStartDate.format('MMM DD, YYYY')} - ${preferredStartDate.clone().add(100, 'day').format('MMM DD, YYYY')} (100 days)`
+                      : '100 days from start date'
+                    }
+                  </Typography>
+                </Box>
+
+                <Divider sx={{ my: 2 }} />
+
+                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <Typography variant="h6" sx={{ fontWeight: 600 }}>
+                    Total Amount:
+                  </Typography>
+                  <Typography variant="h5" sx={{ fontWeight: 700, color: theme.palette.primary.main }}>
+                    {currency === 'USD' ? '$' : '₹'}{amount.toLocaleString(currency === 'INR' ? 'en-IN' : 'en-US')}
+                  </Typography>
+                </Box>
+              </Box>
+            </CardContent>
+          </Card>
+
+          {/* Right Column - Payment Options */}
+          <Card sx={{ 
+            flex: { xs: '1 1 auto', lg: '0 0 480px' },
+            maxWidth: { xs: '100%', lg: '480px' },
+            width: { xs: '100%', lg: '480px' },
+          }}>
+            <CardContent sx={{ p: 4 }}>
+              <Typography variant="h6" sx={{ mb: 3, fontWeight: 600 }}>
+                Payment Options
+              </Typography>
+
+              {/* Cashfree Payment Button - Matching Cashfree's official design */}
+              <Button
+                fullWidth
+                variant="contained"
+                onClick={handlePayNow}
+                disabled={loading}
+                sx={{
+                  py: 2.5,
+                  px: 3,
+                  background: 'rgb(3, 51, 69)', // Dark teal matching Cashfree
+                  color: 'white',
+                  borderRadius: '8px',
+                  border: 'none',
+                  textTransform: 'none',
+                  display: 'flex',
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 2,
+                  minHeight: 80,
+                  boxShadow: 'none',
+                  fontFamily: 'Arial, sans-serif',
+                  position: 'relative',
+                  '&:hover': {
+                    background: 'rgb(2, 40, 54)',
+                    boxShadow: 'none',
+                  },
+                  '&:disabled': {
+                    background: '#cccccc',
+                    color: '#666666',
+                    cursor: 'not-allowed',
+                  },
+                }}
+              >
+                {loading ? (
+                  <Box sx={{ display: 'flex', alignItems: 'center', width: '100%', justifyContent: 'center', gap: 2 }}>
+                    <CircularProgress size={24} sx={{ color: 'white' }} />
+                    <Typography variant="body1" sx={{ fontSize: '1rem', fontWeight: 600, color: 'white', fontFamily: 'Arial, sans-serif' }}>
+                      Processing...
+                    </Typography>
+                  </Box>
+                ) : (
+                  <>
+                    {/* Left side - Logo container - Circle with triangle logo */}
+                    <Box
+                      sx={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        flexShrink: 0,
+                      }}
+                    >
+                      {logoError ? (
+                        // Fallback: White circle with triangle
+                        <Box
+                          sx={{
+                            width: 48,
+                            height: 48,
+                            borderRadius: '50%',
+                            backgroundColor: 'white',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                          }}
+                        >
+                          <Box
+                            sx={{
+                              width: 0,
+                              height: 0,
+                              borderLeft: '10px solid rgb(3, 51, 69)',
+                              borderTop: '7px solid transparent',
+                              borderBottom: '7px solid transparent',
+                              ml: 0.5,
+                            }}
+                          />
+                        </Box>
+                      ) : (
+                        <Box
+                          component="img"
+                          src="https://cashfree-checkoutcartimages-gamma.cashfree.com/FS_Triangle_logo_CircleG9lbvr9s01o0_gamma.png"
+                          alt="Cashfree Logo"
+                          sx={{
+                            width: 48,
+                            height: 48,
+                            objectFit: 'contain',
+                          }}
+                          onError={() => setLogoError(true)}
+                        />
+                      )}
+                    </Box>
+                    
+                    {/* Center - Text content - stacked vertically */}
+                    <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', flex: 1 }}>
+                      {/* Pay Now - large text */}
+                      <Typography 
+                        sx={{ 
+                          fontFamily: 'Arial, sans-serif',
+                          color: 'rgb(255, 255, 255)',
+                          fontSize: '1.5rem',
+                          fontWeight: 600,
+                          lineHeight: 1.2,
+                          mb: 0.5,
+                        }}
+                      >
+                        Pay Now
+                      </Typography>
+                      
+                      {/* Powered By Cashfree - smaller text */}
+                      <Typography 
+                        sx={{ 
+                          fontFamily: 'Arial, sans-serif',
+                          color: 'rgb(255, 255, 255)',
+                          fontSize: '10px',
+                          lineHeight: 1.2,
+                        }}
+                      >
+                        Powered By Cashfree
+                      </Typography>
+                    </Box>
+
+                    {/* Right side - Cashfree logo SVG - Bigger and aligned right */}
+                    <Box
+                      sx={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        flexShrink: 0,
+                      }}
+                    >
+                      <Box
+                        component="img"
+                        src="https://cashfreelogo.cashfree.com/cashfreepayments/logosvgs/Group_4355.svg"
+                        alt="Cashfree Payments Logo"
+                        sx={{
+                          height: 32,
+                          width: 'auto',
+                          objectFit: 'contain',
+                        }}
+                      />
+                    </Box>
+                  </>
+                )}
+              </Button>
+
+              {/* Coming Soon Payment Options */}
+              <Box sx={{ mt: 3 }}>
+                <Typography variant="body2" color="text.secondary" sx={{ mb: 2, fontSize: '0.875rem' }}>
+                  More Payment Options (Coming Soon)
+                </Typography>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+                  {/* PayPal Button - Light yellow/beige background */}
+                  <Button
+                    fullWidth
+                    variant="contained"
+                    disabled
+                    sx={{
+                      py: 1.75,
+                      px: 3,
+                      background: '#FEF3C7', // Light yellow/beige
+                      color: '#000',
+                      textTransform: 'none',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: 1,
+                      borderRadius: '8px',
+                      border: '1px solid #FDE68A',
+                      position: 'relative',
+                      boxShadow: 'none',
+                      '&:hover': {
+                        background: '#FEF3C7',
+                        boxShadow: 'none',
+                      },
+                      '&:disabled': {
+                        background: '#FEF3C7',
+                        color: '#000',
+                        opacity: 0.7,
+                        cursor: 'not-allowed',
+                      },
+                    }}
+                  >
+                    <Typography variant="body1" sx={{ fontWeight: 500, color: '#374151', fontSize: '0.95rem' }}>
+                      Pay with
+                    </Typography>
+                    {/* PayPal Logo - Blue "Pay" and lighter blue "Pal" */}
+                    <Box sx={{ display: 'flex', alignItems: 'center' }}>
+                      <Typography
+                        sx={{
+                          fontSize: '1.1rem',
+                          fontWeight: 700,
+                          color: '#003087', // Dark blue for "Pay"
+                          fontFamily: 'Arial, sans-serif',
+                          letterSpacing: '-0.5px',
+                        }}
+                      >
+                        Pay
+                      </Typography>
+                      <Typography
+                        sx={{
+                          fontSize: '1.1rem',
+                          fontWeight: 700,
+                          color: '#009CDE', // Lighter blue for "Pal"
+                          fontFamily: 'Arial, sans-serif',
+                          letterSpacing: '-0.5px',
+                        }}
+                      >
+                        Pal
+                      </Typography>
+                    </Box>
+                    <Chip
+                      label="Coming Soon"
+                      size="small"
+                      sx={{
+                        position: 'absolute',
+                        top: 6,
+                        right: 6,
+                        height: 22,
+                        fontSize: '0.7rem',
+                        backgroundColor: '#FDE68A',
+                        color: '#92400E',
+                        fontWeight: 500,
+                        border: 'none',
+                      }}
+                    />
+                  </Button>
+
+                </Box>
+              </Box>
+
+              {/* Information Description */}
+              <Box sx={{ mt: 3, p: 2.5, backgroundColor: theme.palette.info.light, borderRadius: 2 }}>
+                <Typography variant="body2" sx={{ color: theme.palette.info.dark, lineHeight: 1.6 }}>
+                  <strong>What happens next?</strong><br />
+                  Once the payment is completed, you will be asked to complete an Intake Form which will get assigned to your To-Do tasks in the dashboard. As soon as you complete the intake form, our team will reach out to you and your dashboard will be ready to use.
+                </Typography>
+              </Box>
+            </CardContent>
+          </Card>
+        </Box>
+
+        {/* Back to Plans Button */}
+        <Box sx={{ display: 'flex', justifyContent: 'center', mt: 3 }}>
           <Button
-            fullWidth
-            variant="contained"
-            color="primary"
-            size="large"
-            onClick={handlePayNow}
-            disabled={loading}
-            sx={{
-              py: 1.5,
-              fontWeight: 600,
-              fontSize: '1.1rem',
-            }}
-          >
-            {loading ? (
-              <>
-                <CircularProgress size={24} sx={{ mr: 2, color: 'white' }} />
-                Processing...
-              </>
-            ) : (
-              'Pay Now'
-            )}
-          </Button>
-
-          <Button
-            fullWidth
             variant="text"
             onClick={() => navigate('/upgrade')}
-            sx={{ mt: 2 }}
           >
             Back to Plans
           </Button>
-        </CardContent>
-      </Card>
+        </Box>
+      </Box>
     </Box>
   );
 };

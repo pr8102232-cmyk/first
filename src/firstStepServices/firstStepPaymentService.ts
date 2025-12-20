@@ -10,6 +10,8 @@ export interface CreateOrderRequest {
   customerName: string;
   currency: 'INR' | 'USD';
   planId?: string;
+  preferredStartDate?: string;
+  billingPeriod?: string;
 }
 
 export interface CreateOrderResponse {
