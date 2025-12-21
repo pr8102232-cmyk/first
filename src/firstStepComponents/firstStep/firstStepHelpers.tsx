@@ -53,7 +53,6 @@ import PrivacyPolicyPage from "../firstStepMarketing/PrivacyPolicyPage";
 import FAQPage from "../firstStepMarketing/FAQPage";
 import AboutPage from "../firstStepMarketing/AboutPage";
 import CareersPage from "../firstStepMarketing/CareersPage";
-import ProductsServicesPage from "../firstStepMarketing/ProductsServicesPage";
 
 import SchoolIcon from "@mui/icons-material/School";
 import PersonIcon from "@mui/icons-material/Person";
@@ -260,10 +259,6 @@ export const FIRSTSTEP_NAVIGATION: Navigation = [
           {
             path: "careers",
             Component: CareersPage,
-          },
-          {
-            path: "products-services",
-            Component: ProductsServicesPage,
           },
         ],
       },

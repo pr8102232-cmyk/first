@@ -818,7 +818,10 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
               </Button>
               <Button
                 onClick={() => {
-                  navigate('/products-services');
+                  const element = document.getElementById('products-solutions');
+                  if (element) {
+                    element.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                  }
                 }}
                 sx={{
                   color: '#023345',
@@ -1225,7 +1228,10 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
                 </Button>
                 <Button
                   onClick={() => {
-                    navigate('/products-services');
+                    const element = document.getElementById('products-solutions');
+                    if (element) {
+                      element.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    }
                     setMobileMenuOpen(false);
                   }}
                   sx={{
