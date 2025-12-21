@@ -162,11 +162,7 @@ const Footer: React.FC<FooterProps> = ({ compact = false }) => {
             <p className="text-white/70 text-sm font-['Geologica'] leading-relaxed mb-4">
               Built by career professionals who understand the challenges of modern job hunting. Human-first support, real results.
             </p>
-            <div className="flex items-center gap-2 text-sm font-['Geologica'] text-white/70">
-              <span>Made with ❤️ in</span>
-              <span className="text-lg">US</span>
-              <span className="text-lg">IN</span>
-            </div>
+            
           </div>
         </div>
       </div>

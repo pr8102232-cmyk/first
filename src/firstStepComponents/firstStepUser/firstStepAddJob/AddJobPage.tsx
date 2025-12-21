@@ -13,11 +13,6 @@ import {
   DialogTitle,
   DialogContent,
   DialogActions,
-  FormControl,
-  InputLabel,
-  Select,
-  MenuItem,
-  LinearProgress,
   Snackbar,
   Tabs,
   Tab
@@ -28,8 +23,7 @@ import {
   XCircle,
   AlertCircle,
   ExternalLink,
-  Upload,
-  Loader
+  Upload
 } from 'lucide-react';
 import { useTheme } from '@mui/material/styles';
 import { useSelector, useDispatch } from 'react-redux';
@@ -38,7 +32,6 @@ import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns';
 import HistoryTab from './HistoryTab';
 import {
   setURLSubmissionFormUrls,
-  setURLSubmissionFormCategory,
   setURLSubmissionFormParsedUrls,
   setURLSubmissionFormValidUrls,
   setURLSubmissionFormInvalidUrls,
@@ -134,7 +127,6 @@ const URLSubmissionForm: React.FC<URLSubmissionFormProps> = ({ onClose, isModal 
   // Form state - now using Redux
   const urls = urlSubmissionForm?.urls || '';
   const date = getDefaultDate(); // Automatically set to current date
-  const category = urlSubmissionForm?.category || '';
   const [notification, setNotification] = useState({
     open: false,
     message: '',
@@ -193,58 +185,13 @@ const URLSubmissionForm: React.FC<URLSubmissionFormProps> = ({ onClose, isModal 
     parseAndValidateUrls(value);
   };
 
-  // Helper function to handle job upload results
-  const handleJobUploadResult = (result: any) => {
 
-    const newJobs = result.data?.newJobs || result.data?.newUrls || 0;
-    const urlDuplicates = result.data?.urlDuplicates || result.data?.duplicateUrls || 0;
-    const contentDuplicates = result.data?.contentDuplicates || 0;
-    const totalDuplicates = urlDuplicates + contentDuplicates;
-
-    const allDuplicates = newJobs === 0 && totalDuplicates > 0;
-
-    dispatch(setURLSubmissionFormUploadProgress({
-      progress: 100,
-      currentStep: allDuplicates
-        ? `All ${uploadProgress.totalUrls} URLs were duplicates!`
-        : `Upload completed! ${newJobs} new jobs created, ${totalDuplicates} duplicates found`,
-      processedUrls: uploadProgress.totalUrls,
-      status: allDuplicates ? 'error' : 'completed'
-    }));
-
-    setTimeout(() => {
-      if (newJobs === 0 && totalDuplicates > 0) {
-        setNotification({
-          open: true,
-          message: `All ${uploadProgress.totalUrls} URLs were duplicates and already exist in the database`,
-          severity: 'error'
-        });
-      } else if (newJobs > 0) {
-        let message = `Successfully processed ${uploadProgress.totalUrls} job URLs`;
-        if (newJobs > 0) {
-          message += `: ${newJobs} new jobs created`;
-        }
-        if (totalDuplicates > 0) {
-          message += `, ${totalDuplicates} duplicates found`;
-        }
-        message += ' to the server';
-
-        setNotification({
-          open: true,
-          message: message,
-          severity: 'success'
-        });
-      }
-      handleReset();
-    }, 1500);
-  };
-
-  // Handle form submission
+  // Handle form submission - simplified for user submissions
   const handleSubmit = async () => {
-    if (!category || !date) {
+    if (!date) {
       setNotification({
         open: true,
-        message: 'Please select both category and date',
+        message: 'Please select date',
         severity: 'error'
       });
       return;
@@ -268,11 +215,11 @@ const URLSubmissionForm: React.FC<URLSubmissionFormProps> = ({ onClose, isModal 
       return;
     }
 
-    // Initialize progress tracking
+    // Set uploading state
     dispatch(setURLSubmissionFormUploadProgress({
       isUploading: true,
       progress: 0,
-      currentStep: 'Preparing upload...',
+      currentStep: 'Submitting URLs...',
       totalUrls: validUrls.length,
       processedUrls: 0,
       currentUrl: '',
@@ -281,27 +228,20 @@ const URLSubmissionForm: React.FC<URLSubmissionFormProps> = ({ onClose, isModal 
 
     // Prepare JSON payload
     const payload = {
-      date: dateToBSTISOAtNoon(date), // Convert to BST ISO timestamp
-      category: category,
+      date: dateToBSTISOAtNoon(date),
+      category: '', // Category removed from user input
       jobUrls: validUrls,
       createdBy: backendUser?.user_id || backendUser?.sub || 'unknown',
-      job_creation_type: 'user' as const // Normal user creating jobs
+      job_creation_type: 'user' as const
     };
 
     try {
-      dispatch(setURLSubmissionFormUploadProgress({
-        progress: 5,
-        currentStep: 'Sending URLs to server...',
-        status: 'uploading'
-      }));
-
       const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
 
       const response = await fetch(`${API_BASE_URL}/api/jobs`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Accept': 'text/event-stream',
         },
         body: JSON.stringify(payload),
       });
@@ -310,56 +250,35 @@ const URLSubmissionForm: React.FC<URLSubmissionFormProps> = ({ onClose, isModal 
         throw new Error(`HTTP error! status: ${response.status}`);
       }
 
-      // Check if we got SSE response
-      if (response.headers.get('content-type')?.includes('text/event-stream')) {
-        const reader = response.body?.getReader();
-        const decoder = new TextDecoder();
+      const result = await response.json();
 
-        if (reader) {
-          try {
-            while (true) {
-              const { done, value } = await reader.read();
-              if (done) break;
+      if (result.success) {
+        const newJobs = result.data?.newJobs || 0;
+        const urlDuplicates = result.data?.urlDuplicates || 0;
 
-              const chunk = decoder.decode(value);
-              const lines = chunk.split('\n');
-
-              for (const line of lines) {
-                if (line.startsWith('data: ')) {
-                  try {
-                    const progressData = JSON.parse(line.slice(6));
-
-                    if (progressData.progress !== undefined) {
-                      dispatch(setURLSubmissionFormUploadProgress({
-                        progress: progressData.progress,
-                        currentStep: progressData.currentStep,
-                        status: progressData.status,
-                        processedUrls: progressData.processedUrls || uploadProgress.processedUrls,
-                        currentUrl: progressData.currentUrl || uploadProgress.currentUrl
-                      }));
-                    }
-
-                    if (progressData.success !== undefined) {
-                      handleJobUploadResult(progressData);
-                      return;
-                    }
-                  } catch (parseError) {
-                  }
-                }
-              }
-            }
-          } finally {
-            reader.releaseLock();
-          }
+        if (newJobs === 0 && urlDuplicates > 0) {
+          setNotification({
+            open: true,
+            message: `All ${validUrls.length} URLs were duplicates and already exist`,
+            severity: 'error'
+          });
+        } else {
+          setNotification({
+            open: true,
+            message: `Successfully submitted ${newJobs} new URL(s)${urlDuplicates > 0 ? `, ${urlDuplicates} duplicate(s) found` : ''}`,
+            severity: 'success'
+          });
         }
       } else {
-        const result = await response.json();
-        handleJobUploadResult(result);
+        throw new Error(result.error || 'Failed to submit URLs');
       }
 
-    } catch (error) {
+      // Reset form after success
+      handleReset();
 
+    } catch (error: any) {
       dispatch(setURLSubmissionFormUploadProgress({
+        isUploading: false,
         progress: 0,
         currentStep: 'Upload failed',
         status: 'error'
@@ -367,7 +286,7 @@ const URLSubmissionForm: React.FC<URLSubmissionFormProps> = ({ onClose, isModal 
 
       setNotification({
         open: true,
-        message: 'Failed to upload jobs. Please try again.',
+        message: error.message || 'Failed to submit URLs. Please try again.',
         severity: 'error'
       });
     }
@@ -409,55 +328,9 @@ const URLSubmissionForm: React.FC<URLSubmissionFormProps> = ({ onClose, isModal 
           color="text.secondary"
           sx={{ maxWidth: { xs: '100%', sm: 500 }, mx: 'auto', fontSize: { xs: '0.875rem', sm: '1rem' } }}
         >
-          Enter job URLs with category and date.
+          Enter job URLs and submit. Duplicate URLs will be automatically detected.
         </Typography>
       </Box>
-
-      {/* Category Selection */}
-      <FormControl fullWidth sx={{ mb: { xs: 2, md: 3 } }}>
-        <InputLabel sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>Category *</InputLabel>
-        <Select
-          value={category}
-          onChange={(e) => dispatch(setURLSubmissionFormCategory(e.target.value))}
-          label="Category *"
-          sx={{
-            borderRadius: 2,
-            backgroundColor: 'rgba(255, 255, 255, 0.8)',
-            fontSize: { xs: '0.875rem', sm: '1rem' }
-          }}
-        >
-          <MenuItem value="Technology" sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>Technology</MenuItem>
-          <MenuItem value="Finance" sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>Finance</MenuItem>
-          <MenuItem value="Healthcare" sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>Healthcare</MenuItem>
-          <MenuItem value="Education" sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>Education</MenuItem>
-          <MenuItem value="Marketing" sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>Marketing</MenuItem>
-          <MenuItem value="Sales" sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>Sales</MenuItem>
-          <MenuItem value="Operations" sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>Operations</MenuItem>
-          <MenuItem value="Design" sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>Design</MenuItem>
-          <MenuItem value="Data Analytics" sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>Data Analytics</MenuItem>
-          <MenuItem value="Engineering" sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>Engineering</MenuItem>
-          <MenuItem value="Data Analyst" sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>Data Analyst</MenuItem>
-          <MenuItem value="Data Engineer" sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>Data Engineer</MenuItem>
-          <MenuItem value="Data Scientist" sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>Data Scientist</MenuItem>
-          <MenuItem value="AI/ML" sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>AI/ML</MenuItem>
-          <MenuItem value="Software Engineer" sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>Software Engineer</MenuItem>
-          <MenuItem value="Full Stack" sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>Full Stack</MenuItem>
-          <MenuItem value="DevOps" sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>DevOps</MenuItem>
-          <MenuItem value="Cybersecurity" sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}>Cybersecurity</MenuItem>
-        </Select>
-      </FormControl>
-
-      {/* Date Info Display */}
-      <Alert severity="info" sx={{ mb: { xs: 2, md: 3 }, borderRadius: 2 }}>
-        <Typography variant="body2" sx={{ fontSize: { xs: '0.75rem', sm: '0.875rem' } }}>
-          <strong>Submission Date:</strong> {new Date(date).toLocaleDateString('en-US', {
-            weekday: 'short',
-            year: 'numeric',
-            month: 'short',
-            day: 'numeric'
-          })}
-        </Typography>
-      </Alert>
 
       <StyledTextField
         fullWidth
@@ -465,7 +338,7 @@ const URLSubmissionForm: React.FC<URLSubmissionFormProps> = ({ onClose, isModal 
         rows={6}
         value={urls}
         onChange={handleUrlChange}
-        placeholder="Enter job URLs separated by commas or newlines...&#10;&#10;Example:&#10;https://company1.com/careers/software-engineer,&#10;https://company2.com/jobs/frontend-developer,&#10;https://company3.com/positions/data-analyst"
+        placeholder="Enter job URLs separated by commas or newlines...&#10;&#10;Example:&#10;https://company1.com/careers/software-engineer,&#10;https://company2.com/jobs/frontend-developer"
         variant="outlined"
         sx={{ mb: { xs: 2, md: 3 } }}
         helperText={`${parsedUrls.length} URL(s) entered • ${validUrls.length} valid • ${invalidUrls.length} invalid`}
@@ -548,170 +421,12 @@ const URLSubmissionForm: React.FC<URLSubmissionFormProps> = ({ onClose, isModal 
         </Box>
       )}
 
-      {/* Progress Display */}
-      {uploadProgress.isUploading && (
-        <Box sx={{ mb: { xs: 2, md: 3 }, p: { xs: 2, sm: 3 }, backgroundColor: theme.palette.grey[50], borderRadius: 2 }}>
-          <Typography variant="h6" sx={{ mb: 2, fontWeight: 600, color: theme.palette.primary.main, fontSize: { xs: '1rem', sm: '1.25rem' } }}>
-            Upload Progress
-          </Typography>
-
-          {/* Progress Bar */}
-          <Box sx={{ mb: 2 }}>
-            <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 1 }}>
-              <Typography variant="body2" color="text.secondary">
-                {uploadProgress.currentStep}
-              </Typography>
-              <Typography variant="body2" color="text.secondary">
-                {Math.round(uploadProgress.progress)}%
-              </Typography>
-            </Box>
-            <LinearProgress
-              variant="determinate"
-              value={uploadProgress.progress}
-              sx={{
-                height: 8,
-                borderRadius: 4,
-                backgroundColor: theme.palette.grey[200],
-                '& .MuiLinearProgress-bar': {
-                  borderRadius: 4,
-                  backgroundColor: uploadProgress.status === 'error'
-                    ? theme.palette.error.main
-                    : theme.palette.primary.main
-                }
-              }}
-            />
-          </Box>
-
-          {/* Status Details */}
-          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-            <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
-              <Typography variant="body2" color="text.secondary">
-                URLs to process:
-              </Typography>
-              <Typography variant="body2" fontWeight={600}>
-                {uploadProgress.totalUrls}
-              </Typography>
-            </Box>
-
-            <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
-              <Typography variant="body2" color="text.secondary">
-                Status:
-              </Typography>
-              <Typography
-                variant="body2"
-                fontWeight={600}
-                sx={{
-                  color: uploadProgress.status === 'error'
-                    ? theme.palette.error.main
-                    : uploadProgress.status === 'completed'
-                      ? theme.palette.success.main
-                      : theme.palette.primary.main
-                }}
-              >
-                {uploadProgress.status.charAt(0).toUpperCase() + uploadProgress.status.slice(1)}
-              </Typography>
-            </Box>
-
-            {uploadProgress.currentUrl && (
-              <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
-                <Typography variant="body2" color="text.secondary">
-                  Current URL:
-                </Typography>
-                <Typography
-                  variant="body2"
-                  sx={{
-                    maxWidth: '60%',
-                    overflow: 'hidden',
-                    textOverflow: 'ellipsis',
-                    whiteSpace: 'nowrap'
-                  }}
-                >
-                  {uploadProgress.currentUrl}
-                </Typography>
-              </Box>
-            )}
-          </Box>
-
-          {/* Status Icon */}
-          <Box sx={{ display: 'flex', justifyContent: 'center', mt: { xs: 1.5, sm: 2 } }}>
-            {uploadProgress.status === 'completed' && (
-              <Box sx={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: { xs: 0.5, sm: 1 },
-                color: theme.palette.success.main,
-                fontWeight: 600
-              }}>
-                <CheckCircle size={20} />
-                <Typography
-                  variant="body2"
-                  sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}
-                >
-                  Upload completed successfully!
-                </Typography>
-              </Box>
-            )}
-            {uploadProgress.status === 'error' && (
-              <Box sx={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: { xs: 0.5, sm: 1 },
-                color: theme.palette.error.main,
-                fontWeight: 600
-              }}>
-                <AlertCircle size={20} />
-                <Typography
-                  variant="body2"
-                  sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}
-                >
-                  All URLs were duplicates or upload failed
-                </Typography>
-              </Box>
-            )}
-            {uploadProgress.status === 'uploading' && (
-              <Box sx={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: { xs: 0.5, sm: 1 },
-                color: theme.palette.primary.main,
-                fontWeight: 600
-              }}>
-                <Upload size={20} />
-                <Typography
-                  variant="body2"
-                  sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}
-                >
-                  Uploading to server...
-                </Typography>
-              </Box>
-            )}
-            {uploadProgress.status === 'processing' && (
-              <Box sx={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: { xs: 0.5, sm: 1 },
-                color: theme.palette.primary.main,
-                fontWeight: 600
-              }}>
-                <Loader size={20} />
-                <Typography
-                  variant="body2"
-                  sx={{ fontSize: { xs: '0.875rem', sm: '1rem' } }}
-                >
-                  Processing and scraping URLs...
-                </Typography>
-              </Box>
-            )}
-          </Box>
-        </Box>
-      )}
-
       {/* Submit Button */}
       <Box sx={{ display: 'flex', justifyContent: 'center', gap: { xs: 1.5, sm: 2 } }}>
         <StyledButton
           variant="contained"
           onClick={handleSubmit}
-          disabled={uploadProgress.isUploading || validUrls.length === 0 || !category || !date}
+          disabled={uploadProgress.isUploading || validUrls.length === 0 || !date || invalidUrls.length > 0}
           startIcon={uploadProgress.isUploading ? <CircularProgress size={18} color="inherit" /> : <Upload size={18} />}
           sx={{
             width: { xs: '100%', sm: 'auto' },
@@ -721,7 +436,7 @@ const URLSubmissionForm: React.FC<URLSubmissionFormProps> = ({ onClose, isModal 
             px: { xs: 2, sm: 3 }
           }}
         >
-          {uploadProgress.isUploading ? 'Uploading...' : `Upload ${validUrls.length} URL(s)`}
+          {uploadProgress.isUploading ? 'Submitting...' : `Submit ${validUrls.length} URL(s)`}
         </StyledButton>
       </Box>
     </Box>

@@ -83,6 +83,18 @@ interface AcceptedJob {
   jobExperience?: number;
 }
 
+interface InProgressJob {
+  _id: string;
+  job_url: string;
+  user_id: string;
+  date: string;
+  isCreated: boolean | null;
+  createdAt: string;
+  updatedAt: string;
+  candidateName: string;
+  candidateId: string;
+}
+
 interface User {
   userId: string;
   userName: string;
@@ -93,29 +105,40 @@ interface User {
 const JobSubmissionsPage: React.FC = () => {
   const theme = useTheme();
   const backendUser = useSelector((state: any) => state.userInformation?.user);
+  
+  // Get selected date from Redux (shared across Application Incharge pages)
+  const selectedDateISO = useSelector((state: any) => state.userInformation?.applicationIncharge?.selectedDate);
+  const today = selectedDateISO ? new Date(selectedDateISO) : new Date();
 
   const [rejectedJobs, setRejectedJobs] = useState<RejectedJob[]>([]);
   const [acceptedJobs, setAcceptedJobs] = useState<AcceptedJob[]>([]);
+  const [inProgressJobs, setInProgressJobs] = useState<InProgressJob[]>([]);
   const [users, setUsers] = useState<User[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [isLoadingAccepted, setIsLoadingAccepted] = useState(false);
+  const [isLoadingInProgress, setIsLoadingInProgress] = useState(false);
   const [selectedUserId, setSelectedUserId] = useState<string>('');
-  const [selectedDate, setSelectedDate] = useState<Date | null>(new Date());
+  const [selectedDate, setSelectedDate] = useState<Date | null>(today);
   const [activeTab, setActiveTab] = useState(0);
   const [editModalOpen, setEditModalOpen] = useState(false);
   const [editAcceptedModalOpen, setEditAcceptedModalOpen] = useState(false);
+  const [approveConfirmModalOpen, setApproveConfirmModalOpen] = useState(false);
+  const [denyConfirmModalOpen, setDenyConfirmModalOpen] = useState(false);
   const [selectedJob, setSelectedJob] = useState<RejectedJob | null>(null);
   const [selectedAcceptedJob, setSelectedAcceptedJob] = useState<AcceptedJob | null>(null);
+  const [selectedInProgressJob, setSelectedInProgressJob] = useState<InProgressJob | null>(null);
+  const [rejectionReason, setRejectionReason] = useState<string>('');
   const [jobFormData, setJobFormData] = useState({
     jobTitle: '',
     companyName: '',
     jobDescription: '',
     jobCategory: '',
-    date: new Date(),
+    date: today,
     jobExperience: 0,
   });
   const [isActivating, setIsActivating] = useState(false);
   const [isUpdatingAccepted, setIsUpdatingAccepted] = useState(false);
+  const [processingJobId, setProcessingJobId] = useState<string | null>(null);
   const [notification, setNotification] = useState({
     open: false,
     message: '',
@@ -149,8 +172,10 @@ const JobSubmissionsPage: React.FC = () => {
     if (currentAicUserId) {
       if (activeTab === 0) {
         fetchRejectedJobs();
-      } else {
+      } else if (activeTab === 1) {
         fetchAcceptedJobs();
+      } else if (activeTab === 2) {
+        fetchInProgressJobs();
       }
     }
   }, [backendUser?.user_id, backendUser?.id, backendUser?.sub, selectedUserId, selectedDate, activeTab]);
@@ -242,6 +267,51 @@ const JobSubmissionsPage: React.FC = () => {
       setUsers([]);
     } finally {
       setIsLoadingAccepted(false);
+    }
+  };
+
+  const fetchInProgressJobs = async () => {
+    // Get AIC user ID with all possible fallbacks
+    const currentAicUserId = backendUser?.user_id || backendUser?.id || backendUser?.sub;
+
+    if (!currentAicUserId) {
+      return;
+    }
+
+    setIsLoadingInProgress(true);
+    try {
+      const dateStr = selectedDate
+        ? `${selectedDate.getFullYear()}-${String(selectedDate.getMonth() + 1).padStart(2, '0')}-${String(selectedDate.getDate()).padStart(2, '0')}`
+        : undefined;
+
+      const response = await FirstStepApplicationInchargeService.getInProgressJobsForAIC(
+        currentAicUserId,
+        selectedUserId || undefined,
+        dateStr
+      );
+
+      // Response is sent directly, not wrapped in success/data
+      if (response) {
+        // Always set users, even if empty array
+        const usersList = Array.isArray(response.users) ? response.users : [];
+        const jobsList = Array.isArray(response.inProgressJobs) ? response.inProgressJobs : [];
+
+        setInProgressJobs(jobsList);
+        setUsers(usersList);
+      } else {
+        setInProgressJobs([]);
+        setUsers([]);
+      }
+    } catch (error: any) {
+      setNotification({
+        open: true,
+        message: error.message || 'Failed to fetch in progress jobs',
+        severity: 'error',
+      });
+      setInProgressJobs([]);
+      setUsers([]);
+    } finally {
+      setIsLoadingInProgress(false);
     }
   };
 
@@ -376,6 +446,117 @@ const JobSubmissionsPage: React.FC = () => {
       });
     } finally {
       setIsActivating(false);
+    }
+  };
+
+  const handleApproveClick = (job: InProgressJob) => {
+    setSelectedInProgressJob(job);
+    setApproveConfirmModalOpen(true);
+  };
+
+  const handleApproveConfirm = async () => {
+    if (!selectedInProgressJob) return;
+
+    const currentAicUserId = backendUser?.user_id || backendUser?.id || backendUser?.sub;
+
+    if (!currentAicUserId) {
+      setNotification({
+        open: true,
+        message: 'Missing user information. Please refresh the page and try again.',
+        severity: 'error',
+      });
+      setApproveConfirmModalOpen(false);
+      return;
+    }
+
+    setProcessingJobId(selectedInProgressJob._id);
+    try {
+      const response = await FirstStepApplicationInchargeService.approveInProgressJob(
+        selectedInProgressJob._id,
+        currentAicUserId
+      );
+
+      if (response.success) {
+        setNotification({
+          open: true,
+          message: 'Job approved successfully',
+          severity: 'success',
+        });
+        setApproveConfirmModalOpen(false);
+        setSelectedInProgressJob(null);
+        // Refresh the in progress jobs list
+        fetchInProgressJobs();
+      }
+    } catch (error: any) {
+      setNotification({
+        open: true,
+        message: error.message || 'Failed to approve job. Please try again.',
+        severity: 'error',
+      });
+    } finally {
+      setProcessingJobId(null);
+    }
+  };
+
+  const handleDenyClick = (job: InProgressJob) => {
+    setSelectedInProgressJob(job);
+    setRejectionReason('');
+    setDenyConfirmModalOpen(true);
+  };
+
+  const handleDenyConfirm = async () => {
+    if (!selectedInProgressJob) return;
+
+    if (!rejectionReason || rejectionReason.trim() === '') {
+      setNotification({
+        open: true,
+        message: 'Please select a rejection reason',
+        severity: 'error',
+      });
+      return;
+    }
+
+    const currentAicUserId = backendUser?.user_id || backendUser?.id || backendUser?.sub;
+
+    if (!currentAicUserId) {
+      setNotification({
+        open: true,
+        message: 'Missing user information. Please refresh the page and try again.',
+        severity: 'error',
+      });
+      setDenyConfirmModalOpen(false);
+      return;
+    }
+
+    setProcessingJobId(selectedInProgressJob._id);
+    try {
+      const response = await FirstStepApplicationInchargeService.denyInProgressJob(
+        selectedInProgressJob._id,
+        currentAicUserId,
+        rejectionReason
+      );
+
+      // Close modal and show success notification
+      setDenyConfirmModalOpen(false);
+      setSelectedInProgressJob(null);
+      setRejectionReason('');
+      
+      setNotification({
+        open: true,
+        message: response.message || 'Job denied successfully',
+        severity: 'success',
+      });
+      
+      // Refresh the in progress jobs list
+      fetchInProgressJobs();
+    } catch (error: any) {
+      setNotification({
+        open: true,
+        message: error.message || 'Failed to deny job. Please try again.',
+        severity: 'error',
+      });
+    } finally {
+      setProcessingJobId(null);
     }
   };
 
@@ -561,6 +742,7 @@ const JobSubmissionsPage: React.FC = () => {
             <Tabs value={activeTab} onChange={(_e, newValue) => setActiveTab(newValue)}>
               <Tab label="Rejected Jobs" />
               <Tab label="Accepted Jobs" />
+              <Tab label="In Progress Jobs" />
             </Tabs>
           </Box>
 
@@ -605,7 +787,7 @@ const JobSubmissionsPage: React.FC = () => {
                 setSelectedDate(newValue instanceof Date ? newValue : null);
               }}
               maxDate={(() => {
-                const tomorrow = new Date();
+                const tomorrow = new Date(today);
                 tomorrow.setDate(tomorrow.getDate() + 1);
                 return tomorrow;
               })()}
@@ -630,15 +812,23 @@ const JobSubmissionsPage: React.FC = () => {
             <Button
               variant="outlined"
               startIcon={<RefreshCw size={18} />}
-              onClick={() => activeTab === 0 ? fetchRejectedJobs() : fetchAcceptedJobs()}
-              disabled={isLoading || isLoadingAccepted}
+              onClick={() => {
+                if (activeTab === 0) {
+                  fetchRejectedJobs();
+                } else if (activeTab === 1) {
+                  fetchAcceptedJobs();
+                } else if (activeTab === 2) {
+                  fetchInProgressJobs();
+                }
+              }}
+              disabled={isLoading || isLoadingAccepted || isLoadingInProgress}
               sx={{ minWidth: 140 }}
             >
               Refresh
             </Button>
           </Box>
 
-          {activeTab === 0 ? (
+          {activeTab === 0 && (
             // Rejected Jobs Tab
             <>
               {!selectedUserId ? (
@@ -734,7 +924,9 @@ const JobSubmissionsPage: React.FC = () => {
                 </TableContainer>
               )}
             </>
-          ) : (
+          )}
+
+          {activeTab === 1 && (
             // Accepted Jobs Tab
             <>
               {!selectedUserId ? (
@@ -836,6 +1028,119 @@ const JobSubmissionsPage: React.FC = () => {
                             >
                               Edit & Activate
                             </Button>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </TableContainer>
+              )}
+            </>
+          )}
+
+          {activeTab === 2 && (
+            // In Progress Jobs Tab
+            <>
+              {!selectedUserId ? (
+                <Box sx={{ textAlign: 'center', py: 4 }}>
+                  <AlertCircle size={48} color={theme.palette.text.secondary} style={{ opacity: 0.5, marginBottom: 16 }} />
+                  <Typography variant="body1" sx={{ color: theme.palette.text.secondary }}>
+                    Please select a candidate to view jobs
+                  </Typography>
+                </Box>
+              ) : isLoadingInProgress ? (
+                <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
+                  <CircularProgress />
+                </Box>
+              ) : users.length === 0 ? (
+                <Box sx={{ textAlign: 'center', py: 4 }}>
+                  <AlertCircle size={48} color={theme.palette.text.secondary} style={{ opacity: 0.5, marginBottom: 16 }} />
+                  <Typography variant="body1" sx={{ color: theme.palette.text.secondary, mb: 1 }}>
+                    No candidates assigned to you
+                  </Typography>
+                  <Typography variant="body2" sx={{ color: theme.palette.text.secondary }}>
+                    Please contact an administrator to assign candidates to your account.
+                  </Typography>
+                </Box>
+              ) : inProgressJobs.length === 0 ? (
+                <Box sx={{ textAlign: 'center', py: 4 }}>
+                  <AlertCircle size={48} color={theme.palette.text.secondary} style={{ opacity: 0.5, marginBottom: 16 }} />
+                  <Typography variant="body1" sx={{ color: theme.palette.text.secondary }}>
+                    No in progress jobs found for the selected filters
+                  </Typography>
+                </Box>
+              ) : (
+                <TableContainer component={Paper} variant="outlined">
+                  <Table>
+                    <TableHead>
+                      <TableRow sx={{ backgroundColor: theme.palette.grey[50] }}>
+                        <TableCell sx={{ fontWeight: 600 }}>Candidate</TableCell>
+                        <TableCell sx={{ fontWeight: 600 }}>Job URL</TableCell>
+                        <TableCell sx={{ fontWeight: 600 }}>Date Submitted</TableCell>
+                        <TableCell sx={{ fontWeight: 600 }}>Status</TableCell>
+                        <TableCell sx={{ fontWeight: 600 }} align="center">Actions</TableCell>
+                      </TableRow>
+                    </TableHead>
+                    <TableBody>
+                      {inProgressJobs.map((job) => (
+                        <TableRow key={job._id} hover>
+                          <TableCell>{job.candidateName}</TableCell>
+                          <TableCell>
+                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                              <Typography
+                                variant="body2"
+                                sx={{
+                                  maxWidth: 400,
+                                  overflow: 'hidden',
+                                  textOverflow: 'ellipsis',
+                                  whiteSpace: 'nowrap',
+                                }}
+                              >
+                                {job.job_url}
+                              </Typography>
+                              <IconButton
+                                size="small"
+                                onClick={() => window.open(job.job_url, '_blank')}
+                                sx={{ color: theme.palette.primary.main }}
+                              >
+                                <ExternalLink size={16} />
+                              </IconButton>
+                            </Box>
+                          </TableCell>
+                          <TableCell>{formatDate(job.createdAt)}</TableCell>
+                          <TableCell>
+                            <Chip
+                              label="In Progress"
+                              size="small"
+                              color="warning"
+                              variant="outlined"
+                            />
+                          </TableCell>
+                          <TableCell align="center">
+                            <Box sx={{ display: 'flex', gap: 1, justifyContent: 'center' }}>
+                              <Button
+                                variant="contained"
+                                color="success"
+                                size="small"
+                                onClick={() => handleApproveClick(job)}
+                                disabled={processingJobId === job._id}
+                                sx={{ textTransform: 'none', minWidth: 80 }}
+                                startIcon={<CheckCircle size={14} />}
+                              >
+                                Approve
+                              </Button>
+                              <Button
+                                variant="contained"
+                                color="error"
+                                size="small"
+                                onClick={() => handleDenyClick(job)}
+                                disabled={processingJobId === job._id}
+                                sx={{ textTransform: 'none', minWidth: 80 }}
+                                startIcon={<AlertCircle size={14} />}
+                              >
+                                Deny
+                              </Button>
+                            </Box>
                           </TableCell>
                         </TableRow>
                       ))}
@@ -1082,6 +1387,179 @@ const JobSubmissionsPage: React.FC = () => {
               startIcon={isUpdatingAccepted ? <CircularProgress size={16} /> : <CheckCircle size={16} />}
             >
               {isUpdatingAccepted ? 'Updating...' : 'Activate Job'}
+            </Button>
+          </DialogActions>
+        </Dialog>
+
+        {/* Approve Confirmation Modal */}
+        <Dialog
+          open={approveConfirmModalOpen}
+          onClose={() => !processingJobId && setApproveConfirmModalOpen(false)}
+          maxWidth="sm"
+          fullWidth
+        >
+          <DialogTitle>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <CheckCircle size={20} color={theme.palette.success.main} />
+              <Typography variant="h6">Approve Job URL</Typography>
+            </Box>
+          </DialogTitle>
+          <DialogContent>
+            {selectedInProgressJob && (
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, pt: 2 }}>
+                <Typography variant="body1">
+                  Are you sure you want to approve this job URL?
+                </Typography>
+                <Box sx={{ p: 2, backgroundColor: theme.palette.grey[50], borderRadius: 2 }}>
+                  <Typography variant="body2" sx={{ mb: 1, fontWeight: 600, color: theme.palette.text.secondary }}>
+                    Submitted by:
+                  </Typography>
+                  <Typography variant="body1" sx={{ mb: 2 }}>
+                    {selectedInProgressJob.candidateName}
+                  </Typography>
+                  <Typography variant="body2" sx={{ mb: 1, fontWeight: 600, color: theme.palette.text.secondary }}>
+                    Job URL:
+                  </Typography>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                    <Typography
+                      variant="body2"
+                      sx={{
+                        flex: 1,
+                        wordBreak: 'break-all',
+                        color: theme.palette.primary.main
+                      }}
+                    >
+                      {selectedInProgressJob.job_url}
+                    </Typography>
+                    <IconButton
+                      size="small"
+                      onClick={() => window.open(selectedInProgressJob.job_url, '_blank')}
+                      sx={{ color: theme.palette.primary.main }}
+                    >
+                      <ExternalLink size={16} />
+                    </IconButton>
+                  </Box>
+                </Box>
+              </Box>
+            )}
+          </DialogContent>
+          <DialogActions sx={{ px: 3, pb: 2 }}>
+            <Button
+              onClick={() => {
+                setApproveConfirmModalOpen(false);
+                setSelectedInProgressJob(null);
+              }}
+              disabled={processingJobId !== null}
+            >
+              Cancel
+            </Button>
+            <Button
+              variant="contained"
+              color="success"
+              onClick={handleApproveConfirm}
+              disabled={processingJobId !== null}
+              startIcon={processingJobId ? <CircularProgress size={16} /> : <CheckCircle size={16} />}
+            >
+              {processingJobId ? 'Approving...' : 'Confirm Approve'}
+            </Button>
+          </DialogActions>
+        </Dialog>
+
+        {/* Deny Confirmation Modal */}
+        <Dialog
+          open={denyConfirmModalOpen}
+          onClose={() => !processingJobId && setDenyConfirmModalOpen(false)}
+          maxWidth="sm"
+          fullWidth
+        >
+          <DialogTitle>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <AlertCircle size={20} color={theme.palette.error.main} />
+              <Typography variant="h6">Deny Job URL</Typography>
+            </Box>
+          </DialogTitle>
+          <DialogContent>
+            {selectedInProgressJob && (
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, pt: 2 }}>
+                <Typography variant="body1">
+                  Are you sure you want to deny this job URL?
+                </Typography>
+                <Box sx={{ p: 2, backgroundColor: theme.palette.grey[50], borderRadius: 2 }}>
+                  <Typography variant="body2" sx={{ mb: 1, fontWeight: 600, color: theme.palette.text.secondary }}>
+                    Submitted by:
+                  </Typography>
+                  <Typography variant="body1" sx={{ mb: 2 }}>
+                    {selectedInProgressJob.candidateName}
+                  </Typography>
+                  <Typography variant="body2" sx={{ mb: 1, fontWeight: 600, color: theme.palette.text.secondary }}>
+                    Job URL:
+                  </Typography>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                    <Typography
+                      variant="body2"
+                      sx={{
+                        flex: 1,
+                        wordBreak: 'break-all',
+                        color: theme.palette.primary.main
+                      }}
+                    >
+                      {selectedInProgressJob.job_url}
+                    </Typography>
+                    <IconButton
+                      size="small"
+                      onClick={() => window.open(selectedInProgressJob.job_url, '_blank')}
+                      sx={{ color: theme.palette.primary.main }}
+                    >
+                      <ExternalLink size={16} />
+                    </IconButton>
+                  </Box>
+                </Box>
+                <FormControl fullWidth required>
+                  <InputLabel>Rejection Reason *</InputLabel>
+                  <Select
+                    value={rejectionReason}
+                    label="Rejection Reason *"
+                    onChange={(e) => setRejectionReason(e.target.value)}
+                    sx={{ mt: 1 }}
+                  >
+                    <MenuItem value="Duplicate job already exists">Duplicate job already exists</MenuItem>
+                    <MenuItem value="URL is not accessible">URL is not accessible</MenuItem>
+                    <MenuItem value="Failed to extract job details">Failed to extract job details</MenuItem>
+                    <MenuItem value="Invalid job URL">Invalid job URL</MenuItem>
+                    <MenuItem value="Job posting expired or removed">Job posting expired or removed</MenuItem>
+                    <MenuItem value="Unable to scrape job data">Unable to scrape job data</MenuItem>
+                    <MenuItem value="AI extraction failed">AI extraction failed</MenuItem>
+                    <MenuItem value="Content validation failed">Content validation failed</MenuItem>
+                    <MenuItem value="Other">Other</MenuItem>
+                  </Select>
+                </FormControl>
+                {!rejectionReason && (
+                  <Typography variant="caption" sx={{ color: theme.palette.error.main, mt: -1 }}>
+                    Please select a rejection reason
+                  </Typography>
+                )}
+              </Box>
+            )}
+          </DialogContent>
+          <DialogActions sx={{ px: 3, pb: 2 }}>
+            <Button
+              onClick={() => {
+                setDenyConfirmModalOpen(false);
+                setSelectedInProgressJob(null);
+                setRejectionReason('');
+              }}
+              disabled={processingJobId !== null}
+            >
+              Cancel
+            </Button>
+            <Button
+              variant="contained"
+              color="error"
+              onClick={handleDenyConfirm}
+              disabled={processingJobId !== null || !rejectionReason}
+              startIcon={processingJobId ? <CircularProgress size={16} /> : <AlertCircle size={16} />}
+            >
+              {processingJobId ? 'Denying...' : 'Confirm Deny'}
             </Button>
           </DialogActions>
         </Dialog>

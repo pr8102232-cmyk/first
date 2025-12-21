@@ -675,20 +675,20 @@ const KeyMetrics: React.FC = () => {
     },
     {
       value: '',
-      label: 'Application submission proofs',
+      label: 'Submission proofs',
       description: 'Every application comes with verified submission proof, giving you complete transparency and confidence in what was applied and when.',
       customComponent: <SubmissionProofs />,
       heightPercent: 86.8
     },
     {
       value: '',
-      label: 'Track company responses',
+      label: 'Track responses',
       description: 'We monitor recruiter and company responses and notify you as updates arrive, so you never miss follow-ups or interview requests.',
       customComponent: <CompanyResponses />
     },
     {
       value: '',
-      label: 'Recruiter outreach support',
+      label: 'Recruiter outreach',
       description: 'We proactively email recruiters and hiring managers when strong job matches are found. If you identify a recruiter online, we help source verified work emails and relevant contact details. You also get access to 5,000+ FirstStep recruiters to accelerate outreach.',
       customComponent: <RecruiterOutreach />
     },
@@ -713,7 +713,7 @@ const KeyMetrics: React.FC = () => {
   return (
     <section
       ref={sectionRef as React.RefObject<HTMLElement>}
-      className="w-full pt-4 sm:pt-6 md:pt-8 lg:pt-10 xl:pt-12 pb-4 sm:pb-6 md:pb-8 lg:pb-10 xl:pb-12 bg-white"
+      className="w-full pt-4 sm:pt-6 md:pt-8 lg:pt-10 xl:pt-12 pb-4 sm:pb-6 md:pb-8 lg:pb-10 xl:pb-12 bg-gradient-to-b from-white via-primary/5 to-white"
     >
       <div className="container mx-auto px-4 sm:px-6 md:px-6">
         <div className="w-full flex flex-col lg:flex-row gap-8 sm:gap-10 md:gap-12 lg:gap-20">

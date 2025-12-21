@@ -39,15 +39,15 @@ const AboutPage: React.FC = () => {
         </div>
 
         {/* Hero Content */}
-        <div className="relative z-10 px-4 sm:px-8 md:px-16 lg:px-24 py-16 sm:py-20 md:py-28 text-center">
-          <div className="inline-flex items-center gap-2 bg-white/10 backdrop-blur-sm px-4 py-2 rounded-full mb-6">
-            <Sparkles size={16} className="text-yellow-300" />
+        <div className="relative z-10 px-4 sm:px-8 md:px-16 lg:px-24 py-6 sm:py-8 md:py-10 text-center">
+          <div className="inline-flex items-center gap-2 bg-white/10 backdrop-blur-sm px-4 py-1.5 rounded-full mb-4">
+            <Sparkles size={14} className="text-yellow-300" />
             <span className="text-white/90 text-sm font-['Geologica'] font-medium">Our Story</span>
           </div>
-          <h1 className="font-['Geologica'] text-4xl sm:text-5xl md:text-6xl font-bold text-white mb-6 tracking-tight">
+          <h1 className="font-['Geologica'] text-3xl sm:text-4xl md:text-5xl font-bold text-white mb-3 tracking-tight">
             About FirstStep
           </h1>
-          <p className="font-['Geologica'] text-lg sm:text-xl text-white/80 max-w-2xl mx-auto font-light leading-relaxed">
+          <p className="font-['Geologica'] text-base sm:text-lg text-white/80 max-w-2xl mx-auto font-light leading-relaxed">
             Empowering job seekers to build meaningful careers through structured support, 
             human guidance, and continuous learning.
           </p>
@@ -55,7 +55,7 @@ const AboutPage: React.FC = () => {
 
         {/* Wave Divider */}
         <div className="relative z-10">
-          <svg className="w-full h-16 sm:h-24" viewBox="0 0 1440 100" preserveAspectRatio="none">
+          <svg className="w-full h-12 sm:h-20" viewBox="0 0 1440 100" preserveAspectRatio="none">
             <path
               fill="#f5f9fa"
               d="M0,50 C360,100 1080,0 1440,50 L1440,100 L0,100 Z"

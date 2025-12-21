@@ -10,11 +10,11 @@ const Metric = ({ value, label }: { value: string; label: string }) => (
 const KMetrics: React.FC = () => {
     const metrics = [
         { value: '3x', label: 'Higher Interview Rate' },
-        { value: '200+', label: 'Full time job offers since 2024' },
-        { value: '100+', label: 'Companies hired our clients' },
-        { value: '250+', label: 'Clients Served since 2025' },
+        { value: '350+', label: 'Full time job offers since 2024' },
+        { value: '200+', label: 'Companies hired our clients' },
+        { value: '500+', label: 'Clients Served since 2025' },
         { value: '500+', label: 'Hours saved per Client' },
-        { value: '1500+', label: 'Interviews secured since 2025' },
+        { value: '3000+', label: 'Interviews secured since 2025' },
     ];
 
     return (

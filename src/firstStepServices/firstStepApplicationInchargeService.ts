@@ -428,8 +428,9 @@ export class FirstStepApplicationInchargeService {
 
   /**
    * Add a job to dashboard for a user
+   * @param dashboardDate - Optional date in YYYY-MM-DD format for dashboardAt (UTC midnight)
    */
-  static async addToDashboardForUser(userId: string, jobId: string, appliedAt?: string) {
+  static async addToDashboardForUser(userId: string, jobId: string, appliedAt?: string, dashboardDate?: string) {
     try {
       
       const response = await fetch(`${this.API_BASE_URL}/firstStep/user/addToDashboard`, {
@@ -440,7 +441,8 @@ export class FirstStepApplicationInchargeService {
         body: JSON.stringify({
           userId,
           jobId,
-          appliedAt
+          appliedAt,
+          dashboardDate
         }),
       });
 
@@ -535,13 +537,27 @@ export class FirstStepApplicationInchargeService {
   // ==================== AIC DASHBOARD OPERATIONS ====================
 
   /**
-   * Get jobs applied today for AIC's assigned users
-   * Returns per-user job counts for today (EST timezone)
+   * Format date to YYYY-MM-DD format for API
    */
-  static async getJobsAppliedTodayForAIC(aicUserId: string) {
+  private static formatDateForAPI(date: Date): string {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  }
+
+  /**
+   * Get jobs applied today for AIC's assigned users
+   * Returns per-user job counts for the specified date (or today if not provided)
+   * @param aicUserId - The AIC user ID
+   * @param date - Optional date string in YYYY-MM-DD format (uses selected date from calendar)
+   */
+  static async getJobsAppliedTodayForAIC(aicUserId: string, date?: string) {
     try {
+      // Use provided date or get current date from browser's local timezone
+      const dateToUse = date || this.formatDateForAPI(new Date());
       
-      const response = await fetch(`${this.API_BASE_URL}/firstStep/aic/jobs-applied-today?aicUserId=${aicUserId}`, {
+      const response = await fetch(`${this.API_BASE_URL}/firstStep/aic/jobs-applied-today?aicUserId=${aicUserId}&date=${dateToUse}`, {
         method: 'GET',
         headers: {
           'Content-Type': 'application/json',
@@ -651,6 +667,42 @@ export class FirstStepApplicationInchargeService {
   // ==================== ACCEPTED JOBS OPERATIONS ====================
 
   /**
+   * Get in progress jobs (from user_added_jobs collection where isCreated is null) for AIC's assigned users
+   * @param aicUserId - The AIC user ID
+   * @param userId - Optional: Filter by specific user ID
+   * @param date - Optional: Filter by date (YYYY-MM-DD format)
+   */
+  static async getInProgressJobsForAIC(aicUserId: string, userId?: string, date?: string) {
+    try {
+      const params = new URLSearchParams();
+      params.append('aicUserId', aicUserId);
+      if (userId) {
+        params.append('userId', userId);
+      }
+      if (date) {
+        params.append('date', date);
+      }
+
+      const response = await fetch(`${this.API_BASE_URL}/firstStep/aic/in-progress-jobs?${params.toString()}`, {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || `Failed to fetch in progress jobs: ${response.status}`);
+      }
+
+      const data = await response.json();
+      return data;
+    } catch (error) {
+      throw error;
+    }
+  }
+
+  /**
    * Get accepted jobs (from jobs model) for AIC's assigned users
    * @param aicUserId - The AIC user ID
    * @param userId - Optional: Filter by specific user ID
@@ -720,6 +772,68 @@ export class FirstStepApplicationInchargeService {
       if (!response.ok) {
         const errorData = await response.json();
         throw new Error(errorData.message || `Failed to update accepted job: ${response.status}`);
+      }
+
+      const data = await response.json();
+      return data;
+    } catch (error) {
+      throw error;
+    }
+  }
+
+  /**
+   * Approve an in progress job
+   * @param jobId - ID of the in progress job (_id from user_added_jobs)
+   * @param aicUserId - AIC user ID who is approving this
+   */
+  static async approveInProgressJob(jobId: string, aicUserId: string) {
+    try {
+      const response = await fetch(`${this.API_BASE_URL}/firstStep/aic/approve-in-progress-job`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          jobId,
+          aicUserId,
+        }),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || `Failed to approve in progress job: ${response.status}`);
+      }
+
+      const data = await response.json();
+      return data;
+    } catch (error) {
+      throw error;
+    }
+  }
+
+  /**
+   * Deny an in progress job
+   * @param jobId - ID of the in progress job (_id from user_added_jobs)
+   * @param aicUserId - AIC user ID who is denying this
+   * @param rejectionReason - Reason for rejection (required)
+   */
+  static async denyInProgressJob(jobId: string, aicUserId: string, rejectionReason: string) {
+    try {
+      const response = await fetch(`${this.API_BASE_URL}/firstStep/aic/deny-in-progress-job`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          jobId,
+          aicUserId,
+          rejectionReason,
+        }),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || `Failed to deny in progress job: ${response.status}`);
       }
 
       const data = await response.json();

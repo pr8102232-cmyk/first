@@ -16,6 +16,7 @@ import JobCollectorDashboard from "../firstStepJobCollector/JobCollectorDashboar
 import AddJobsPage from "../firstStepJobCollector/AddJobsPage/JobCollectorAddJobsPage";
 import JobCollectorProfile from "../firstStepJobCollector/Profile/JobCollectorProfile";
 import SuperAdminDashboard from "../firstStepSuperAdmin/SuperAdminDashboard/SuperAdminDashboard";
+import SuperAdminOrders from "../firstStepSuperAdmin/SuperAdminOrders/SuperAdminOrders";
 import UserDashboardAutomations from "../firstStepSuperAdmin/UserDashboardAutomations/UserDashboardAutomations";
 import CommunicationNotifications from "../firstStepSuperAdmin/CommunicationNotifications/CommunicationNotifications";
 import PromptControl from "../firstStepSuperAdmin/PromptControl/PromptControl";
@@ -52,6 +53,7 @@ import PrivacyPolicyPage from "../firstStepMarketing/PrivacyPolicyPage";
 import FAQPage from "../firstStepMarketing/FAQPage";
 import AboutPage from "../firstStepMarketing/AboutPage";
 import CareersPage from "../firstStepMarketing/CareersPage";
+import ProductsServicesPage from "../firstStepMarketing/ProductsServicesPage";
 
 import SchoolIcon from "@mui/icons-material/School";
 import PersonIcon from "@mui/icons-material/Person";
@@ -178,6 +180,11 @@ export const FIRSTSTEP_NAVIGATION: Navigation = [
             errorElement: <div>Error loading UDC dashboard</div>,
           },
           {
+            path: "super-admin/orders",
+            Component: () => <FirstStepAuthGuard Component={SuperAdminOrders} />,
+            errorElement: <div>Error loading orders page</div>,
+          },
+          {
             path: "interview-prep",
             Component: () => <FirstStepAuthGuard Component={InterviewPrepDashboard} />,
           },
@@ -253,6 +260,10 @@ export const FIRSTSTEP_NAVIGATION: Navigation = [
           {
             path: "careers",
             Component: CareersPage,
+          },
+          {
+            path: "products-services",
+            Component: ProductsServicesPage,
           },
         ],
       },

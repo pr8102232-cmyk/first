@@ -408,15 +408,15 @@ const CareersPage: React.FC = () => {
         </div>
 
         {/* Hero Content */}
-        <div className="relative z-10 px-4 sm:px-8 md:px-16 lg:px-24 py-16 sm:py-20 md:py-24 text-center">
-          <div className="inline-flex items-center gap-2 bg-white/10 backdrop-blur-sm px-4 py-2 rounded-full mb-6">
-            <Sparkles size={16} className="text-yellow-300" />
-            <span className="text-white/90 text-sm font-['Geologica'] font-medium">Join Our Team</span>
+        <div className="relative z-10 px-4 sm:px-8 md:px-16 lg:px-24 py-2 sm:py-3 md:py-4 text-center">
+          <div className="inline-flex items-center gap-2 bg-white/10 backdrop-blur-sm px-3 py-1 rounded-full mb-2">
+            <Sparkles size={12} className="text-yellow-300" />
+            <span className="text-white/90 text-xs font-['Geologica'] font-medium">Join Our Team</span>
           </div>
-          <h1 className="font-['Geologica'] text-4xl sm:text-5xl md:text-6xl font-bold text-white mb-6 tracking-tight">
+          <h1 className="font-['Geologica'] text-2xl sm:text-3xl md:text-4xl font-bold text-white mb-2 tracking-tight">
             Careers at FirstStep
           </h1>
-          <p className="font-['Geologica'] text-lg sm:text-xl text-white/80 max-w-3xl mx-auto font-light leading-relaxed mb-8">
+          <p className="font-['Geologica'] text-sm sm:text-base text-white/80 max-w-2xl mx-auto font-light leading-snug mb-3">
             At FirstStep, we're building a human-first career support platform that helps job seekers 
             apply smarter, prepare better, and grow faster. We're looking for people who value 
             <span className="text-white font-medium"> ownership</span>, 
@@ -425,25 +425,21 @@ const CareersPage: React.FC = () => {
           </p>
           
           {/* Stats */}
-          <div className="flex flex-wrap justify-center gap-8 mt-8">
+          <div className="flex flex-wrap justify-center gap-6">
             <div className="text-center">
-              <div className="text-3xl sm:text-4xl font-bold text-white">{jobListings.length}</div>
-              <div className="text-white/70 text-sm font-['Geologica']">Open Positions</div>
+              <div className="text-2xl sm:text-3xl font-bold text-white">{jobListings.length}</div>
+              <div className="text-white/70 text-xs font-['Geologica']">Open Positions</div>
             </div>
             <div className="text-center">
-              <div className="text-3xl sm:text-4xl font-bold text-white">4+</div>
-              <div className="text-white/70 text-sm font-['Geologica']">Countries</div>
-            </div>
-            <div className="text-center">
-              <div className="text-3xl sm:text-4xl font-bold text-white">100%</div>
-              <div className="text-white/70 text-sm font-['Geologica']">Human-First</div>
+              <div className="text-2xl sm:text-3xl font-bold text-white">4+</div>
+              <div className="text-white/70 text-xs font-['Geologica']">Countries</div>
             </div>
           </div>
         </div>
 
         {/* Wave Divider */}
         <div className="relative z-10">
-          <svg className="w-full h-16 sm:h-24" viewBox="0 0 1440 100" preserveAspectRatio="none">
+          <svg className="w-full h-10 sm:h-16" viewBox="0 0 1440 100" preserveAspectRatio="none">
             <path
               fill="#f5f9fa"
               d="M0,50 C360,100 1080,0 1440,50 L1440,100 L0,100 Z"

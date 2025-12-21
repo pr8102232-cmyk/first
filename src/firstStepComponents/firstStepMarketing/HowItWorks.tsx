@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { useScrollAnimation } from './hooks/useScrollAnimation';
 import { ChevronDown } from 'lucide-react';
 
@@ -14,17 +15,48 @@ const plans = [
 const PlanDropdown = () => {
   const [isOpen, setIsOpen] = useState(false);
   const [selectedPlan, setSelectedPlan] = useState<typeof plans[0] | null>(null);
+  const [dropdownStyle, setDropdownStyle] = useState<React.CSSProperties>({});
+  const buttonRef = useRef<HTMLButtonElement>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
+
+  // Calculate position when dropdown opens
+  const updatePosition = () => {
+    if (buttonRef.current) {
+      const rect = buttonRef.current.getBoundingClientRect();
+      setDropdownStyle({
+        position: 'fixed',
+        top: rect.bottom + 8,
+        left: rect.left + rect.width / 2,
+        transform: 'translateX(-50%)',
+        zIndex: 99999,
+      });
+    }
+  };
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+      const target = event.target as Node;
+      if (
+        buttonRef.current && !buttonRef.current.contains(target) &&
+        dropdownRef.current && !dropdownRef.current.contains(target)
+      ) {
         setIsOpen(false);
       }
     };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
+    
+    if (isOpen) {
+      document.addEventListener('mousedown', handleClickOutside);
+      updatePosition();
+      window.addEventListener('scroll', updatePosition);
+      window.addEventListener('resize', updatePosition);
+    }
+    
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      window.removeEventListener('scroll', updatePosition);
+      window.removeEventListener('resize', updatePosition);
+    };
+  }, [isOpen]);
 
   const handleSelectPlan = (plan: typeof plans[0]) => {
     setSelectedPlan(plan);
@@ -38,20 +70,30 @@ const PlanDropdown = () => {
     }
   };
 
+  const handleButtonClick = () => {
+    if (!isOpen) {
+      updatePosition();
+    }
+    setIsOpen(!isOpen);
+  };
+
   return (
     <div className="flex items-center gap-2">
-      <div className="relative" ref={dropdownRef} style={{ zIndex: 9999 }}>
+      <div className="relative">
         <button
-          onClick={() => setIsOpen(!isOpen)}
+          ref={buttonRef}
+          onClick={handleButtonClick}
           className="flex items-center gap-2 px-4 py-2 bg-white border-2 border-primary text-primary font-semibold rounded-lg transition-all shadow-md min-w-[180px] justify-between"
         >
           <span className="truncate">{selectedPlan ? selectedPlan.name : 'Select Plan'}</span>
           <ChevronDown className={`w-5 h-5 transition-transform flex-shrink-0 ${isOpen ? 'rotate-180' : ''}`} />
         </button>
         
-        {isOpen && (
-          <div 
-            className="absolute top-full mt-2 left-1/2 -translate-x-1/2 w-64 bg-white rounded-xl shadow-2xl border border-slate-200 z-[9999]"
+        {isOpen && createPortal(
+          <div
+            ref={dropdownRef}
+            className="w-64 bg-white rounded-xl shadow-2xl border border-slate-200"
+            style={dropdownStyle}
           >
             <div className="py-2 max-h-96 overflow-y-auto">
               <div className="px-4 py-2 text-xs font-semibold text-slate-400 uppercase tracking-wider">
@@ -81,7 +123,8 @@ const PlanDropdown = () => {
                 </button>
               ))}
             </div>
-          </div>
+          </div>,
+          document.body
         )}
       </div>
       
@@ -186,7 +229,7 @@ const HowItWorks: React.FC = () => {
     <section
       id="howitworks"
       ref={sectionRef as React.RefObject<HTMLElement>}
-      className="w-full pt-4 sm:pt-6 md:pt-8 lg:pt-10 xl:pt-12 pb-12 sm:pb-16 md:pb-20 lg:pb-24 xl:pb-32 bg-white overflow-hidden relative"
+      className="w-full pt-4 sm:pt-6 md:pt-8 lg:pt-10 xl:pt-12 pb-4 sm:pb-6 md:pb-8 lg:pb-10 xl:pb-12 bg-[#f8fafc] overflow-hidden relative"
     >
       {/* Enhanced Background Decorative Elements */}
       <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-primary/5 rounded-full translate-x-1/2 -translate-y-1/2 blur-[120px] pointer-events-none animate-pulse" />
@@ -252,7 +295,7 @@ const HowItWorks: React.FC = () => {
         </div>
 
         {/* Bottom CTA or Note */}
-        <div className="mt-8 sm:mt-10 md:mt-12 text-center mb-64">
+        <div className="mt-8 sm:mt-10 md:mt-12 text-center mb-4 sm:mb-6">
           <div className="inline-flex flex-wrap items-center justify-center gap-2 px-6 sm:px-8 py-4 bg-white/30 backdrop-blur-md rounded-xl border border-white/40 shadow-lg overflow-visible">
             <span className="text-primary font-bold text-lg sm:text-xl md:text-2xl">
               For more detailed process please select plan to read

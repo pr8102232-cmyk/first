@@ -49,6 +49,8 @@ import LogoCarousel from '../../firstStepMarketing/LogoCarousel';
 import HowItWorks from '../../firstStepMarketing/HowItWorks';
 import Pricing from '../../firstStepMarketing/Pricing';
 import CTA from '../../firstStepMarketing/CTA';
+import PricingComparison from '../../firstStepMarketing/PricingComparison';
+import Testimonials from '../../firstStepMarketing/Testimonials';
 import Footer from '../../firstStepMarketing/Footer';
 import WhatsAppButton from '../../firstStepMarketing/WhatsAppButton';
 
@@ -707,35 +709,11 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
               textAlign: 'center',
               fontWeight: 600,
               fontSize: '0.9rem',
-              opacity: 0.9,
-              mb: 2
+              opacity: 0.9
             }}
           >
             Upgrade plan to unlock
           </Typography>
-          <Button
-            variant="contained"
-            onClick={() => navigate('/upgrade')}
-            sx={{
-              background: `linear-gradient(135deg, ${theme.palette.primary.main}, ${theme.palette.secondary.main})`,
-              color: 'white',
-              fontWeight: 600,
-              px: 3,
-              py: 1,
-              borderRadius: '8px',
-              textTransform: 'none',
-              fontSize: '0.875rem',
-              boxShadow: `0 4px 12px ${theme.palette.primary.main}40`,
-              '&:hover': {
-                background: `linear-gradient(135deg, ${theme.palette.primary.dark}, ${theme.palette.secondary.dark})`,
-                transform: 'translateY(-2px)',
-                boxShadow: `0 6px 16px ${theme.palette.primary.main}60`,
-              },
-              transition: 'all 0.3s ease'
-            }}
-          >
-            Upgrade Now
-          </Button>
         </PremiumLockOverlay>
       </Box>
     );
@@ -1635,6 +1613,10 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
         <Box id="pricing">
           <Pricing />
         </Box>
+        <Box id="pricing-comparison">
+          <PricingComparison />
+        </Box>
+        <Testimonials />
         <CTA />
         <Footer />
         <WhatsAppButton />
@@ -2482,36 +2464,6 @@ const Dashboard: React.FC<{ userInformation?: any; applicationState?: any }> = (
                         Update Profile
                       </Button>
                     </Tooltip>
-
-                    {/* Upgrade Button - Only show for non-premium users */}
-                    {!isPremiumUser && (
-                      <Tooltip title="Upgrade to unlock premium features">
-                        <Button
-                          variant="contained"
-                          startIcon={<ArrowRight size={18} />}
-                          onClick={() => navigate('/upgrade')}
-                          sx={{
-                            background: `linear-gradient(135deg, ${theme.palette.primary.main}, ${theme.palette.secondary.main})`,
-                            color: 'white',
-                            fontWeight: 600,
-                            px: 3,
-                            py: 1.2,
-                            borderRadius: '8px',
-                            textTransform: 'none',
-                            fontSize: { xs: '0.85rem', sm: '0.9rem' },
-                            boxShadow: `0 4px 12px ${theme.palette.primary.main}40`,
-                            '&:hover': {
-                              background: `linear-gradient(135deg, ${theme.palette.primary.dark}, ${theme.palette.secondary.dark})`,
-                              transform: 'translateY(-2px)',
-                              boxShadow: `0 6px 16px ${theme.palette.primary.main}60`,
-                            },
-                            transition: 'all 0.3s ease'
-                          }}
-                        >
-                          Upgrade Plan
-                        </Button>
-                      </Tooltip>
-                    )}
                   </Box>
 
                   {/* Premium Stats Banner */}

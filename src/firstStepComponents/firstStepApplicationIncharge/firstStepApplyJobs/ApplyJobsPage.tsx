@@ -119,7 +119,9 @@ const ApplyJobsPage: React.FC = () => {
   const backendUser = useSelector((state: any) => state.userInformation?.user);
   const preSelectedCandidateId = searchParams.get('userId');
 
-  const today = new Date();
+  // Get selected date from Redux (shared across Application Incharge pages)
+  const selectedDateISO = useSelector((state: any) => state.userInformation?.applicationIncharge?.selectedDate);
+  const today = selectedDateISO ? new Date(selectedDateISO) : new Date();
   const tomorrow = new Date(today);
   tomorrow.setDate(today.getDate() + 1);
   const sevenDaysAgo = new Date(today);
@@ -135,6 +137,7 @@ const ApplyJobsPage: React.FC = () => {
   const [jobsWithApplications, setJobsWithApplications] = useState<any[]>([]);
   const [isLoadingJobsWithApplications, setIsLoadingJobsWithApplications] = useState(false);
   const [selectedCandidateId, setSelectedCandidateId] = useState<string | ''>('');
+  // Use selectedDate from Redux, but allow local filtering with this state
   const [selectedDate, setSelectedDate] = useState<Date | null>(today);
   const [selectedCategory, setSelectedCategory] = useState<string[]>([]);
   const [savedJobs, setSavedJobs] = useState<Set<string>>(new Set());
@@ -353,7 +356,7 @@ const ApplyJobsPage: React.FC = () => {
           jobUrl: appliedJob.jobUrl,
           jobCategory: appliedJob.jobCategory,
           jobDescription: appliedJob.jobDescription || '',
-          date: appliedJob.appliedAt || new Date().toISOString().split('T')[0],
+          date: appliedJob.appliedAt || today.toISOString().split('T')[0],
           job_creation_type: 'user',
           createdBy: userId,
           status: 'active',
@@ -367,8 +370,8 @@ const ApplyJobsPage: React.FC = () => {
             savedAt: appliedJob.savedAt,
             dashboardAt: appliedJob.dashboardAt
           }],
-          createdAt: appliedJob.appliedAt || new Date().toISOString(),
-          updatedAt: appliedJob.appliedAt || new Date().toISOString()
+          createdAt: appliedJob.appliedAt || today.toISOString(),
+          updatedAt: appliedJob.appliedAt || today.toISOString()
         }));
       }
 
@@ -1082,7 +1085,7 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
       updateJobState(flagDialog.jobId, flagDialog.appliedAt, {
         isFlagged: true,
         flagReason: flagDialog.reason,
-        flaggedAt: new Date().toISOString()
+        flaggedAt: today.toISOString()
       });
       handleCloseFlagDialog();
     } catch (error) {
@@ -1183,10 +1186,11 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
       if (action === 'add') {
         const hasApplied = job.appliedAt !== null;
 
-        if (!hasApplied) {
-          const today = new Date();
-          const appliedDate = formatDateForAPI(today);
+        // Use selectedDate if available, otherwise use today from Redux
+        const dateToUse = selectedDate || today;
+        const appliedDate = formatDateForAPI(dateToUse);
 
+        if (!hasApplied) {
           try {
             await dispatch(addJobIdsForUser({
               userId: selectedCandidateId,
@@ -1196,8 +1200,8 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
             })).unwrap();
           } catch (error: any) {
             if (error.message?.includes('already assigned to this user')) {
-              // Job is already assigned today, so we can proceed to add it to dashboard
-              console.log('Job already assigned today, proceeding to add to dashboard');
+              // Job is already assigned, so we can proceed to add it to dashboard
+              console.log('Job already assigned, proceeding to add to dashboard');
             } else {
               showNotification(`Failed to apply job: ${error.message || 'Unknown error'}`, 'error');
               handleCloseDashboardConfirm();
@@ -1205,14 +1209,18 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
             }
           }
 
-          // Use midnight date to match what backend creates from YYYY-MM-DD
-          const newAppliedAt = new Date(appliedDate).toISOString();
+          // Use midnight UTC for the selected date to match what backend creates from YYYY-MM-DD
+          const newAppliedAt = new Date(appliedDate + 'T00:00:00.000Z').toISOString();
           const newJobKey = `${job.id}_${newAppliedAt}`;
+
+          // Create dashboardAt in UTC midnight for the selected date
+          const dashboardAtUTC = new Date(appliedDate + 'T00:00:00.000Z').toISOString();
 
           await dispatch(addToDashboardForUser({
             userId: selectedCandidateId,
             jobId: job.id,
-            appliedAt: newAppliedAt
+            appliedAt: newAppliedAt,
+            dashboardDate: appliedDate
           })).unwrap();
 
           setDashboardJobs(prev => new Set(prev).add(newJobKey));
@@ -1223,7 +1231,7 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
               ...j,
               appliedAt: newAppliedAt,
               isDashboard: true,
-              dashboardAt: new Date().toISOString()
+              dashboardAt: dashboardAtUTC
             } : j
           );
 
@@ -1233,10 +1241,43 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
           await fetchJobsForUser(selectedCandidateId);
           showNotification(`Job "${job.title}" at ${job.company} has been added to dashboard for ${selectedCandidate?.name}`, 'success');
         } else {
-          const jobKey = `${job.id}_${job.appliedAt}`;
-          await dispatch(addToDashboardForUser({ userId: selectedCandidateId, jobId: job.id, appliedAt: job.appliedAt })).unwrap();
-          setDashboardJobs(prev => new Set(prev).add(jobKey));
-          updateJobState(job.id, job.appliedAt, { isDashboard: true, dashboardAt: new Date().toISOString() });
+          // For existing applications, update appliedAt to selected date and use it for dashboardAt
+          const newAppliedAt = new Date(appliedDate + 'T00:00:00.000Z').toISOString();
+          const dashboardAtUTC = new Date(appliedDate + 'T00:00:00.000Z').toISOString();
+          const newJobKey = `${job.id}_${newAppliedAt}`;
+          
+          // Remove old job key from dashboard set if it exists
+          if (job.appliedAt) {
+            const oldJobKey = `${job.id}_${job.appliedAt}`;
+            setDashboardJobs(prev => {
+              const updated = new Set(prev);
+              updated.delete(oldJobKey);
+              return updated;
+            });
+          }
+          
+          await dispatch(addToDashboardForUser({ 
+            userId: selectedCandidateId, 
+            jobId: job.id, 
+            appliedAt: newAppliedAt,
+            dashboardDate: appliedDate
+          })).unwrap();
+          
+          setDashboardJobs(prev => new Set(prev).add(newJobKey));
+          
+          // Manual state update since we're changing appliedAt
+          const updateFn = (prev: any[]) => prev.map(j =>
+            j.id === job.id ? {
+              ...j,
+              appliedAt: newAppliedAt,
+              isDashboard: true,
+              dashboardAt: dashboardAtUTC
+            } : j
+          );
+          
+          setJobs(updateFn);
+          setJobsWithApplications(updateFn);
+          
           await fetchJobsForUser(selectedCandidateId);
           showNotification(`Job "${job.title}" at ${job.company} has been added to dashboard for ${selectedCandidate?.name}`, 'success');
         }
@@ -1599,7 +1640,7 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
 
       // Generate filename
       const jobTitle = selectedJobForResume?.title?.replace(/[^a-z0-9]/gi, '_') || 'resume';
-      const fileName = `${jobTitle}_${candidateName.replace(/\s+/g, '_')}_${new Date().getTime()}.pdf`;
+      const fileName = `${jobTitle}_${candidateName.replace(/\s+/g, '_')}_${today.getTime()}.pdf`;
 
       // If edited, parse HTML back to structured data and use React-PDF template
       let resumeData;

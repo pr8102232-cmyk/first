@@ -99,33 +99,33 @@ const PersonalizedDashboardCard = ({ index }: { index: number }) => {
                                     <div className="absolute top-0 left-0 right-0 h-1" style={{
                                         background: 'linear-gradient(90deg, #1e4a5f, #4fb3a9)'
                                     }}></div>
-                                    <div className="p-4 lg:p-5 flex flex-col h-full">
-                                        <h2 className="text-base lg:text-lg font-bold text-[#1e4a5f] mb-3 font-display">Applied Jobs <span className="text-[#64748b] font-medium text-xs lg:text-sm">(3)</span></h2>
-                                        <ul className="space-y-2 lg:space-y-3 flex-1 overflow-y-auto">
-                                            <li className="flex justify-between items-start border-b border-gray-100 pb-2 last:border-b-0">
+                                    <div className="p-3 lg:p-4 flex flex-col h-full">
+                                        <h2 className="text-sm lg:text-base font-bold text-[#1e4a5f] mb-2 font-display">Applied Jobs <span className="text-[#64748b] font-medium text-[10px] lg:text-xs">(3)</span></h2>
+                                        <ul className="space-y-1.5 lg:space-y-2 flex-1">
+                                            <li className="flex justify-between items-start border-b border-gray-100 pb-1.5 last:border-b-0">
                                                 <div className="flex-1 min-w-0">
-                                                    <p className="font-semibold text-[#1e4a5f] text-xs lg:text-sm mb-1 font-body truncate">Senior UI/UX Designer - Acme Corp</p>
-                                                    <span className="inline-block text-[10px] lg:text-xs font-medium px-2 py-0.5 rounded-full bg-yellow-100 text-yellow-800 border border-yellow-200">Pending</span>
+                                                    <p className="font-semibold text-[#1e4a5f] text-[10px] lg:text-xs mb-0.5 font-body truncate">Senior UI/UX Designer - Acme Corp</p>
+                                                    <span className="inline-block text-[9px] lg:text-[10px] font-medium px-1.5 py-0.5 rounded-full bg-yellow-100 text-yellow-800 border border-yellow-200">Pending</span>
                                                 </div>
-                                                <div className="flex items-center text-[10px] lg:text-xs text-[#64748b] ml-3 flex-shrink-0">
+                                                <div className="flex items-center text-[9px] lg:text-[10px] text-[#64748b] ml-2 flex-shrink-0">
                                                     <span>Oct 26</span>
                                                 </div>
                                             </li>
-                                            <li className="flex justify-between items-start border-b border-gray-100 pb-2 last:border-b-0">
+                                            <li className="flex justify-between items-start border-b border-gray-100 pb-1.5 last:border-b-0">
                                                 <div className="flex-1 min-w-0">
-                                                    <p className="font-semibold text-[#1e4a5f] text-xs lg:text-sm mb-1 font-body truncate">Product Manager - TechSolutions</p>
-                                                    <span className="inline-block text-[10px] lg:text-xs font-medium px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 border border-blue-200">Under Review</span>
+                                                    <p className="font-semibold text-[#1e4a5f] text-[10px] lg:text-xs mb-0.5 font-body truncate">Product Manager - TechSolutions</p>
+                                                    <span className="inline-block text-[9px] lg:text-[10px] font-medium px-1.5 py-0.5 rounded-full bg-blue-100 text-blue-800 border border-blue-200">Under Review</span>
                                                 </div>
-                                                <div className="flex items-center text-[10px] lg:text-xs text-[#64748b] ml-3 flex-shrink-0">
+                                                <div className="flex items-center text-[9px] lg:text-[10px] text-[#64748b] ml-2 flex-shrink-0">
                                                     <span>Oct 24</span>
                                                 </div>
                                             </li>
                                             <li className="flex justify-between items-start">
                                                 <div className="flex-1 min-w-0">
-                                                    <p className="font-semibold text-[#1e4a5f] text-xs lg:text-sm mb-1 font-body truncate">Frontend Developer - InnovateX</p>
-                                                    <span className="inline-block text-[10px] lg:text-xs font-medium px-2 py-0.5 rounded-full bg-yellow-100 text-yellow-800 border border-yellow-200">Pending</span>
+                                                    <p className="font-semibold text-[#1e4a5f] text-[10px] lg:text-xs mb-0.5 font-body truncate">Frontend Developer - InnovateX</p>
+                                                    <span className="inline-block text-[9px] lg:text-[10px] font-medium px-1.5 py-0.5 rounded-full bg-yellow-100 text-yellow-800 border border-yellow-200">Pending</span>
                                                 </div>
-                                                <div className="flex items-center text-[10px] lg:text-xs text-[#64748b] ml-3 flex-shrink-0">
+                                                <div className="flex items-center text-[9px] lg:text-[10px] text-[#64748b] ml-2 flex-shrink-0">
                                                     <span>Oct 22</span>
                                                 </div>
                                             </li>
@@ -334,33 +334,33 @@ const PersonalizedDashboardCard = ({ index }: { index: number }) => {
                                     <div className="absolute top-0 left-0 right-0 h-1" style={{
                                         background: 'linear-gradient(90deg, #1e4a5f, #4fb3a9)'
                                     }}></div>
-                                    <div className="p-4 lg:p-5 flex flex-col h-full">
-                                        <h2 className="text-base lg:text-lg font-bold text-[#1e4a5f] mb-3 font-display">Applied Jobs <span className="text-[#64748b] font-medium text-xs lg:text-sm">(3)</span></h2>
-                                        <ul className="space-y-2 lg:space-y-3 flex-1 overflow-y-auto">
-                                            <li className="flex justify-between items-start border-b border-gray-100 pb-2 last:border-b-0">
+                                    <div className="p-3 lg:p-4 flex flex-col h-full">
+                                        <h2 className="text-sm lg:text-base font-bold text-[#1e4a5f] mb-2 font-display">Applied Jobs <span className="text-[#64748b] font-medium text-[10px] lg:text-xs">(3)</span></h2>
+                                        <ul className="space-y-1.5 lg:space-y-2 flex-1">
+                                            <li className="flex justify-between items-start border-b border-gray-100 pb-1.5 last:border-b-0">
                                                 <div className="flex-1 min-w-0">
-                                                    <p className="font-semibold text-[#1e4a5f] text-xs lg:text-sm mb-1 font-body truncate">Senior UI/UX Designer - Acme Corp</p>
-                                                    <span className="inline-block text-[10px] lg:text-xs font-medium px-2 py-0.5 rounded-full bg-yellow-100 text-yellow-800 border border-yellow-200">Pending</span>
+                                                    <p className="font-semibold text-[#1e4a5f] text-[10px] lg:text-xs mb-0.5 font-body truncate">Senior UI/UX Designer - Acme Corp</p>
+                                                    <span className="inline-block text-[9px] lg:text-[10px] font-medium px-1.5 py-0.5 rounded-full bg-yellow-100 text-yellow-800 border border-yellow-200">Pending</span>
                                                 </div>
-                                                <div className="flex items-center text-[10px] lg:text-xs text-[#64748b] ml-3 flex-shrink-0">
+                                                <div className="flex items-center text-[9px] lg:text-[10px] text-[#64748b] ml-2 flex-shrink-0">
                                                     <span>Oct 26</span>
                                                 </div>
                                             </li>
-                                            <li className="flex justify-between items-start border-b border-gray-100 pb-2 last:border-b-0">
+                                            <li className="flex justify-between items-start border-b border-gray-100 pb-1.5 last:border-b-0">
                                                 <div className="flex-1 min-w-0">
-                                                    <p className="font-semibold text-[#1e4a5f] text-xs lg:text-sm mb-1 font-body truncate">Product Manager - TechSolutions</p>
-                                                    <span className="inline-block text-[10px] lg:text-xs font-medium px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 border border-blue-200">Under Review</span>
+                                                    <p className="font-semibold text-[#1e4a5f] text-[10px] lg:text-xs mb-0.5 font-body truncate">Product Manager - TechSolutions</p>
+                                                    <span className="inline-block text-[9px] lg:text-[10px] font-medium px-1.5 py-0.5 rounded-full bg-blue-100 text-blue-800 border border-blue-200">Under Review</span>
                                                 </div>
-                                                <div className="flex items-center text-[10px] lg:text-xs text-[#64748b] ml-3 flex-shrink-0">
+                                                <div className="flex items-center text-[9px] lg:text-[10px] text-[#64748b] ml-2 flex-shrink-0">
                                                     <span>Oct 24</span>
                                                 </div>
                                             </li>
                                             <li className="flex justify-between items-start">
                                                 <div className="flex-1 min-w-0">
-                                                    <p className="font-semibold text-[#1e4a5f] text-xs lg:text-sm mb-1 font-body truncate">Frontend Developer - InnovateX</p>
-                                                    <span className="inline-block text-[10px] lg:text-xs font-medium px-2 py-0.5 rounded-full bg-yellow-100 text-yellow-800 border border-yellow-200">Pending</span>
+                                                    <p className="font-semibold text-[#1e4a5f] text-[10px] lg:text-xs mb-0.5 font-body truncate">Frontend Developer - InnovateX</p>
+                                                    <span className="inline-block text-[9px] lg:text-[10px] font-medium px-1.5 py-0.5 rounded-full bg-yellow-100 text-yellow-800 border border-yellow-200">Pending</span>
                                                 </div>
-                                                <div className="flex items-center text-[10px] lg:text-xs text-[#64748b] ml-3 flex-shrink-0">
+                                                <div className="flex items-center text-[9px] lg:text-[10px] text-[#64748b] ml-2 flex-shrink-0">
                                                     <span>Oct 22</span>
                                                 </div>
                                             </li>
@@ -737,12 +737,7 @@ const MockInterviewsCard = ({ index }: { index: number }) => {
             <div className="flex flex-col lg:flex-row lg:h-[300px]">
                 {/* Left Side: Content Area */}
                 <div className="flex-1 p-4 sm:p-5 md:p-7 lg:p-8 flex flex-col justify-center relative bg-white">
-                    {/* Icon */}
-                    <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-lg sm:rounded-xl bg-gradient-to-br from-gray-100 to-white border border-gray-200 flex items-center justify-center shadow-lg mb-3 sm:mb-4">
-                        <svg className="w-4 h-4 sm:w-5 sm:h-5" style={{ color: cardColor }} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
-                        </svg>
-                    </div>
+                   
 
                     {/* Headline */}
                     <h3 className="text-lg sm:text-xl md:text-2xl lg:text-2xl font-bold leading-[1.15] tracking-tight mb-2" style={{ color: '#101619' }}>
@@ -924,6 +919,10 @@ const CustomResumeCard = ({ index }: { index: number }) => {
                         Every application gets a custom resume crafted using FirstStep’s in-house engine. We apply to 45+ real jobs daily— No Easy Apply.No bots.Every application is handled by a dedicated Application Incharge.
                     </p>
 
+                    <div className="flex items-center gap-2 font-semibold text-gray-900">
+                        <div className="w-1.5 h-1.5 rounded-full bg-[#2a8e9e]"></div>
+                        <span>FirstStep-Source and Apply jobs for you.</span>
+                    </div>
 
                 </div>
 
