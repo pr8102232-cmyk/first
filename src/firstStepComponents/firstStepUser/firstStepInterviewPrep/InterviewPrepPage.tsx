@@ -844,6 +844,19 @@ const InterviewPrepDashboard: React.FC = () => {
                       Upgrade to access AI Voice Interviews and Human Interview bookings
                     </Typography>
                   </Box>
+                  <Button
+                    variant="contained"
+                    sx={{
+                      background: '#f59e0b',
+                      '&:hover': { background: '#d97706' },
+                      fontWeight: 600,
+                      fontSize: { xs: '0.875rem', sm: '1rem' },
+                      width: { xs: '100%', sm: 'auto' }
+                    }}
+                    fullWidth={isMobile}
+                  >
+                    Upgrade Now
+                  </Button>
                 </Box>
               </StyledCard>
             </Fade>

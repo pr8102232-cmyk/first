@@ -47,6 +47,7 @@ import {
   ClipboardList,
   Star,
   Receipt,
+  ShoppingCart,
 } from 'lucide-react';
 import { useSelector } from 'react-redux';
 import { useNavigate, useLocation } from 'react-router-dom';
@@ -264,7 +265,8 @@ const Navbar: React.FC<NavbarProps> = ({ windowProp }) => {
           { label: 'Communications', icon: MessageSquare, path: '/super-admin/communications', segment: 'communications' },
           { label: 'Prompt Control', icon: FileText, path: '/super-admin/prompt-control', segment: 'prompt-control' },
           { label: 'AIC', icon: Users, path: '/super-admin/aic-dashboard', segment: 'aic-dashboard' },
-          { label: 'UDC', icon: Users, path: '/super-admin/udc-dashboard', segment: 'udc-dashboard' }
+          { label: 'UDC', icon: Users, path: '/super-admin/udc-dashboard', segment: 'udc-dashboard' },
+          { label: 'Orders', icon: ShoppingCart, path: '/super-admin/orders', segment: 'orders' }
         ]
       : navItems
     : isPaidUser

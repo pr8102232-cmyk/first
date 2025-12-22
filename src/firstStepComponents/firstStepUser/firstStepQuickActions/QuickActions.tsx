@@ -9,6 +9,7 @@ import {
   Crown,
   X,
   Lock,
+  Zap,
   Image,
   Eye,
   Download
@@ -1111,30 +1112,18 @@ const QuickActions: React.FC = (props: any) => {
           {/* Modal Content */}
           <Box sx={{ p: { xs: 4, sm: 6 }, textAlign: 'center' }}>
             {/* Lock Icon */}
-            <Box
-              onClick={() => {
-                setShowUpgradeModal(false);
-                navigate('/upgrade');
-              }}
-              sx={{
-                width: { xs: 60, sm: 80 },
-                height: { xs: 60, sm: 80 },
-                borderRadius: '50%',
-                background: `linear-gradient(135deg, ${theme.palette.primary.main}, ${theme.palette.primary.dark})`,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                mx: 'auto',
-                mb: { xs: 2, md: 3 },
-                boxShadow: '0 8px 25px rgba(0, 0, 0, 0.15)',
-                cursor: 'pointer',
-                transition: 'all 0.3s ease',
-                '&:hover': {
-                  transform: 'scale(1.1)',
-                  boxShadow: '0 12px 30px rgba(0, 0, 0, 0.25)',
-                }
-              }}
-            >
+            <Box sx={{
+              width: { xs: 60, sm: 80 },
+              height: { xs: 60, sm: 80 },
+              borderRadius: '50%',
+              background: `linear-gradient(135deg, ${theme.palette.primary.main}, ${theme.palette.primary.dark})`,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              mx: 'auto',
+              mb: { xs: 2, md: 3 },
+              boxShadow: '0 8px 25px rgba(0, 0, 0, 0.15)'
+            }}>
               <Lock size={24} color="white" style={{ width: '24px', height: '24px' }} />
             </Box>
 
@@ -1169,14 +1158,46 @@ const QuickActions: React.FC = (props: any) => {
               variant="body1"
               sx={{
                 color: 'rgba(0, 0, 0, 0.5)',
-                mb: { xs: 2, md: 3 },
+                mb: { xs: 3, md: 4 },
                 maxWidth: '300px',
                 mx: 'auto',
                 fontSize: { xs: '0.875rem', sm: '1rem' }
               }}
             >
-              Click the lock icon above to upgrade and unlock this feature
+              Upgrade to Premium Plan to unlock this feature and access all premium benefits
             </Typography>
+
+            {/* Upgrade Button */}
+            <Button
+              variant="contained"
+              startIcon={<Zap size={18} />}
+              onClick={() => {
+                setShowUpgradeModal(false);
+                // Add navigation to upgrade page here
+              }}
+              sx={{
+                background: `linear-gradient(135deg, ${theme.palette.secondary.main}, ${theme.palette.secondary.dark})`,
+                color: 'white',
+                fontWeight: 700,
+                borderRadius: 2,
+                px: { xs: 3, sm: 4 },
+                py: { xs: 1.25, sm: 1.5 },
+                fontSize: { xs: '0.875rem', sm: '1rem' },
+                textTransform: 'none',
+                boxShadow: `0 4px 15px ${theme.palette.secondary.main}40`,
+                width: { xs: '100%', sm: 'auto' },
+                '&:hover': {
+                  background: `linear-gradient(135deg, ${theme.palette.secondary.dark}, ${theme.palette.secondary.main})`,
+                  transform: 'translateY(-2px)',
+                  boxShadow: `0 8px 25px ${theme.palette.secondary.main}50`,
+                },
+                '& .MuiButton-startIcon': {
+                  marginRight: { xs: 1, sm: 1.5 }
+                }
+              }}
+            >
+              Upgrade to Premium
+            </Button>
           </Box>
         </DialogContent>
       </Dialog>
