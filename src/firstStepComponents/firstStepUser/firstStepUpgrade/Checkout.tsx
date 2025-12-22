@@ -22,23 +22,6 @@ import { createPaymentOrder, initializeCashfreeCheckout, createPayPalOrder } fro
 
 // Plan definitions (same as UpgradePricing)
 const PLANS = [
-
-    
-          
-            
-    
-
-          
-          Expand Down
-          
-            
-    
-
-          
-          Expand Up
-    
-    @@ -68,7 +69,6 @@ const Checkout: React.FC = () => {
-  
   {
     id: 'essentials',
     name: 'Essentials',
@@ -76,85 +59,82 @@ const PLANS = [
     priceINR: 50316,
   },
 ];
+
 const Checkout: React.FC = () => {
   const theme = useTheme();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { user } = useAuth0();
   const userInformation = useSelector((state: any) => state.userInformation);
-
+  
   const [loading, setLoading] = useState(false);
   const [paypalLoading, setPaypalLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [phoneNumber, setPhoneNumber] = useState('');
   const [preferredStartDate, setPreferredStartDate] = useState<Dayjs | null>(dayjs().add(1, 'day')); // Default to tomorrow
-
-    
-          
-            
-    
-
-          
-          Expand Down
-          
-            
-    
-
-          
-          Expand Up
-    
-    @@ -176,79 +176,6 @@ const Checkout: React.FC = () => {
-  
   const [logoError, setLogoError] = useState(false);
+
   const planId = searchParams.get('plan');
   const currency = (searchParams.get('currency') as 'USD' | 'INR') || 'USD';
+
   // Redirect if plan or currency is missing
   useEffect(() => {
     if (!planId || !currency) {
       navigate('/upgrade');
     }
   }, [planId, currency, navigate]);
+
   const selectedPlan = PLANS.find((p) => p.id === planId);
+
   // Redirect if plan not found
   useEffect(() => {
     if (planId && !selectedPlan) {
       navigate('/upgrade');
     }
   }, [planId, selectedPlan, navigate]);
+
   if (!planId || !currency || !selectedPlan) {
     return null;
   }
+
   const amount = currency === 'USD' ? selectedPlan.priceUSD : selectedPlan.priceINR;
   const userEmail = user?.email || userInformation?.user?.email || '';
   const userName = user?.name || userInformation?.user?.name || userEmail;
   const userId = user?.sub || userInformation?.user?.user_id || userInformation?.user?.sub || '';
+
   const handlePayNow = async () => {
     // Clear previous errors
     setError(null);
+
     // Validate user information
     if (!userEmail || !userId) {
       setError('User information is missing. Please try again.');
       return;
     }
+
     // Validate phone number
     if (!phoneNumber.trim()) {
       setError('Please enter your phone number.');
       return;
     }
+
     // Validate phone number format (basic validation)
     const phoneRegex = /^[\d\s\-\+\(\)]+$/;
     if (!phoneRegex.test(phoneNumber.trim()) || phoneNumber.trim().length < 10) {
       setError('Please enter a valid phone number.');
       return;
     }
+
     // Validate preferred start date
     if (!preferredStartDate) {
       setError('Please select a preferred start date.');
       return;
     }
+
     // All validations passed, proceed with payment
     setLoading(true);
     setError(null);
+
     try {
       // Format start date for order notes (clone to avoid mutating original)
       const startDateFormatted = preferredStartDate.format('YYYY-MM-DD');
@@ -171,6 +151,7 @@ const Checkout: React.FC = () => {
         preferredStartDate: startDateFormatted,
         billingPeriod: '100 days',
       });
+
       if (orderResponse.success && orderResponse.data) {
         // Cashfree returns payment_session_id in the response
         const paymentSessionId = orderResponse.data.payment_session_id || orderResponse.data.paymentSessionId;
@@ -231,7 +212,7 @@ const Checkout: React.FC = () => {
     try {
       // Format start date for order notes
       const startDateFormatted = preferredStartDate.format('YYYY-MM-DD');
-
+      
       // Create PayPal order
       const orderResponse = await createPayPalOrder({
         amount: amount,
@@ -248,12 +229,12 @@ const Checkout: React.FC = () => {
       if (orderResponse.success && orderResponse.data) {
         // PayPal returns approval_url in the response
         const approvalUrl = orderResponse.data.approval_url;
-
+        
         if (!approvalUrl) {
           console.error('PayPal response:', orderResponse);
           throw new Error('PayPal approval URL not found in response');
         }
-
+        
         // Redirect user to PayPal payment page
         console.log('Redirecting to PayPal approval URL:', approvalUrl);
         window.location.href = approvalUrl;
@@ -271,23 +252,6 @@ const Checkout: React.FC = () => {
   return (
     <Box
       sx={{
-
-    
-          
-            
-    
-
-          
-          Expand Down
-          
-            
-    
-
-          
-          Expand Up
-    
-    @@ -539,80 +466,86 @@ const Checkout: React.FC = () => {
-  
         minHeight: '100vh',
         backgroundColor: theme.palette.background.default,
         py: 4,
@@ -302,11 +266,13 @@ const Checkout: React.FC = () => {
         <Typography variant="h4" component="h1" sx={{ fontWeight: 700, mb: 4, textAlign: 'center' }}>
           Checkout
         </Typography>
+
         {error && (
           <Alert severity="error" sx={{ mb: 3, mx: 'auto' }}>
             {error}
           </Alert>
         )}
+
         <Box sx={{ 
           display: 'flex', 
           gap: 4, 
@@ -324,6 +290,7 @@ const Checkout: React.FC = () => {
               <Typography variant="h6" sx={{ mb: 3, fontWeight: 600 }}>
                 Billing Information
               </Typography>
+
               {/* Phone Number Field */}
               <Box sx={{ mb: 3 }}>
                 <TextField
@@ -337,6 +304,7 @@ const Checkout: React.FC = () => {
                   helperText="Required for payment processing"
                 />
               </Box>
+
               {/* Preferred Start Date Picker */}
               <Box sx={{ mb: 3 }}>
                 <LocalizationProvider dateAdapter={AdapterDayjs}>
@@ -363,7 +331,9 @@ const Checkout: React.FC = () => {
                   />
                 </LocalizationProvider>
               </Box>
+
               <Divider sx={{ my: 3 }} />
+
               {/* Order Summary */}
               <Box>
                 <Typography variant="h6" sx={{ mb: 2, fontWeight: 600 }}>
@@ -378,6 +348,7 @@ const Checkout: React.FC = () => {
                     {selectedPlan.name}
                   </Typography>
                 </Box>
+
                 <Box sx={{ mb: 2 }}>
                   <Typography variant="body2" color="text.secondary">
                     Currency:
@@ -386,6 +357,7 @@ const Checkout: React.FC = () => {
                     {currency}
                   </Typography>
                 </Box>
+
                 <Box sx={{ mb: 2 }}>
                   <Typography variant="body2" color="text.secondary">
                     Preferred Billing Period:
@@ -397,7 +369,9 @@ const Checkout: React.FC = () => {
                     }
                   </Typography>
                 </Box>
+
                 <Divider sx={{ my: 2 }} />
+
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <Typography variant="h6" sx={{ fontWeight: 600 }}>
                     Total Amount:
@@ -409,6 +383,7 @@ const Checkout: React.FC = () => {
               </Box>
             </CardContent>
           </Card>
+
           {/* Right Column - Payment Options */}
           <Card sx={{ 
             flex: { xs: '1 1 auto', lg: '0 0 480px' },
@@ -419,6 +394,7 @@ const Checkout: React.FC = () => {
               <Typography variant="h6" sx={{ mb: 3, fontWeight: 600 }}>
                 Payment Options
               </Typography>
+
               {/* Cashfree Payment Button - Matching Cashfree's official design */}
               <Button
                 fullWidth
@@ -538,6 +514,7 @@ const Checkout: React.FC = () => {
                         Powered By Cashfree
                       </Typography>
                     </Box>
+
                     {/* Right side - Cashfree logo SVG - Bigger and aligned right */}
                     <Box
                       sx={{
@@ -639,18 +616,8 @@ const Checkout: React.FC = () => {
                   </Button>
 
                 </Box>
-
-    
-          
-            
-    
-
-          
-          Expand Down
-    
-    
-  
               </Box>
+
               {/* Information Description */}
               <Box sx={{ mt: 3, p: 2.5, backgroundColor: theme.palette.info.light, borderRadius: 2 }}>
                 <Typography variant="body2" sx={{ color: theme.palette.info.dark, lineHeight: 1.6 }}>
@@ -661,6 +628,7 @@ const Checkout: React.FC = () => {
             </CardContent>
           </Card>
         </Box>
+
         {/* Back to Plans Button */}
         <Box sx={{ display: 'flex', justifyContent: 'center', mt: 3 }}>
           <Button
@@ -674,4 +642,5 @@ const Checkout: React.FC = () => {
     </Box>
   );
 };
+
 export default Checkout;
