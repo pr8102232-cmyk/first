@@ -18,11 +18,24 @@ export interface CreateOrderResponse {
   success: boolean;
   message: string;
   data: {
-    payment_session_id: string;
+    payment_session_id?: string;
+    paymentSessionId?: string;
     order_id: string;
-    order_token: string;
+    order_token?: string;
     order_status: string;
     [key: string]: any;
+  };
+}
+
+export interface CreatePayPalOrderResponse {
+  success: boolean;
+  message: string;
+  data: {
+    order_id: string;
+    paypal_order_id: string;
+    status: string;
+    approval_url: string;
+    links?: any[];
   };
 }
 
@@ -175,4 +188,26 @@ export const initializeCashfreeCheckout = (paymentSessionId: string) => {
     
     document.body.appendChild(script);
   });
+};
+
+/**
+ * Create PayPal payment order
+ */
+export const createPayPalOrder = async (request: CreateOrderRequest): Promise<CreatePayPalOrderResponse> => {
+  try {
+    const response = await axios.post(
+      `${API_BASE_URL}/firstStep/payment/paypal/createOrder`,
+      request,
+      {
+        headers: {
+          'Content-Type': 'application/json',
+        },
+      }
+    );
+
+    return response.data;
+  } catch (error: any) {
+    console.error('Error creating PayPal order:', error);
+    throw new Error(error.response?.data?.error || error.message || 'Failed to create PayPal order');
+  }
 };

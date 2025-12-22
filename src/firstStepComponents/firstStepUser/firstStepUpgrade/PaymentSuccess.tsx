@@ -7,24 +7,22 @@ import {
   Card,
   CardContent,
   Alert,
+  Divider,
 } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
-import { CheckCircle } from 'lucide-react';
+import { CheckCircle, Home, Receipt } from 'lucide-react';
 
 const PaymentSuccess: React.FC = () => {
   const theme = useTheme();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const orderId = searchParams.get('order_id');
+  const paymentMethod = searchParams.get('payment_method') || 'cashfree';
 
   useEffect(() => {
     // Refresh user data after successful payment
     // The backend webhook should have updated the subscription
     // You may want to dispatch an action to refresh user info here
-    setTimeout(() => {
-      // Optionally refresh the page or redirect after a delay
-      // window.location.reload();
-    }, 3000);
   }, []);
 
   return (
@@ -56,29 +54,73 @@ const PaymentSuccess: React.FC = () => {
           </Typography>
 
           <Typography variant="body1" color="text.secondary" sx={{ mb: 3 }}>
-            Your payment has been processed successfully. Your account has been upgraded.
+            Your payment has been processed successfully and your order has been created.
           </Typography>
 
           {orderId && (
-            <Alert severity="success" sx={{ mb: 3 }}>
-              Order ID: {orderId}
+            <Alert severity="success" sx={{ mb: 3, textAlign: 'left' }}>
+              <Typography variant="body2" sx={{ fontWeight: 600, mb: 0.5 }}>
+                Order ID: {orderId}
+              </Typography>
+              <Typography variant="caption" color="text.secondary">
+                Payment Method: {paymentMethod === 'paypal' ? 'PayPal' : 'Cashfree'}
+              </Typography>
             </Alert>
           )}
 
-          <Button
-            fullWidth
-            variant="contained"
-            color="primary"
-            size="large"
-            onClick={() => navigate('/dashboard')}
+          {/* Important Note */}
+          <Box
             sx={{
-              py: 1.5,
-              fontWeight: 600,
-              fontSize: '1.1rem',
+              mt: 3,
+              mb: 3,
+              p: 2.5,
+              backgroundColor: theme.palette.info.light,
+              borderRadius: 2,
+              textAlign: 'left',
             }}
           >
-            Go to Dashboard
-          </Button>
+            <Typography variant="body2" sx={{ color: theme.palette.info.dark, lineHeight: 1.6 }}>
+              <strong>What happens next?</strong><br />
+              Your payment is successful and your order has been created. It will take 1 or 2 business days to activate your subscription. You will be notified via email once your subscription is activated, and one of our team members will reach out to you to complete the onboarding process.
+            </Typography>
+          </Box>
+
+          <Divider sx={{ my: 3 }} />
+
+          {/* Action Buttons */}
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+            <Button
+              fullWidth
+              variant="contained"
+              color="primary"
+              size="large"
+              startIcon={<Home size={20} />}
+              onClick={() => navigate('/dashboard')}
+              sx={{
+                py: 1.5,
+                fontWeight: 600,
+                fontSize: '1.1rem',
+              }}
+            >
+              Go to Dashboard
+            </Button>
+
+            <Button
+              fullWidth
+              variant="outlined"
+              color="primary"
+              size="large"
+              startIcon={<Receipt size={20} />}
+              onClick={() => navigate('/orders')}
+              sx={{
+                py: 1.5,
+                fontWeight: 600,
+                fontSize: '1.1rem',
+              }}
+            >
+              View Orders
+            </Button>
+          </Box>
         </CardContent>
       </Card>
     </Box>
