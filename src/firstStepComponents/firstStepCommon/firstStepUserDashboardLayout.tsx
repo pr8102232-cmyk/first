@@ -873,7 +873,7 @@ const FirstStepUnifiedLayout: React.FC<PageLayoutProps> = ({
     return (
       <DashboardDataContext.Provider value={contextValue}>
         {/* Only enable zoom for authenticated users */}
-        <Box sx={{
+        <Box sx={{ 
           maxWidth: '100%',
           mx: 0,
           pt: 0,

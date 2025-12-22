@@ -537,27 +537,13 @@ export class FirstStepApplicationInchargeService {
   // ==================== AIC DASHBOARD OPERATIONS ====================
 
   /**
-   * Format date to YYYY-MM-DD format for API
-   */
-  private static formatDateForAPI(date: Date): string {
-    const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, '0');
-    const day = String(date.getDate()).padStart(2, '0');
-    return `${year}-${month}-${day}`;
-  }
-
-  /**
    * Get jobs applied today for AIC's assigned users
-   * Returns per-user job counts for the specified date (or today if not provided)
-   * @param aicUserId - The AIC user ID
-   * @param date - Optional date string in YYYY-MM-DD format (uses selected date from calendar)
+   * Returns per-user job counts for today (EST timezone)
    */
-  static async getJobsAppliedTodayForAIC(aicUserId: string, date?: string) {
+  static async getJobsAppliedTodayForAIC(aicUserId: string) {
     try {
-      // Use provided date or get current date from browser's local timezone
-      const dateToUse = date || this.formatDateForAPI(new Date());
       
-      const response = await fetch(`${this.API_BASE_URL}/firstStep/aic/jobs-applied-today?aicUserId=${aicUserId}&date=${dateToUse}`, {
+      const response = await fetch(`${this.API_BASE_URL}/firstStep/aic/jobs-applied-today?aicUserId=${aicUserId}`, {
         method: 'GET',
         headers: {
           'Content-Type': 'application/json',
