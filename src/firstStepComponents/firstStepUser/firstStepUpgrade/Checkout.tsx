@@ -12,17 +12,33 @@ import {
   Alert,
   Divider,
   TextField,
-  Chip,
 } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
 import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
 import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
 import dayjs, { Dayjs } from 'dayjs';
-import { createPaymentOrder, initializeCashfreeCheckout } from '../../../firstStepServices/firstStepPaymentService';
+import { createPaymentOrder, initializeCashfreeCheckout, createPayPalOrder } from '../../../firstStepServices/firstStepPaymentService';
 
 // Plan definitions (same as UpgradePricing)
 const PLANS = [
+
+    
+          
+            
+    
+
+          
+          Expand Down
+          
+            
+    
+
+          
+          Expand Up
+    
+    @@ -68,7 +69,6 @@ const Checkout: React.FC = () => {
+  
   {
     id: 'essentials',
     name: 'Essentials',
@@ -60,49 +76,126 @@ const PLANS = [
     priceINR: 50316,
   },
 ];
-
 const Checkout: React.FC = () => {
   const theme = useTheme();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { user } = useAuth0();
   const userInformation = useSelector((state: any) => state.userInformation);
-  
+
   const [loading, setLoading] = useState(false);
+  const [paypalLoading, setPaypalLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [phoneNumber, setPhoneNumber] = useState('');
   const [preferredStartDate, setPreferredStartDate] = useState<Dayjs | null>(dayjs().add(1, 'day')); // Default to tomorrow
-  const [logoError, setLogoError] = useState(false);
 
+    
+          
+            
+    
+
+          
+          Expand Down
+          
+            
+    
+
+          
+          Expand Up
+    
+    @@ -176,79 +176,6 @@ const Checkout: React.FC = () => {
+  
+  const [logoError, setLogoError] = useState(false);
   const planId = searchParams.get('plan');
   const currency = (searchParams.get('currency') as 'USD' | 'INR') || 'USD';
-
   // Redirect if plan or currency is missing
   useEffect(() => {
     if (!planId || !currency) {
       navigate('/upgrade');
     }
   }, [planId, currency, navigate]);
-
   const selectedPlan = PLANS.find((p) => p.id === planId);
-
   // Redirect if plan not found
   useEffect(() => {
     if (planId && !selectedPlan) {
       navigate('/upgrade');
     }
   }, [planId, selectedPlan, navigate]);
-
   if (!planId || !currency || !selectedPlan) {
     return null;
   }
-
   const amount = currency === 'USD' ? selectedPlan.priceUSD : selectedPlan.priceINR;
   const userEmail = user?.email || userInformation?.user?.email || '';
   const userName = user?.name || userInformation?.user?.name || userEmail;
   const userId = user?.sub || userInformation?.user?.user_id || userInformation?.user?.sub || '';
-
   const handlePayNow = async () => {
+    // Clear previous errors
+    setError(null);
+    // Validate user information
+    if (!userEmail || !userId) {
+      setError('User information is missing. Please try again.');
+      return;
+    }
+    // Validate phone number
+    if (!phoneNumber.trim()) {
+      setError('Please enter your phone number.');
+      return;
+    }
+    // Validate phone number format (basic validation)
+    const phoneRegex = /^[\d\s\-\+\(\)]+$/;
+    if (!phoneRegex.test(phoneNumber.trim()) || phoneNumber.trim().length < 10) {
+      setError('Please enter a valid phone number.');
+      return;
+    }
+    // Validate preferred start date
+    if (!preferredStartDate) {
+      setError('Please select a preferred start date.');
+      return;
+    }
+    // All validations passed, proceed with payment
+    setLoading(true);
+    setError(null);
+    try {
+      // Format start date for order notes (clone to avoid mutating original)
+      const startDateFormatted = preferredStartDate.format('YYYY-MM-DD');
+      
+      // Create payment order
+      const orderResponse = await createPaymentOrder({
+        amount: amount,
+        customerId: userId,
+        customerEmail: userEmail,
+        customerPhone: phoneNumber.trim(),
+        customerName: userName,
+        currency: currency,
+        planId: planId,
+        preferredStartDate: startDateFormatted,
+        billingPeriod: '100 days',
+      });
+      if (orderResponse.success && orderResponse.data) {
+        // Cashfree returns payment_session_id in the response
+        const paymentSessionId = orderResponse.data.payment_session_id || orderResponse.data.paymentSessionId;
+        
+        if (!paymentSessionId) {
+          console.error('Payment response:', orderResponse);
+          throw new Error('Payment session ID not found in response');
+        }
+        
+        // Initialize Cashfree checkout
+        console.log('Initializing Cashfree checkout with session:', paymentSessionId);
+        await initializeCashfreeCheckout(paymentSessionId);
+        // The checkout will redirect automatically
+        // Don't set loading to false here as the page will redirect
+      } else {
+        throw new Error(orderResponse.message || 'Failed to create payment order');
+      }
+    } catch (err: any) {
+      console.error('Payment error:', err);
+      setError(err.message || 'Failed to initiate payment. Please try again.');
+      setLoading(false);
+    }
+  };
+
+  const handlePayPalPayment = async () => {
     // Clear previous errors
     setError(null);
 
@@ -131,16 +224,16 @@ const Checkout: React.FC = () => {
       return;
     }
 
-    // All validations passed, proceed with payment
-    setLoading(true);
+    // All validations passed, proceed with PayPal payment
+    setPaypalLoading(true);
     setError(null);
 
     try {
-      // Format start date for order notes (clone to avoid mutating original)
+      // Format start date for order notes
       const startDateFormatted = preferredStartDate.format('YYYY-MM-DD');
-      
-      // Create payment order
-      const orderResponse = await createPaymentOrder({
+
+      // Create PayPal order
+      const orderResponse = await createPayPalOrder({
         amount: amount,
         customerId: userId,
         customerEmail: userEmail,
@@ -153,32 +246,48 @@ const Checkout: React.FC = () => {
       });
 
       if (orderResponse.success && orderResponse.data) {
-        // Cashfree returns payment_session_id in the response
-        const paymentSessionId = orderResponse.data.payment_session_id || orderResponse.data.paymentSessionId;
-        
-        if (!paymentSessionId) {
-          console.error('Payment response:', orderResponse);
-          throw new Error('Payment session ID not found in response');
+        // PayPal returns approval_url in the response
+        const approvalUrl = orderResponse.data.approval_url;
+
+        if (!approvalUrl) {
+          console.error('PayPal response:', orderResponse);
+          throw new Error('PayPal approval URL not found in response');
         }
-        
-        // Initialize Cashfree checkout
-        console.log('Initializing Cashfree checkout with session:', paymentSessionId);
-        await initializeCashfreeCheckout(paymentSessionId);
-        // The checkout will redirect automatically
+
+        // Redirect user to PayPal payment page
+        console.log('Redirecting to PayPal approval URL:', approvalUrl);
+        window.location.href = approvalUrl;
         // Don't set loading to false here as the page will redirect
       } else {
-        throw new Error(orderResponse.message || 'Failed to create payment order');
+        throw new Error(orderResponse.message || 'Failed to create PayPal order');
       }
     } catch (err: any) {
-      console.error('Payment error:', err);
-      setError(err.message || 'Failed to initiate payment. Please try again.');
-      setLoading(false);
+      console.error('PayPal payment error:', err);
+      setError(err.message || 'Failed to initiate PayPal payment. Please try again.');
+      setPaypalLoading(false);
     }
   };
 
   return (
     <Box
       sx={{
+
+    
+          
+            
+    
+
+          
+          Expand Down
+          
+            
+    
+
+          
+          Expand Up
+    
+    @@ -539,80 +466,86 @@ const Checkout: React.FC = () => {
+  
         minHeight: '100vh',
         backgroundColor: theme.palette.background.default,
         py: 4,
@@ -193,13 +302,11 @@ const Checkout: React.FC = () => {
         <Typography variant="h4" component="h1" sx={{ fontWeight: 700, mb: 4, textAlign: 'center' }}>
           Checkout
         </Typography>
-
         {error && (
           <Alert severity="error" sx={{ mb: 3, mx: 'auto' }}>
             {error}
           </Alert>
         )}
-
         <Box sx={{ 
           display: 'flex', 
           gap: 4, 
@@ -217,7 +324,6 @@ const Checkout: React.FC = () => {
               <Typography variant="h6" sx={{ mb: 3, fontWeight: 600 }}>
                 Billing Information
               </Typography>
-
               {/* Phone Number Field */}
               <Box sx={{ mb: 3 }}>
                 <TextField
@@ -231,7 +337,6 @@ const Checkout: React.FC = () => {
                   helperText="Required for payment processing"
                 />
               </Box>
-
               {/* Preferred Start Date Picker */}
               <Box sx={{ mb: 3 }}>
                 <LocalizationProvider dateAdapter={AdapterDayjs}>
@@ -258,9 +363,7 @@ const Checkout: React.FC = () => {
                   />
                 </LocalizationProvider>
               </Box>
-
               <Divider sx={{ my: 3 }} />
-
               {/* Order Summary */}
               <Box>
                 <Typography variant="h6" sx={{ mb: 2, fontWeight: 600 }}>
@@ -275,7 +378,6 @@ const Checkout: React.FC = () => {
                     {selectedPlan.name}
                   </Typography>
                 </Box>
-
                 <Box sx={{ mb: 2 }}>
                   <Typography variant="body2" color="text.secondary">
                     Currency:
@@ -284,7 +386,6 @@ const Checkout: React.FC = () => {
                     {currency}
                   </Typography>
                 </Box>
-
                 <Box sx={{ mb: 2 }}>
                   <Typography variant="body2" color="text.secondary">
                     Preferred Billing Period:
@@ -296,9 +397,7 @@ const Checkout: React.FC = () => {
                     }
                   </Typography>
                 </Box>
-
                 <Divider sx={{ my: 2 }} />
-
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <Typography variant="h6" sx={{ fontWeight: 600 }}>
                     Total Amount:
@@ -310,7 +409,6 @@ const Checkout: React.FC = () => {
               </Box>
             </CardContent>
           </Card>
-
           {/* Right Column - Payment Options */}
           <Card sx={{ 
             flex: { xs: '1 1 auto', lg: '0 0 480px' },
@@ -321,7 +419,6 @@ const Checkout: React.FC = () => {
               <Typography variant="h6" sx={{ mb: 3, fontWeight: 600 }}>
                 Payment Options
               </Typography>
-
               {/* Cashfree Payment Button - Matching Cashfree's official design */}
               <Button
                 fullWidth
@@ -441,7 +538,6 @@ const Checkout: React.FC = () => {
                         Powered By Cashfree
                       </Typography>
                     </Box>
-
                     {/* Right side - Cashfree logo SVG - Bigger and aligned right */}
                     <Box
                       sx={{
@@ -466,21 +562,19 @@ const Checkout: React.FC = () => {
                 )}
               </Button>
 
-              {/* Coming Soon Payment Options */}
+              {/* PayPal Payment Option */}
               <Box sx={{ mt: 3 }}>
-                <Typography variant="body2" color="text.secondary" sx={{ mb: 2, fontSize: '0.875rem' }}>
-                  More Payment Options (Coming Soon)
-                </Typography>
                 <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                   {/* PayPal Button - Light yellow/beige background */}
                   <Button
                     fullWidth
                     variant="contained"
-                    disabled
+                    onClick={handlePayPalPayment}
+                    disabled={paypalLoading}
                     sx={{
                       py: 1.75,
                       px: 3,
-                      background: '#FEF3C7', // Light yellow/beige
+                      background: '#ffc741', // PayPal yellow
                       color: '#000',
                       textTransform: 'none',
                       display: 'flex',
@@ -488,69 +582,75 @@ const Checkout: React.FC = () => {
                       justifyContent: 'center',
                       gap: 1,
                       borderRadius: '8px',
-                      border: '1px solid #FDE68A',
+                      border: '1px solid #ffc741',
                       position: 'relative',
                       boxShadow: 'none',
                       '&:hover': {
-                        background: '#FEF3C7',
+                        background: '#ffb800',
                         boxShadow: 'none',
                       },
                       '&:disabled': {
-                        background: '#FEF3C7',
+                        background: '#ffc741',
                         color: '#000',
-                        opacity: 0.7,
-                        cursor: 'not-allowed',
+                        opacity: 1,
+                        cursor: 'pointer',
                       },
                     }}
                   >
-                    <Typography variant="body1" sx={{ fontWeight: 500, color: '#374151', fontSize: '0.95rem' }}>
-                      Pay with
-                    </Typography>
-                    {/* PayPal Logo - Blue "Pay" and lighter blue "Pal" */}
-                    <Box sx={{ display: 'flex', alignItems: 'center' }}>
-                      <Typography
-                        sx={{
-                          fontSize: '1.1rem',
-                          fontWeight: 700,
-                          color: '#003087', // Dark blue for "Pay"
-                          fontFamily: 'Arial, sans-serif',
-                          letterSpacing: '-0.5px',
-                        }}
-                      >
-                        Pay
-                      </Typography>
-                      <Typography
-                        sx={{
-                          fontSize: '1.1rem',
-                          fontWeight: 700,
-                          color: '#009CDE', // Lighter blue for "Pal"
-                          fontFamily: 'Arial, sans-serif',
-                          letterSpacing: '-0.5px',
-                        }}
-                      >
-                        Pal
-                      </Typography>
-                    </Box>
-                    <Chip
-                      label="Coming Soon"
-                      size="small"
-                      sx={{
-                        position: 'absolute',
-                        top: 6,
-                        right: 6,
-                        height: 22,
-                        fontSize: '0.7rem',
-                        backgroundColor: '#FDE68A',
-                        color: '#92400E',
-                        fontWeight: 500,
-                        border: 'none',
-                      }}
-                    />
+                    {paypalLoading ? (
+                      <>
+                        <CircularProgress size={20} sx={{ color: '#374151' }} />
+                        <Typography variant="body1" sx={{ fontWeight: 500, color: '#374151', fontSize: '0.95rem', ml: 1 }}>
+                          Processing...
+                        </Typography>
+                      </>
+                    ) : (
+                      <>
+                        <Typography variant="body1" sx={{ fontWeight: 500, color: '#374151', fontSize: '0.95rem' }}>
+                          Pay with
+                        </Typography>
+                        {/* PayPal Logo - Blue "Pay" and lighter blue "Pal" */}
+                        <Box sx={{ display: 'flex', alignItems: 'center' }}>
+                          <Typography
+                            sx={{
+                              fontSize: '1.1rem',
+                              fontWeight: 700,
+                              color: '#003087', // Dark blue for "Pay"
+                              fontFamily: 'Arial, sans-serif',
+                              letterSpacing: '-0.5px',
+                            }}
+                          >
+                            Pay
+                          </Typography>
+                          <Typography
+                            sx={{
+                              fontSize: '1.1rem',
+                              fontWeight: 700,
+                              color: '#009CDE', // Lighter blue for "Pal"
+                              fontFamily: 'Arial, sans-serif',
+                              letterSpacing: '-0.5px',
+                            }}
+                          >
+                            Pal
+                          </Typography>
+                        </Box>
+                      </>
+                    )}
                   </Button>
 
                 </Box>
-              </Box>
 
+    
+          
+            
+    
+
+          
+          Expand Down
+    
+    
+  
+              </Box>
               {/* Information Description */}
               <Box sx={{ mt: 3, p: 2.5, backgroundColor: theme.palette.info.light, borderRadius: 2 }}>
                 <Typography variant="body2" sx={{ color: theme.palette.info.dark, lineHeight: 1.6 }}>
@@ -561,7 +661,6 @@ const Checkout: React.FC = () => {
             </CardContent>
           </Card>
         </Box>
-
         {/* Back to Plans Button */}
         <Box sx={{ display: 'flex', justifyContent: 'center', mt: 3 }}>
           <Button
@@ -575,6 +674,4 @@ const Checkout: React.FC = () => {
     </Box>
   );
 };
-
 export default Checkout;
-
