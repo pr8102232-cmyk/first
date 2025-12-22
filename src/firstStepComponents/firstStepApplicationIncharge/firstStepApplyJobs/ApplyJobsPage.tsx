@@ -119,9 +119,7 @@ const ApplyJobsPage: React.FC = () => {
   const backendUser = useSelector((state: any) => state.userInformation?.user);
   const preSelectedCandidateId = searchParams.get('userId');
 
-  // Get selected date from Redux (shared across Application Incharge pages)
-  const selectedDateISO = useSelector((state: any) => state.userInformation?.applicationIncharge?.selectedDate);
-  const today = selectedDateISO ? new Date(selectedDateISO) : new Date();
+  const today = new Date();
   const tomorrow = new Date(today);
   tomorrow.setDate(today.getDate() + 1);
   const sevenDaysAgo = new Date(today);
@@ -137,7 +135,6 @@ const ApplyJobsPage: React.FC = () => {
   const [jobsWithApplications, setJobsWithApplications] = useState<any[]>([]);
   const [isLoadingJobsWithApplications, setIsLoadingJobsWithApplications] = useState(false);
   const [selectedCandidateId, setSelectedCandidateId] = useState<string | ''>('');
-  // Use selectedDate from Redux, but allow local filtering with this state
   const [selectedDate, setSelectedDate] = useState<Date | null>(today);
   const [selectedCategory, setSelectedCategory] = useState<string[]>([]);
   const [savedJobs, setSavedJobs] = useState<Set<string>>(new Set());
@@ -356,7 +353,7 @@ const ApplyJobsPage: React.FC = () => {
           jobUrl: appliedJob.jobUrl,
           jobCategory: appliedJob.jobCategory,
           jobDescription: appliedJob.jobDescription || '',
-          date: appliedJob.appliedAt || today.toISOString().split('T')[0],
+          date: appliedJob.appliedAt || new Date().toISOString().split('T')[0],
           job_creation_type: 'user',
           createdBy: userId,
           status: 'active',
@@ -370,8 +367,8 @@ const ApplyJobsPage: React.FC = () => {
             savedAt: appliedJob.savedAt,
             dashboardAt: appliedJob.dashboardAt
           }],
-          createdAt: appliedJob.appliedAt || today.toISOString(),
-          updatedAt: appliedJob.appliedAt || today.toISOString()
+          createdAt: appliedJob.appliedAt || new Date().toISOString(),
+          updatedAt: appliedJob.appliedAt || new Date().toISOString()
         }));
       }
 
@@ -1085,7 +1082,7 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
       updateJobState(flagDialog.jobId, flagDialog.appliedAt, {
         isFlagged: true,
         flagReason: flagDialog.reason,
-        flaggedAt: today.toISOString()
+        flaggedAt: new Date().toISOString()
       });
       handleCloseFlagDialog();
     } catch (error) {
@@ -1186,8 +1183,8 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
       if (action === 'add') {
         const hasApplied = job.appliedAt !== null;
 
-        // Use selectedDate if available, otherwise use today from Redux
-        const dateToUse = selectedDate || today;
+        // Use selectedDate if available, otherwise use today
+        const dateToUse = selectedDate || new Date();
         const appliedDate = formatDateForAPI(dateToUse);
 
         if (!hasApplied) {
@@ -1640,7 +1637,7 @@ Description: ${selectedJobForResume.description || 'Please apply for this positi
 
       // Generate filename
       const jobTitle = selectedJobForResume?.title?.replace(/[^a-z0-9]/gi, '_') || 'resume';
-      const fileName = `${jobTitle}_${candidateName.replace(/\s+/g, '_')}_${today.getTime()}.pdf`;
+      const fileName = `${jobTitle}_${candidateName.replace(/\s+/g, '_')}_${new Date().getTime()}.pdf`;
 
       // If edited, parse HTML back to structured data and use React-PDF template
       let resumeData;

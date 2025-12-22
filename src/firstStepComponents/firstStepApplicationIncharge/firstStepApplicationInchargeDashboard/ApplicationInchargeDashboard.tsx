@@ -25,11 +25,8 @@ import {
   IconButton,
   Modal,
   Backdrop,
-  Popover,
-  Paper,
 } from '@mui/material';
 import { DatePicker } from '@mui/x-date-pickers/DatePicker';
-import { DateCalendar } from '@mui/x-date-pickers/DateCalendar';
 import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
 import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns';
 import { styled, keyframes } from '@mui/material/styles';
@@ -49,7 +46,7 @@ import {
 import { useTheme } from '@mui/material/styles';
 import { connect } from 'react-redux';
 import { useSelector, useDispatch } from 'react-redux';
-import { fetchApplicationInchargeUsers, addJobIdsForUser, setApplicationInchargeSelectedDate } from '../../../firstStepStore/firstStepReducer';
+import { fetchApplicationInchargeUsers, addJobIdsForUser } from '../../../firstStepStore/firstStepReducer';
 import type { AppDispatch } from '../../../firstStepStore/firstStepStore';
 import { FirstStepBannerService, Banner } from '../../../firstStepServices/firstStepBannerService';
 import BannerComponent from '../../firstStepCommon/Banner';
@@ -146,52 +143,22 @@ const AdminDashboard: React.FC = () => {
   const isLoadingUsers = useSelector((state: any) => state.userInformation?.applicationIncharge?.usersLoading || false);
   const usersError = useSelector((state: any) => state.userInformation?.applicationIncharge?.usersError || null);
   
-  // Get selected date from Redux (used across all Application Incharge pages)
-  const selectedDateISO = useSelector((state: any) => state.userInformation?.applicationIncharge?.selectedDate);
-  const selectedDate = selectedDateISO ? new Date(selectedDateISO) : new Date();
-  
   // Candidate selection state
   const [selectedCandidateId, setSelectedCandidateId] = useState<string | ''>('');
   
-  // Calendar popover state
-  const [calendarAnchorEl, setCalendarAnchorEl] = useState<HTMLButtonElement | null>(null);
-  const calendarOpen = Boolean(calendarAnchorEl);
-  
-  // Helper function to get a valid date (uses selectedDate from Redux, skips Sunday if selected date is Sunday)
+  // Helper function to get a valid date (skips Sunday if today is Sunday)
   const getValidInitialDate = () => {
-    const dateToUse = selectedDate;
-    const dayOfWeek = dateToUse.getDay(); // 0 = Sunday, 1 = Monday, ..., 6 = Saturday
+    const today = new Date();
+    const dayOfWeek = today.getDay(); // 0 = Sunday, 1 = Monday, ..., 6 = Saturday
     
-    // If selected date is Sunday, return Monday
+    // If today is Sunday, return Monday
     if (dayOfWeek === 0) {
-      return new Date(dateToUse.getTime() + 1 * 24 * 60 * 60 * 1000); // Monday
+      return new Date(today.getTime() + 1 * 24 * 60 * 60 * 1000); // Monday
     }
     
-    return dateToUse;
+    return today;
   };
-  
-  // Handle calendar popover
-  const handleOpenCalendar = (event: React.MouseEvent<HTMLButtonElement>) => {
-    setCalendarAnchorEl(event.currentTarget);
-  };
-  
-  const handleCloseCalendar = () => {
-    setCalendarAnchorEl(null);
-  };
-  
-  // Handle date selection from calendar
-  const handleCalendarDateChange = (value: any) => {
-    if (value instanceof Date) {
-      dispatch(setApplicationInchargeSelectedDate(value.toISOString()));
-      handleCloseCalendar();
-    } else if (value && typeof value === 'object' && 'toDate' in value) {
-      const dateValue = (value as any).toDate();
-      dispatch(setApplicationInchargeSelectedDate(dateValue.toISOString()));
-      handleCloseCalendar();
-    }
-  };
-  
-  
+
   // Add Response form state
   const [isAddResponseModalOpen, setIsAddResponseModalOpen] = useState(false);
   const [newResponse, setNewResponse] = useState({
@@ -297,15 +264,7 @@ const AdminDashboard: React.FC = () => {
     fetchBanners();
   }, [backendUser?.user_id, backendUser?.id, backendUser?.sub]);
 
-  // Format selected date for API (YYYY-MM-DD)
-  const formatDateForAPI = (date: Date): string => {
-    const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, '0');
-    const day = String(date.getDate()).padStart(2, '0');
-    return `${year}-${month}-${day}`;
-  };
-
-  // Fetch jobs applied today for AIC's users (uses selected date from calendar)
+  // Fetch jobs applied today for AIC's users
   useEffect(() => {
     const fetchJobsAppliedToday = async () => {
       const aicUserId = backendUser?.user_id || 
@@ -315,9 +274,7 @@ const AdminDashboard: React.FC = () => {
       if (aicUserId) {
         try {
           setJobsAppliedTodayLoading(true);
-          // Use selected date from Redux calendar
-          const dateString = formatDateForAPI(selectedDate);
-          const result = await FirstStepApplicationInchargeService.getJobsAppliedTodayForAIC(aicUserId, dateString);
+          const result = await FirstStepApplicationInchargeService.getJobsAppliedTodayForAIC(aicUserId);
           setJobsAppliedTodayData(result?.users || []);
         } catch (error) {
           setJobsAppliedTodayData([]);
@@ -329,7 +286,7 @@ const AdminDashboard: React.FC = () => {
     };
     
     fetchJobsAppliedToday();
-  }, [backendUser?.user_id, backendUser?.id, backendUser?.sub, selectedDateISO]);
+  }, [backendUser?.user_id, backendUser?.id, backendUser?.sub]);
 
   // Block body scroll when banners are visible
   useEffect(() => {
@@ -768,7 +725,7 @@ const AdminDashboard: React.FC = () => {
 
   // Smart date selection logic that considers day of week and skips Sundays
   const getDateConstraints = () => {
-    const today = selectedDate; // Use selected date from Redux instead of browser date
+    const today = new Date();
     const dayOfWeek = today.getDay(); // 0 = Sunday, 1 = Monday, ..., 6 = Saturday
     
     let minDate, maxDate;
@@ -1001,16 +958,14 @@ const AdminDashboard: React.FC = () => {
       await dispatch(fetchApplicationInchargeUsers({ limit: 100, skip: 0, roleFilter: 'user' }));
       
       // Refresh jobs applied today data
-          const aicUserId = backendUser?.user_id || backendUser?.id || backendUser?.sub;
-          if (aicUserId) {
-            try {
-              // Use selected date from Redux calendar
-              const dateString = formatDateForAPI(selectedDate);
-              const result = await FirstStepApplicationInchargeService.getJobsAppliedTodayForAIC(aicUserId, dateString);
-              setJobsAppliedTodayData(result?.users || []);
-            } catch (error) {
-            }
-          }
+      const aicUserId = backendUser?.user_id || backendUser?.id || backendUser?.sub;
+      if (aicUserId) {
+        try {
+          const result = await FirstStepApplicationInchargeService.getJobsAppliedTodayForAIC(aicUserId);
+          setJobsAppliedTodayData(result?.users || []);
+        } catch (error) {
+        }
+      }
       
     } catch (error: any) {
       
@@ -1155,180 +1110,20 @@ const AdminDashboard: React.FC = () => {
 
       {/* Header */}
       <Box sx={{ mb: { xs: 3, md: 4 } }}>
-        <Box sx={{ 
-          display: 'flex', 
-          flexDirection: { xs: 'column', sm: 'row' },
-          alignItems: { xs: 'flex-start', sm: 'center' },
-          justifyContent: 'space-between',
-          gap: { xs: 2, sm: 3 },
-          mb: 1
-        }}>
-          <Typography 
-            variant="h4" 
-            sx={{ 
-              fontFamily: "Rotunda Regular, sans-serif",
-              fontWeight: 700, 
-              color: theme.palette.text.primary, 
-              fontSize: { xs: '1.5rem', sm: '2rem', md: '2.5rem' }
-            }}
-          >
-            Application Incharge Dashboard
-          </Typography>
-          
-          {/* Date Selection Calendar - Clock Style - Beside Heading */}
-          <Box sx={{ 
-            display: 'flex', 
-            alignItems: 'center', 
-            gap: 1.5,
-            flexWrap: 'wrap'
-          }}>
             <Typography 
-              variant="body2" 
+              variant="h4" 
               sx={{ 
-                fontFamily: "Rotunda Regular, sans-serif",
-                color: theme.palette.text.secondary,
-                fontSize: { xs: '0.75rem', sm: '0.875rem' },
-                fontWeight: 500,
-                whiteSpace: 'nowrap'
+                fontWeight: 700, 
+                color: theme.palette.text.primary, 
+                mb: 1,
+                fontSize: { xs: '1.5rem', sm: '2rem', md: '2.5rem' }
               }}
             >
-              📅 Select Working Date:
-            </Typography>
-            
-            {/* Clock-Style Calendar Button */}
-            <Button
-              variant="outlined"
-              onClick={handleOpenCalendar}
-              sx={{
-                fontFamily: "Rotunda Regular, sans-serif",
-                borderColor: theme.palette.primary.main,
-                color: theme.palette.primary.main,
-                borderRadius: 2,
-                px: 2,
-                py: 0.75,
-                minWidth: { xs: 140, sm: 160 },
-                textTransform: 'none',
-                fontSize: { xs: '0.8rem', sm: '0.875rem' },
-                fontWeight: 500,
-                '&:hover': {
-                  borderColor: theme.palette.primary.dark,
-                  backgroundColor: theme.palette.primary.light + '10',
-                }
-              }}
-            >
-              {selectedDate.toLocaleDateString('en-US', { 
-                month: 'short', 
-                day: 'numeric', 
-                year: 'numeric' 
-              })}
-            </Button>
-            
-            {/* Calendar Popover */}
-            <Popover
-              open={calendarOpen}
-              anchorEl={calendarAnchorEl}
-              onClose={handleCloseCalendar}
-              anchorOrigin={{
-                vertical: 'bottom',
-                horizontal: 'left',
-              }}
-              transformOrigin={{
-                vertical: 'top',
-                horizontal: 'left',
-              }}
-              PaperProps={{
-                sx: {
-                  borderRadius: 3,
-                  boxShadow: '0 10px 40px rgba(0, 0, 0, 0.15)',
-                  overflow: 'hidden',
-                  border: `1px solid ${theme.palette.primary.light}`,
-                }
-              }}
-            >
-              <LocalizationProvider dateAdapter={AdapterDateFns}>
-                <DateCalendar
-                  value={selectedDate}
-                  onChange={handleCalendarDateChange}
-                  sx={{
-                    fontFamily: "Rotunda Regular, sans-serif",
-                    '& .MuiPickersCalendarHeader-root': {
-                      padding: 2,
-                      paddingBottom: 1,
-                      backgroundColor: theme.palette.primary.main,
-                      color: 'white',
-                    },
-                    '& .MuiPickersCalendarHeader-label': {
-                      fontFamily: "Rotunda Regular, sans-serif",
-                      fontWeight: 600,
-                      fontSize: '1rem',
-                      color: 'white',
-                    },
-                    '& .MuiPickersArrowSwitcher-root button': {
-                      color: 'white',
-                      '&:hover': {
-                        backgroundColor: 'rgba(255, 255, 255, 0.1)',
-                      }
-                    },
-                    '& .MuiDayCalendar-header': {
-                      padding: 1,
-                      '& .MuiTypography-root': {
-                        fontFamily: "Rotunda Regular, sans-serif",
-                        fontWeight: 600,
-                        fontSize: '0.75rem',
-                        color: theme.palette.text.secondary,
-                      }
-                    },
-                    '& .MuiPickersDay-root': {
-                      fontFamily: "Rotunda Regular, sans-serif",
-                      borderRadius: 2,
-                      fontSize: '0.875rem',
-                      width: 36,
-                      height: 36,
-                      '&:hover': {
-                        backgroundColor: theme.palette.primary.light + '30',
-                      },
-                      '&.Mui-selected': {
-                        backgroundColor: theme.palette.primary.main,
-                        color: 'white',
-                        fontWeight: 600,
-                        '&:hover': {
-                          backgroundColor: theme.palette.primary.dark,
-                        },
-                        '&:focus': {
-                          backgroundColor: theme.palette.primary.main,
-                        }
-                      },
-                      '&.Mui-disabled': {
-                        color: theme.palette.text.disabled,
-                      }
-                    },
-                    '& .MuiDayCalendar-weekContainer': {
-                      margin: '4px 0',
-                    }
-                  }}
-                />
-              </LocalizationProvider>
-            </Popover>
-            
-            <Typography 
-              variant="caption" 
-              sx={{ 
-                fontFamily: "Rotunda Regular, sans-serif",
-                color: theme.palette.text.secondary,
-                fontSize: { xs: '0.7rem', sm: '0.75rem' },
-                fontStyle: 'italic',
-                whiteSpace: 'nowrap'
-              }}
-            >
-              Used across all Sections
-            </Typography>
-          </Box>
-        </Box>
-        
+                Application Incharge Dashboard
+              </Typography>
         <Typography 
           variant="body1" 
           sx={{ 
-            fontFamily: "Rotunda Regular, sans-serif",
             color: theme.palette.text.secondary,
             fontSize: { xs: '0.875rem', sm: '1rem' }
           }}
@@ -1440,9 +1235,7 @@ const AdminDashboard: React.FC = () => {
               if (aicUserId) {
                 setJobsAppliedTodayLoading(true);
                 try {
-                  // Use selected date from Redux calendar
-                  const dateString = formatDateForAPI(selectedDate);
-                  const result = await FirstStepApplicationInchargeService.getJobsAppliedTodayForAIC(aicUserId, dateString);
+                  const result = await FirstStepApplicationInchargeService.getJobsAppliedTodayForAIC(aicUserId);
                   setJobsAppliedTodayData(result?.users || []);
                 } catch (error) {
                 } finally {
