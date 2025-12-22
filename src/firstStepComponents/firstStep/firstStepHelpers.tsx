@@ -16,6 +16,7 @@ import JobCollectorDashboard from "../firstStepJobCollector/JobCollectorDashboar
 import AddJobsPage from "../firstStepJobCollector/AddJobsPage/JobCollectorAddJobsPage";
 import JobCollectorProfile from "../firstStepJobCollector/Profile/JobCollectorProfile";
 import SuperAdminDashboard from "../firstStepSuperAdmin/SuperAdminDashboard/SuperAdminDashboard";
+import SuperAdminOrders from "../firstStepSuperAdmin/SuperAdminOrders/SuperAdminOrders";
 import UserDashboardAutomations from "../firstStepSuperAdmin/UserDashboardAutomations/UserDashboardAutomations";
 import CommunicationNotifications from "../firstStepSuperAdmin/CommunicationNotifications/CommunicationNotifications";
 import PromptControl from "../firstStepSuperAdmin/PromptControl/PromptControl";
@@ -176,6 +177,11 @@ export const FIRSTSTEP_NAVIGATION: Navigation = [
             path: "super-admin/udc-dashboard",
             Component: () => <FirstStepAuthGuard Component={UDC} />,
             errorElement: <div>Error loading UDC dashboard</div>,
+          },
+          {
+            path: "super-admin/orders",
+            Component: () => <FirstStepAuthGuard Component={SuperAdminOrders} />,
+            errorElement: <div>Error loading orders page</div>,
           },
           {
             path: "interview-prep",

@@ -642,6 +642,7 @@ const userInformation = createSlice({
             usersLoading: false,
             usersError: null as string | null,
             selectedCandidateId: '',
+            selectedDate: new Date().toISOString(), // Selected date for all Application Incharge pages
             jobIdsLoading: false,
             jobIdsError: null as string | null,
             appliedJobs: [] as any[],
@@ -903,6 +904,9 @@ const userInformation = createSlice({
         },
         setSelectedCandidateId: (state: any, action: { payload: string }) => {
             state.applicationIncharge.selectedCandidateId = action.payload;
+        },
+        setApplicationInchargeSelectedDate: (state: any, action: { payload: string }) => {
+            state.applicationIncharge.selectedDate = action.payload;
         },
         setJobIdsLoading: (state: any, action: { payload: boolean }) => {
             state.applicationIncharge.jobIdsLoading = action.payload;
@@ -1294,6 +1298,7 @@ export const {
     setApplicationInchargeUsersLoading,
     setApplicationInchargeUsersError,
     setSelectedCandidateId,
+    setApplicationInchargeSelectedDate,
     setJobIdsLoading,
     setJobIdsError,
     setAppliedJobsForUser,

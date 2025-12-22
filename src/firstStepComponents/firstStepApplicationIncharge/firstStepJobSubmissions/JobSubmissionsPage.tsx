@@ -105,6 +105,10 @@ interface User {
 const JobSubmissionsPage: React.FC = () => {
   const theme = useTheme();
   const backendUser = useSelector((state: any) => state.userInformation?.user);
+  
+  // Get selected date from Redux (shared across Application Incharge pages)
+  const selectedDateISO = useSelector((state: any) => state.userInformation?.applicationIncharge?.selectedDate);
+  const today = selectedDateISO ? new Date(selectedDateISO) : new Date();
 
   const [rejectedJobs, setRejectedJobs] = useState<RejectedJob[]>([]);
   const [acceptedJobs, setAcceptedJobs] = useState<AcceptedJob[]>([]);
@@ -114,7 +118,7 @@ const JobSubmissionsPage: React.FC = () => {
   const [isLoadingAccepted, setIsLoadingAccepted] = useState(false);
   const [isLoadingInProgress, setIsLoadingInProgress] = useState(false);
   const [selectedUserId, setSelectedUserId] = useState<string>('');
-  const [selectedDate, setSelectedDate] = useState<Date | null>(new Date());
+  const [selectedDate, setSelectedDate] = useState<Date | null>(today);
   const [activeTab, setActiveTab] = useState(0);
   const [editModalOpen, setEditModalOpen] = useState(false);
   const [editAcceptedModalOpen, setEditAcceptedModalOpen] = useState(false);
@@ -129,7 +133,7 @@ const JobSubmissionsPage: React.FC = () => {
     companyName: '',
     jobDescription: '',
     jobCategory: '',
-    date: new Date(),
+    date: today,
     jobExperience: 0,
   });
   const [isActivating, setIsActivating] = useState(false);
@@ -783,7 +787,7 @@ const JobSubmissionsPage: React.FC = () => {
                 setSelectedDate(newValue instanceof Date ? newValue : null);
               }}
               maxDate={(() => {
-                const tomorrow = new Date();
+                const tomorrow = new Date(today);
                 tomorrow.setDate(tomorrow.getDate() + 1);
                 return tomorrow;
               })()}
